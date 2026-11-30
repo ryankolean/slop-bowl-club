@@ -35,7 +35,7 @@ M1 unless marked M2.
 13. Full macros: kcal, protein, carbs, fat, fiber for every bowl, computed from per-100 g data for ingredients and per-amount data for sauce components, scaled by portion and servings. Reveal shows a macro panel (stacked calorie-split bar for protein / carbs / fat, then grams per macro). Ingredient cards, share images, the video end card, archetype pages, and (M2) published bowl pages and feed cards show kcal / P / C / F. All labeled approximate. Source: USDA FoodData Central (cooked weights), cited per item in `src/data`.
 14. Sound and haptics: short plop, thud, rustle, squelch and drizzle sounds per form via the Web Audio API; `navigator.vibrate(10)` on pick where supported. Defaults and the mute toggle are in Interaction details. Sounds are synthesized or CC0, licenses in `docs/credits.md`.
 15. Limit feedback: trying to exceed a step's max (a 5th veg, a 3rd protein) wobbles the bowl, flashes the wedges, and shows a short toast ("Bowl's full, chef"). Cards never go silently disabled.
-16. Meal prep mode: on the Reveal, a servings stepper (1 to 7) scales every gram, sauce amount and macro total, and a "Grocery list" view rolls the bowl into a shopping list (grouped Produce, Protein, Pantry) with copy-to-clipboard. Servings is not part of the share code.
+16. Meal prep mode: on the Reveal, a servings stepper (1 to 7) scales every gram and sauce amount (macros stay per bowl, with a total line), and a "Grocery list" view rolls the bowl into a shopping list (grouped Produce, Protein, Pantry) with copy-to-clipboard. Servings is not part of the share code.
 17. Video export: "Save video" renders the build animation as a vertical 1080x1920, about 6 s clip ending on a card with name, macros, allergen tags and site URL (see Video export). Last M1 item, after its spike.
 18. Archetype pages: the 12 archetypes are prerendered at build time as static pages (`/bowls/<slug>`) with the recipe as HTML, metadata, OG image, and "Build this bowl". For search ("slop bowl recipe") and portfolio content. Linked from the landing page and `sitemap.xml`.
 19. (M2) Community: publish a bowl, rate others' bowls 1 to 5 "spoons", browse a feed filtered by protein family, diet and allergens, per-family leaderboards.
@@ -102,7 +102,7 @@ Link preview images: pre-rendering every combination was rejected (too many). Th
 
 ## Wireframes
 
-Low-fidelity wireframes for every M1 screen plus the two M2 screens live in [docs/wireframes/](../../wireframes/README.md): the flow diagram, a screen index mapped to sections of this doc, the HTML source and 2x PNG renders. Sections below link the screens they describe. Where a wireframe and this doc disagree, this doc wins and the wireframe gets fixed.
+Low-fidelity wireframes for every M1 screen, the two M2 screens, and the mobile layout system live in [docs/wireframes/](../../wireframes/README.md): the flow diagram, a screen index mapped to sections of this doc, the HTML source and 2x PNG renders. Sections below link the screens they describe. Where a wireframe and this doc disagree, this doc wins and the wireframe gets fixed.
 
 | # | Screen | Route |
 |---|---|---|
@@ -122,16 +122,34 @@ Low-fidelity wireframes for every M1 screen plus the two M2 screens live in [doc
 | [W14](../../wireframes/png/w14.png) | Desktop builder (1280) | `/build` |
 | [W15](../../wireframes/png/w15.png) | Feed (M2) | `/feed` |
 | [W16](../../wireframes/png/w16.png) | Published bowl with spoons (M2) | `/b/:id` |
+| [F01](../../wireframes/png/f01.png) | Mobile builder anatomy: zones and sizes | `/build` |
+| [F02](../../wireframes/png/f02.png) | Grid scrolled: bowl collapses | `/build` |
+| [F03](../../wireframes/png/f03.png) | Phone sizes and thumb reach | all |
+| [W17](../../wireframes/png/w17.png) | Sauce step, before and after a sauce | `/build` |
+| [W18](../../wireframes/png/w18.png) | Edit from the bowl (wedge popover, filtered item) | `/build` |
+| [W19](../../wireframes/png/w19.png) | Component states | n/a |
+| [W20](../../wireframes/png/w20.png) | System states: loading, offline, no Web Share, toasts | any |
+| [W21](../../wireframes/png/w21.png) | Gesture map | touch |
+| [W22](../../wireframes/png/w22.png) | Motion storyboards: pick, Reveal, sauce | n/a |
+| [T01](../../wireframes/png/t01.png) | Tablet portrait | `/build` |
+| [D01](../../wireframes/png/d01.png) | Desktop sauce station | `/build` |
+| [D02](../../wireframes/png/d02.png) | Desktop Reveal | `/build` |
+| [D03](../../wireframes/png/d03.png) | Desktop landing and My bowls | `/`, `/my` |
+| [D04](../../wireframes/png/d04.png) | Desktop hover and keyboard | `/build` |
+| [N01](../../wireframes/png/n01.png) | Install to home screen | all |
+| [N02](../../wireframes/png/n02.png) | Path to native apps (later) | n/a |
 
-Main path: W01 Landing, W02 to W05 builder steps (W04 filters and W12 legend as side sheets), W06 sauce, W07/W08 Reveal, then W09 share, W11 save or Remix back to W02. A shared link lands on W10; an archetype card goes W13 then into the builder prefilled.
+The product is mobile first: F01 to F03 set the phone layout rules that every screen follows, T01 and D01 to D04 say how it stretches to tablet and desktop, and N01 to N02 cover installing it and the later native apps. The W frames are drawn at 375 x 760 and are not to scale for zone heights; F01 to F03 win.
+
+Main path: W01 Landing, W02 to W05 builder steps (W04 filters and W12 legend as side sheets), W17 Sauce step and W06 sauce station, W07/W08 Reveal, then W09 share, W11 save or Remix back to W02. A shared link lands on W10; an archetype card goes W13 then into the builder prefilled.
 
 ## Experience
 
 ### Layout
 
-Wireframes: [W01](../../wireframes/png/w01.png), [W02](../../wireframes/png/w02.png), [W14](../../wireframes/png/w14.png).
+Wireframes: [F01](../../wireframes/png/f01.png), [W02](../../wireframes/png/w02.png), [T01](../../wireframes/png/t01.png), [W14](../../wireframes/png/w14.png), [D01](../../wireframes/png/d01.png), [D02](../../wireframes/png/d02.png), [D03](../../wireframes/png/d03.png).
 
-Mobile (375): bowl pinned at the top (about 40%, shrinking to about 28% after the first pick; see Interaction details) with the protein meter under it, step tabs, a Filters button, then the card grid scrolls below (2 columns). Desktop (1280): bowl and meter on the left half, sticky; step tabs, filter bar and a 3 to 4 column card grid on the right. Header: logo, My bowls, mute toggle. Footer: About link.
+Mobile first. Mobile (375): bowl pinned at the top (about 40%, shrinking to about 28% after the first pick and to 112 px while the grid is scrolled; see Mobile layout) with the protein meter under it, step tabs, a step row with the Filters button, then the card grid scrolls below (2 columns). Tablet portrait (600 to 1023): the same zones, 3 columns, filter chips inline. Desktop (1024 and up): bowl and meter on the left (45% up to 1279, then half), sticky; step tabs, filter bar and a 3-column card grid on the right (4 columns at 1600 and up, content capped at 1440). On desktop the sauce station replaces the right pane instead of opening a sheet, all five slots show at once as rows, and the Reveal is two panes (bowl, name and actions left; recipe right, visible without scrolling at 1280 x 800). Header: logo, My bowls, mute toggle. About is linked from the landing footer and the bottom of My bowls.
 
 ```
 mobile                      desktop
@@ -156,15 +174,22 @@ Wireframes: [W02](../../wireframes/png/w02.png), [W03](../../wireframes/png/w03.
 | Veggies | 0 to 4. |
 | Sauce | 1 or 2 sauces, each built in the sauce station. |
 
-Tabs jump to any step at any time; the bowl updates live. Next is disabled until the step's minimum is met (Base 1, Protein 1, Veggies 0, Sauce 1). Reveal unlocks once all minimums are met. "Edit bowl" on the Reveal returns to the tabs; the Reveal recomputes on return. Deselecting animates the item out.
+Tabs jump to any step at any time; the bowl updates live. Next is disabled until the step's minimum is met (Base 1, Protein 1, Veggies 0, Sauce 1). Reveal unlocks once all minimums are met; from then on the action bar on every step also shows a "Reveal" text button left of Next. The Sauce step's own panel is a launch pad, not the station: an "Open sauce station" button, a row of quick-pick presets that add a sauce directly, and after a sauce, one summary card per sauce (Edit, Remove with Undo) plus "Add a second sauce". Its action bar reads "Reveal my bowl" ([W17](../../wireframes/png/w17.png)). "Edit bowl" on the Reveal returns to the tabs; the Reveal recomputes on return. Deselecting animates the item out.
 
 ### Bowl composition (top-down)
+
+Wireframes: [W18](../../wireframes/png/w18.png).
+
 
 - Base fills the bowl floor as a mound. Two bases split the floor in halves.
 - Each protein and each veg gets its own wedge around the bowl, poke-bowl style: max 6 (2 protein + 4 veg). Fixed clockwise order: proteins first, then veggies, each in pick order. Wedges re-flow with GSAP Flip when one is added or removed.
 - Sauce 1 drizzles on one diagonal; sauce 2 on the opposite diagonal. A `dollop`-style sauce pools in the center instead. Sauce 2 draws over sauce 1.
+- The bowl is also an editor: each wedge, the base and each sauce line is a button. Tapping one outlines it and opens a popover with its name, grams, macros, the portion control, Swap (jumps to its step with the card in view) and Remove (Undo toast). An item a filter excludes gets a dashed red outline and a "!" badge on its wedge. While the bowl is collapsed (grid scrolled), a tap on the bowl expands it first, since the wedges are too small to hit.
 
 ### Animation choreography (by ingredient form)
+
+Wireframes: [W22](../../wireframes/png/w22.png) (frame-by-frame timing for a pick, the Reveal and the sauce).
+
 
 Each ingredient has a `form`. Each form has an entrance; the exit is the entrance reversed at 1.5x speed, ending in a fade. Bases with a non-grain form fill the floor as a pile of their pieces instead of a mound.
 
@@ -193,7 +218,7 @@ Global motion rules:
 
 ### Sauce station
 
-Wireframes: [W06](../../wireframes/png/w06.png).
+Wireframes: [W17](../../wireframes/png/w17.png), [W06](../../wireframes/png/w06.png), [D01](../../wireframes/png/d01.png).
 
 The Sauce step opens a sauce station: a cup in the center, five slots around it, presets in a row above.
 
@@ -236,16 +261,16 @@ Wireframes: [W03](../../wireframes/png/w03.png), [W08](../../wireframes/png/w08.
 
 Category totals at Regular: base 150 g, protein 130 g, veg 120 g, 40 g per sauce. Each category total is split equally across its picks, then each pick is scaled by its portion multiplier (Light 0.5, Regular 1, Extra 1.5). Example: two bases, one Extra: 75 g x 1.5 = 113 g and 75 g. Sauces are not portioned in v1.
 
-Sauce recipes: each component has a default `amount` and `unit` plus its `grams`. The sauce's components are scaled together so they total 40 g; displayed amounts are rounded to kitchen-friendly fractions (1/4 tsp, 1/2 tbsp, 1/4 cup steps). Servings multiplies everything.
+Sauce recipes: each component has a default `amount` and `unit` plus its `grams`. The sauce's components are scaled together so they total 40 g; displayed amounts are rounded to kitchen-friendly fractions (1/4 tsp, 1/2 tbsp, 1/4 cup steps). Servings multiplies every amount and the grocery list. Macros always show one bowl, with a "2 servings = 1,224 kcal" line when servings is over 1.
 
 ### Diet and allergens
 
-Wireframes: [W04](../../wireframes/png/w04.png), [W12](../../wireframes/png/w12.png).
+Wireframes: [W04](../../wireframes/png/w04.png), [W12](../../wireframes/png/w12.png), [W18](../../wireframes/png/w18.png).
 
 - Every ingredient and sauce component has `diet` (`vegan`, `vegetarian`, `omni`) and `allergens`. A bowl's diet is the least permissive of its parts; its allergens are the union.
 - Plant proteins are first-class: tofu, tempeh, seitan, black beans, chickpeas, lentils; vegetarian adds eggs and paneer.
 - Allergens: Peanut, Tree nut, Sesame, Soy, Gluten, Dairy, Egg, Fish, Shellfish. Data notes "check labels" (store soy sauce usually contains wheat; Kewpie contains egg).
-- **Tags:** each allergen has a fixed tag: custom SVG icon, short label, color. Color is never the only signal; in compact spots the tag shows the icon with the label as accessible name and tooltip. A bowl with none shows "No major allergens".
+- **Tags:** each allergen has a fixed tag: custom SVG icon, short label, color. Color is never the only signal; in compact spots the tag shows the icon with the label as accessible name. Tags inside ingredient cards are decorative (a card is already one big tap target); the legend opens from a "?" at the end of each step row and beside every standalone tag row. A bowl with none shows "No major allergens".
 - **Where tags appear:** ingredient and sauce-component cards, the Reveal (next to the share actions), share images and story cards, the video end card, archetype pages; (M2) published bowl pages and feed cards.
 - **Legend:** a "What do these mean?" button beside every tag row opens a popover listing all 9 tags with a one-line description. The legend is also on `/about`. Share images include a compact legend strip under the tags so the image stands alone.
 - **Filter bar (builder):** diet chips (All, Vegan, Vegetarian) and "Free of" allergen chips (one per allergen; "Free of gluten" doubles as gluten-free). Active filters hide cards that contain the excluded items, sauce components and presets included. Filters are saved in localStorage.
@@ -260,31 +285,37 @@ Wireframes: [W04](../../wireframes/png/w04.png), [W12](../../wireframes/png/w12.
 ### Navigation and history
 
 - Routes: `/` landing, `/build` builder (steps are in history state, not the path), `/s/:code` shared bowl, `/bowls/:slug` archetype, `/about`, `/my`. The logo always goes to `/`.
-- Step changes use `replaceState`. Opening the sauce sheet and opening the Reveal use `pushState`, so phone Back closes the sauce sheet first, then returns from Reveal to the builder, then leaves the builder. On `/s/:code`, Back from the Reveal goes to the landing.
-- Start over shows an "Undo" toast for 5 s instead of a confirm dialog.
+- Step changes use `replaceState`. Opening any sheet or popover (sauce station, filters, legend, wedge popover) and opening the Reveal use `pushState`, so phone Back and the iOS edge swipe close the open sheet first, then returns from Reveal to the builder, then leaves the builder. On `/s/:code`, Back from the Reveal goes to the landing.
+- Start over, Remove and Surprise me (on a Reveal) show an "Undo" toast for 5 s instead of a confirm dialog.
+- Installed to the home screen (standalone display mode) there is no browser Back button, so the header shows a back arrow on every route except `/` ([N01](../../wireframes/png/n01.png)).
 
 ### Mobile layout (375)
 
-- Use `100dvh` and safe-area insets. Before the first pick the bowl takes about 40% of the viewport; after the first pick it shrinks to about 28% (animated) and grows back on the Reveal.
+Wireframes: [F01](../../wireframes/png/f01.png), [F02](../../wireframes/png/f02.png), [F03](../../wireframes/png/f03.png).
+
+- Use `100dvh` and safe-area insets. The body never scrolls in the builder; the card grid is the only scroll container (`overscroll-behavior: contain`, so no pull-to-refresh or scroll chaining), which also keeps the iOS address bar still.
+- Zones at 375 x 812: safe area, header 44, bowl zone, meter 40, step tabs 40, step row 40 (rule text, legend "?", Filters), grid, action bar 60 plus the bottom inset. Spacing scale 4 / 8 / 12 / 16 / 24 / 32; 16 px side gutters.
+- Bowl zone: 40% of the viewport before the first pick, 28% after, 112 px while the grid is scrolled past 24 px (bowl on the left, a one-line contents summary on the right). Scrolling back to the top or changing step expands it. Caps: 360 / 260 on phones 430 to 599 wide. Short phones (under 700 tall): 36% / 24% / 96 and the step row merges into the tabs row. Under 360 wide: "SBC" logo mark, kcal and protein only on cards, step counter dropped once the Reveal button shows. Phone landscape: two panes, it only has to work.
+- Layout changes never tween height or width: the layout snaps to the new size in one frame and the bowl art and grid play from their old boxes with transforms (FLIP, 250 ms). Cards reserve their portion row, so selection never changes card height.
 - Filter chips collapse behind one "Filters" button with a count badge, opening a bottom sheet.
-- The sauce station is a bottom sheet: cup pinned at the top, presets row, then slot tabs (Base, Heat, Acid, Sweet, Aromatics), then a chip grid for the active slot.
-- Next / Add to bowl live in a sticky thumb-zone bar with `env(safe-area-inset-bottom)` padding. Toasts appear above that bar.
+- The sauce station is a bottom sheet that fills the screen below a 120 px strip of the bowl: cup pinned at the top, presets row (sideways scroll), then slot tabs (Base, Heat, Acid, Sweet, Aromatics), then a chip grid for the active slot.
+- Next / Add to bowl live in a sticky thumb-zone bar with `env(safe-area-inset-bottom)` padding. Toasts appear 12 px above that bar. Everything repeated per bowl (pick, portion, Next) sits in the bottom half of the screen.
 - Touch targets are at least 44 px; at least 8 px between a card's body and its portion control.
 - The legend opens as a bottom sheet on mobile and a popover on desktop. The Reveal recipe card has its own scroll container; the bowl stays pinned. No smooth-scroll library.
 
 ### Cards and portions
 
-Wireframes: [W03](../../wireframes/png/w03.png).
+Wireframes: [W03](../../wireframes/png/w03.png), [W19](../../wireframes/png/w19.png).
 
-- Tap a card body to select or deselect it. A selected card shows a check, and its bottom expands into a 3-segment portion control (Light / Regular / Extra), a radio group with arrow keys. Tapping a segment sets the portion; it never deselects.
+- Tap a card body to select or deselect it. Unselected cards show the grams they would get if added. A selected card shows a check, and its reserved bottom row cross-fades from allergen tags to a 3-segment portion control (Light / Regular / Extra), a radio group with arrow keys. Tapping a segment sets the portion; it never deselects.
 - Portion change tweens the pile size (about 250 ms) and ticks the macros; the live region says "Chicken breast, extra, 195 g".
 
 ### Motion vocabulary
 
-Reused everywhere, transform and opacity only:
+Reused everywhere, transform and opacity only (layout changes snap and FLIP; see Mobile layout):
 - Press: scale 0.96, 80 ms, on every button and card.
 - Swap: outgoing fade 100 ms, incoming stagger 30 ms (max 8 items staggered, the rest appear together). Used for step changes and filter changes; GSAP Flip for filter reflow only when 12 or fewer cards move.
-- Toast: slide up 200 ms, 2 s hold, slide down.
+- Toast: slide up 200 ms, 2 s hold (5 s with Undo), slide down. One at a time, newest replaces oldest. The timer pauses while the toast is hovered or focused, and the last Undo also stays in the step row until the next change, so keyboard and screen-reader users can reach it.
 - Error: the bowl wobble (limit) or a 3-shake on the control that failed.
 - Signature beats, each under 600 ms with a sound from the same family: the meter "pop" when protein crosses 20 / 30 / 40 g; a "Named it!" stamp when a sauce matches a preset; the Reveal name slam.
 
@@ -305,7 +336,7 @@ Step tabs are a `role="tablist"` (arrow keys) with the grid as the `tabpanel`. O
 
 ### Allergen tag contrast
 
-Tags are a neutral pill with dark text and the icon; the allergen color is only a left border or dot, so text contrast is at least 4.5:1 and the icon at least 3:1 on every background, including the share images. Compact tags are at least 24 px, and tapping one opens the legend (no hover-only tooltips).
+Tags are a neutral pill with dark text and the icon; the allergen color is only a left border or dot, so text contrast is at least 4.5:1 and the icon at least 3:1 on every background, including the share images. Compact tags are at least 24 px. Standalone tag rows (Reveal, archetype, published bowl) are tappable and open the legend; tags inside cards are not separate targets. No hover-only tooltips.
 
 ### Sound
 
@@ -314,6 +345,18 @@ On by default, but audio starts only after the first user gesture. Where support
 ### Reduced motion (full coverage)
 
 Fades only. Counters jump to their value, no type-in (the name just appears), no wobble (the toast still shows), no goo, no idle loop, replays jump to the end, hero shows the finished bowl. Video export is unaffected (it renders its own timeline).
+
+### Gestures
+
+Wireframes: [W21](../../wireframes/png/w21.png).
+
+Everything works by tap alone. Sheets follow a drag on the handle and close when released past 30% of their height or flicked down; tapping the scrim closes them too (the sauce in progress is kept as a draft). Preset and family chip rows scroll sideways with an edge fade. Not used: swipe between steps (it fights the iOS back swipe and the sideways rows), long-press, pinch, shake. `touch-action: manipulation` turns off double-tap zoom so fast taps register. Haptics (`navigator.vibrate`) only exist on Android Chrome; iPhone Safari has none.
+
+### Desktop and keyboard
+
+Wireframes: [D04](../../wireframes/png/d04.png).
+
+Hovering a selected card highlights its wedge and hovering a wedge highlights its card; cards lift 2 px on hover. Hover never carries information touch users lack. Each card grid is one tab stop (roving tabindex): arrows move, Space or Enter picks, Tab reaches the portion control. Shortcuts: 1 to 4 jump to a step, N next, R reveal (when ready), Esc closes a panel or popover, M toggles sound, ? shows the list. Shortcut hints appear only after the first key press. Single-letter shortcuts are ignored while typing and can be turned off from the list (WCAG 2.1.4).
 
 ### First visit
 
@@ -331,14 +374,17 @@ Three rows, one primary: Share row (Share image as primary, Share link, Download
 
 ### Empty, loading and error states
 
-Wireframes: [W10](../../wireframes/png/w10.png), [W11](../../wireframes/png/w11.png).
+Wireframes: [W10](../../wireframes/png/w10.png), [W11](../../wireframes/png/w11.png), [W20](../../wireframes/png/w20.png).
+
+- Loading: the shell paints the header and skeletons at their final sizes; no spinners in the builder. A card whose illustration fails keeps working with a placeholder.
 
 - Share buttons show a short spinner if the image Blobs are not ready yet, then proceed.
 - Web Share cancelled: nothing. Web Share or clipboard denied, export render failure, storage full: a toast with a short reason and Retry where it makes sense.
 - Image upload and analytics failures are silent (logged to the console only).
 - Fonts: text renders with a system fallback; the export render waits on `document.fonts.ready` (2 s timeout, then fallback font).
 - My bowls empty state: one illustrated empty bowl, "Nothing yet", and "Build your slop".
-- Offline: no service worker in v1. A failed navigation or API call shows a "You're offline" toast; the builder keeps working once loaded.
+- Offline: no service worker in v1. While offline, a banner under the header (polite live region) says building still works; everything already loaded keeps working, including sharing the link and image. Only the link-preview upload waits and retries once back online.
+- Video export failure: a toast with "Save image" and "Retry". Never downloads anything unasked.
 
 ## Catalog
 
@@ -391,7 +437,7 @@ Wireframes: [W09](../../wireframes/png/w09.png), [W10](../../wireframes/png/w10.
 - **Archetype images are seeded, not uploaded:** at deploy, a build script renders the 12 archetype previews (and the 8 fallbacks and archetype page OG images) in Node with `@resvg/resvg-js` from the same art module, and writes them to storage. Those keys are on a deny list for `PUT`, so nobody can replace them.
 - **Image cards:** story 1080x1920 and square 1080x1080: bowl, name, ingredients, kcal / P / C / F, allergen tags with legend strip, site URL printed on the image. Rendered when the Reveal mounts and held as Blobs, so share actions are synchronous inside the user gesture.
 - **Share actions:**
-  - "Share image": if `navigator.canShare({ files: [png] })`, share the story PNG with `text` = name + URL (some apps, such as Instagram stories, drop the text; the URL printed on the image covers that). Otherwise the button becomes "Download image".
+  - "Share image": if `navigator.canShare({ files: [png] })`, share the story PNG with `text` = name + URL (some apps, such as Instagram stories, drop the text; the URL printed on the image covers that). Otherwise (most desktop browsers) it opens a small share sheet, a popover on desktop, with the link, Copy link, Download square, Download story and Save video ([W20](../../wireframes/png/w20.png)). Where files can be shared, "Save video" shares the MP4 to the share sheet instead of downloading (that is how it reaches the iPhone camera roll) and is labeled "Share video".
   - "Share link": `navigator.share({ title, url })` where available, else copy to clipboard with a toast.
   - Both are separate buttons so neither path hides the other.
 - **Default OG:** the home page has a branded OG image and description.
@@ -664,6 +710,14 @@ slop-bowl-club/
 - **SVG node count on low-end phones:** profile 6 wedges at Extra portions early; adjust the cap.
 - **R2 enablement:** R2 needs a payment method on the Cloudflare account even on the free tier. If the owner does not want that, use the D1 blob fallback.
 
+## Install and native apps
+
+Wireframes: [N01](../../wireframes/png/n01.png), [N02](../../wireframes/png/n02.png).
+
+M1 is a website that installs to the home screen. It ships a web app manifest (name "Slop Bowl Club", short_name "Slop Club", display standalone, start_url `/?src=app`, brand theme and background colors, 192 / 512 / maskable icons, portrait preferred but not locked). An install card appears on My bowls only after a second saved bowl, never on first visit or as a popup; "Not now" hides it for 30 days. Android Chrome uses the saved `beforeinstallprompt`; iPhone gets a 3-step "Add to Home Screen" sheet. Verify during the build whether Chrome still needs a service worker for the install prompt; if so, ship a minimal one.
+
+Native iOS and Android apps are later and would wrap the same build with Capacitor rather than a rewrite. To keep that cheap, M1 puts platform features behind small adapters: share, download, haptics, storage, back handling, deep links and audio session. In a native shell these map to the native share sheet, Save to Photos, the Haptics plugin (iPhone included), the Preferences plugin, the Android back button, Universal Links / App Links for `/s/:code`, and a native ambient audio session. Video export runs as-is in the webview but its spike must be re-run there. Store risk: Apple rejects apps that are only a website (guideline 4.2), so native share, haptics, saving to Photos and offline launch are what make the case. Decide after M1 has real users.
+
 ## Later (not in M1 or M2)
 
 - Cooking notes per ingredient.
@@ -672,6 +726,7 @@ slop-bowl-club/
 - Bowl of the day daily challenge.
 - Toppings step.
 - Sauce portions.
+- Offline relaunch (service worker caching the app shell), then the native iOS and Android apps (see Install and native apps).
 
 ## Build order (for the plan)
 
