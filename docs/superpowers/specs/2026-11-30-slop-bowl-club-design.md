@@ -100,9 +100,36 @@ The owner picked Cloudflare + D1.
 
 Link preview images: pre-rendering every combination was rejected (too many). The owner's alternative, render each unique bowl once in the browser and cache it, was adopted.
 
+## Wireframes
+
+Low-fidelity wireframes for every M1 screen plus the two M2 screens live in [docs/wireframes/](../../wireframes/README.md): the flow diagram, a screen index mapped to sections of this doc, the HTML source and 2x PNG renders. Sections below link the screens they describe. Where a wireframe and this doc disagree, this doc wins and the wireframe gets fixed.
+
+| # | Screen | Route |
+|---|---|---|
+| [W01](../../wireframes/png/w01.png) | Landing | `/` |
+| [W02](../../wireframes/png/w02.png) | Builder: Base step, first visit | `/build` |
+| [W03](../../wireframes/png/w03.png) | Protein picked, portion set | `/build` |
+| [W04](../../wireframes/png/w04.png) | Filters sheet | `/build` |
+| [W05](../../wireframes/png/w05.png) | Veggies: limit reached | `/build` |
+| [W06](../../wireframes/png/w06.png) | Sauce station | `/build` |
+| [W07](../../wireframes/png/w07.png) | Reveal (top) | `/build` |
+| [W08](../../wireframes/png/w08.png) | Reveal (scrolled): recipe, macros, grocery list | `/build` |
+| [W09](../../wireframes/png/w09.png) | Share outputs (story, square, link preview, video) | n/a |
+| [W10](../../wireframes/png/w10.png) | Shared link arrival + invalid code | `/s/:code` |
+| [W11](../../wireframes/png/w11.png) | My bowls + empty state | `/my` |
+| [W12](../../wireframes/png/w12.png) | Allergen legend | sheet |
+| [W13](../../wireframes/png/w13.png) | Archetype page | `/bowls/:slug` |
+| [W14](../../wireframes/png/w14.png) | Desktop builder (1280) | `/build` |
+| [W15](../../wireframes/png/w15.png) | Feed (M2) | `/feed` |
+| [W16](../../wireframes/png/w16.png) | Published bowl with spoons (M2) | `/b/:id` |
+
+Main path: W01 Landing, W02 to W05 builder steps (W04 filters and W12 legend as side sheets), W06 sauce, W07/W08 Reveal, then W09 share, W11 save or Remix back to W02. A shared link lands on W10; an archetype card goes W13 then into the builder prefilled.
+
 ## Experience
 
 ### Layout
+
+Wireframes: [W01](../../wireframes/png/w01.png), [W02](../../wireframes/png/w02.png), [W14](../../wireframes/png/w14.png).
 
 Mobile (375): bowl pinned at the top (about 40%, shrinking to about 28% after the first pick; see Interaction details) with the protein meter under it, step tabs, a Filters button, then the card grid scrolls below (2 columns). Desktop (1280): bowl and meter on the left half, sticky; step tabs, filter bar and a 3 to 4 column card grid on the right. Header: logo, My bowls, mute toggle. Footer: About link.
 
@@ -119,6 +146,8 @@ mobile                      desktop
 ```
 
 ### Steps and selection rules
+
+Wireframes: [W02](../../wireframes/png/w02.png), [W03](../../wireframes/png/w03.png), [W05](../../wireframes/png/w05.png).
 
 | Step | Rule |
 |---|---|
@@ -164,6 +193,8 @@ Global motion rules:
 
 ### Sauce station
 
+Wireframes: [W06](../../wireframes/png/w06.png).
+
 The Sauce step opens a sauce station: a cup in the center, five slots around it, presets in a row above.
 
 | Slot | Picks | Examples |
@@ -186,6 +217,8 @@ Presets (20): spicy mayo, gochujang mayo, yum yum, chipotle mayo, garlic aioli, 
 
 ### Reveal
 
+Wireframes: [W07](../../wireframes/png/w07.png), [W08](../../wireframes/png/w08.png).
+
 (Action grouping and focus: see Interaction details.) The bowl scales up and rotates slightly, a generated bowl name types in ("The Gochujang Goblin", "Hot Honey Hustle"), then the recipe card slides up:
 
 - Ingredients with grams (see Portions and grams).
@@ -199,11 +232,15 @@ The name generator uses word lists keyed to dominant flavor (sauce heat, sweetne
 
 ### Portions and grams
 
+Wireframes: [W03](../../wireframes/png/w03.png), [W08](../../wireframes/png/w08.png).
+
 Category totals at Regular: base 150 g, protein 130 g, veg 120 g, 40 g per sauce. Each category total is split equally across its picks, then each pick is scaled by its portion multiplier (Light 0.5, Regular 1, Extra 1.5). Example: two bases, one Extra: 75 g x 1.5 = 113 g and 75 g. Sauces are not portioned in v1.
 
 Sauce recipes: each component has a default `amount` and `unit` plus its `grams`. The sauce's components are scaled together so they total 40 g; displayed amounts are rounded to kitchen-friendly fractions (1/4 tsp, 1/2 tbsp, 1/4 cup steps). Servings multiplies everything.
 
 ### Diet and allergens
+
+Wireframes: [W04](../../wireframes/png/w04.png), [W12](../../wireframes/png/w12.png).
 
 - Every ingredient and sauce component has `diet` (`vegan`, `vegetarian`, `omni`) and `allergens`. A bowl's diet is the least permissive of its parts; its allergens are the union.
 - Plant proteins are first-class: tofu, tempeh, seitan, black beans, chickpeas, lentils; vegetarian adds eggs and paneer.
@@ -236,6 +273,8 @@ Sauce recipes: each component has a default `amount` and `unit` plus its `grams`
 - The legend opens as a bottom sheet on mobile and a popover on desktop. The Reveal recipe card has its own scroll container; the bowl stays pinned. No smooth-scroll library.
 
 ### Cards and portions
+
+Wireframes: [W03](../../wireframes/png/w03.png).
 
 - Tap a card body to select or deselect it. A selected card shows a check, and its bottom expands into a 3-segment portion control (Light / Regular / Extra), a radio group with arrow keys. Tapping a segment sets the portion; it never deselects.
 - Portion change tweens the pile size (about 250 ms) and ticks the macros; the live region says "Chicken breast, extra, 195 g".
@@ -278,15 +317,21 @@ Fades only. Counters jump to their value, no type-in (the name just appears), no
 
 ### First visit
 
+Wireframes: [W01](../../wireframes/png/w01.png), [W02](../../wireframes/png/w02.png).
+
 - Step 1 shows a one-line prompt ("Pick a base. Watch it drop.") that fades after the first pick.
 - If there is no input for about 4 s on step 1, the first card wiggles once (not under reduced motion).
 - Visitors from a shared link: the Reveal is labeled "Someone's slop bowl" until they edit or save it, and the primary action is "Remix this bowl" (opens it in the builder), with "Build your own" beside it.
 
 ### Reveal action grouping
 
+Wireframes: [W07](../../wireframes/png/w07.png).
+
 Three rows, one primary: Share row (Share image as primary, Share link, Download, Save video); Keep row (Save to My bowls, (M2) Post to the Slop Feed); Bowl row (Edit bowl, Surprise me, Start over as a text link). Exception: on a shared bowl (`/s/`, not yet edited or saved), "Remix this bowl" is the primary and Share image becomes secondary.
 
 ### Empty, loading and error states
+
+Wireframes: [W10](../../wireframes/png/w10.png), [W11](../../wireframes/png/w11.png).
 
 - Share buttons show a short spinner if the image Blobs are not ready yet, then proceed.
 - Web Share cancelled: nothing. Web Share or clipboard denied, export render failure, storage full: a toast with a short reason and Retry where it makes sense.
@@ -296,6 +341,8 @@ Three rows, one primary: Share row (Share image as primary, Share link, Download
 - Offline: no service worker in v1. A failed navigation or API call shows a "You're offline" toast; the builder keeps working once loaded.
 
 ## Catalog
+
+Wireframes: [W13](../../wireframes/png/w13.png).
 
 v1 size (trimmed from research to keep illustration work bounded):
 
@@ -335,6 +382,8 @@ A golden test computes macros for all 12 archetypes at Regular portions, 1 servi
 
 ## Sharing
 
+Wireframes: [W09](../../wireframes/png/w09.png), [W10](../../wireframes/png/w10.png).
+
 - **Link:** `/s/<code>`. The code is the bowl encoded with the codec (see Codec). Opening a link plays the replay, then shows the Reveal. Invalid codes follow the Codec rules. (M2) Published bowls use `/b/<id>`.
 - **Link previews:** the Worker uses HTMLRewriter on `/s/<code>` (and, M2, `/b/<id>`) to inject `og:title` (bowl name), `og:description` (ingredients, kcal / P / C / F, allergens; rating if published) and `og:image` = `/img/v<ART_VERSION>/<code>.png`. It decodes the code with the shared codec, so `/s/` needs no database read. `ART_VERSION` is a shared constant.
 - **Unique-bowl image cache (owner's idea):** each unique bowl's 1200x630 preview is rendered once in a browser and stored, keyed by art version and code. Timing: when the Reveal mounts (after its intro animation, in an idle callback), the browser first checks a localStorage list of codes it already uploaded (skip if present), then `HEAD /img/v<ART_VERSION>/<code>.png`. HEAD returns 404 when no stored image exists (GET serves the fallback image, HEAD never does). On 404 it renders the preview, gets a Turnstile token on demand (`turnstile.execute`, invisible widget, no user gesture needed), and uploads (`PUT /api/img/v<ART_VERSION>/<code>`; the Worker rejects a version that is not the current `ART_VERSION`, so a stale bundle cannot store old art under a new key). This happens before the user usually reaches Share, so the first crawler hit almost always finds the real image. If a share beats the upload, the platform may cache the fallback; accepted. Storage: R2 or the D1 blob table (decided before the Worker task starts). `/img/...` serves from storage with `Cache-Control: public, max-age=31536000, immutable` (the Cache API is not used; it is a no-op on `workers.dev`). If nothing is stored, it serves one of 8 pre-rendered fallback images (one per protein family plus a generic one, short cache), generated at build time by a Node script from the art module.
@@ -358,6 +407,8 @@ One mechanism for everything turned into pixels: an offscreen (hidden, `aria-hid
 Spike (runs in parallel with M1 UI work, since nothing else depends on it): on an iPhone 12-class device, 180 frames encode in 10 s or less and the file uploads and plays in Instagram and TikTok. If per-frame SVG rasterizing is the bottleneck, try pre-rasterized sprite sheets per ingredient. If WebCodecs fails on iOS, use the MediaRecorder MP4 path there.
 
 ## Community (M2)
+
+Wireframes: [W15](../../wireframes/png/w15.png), [W16](../../wireframes/png/w16.png).
 
 ### Experience
 

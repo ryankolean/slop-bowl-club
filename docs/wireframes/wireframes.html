@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slop Bowl Club: wireframes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --ink: #222; --mid: #777; --line: #bbb; --fill: #eee; --fill2: #f6f6f6;
+    --accent: #e8622a; --accent-soft: #fde3d6; --warn: #b3261e; --ok: #2e7d32;
+    --note: #fff8c5;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; font: 13px/1.35 -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: #fafafa; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .intro { color: var(--mid); margin: 0 0 32px; max-width: 760px; }
+  section.screen { display: flex; gap: 28px; align-items: flex-start; padding: 28px; margin: 0 0 32px; background: #fff; border: 1px solid #e3e3e3; border-radius: 12px; width: max-content; }
+  .screen h2 { font-size: 15px; margin: 0 0 4px; }
+  .screen .route { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--mid); margin-bottom: 12px; }
+  .notes { width: 330px; }
+  .notes ol { margin: 0; padding-left: 20px; }
+  .notes li { margin: 0 0 7px; }
+  .notes .tag { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 8px; background: var(--fill); color: var(--mid); margin-left: 4px; }
+
+  /* device frames */
+  .phone { position: relative; width: 375px; height: 760px; border: 2px solid var(--ink); border-radius: 28px; overflow: hidden; background: #fff; flex: none; }
+  .phone.tall { height: 900px; }
+  .desk { position: relative; width: 960px; height: 600px; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; background: #fff; flex: none; }
+  .header { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border-bottom: 1px solid var(--line); }
+  .logo { font-weight: 800; letter-spacing: .2px; }
+  .hicons { display: flex; gap: 8px; }
+  .icon { width: 28px; height: 28px; border: 1.5px solid var(--ink); border-radius: 8px; display: grid; place-items: center; font-size: 10px; }
+
+  .callout { position: absolute; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; z-index: 5; box-shadow: 0 0 0 2px #fff; }
+
+  .box { border: 1.5px solid var(--line); border-radius: 10px; background: var(--fill2); }
+  .ph { background: repeating-linear-gradient(45deg, #f1f1f1 0 6px, #e7e7e7 6px 12px); border: 1.5px solid var(--line); border-radius: 8px; }
+  .txt { height: 8px; background: #cfcfcf; border-radius: 4px; margin: 5px 0; }
+  .txt.dark { background: #8d8d8d; }
+  .txt.w30 { width: 30%; } .txt.w40 { width: 40%; } .txt.w50 { width: 50%; } .txt.w60 { width: 60%; } .txt.w70 { width: 70%; } .txt.w80 { width: 80%; }
+  .big { font-size: 22px; font-weight: 800; line-height: 1.1; }
+  .small { font-size: 11px; color: var(--mid); }
+  .center { text-align: center; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 20px; font-weight: 600; font-size: 12px; background: #fff; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.ghost { border-style: dashed; color: var(--mid); }
+  .btn.link { border: none; text-decoration: underline; color: var(--mid); padding: 0 6px; }
+  .btn.sm { height: 30px; font-size: 11px; padding: 0 10px; }
+  .btn.block { display: flex; width: 100%; }
+
+  .tabs { display: flex; border-bottom: 1.5px solid var(--line); }
+  .tab { flex: 1; text-align: center; padding: 9px 0 7px; font-weight: 600; font-size: 12px; color: var(--mid); }
+  .tab.on { color: var(--ink); border-bottom: 3px solid var(--accent); }
+  .tab .ck { color: var(--ok); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { height: 30px; padding: 0 10px; border: 1.5px solid var(--line); border-radius: 15px; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; background: #fff; }
+  .chip.on { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mid); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .card { border: 1.5px solid var(--line); border-radius: 12px; padding: 8px; background: #fff; position: relative; }
+  .card.sel { border: 2.5px solid var(--accent); }
+  .card.dim { opacity: .35; }
+  .card .art { height: 62px; border-radius: 8px; }
+  .card .nm { font-weight: 700; font-size: 12px; margin-top: 6px; }
+  .card .mac { font-size: 10px; color: var(--mid); }
+  .card .atags { display: flex; gap: 3px; margin-top: 4px; }
+  .card .check { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; display: grid; place-items: center; }
+  .seg { display: flex; margin-top: 8px; border: 1.5px solid var(--ink); border-radius: 8px; overflow: hidden; }
+  .seg span { flex: 1; text-align: center; font-size: 10px; padding: 6px 0; border-right: 1px solid var(--ink); }
+  .seg span:last-child { border-right: none; }
+  .seg span.on { background: var(--ink); color: #fff; }
+
+  .atag { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 6px 0 4px; border: 1px solid var(--line); border-left: 4px solid var(--mid); border-radius: 10px; font-size: 9.5px; background: #fff; }
+  .atag i { width: 9px; height: 9px; border-radius: 50%; background: #555; display: inline-block; }
+  .atag.mini { width: 22px; padding: 0; justify-content: center; border-left-width: 1px; }
+  .a-peanut { border-left-color: #a1662f; } .a-sesame { border-left-color: #c9a227; } .a-soy { border-left-color: #6b8e23; }
+  .a-gluten { border-left-color: #d4a017; } .a-dairy { border-left-color: #6fa8dc; } .a-egg { border-left-color: #f1c232; }
+  .a-fish { border-left-color: #3d85c6; } .a-shell { border-left-color: #e06666; } .a-nut { border-left-color: #8e7cc3; } .a-none { border-left-color: var(--ok); }
+
+  .meter { padding: 6px 14px 8px; }
+  .meter .barwrap { position: relative; height: 12px; border: 1.5px solid var(--ink); border-radius: 6px; overflow: hidden; }
+  .meter .barfill { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+  .meter .ticks span { position: absolute; top: -2px; bottom: -2px; width: 1.5px; background: var(--ink); }
+  .meter .row { display: flex; justify-content: space-between; font-size: 10.5px; margin-top: 4px; }
+  .meter .row b { font-size: 12px; }
+
+  .bowlzone { display: grid; place-items: center; background: var(--fill2); border-bottom: 1px solid var(--line); position: relative; }
+
+  .bottombar { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 14px 24px; background: #fff; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center; }
+  .homeind { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); width: 120px; height: 4px; background: var(--ink); border-radius: 2px; z-index: 6; }
+
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-top-left-radius: 18px; border-top-right-radius: 18px; border: 1.5px solid var(--ink); border-bottom: none; padding: 10px 14px 28px; z-index: 4; }
+  .sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 10px; }
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.35); z-index: 3; }
+
+  .toast { position: absolute; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 18px; padding: 9px 14px; font-size: 12px; font-weight: 600; white-space: nowrap; z-index: 6; }
+  .warnline { font-size: 11px; color: var(--warn); border: 1.5px dashed var(--warn); border-radius: 8px; padding: 6px 8px; }
+  .stamp { position: absolute; border: 3px solid var(--accent); color: var(--accent); font-weight: 900; font-size: 15px; padding: 3px 10px; border-radius: 6px; transform: rotate(-8deg); background: #fff; z-index: 5; }
+  .anno { font-size: 10.5px; color: var(--accent); font-style: italic; }
+  .divider { border-top: 1px solid var(--line); margin: 10px 0; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .between { display: flex; justify-content: space-between; align-items: center; }
+  .stack > * + * { margin-top: 8px; }
+  .pad { padding: 12px 14px; }
+  .kv { display: flex; justify-content: space-between; font-size: 11.5px; padding: 3px 0; border-bottom: 1px dotted var(--line); }
+  .macrobar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; border: 1.5px solid var(--ink); }
+  .macrobar span:nth-child(1) { background: var(--accent); } .macrobar span:nth-child(2) { background: #f3b38f; } .macrobar span:nth-child(3) { background: #ddd; }
+  .stepper { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 18px; overflow: hidden; height: 32px; align-items: center; }
+  .stepper span { padding: 0 12px; font-weight: 700; }
+  .stepper span + span { border-left: 1.5px solid var(--ink); }
+  .spoons { display: flex; gap: 4px; }
+  .spoon { width: 22px; height: 22px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; border: 1.5px solid var(--ink); }
+  .spoon.on { background: var(--accent); border-color: var(--accent); }
+  .frame-label { white-space: nowrap; position: absolute; top: -1px; left: 50%; transform: translateX(-50%); font-size: 9px; background: var(--ink); color: #fff; padding: 1px 8px; border-radius: 0 0 6px 6px; z-index: 7; }
+  .mini-phone { width: 170px; height: 300px; border: 2px solid var(--ink); border-radius: 16px; position: relative; overflow: hidden; background: #fff; }
+</style>
+</head>
+<body>
+
+<!-- Reusable bowl drawings -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="grain" width="8" height="6" patternUnits="userSpaceOnUse">
+      <ellipse cx="4" cy="3" rx="2.6" ry="1.3" fill="#d9d2c0"/>
+    </pattern>
+    <symbol id="bowl-empty" viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="92" fill="#fff" stroke="#222" stroke-width="3"/>
+      <circle cx="100" cy="100" r="76" fill="#f3f3f3" stroke="#bbb" stroke-width="1.5"/>
+    </symbol>
+    <symbol id="bowl-base" viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="92" fill="#fff" stroke="#222" stroke-width="3"/>
+      <circle cx="100" cy="100" r="76" fill="url(#grain)" stroke="#bbb" stroke-width="1.5"/>
+    </symbol>
+    <symbol id="bowl-wedges" viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="92" fill="#fff" stroke="#222" stroke-width="3"/>
+      <circle cx="100" cy="100" r="76" fill="url(#grain)" stroke="#bbb" stroke-width="1.5"/>
+      <path d="M100 100 L100 24 A76 76 0 0 1 165.8 62 Z" fill="#e8c9a8" stroke="#888"/>
+      <path d="M100 100 L165.8 62 A76 76 0 0 1 165.8 138 Z" fill="#b9d7a8" stroke="#888"/>
+      <g fill="#c98f5f" stroke="#7a5236" stroke-width="1"><rect x="112" y="40" width="12" height="10" rx="2"/><rect x="128" y="52" width="12" height="10" rx="2" transform="rotate(20 134 57)"/><rect x="110" y="62" width="12" height="10" rx="2" transform="rotate(-15 116 67)"/><rect x="138" y="70" width="11" height="9" rx="2"/></g>
+      <g fill="#6aa84f"><circle cx="140" cy="94" r="7"/><circle cx="150" cy="108" r="6"/><circle cx="134" cy="114" r="6.5"/><circle cx="152" cy="124" r="5.5"/></g>
+    </symbol>
+    <symbol id="bowl-full" viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="92" fill="#fff" stroke="#222" stroke-width="3"/>
+      <circle cx="100" cy="100" r="76" fill="url(#grain)" stroke="#bbb" stroke-width="1.5"/>
+      <path d="M100 100 L100 24 A76 76 0 0 1 165.8 62 Z" fill="#e8c9a8" stroke="#888"/>
+      <path d="M100 100 L165.8 62 A76 76 0 0 1 165.8 138 Z" fill="#b9d7a8" stroke="#888"/>
+      <path d="M100 100 L165.8 138 A76 76 0 0 1 100 176 Z" fill="#f4b6a0" stroke="#888"/>
+      <path d="M100 100 L100 176 A76 76 0 0 1 34.2 138 Z" fill="#cfe2f3" stroke="#888"/>
+      <path d="M100 100 L34.2 138 A76 76 0 0 1 34.2 62 Z" fill="#fff2b3" stroke="#888"/>
+      <g fill="#c98f5f"><rect x="112" y="40" width="12" height="10" rx="2"/><rect x="128" y="52" width="12" height="10" rx="2"/><rect x="110" y="62" width="12" height="10" rx="2"/></g>
+      <g fill="#6aa84f"><circle cx="140" cy="94" r="7"/><circle cx="150" cy="108" r="6"/><circle cx="134" cy="114" r="6.5"/></g>
+      <path d="M40 60 C70 75, 80 50, 110 70 S150 90, 168 120" fill="none" stroke="#d2691e" stroke-width="6" stroke-linecap="round"/>
+      <path d="M45 140 C70 120, 95 145, 120 125 S150 110, 160 80" fill="none" stroke="#f5deb3" stroke-width="5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="cup" viewBox="0 0 120 120">
+      <path d="M20 30 H100 L92 104 Q90 112 82 112 H38 Q30 112 28 104 Z" fill="#fff" stroke="#222" stroke-width="3"/>
+      <path d="M26 64 Q60 54 94 64 L92 104 Q90 110 82 110 H38 Q30 110 28 104 Z" fill="#e9a07a" stroke="none"/>
+      <path d="M40 76 q12 -10 24 0 t24 0" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/>
+    </symbol>
+  </defs>
+</svg>
+
+<h1>Slop Bowl Club: wireframes</h1>
+<p class="intro">Low-fidelity layouts for every screen in the approved design (docs/superpowers/specs/2026-11-30-slop-bowl-club-design.md). Gray boxes are placeholders, orange marks the primary action, numbered dots match the notes. Mobile frames are 375 px wide; motion is described in the notes, not drawn. Brand look is not decided yet, so nothing here is visual design.</p>
+
+<!-- W01 Landing -->
+<section class="screen" id="w01">
+  <div class="phone">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon">My</span><span class="icon">&#9835;</span></div></div>
+    <div class="pad center" style="padding-top:26px">
+      <div class="big">Build your slop.</div>
+      <div class="small" style="margin-top:6px">Base. Protein. Veggies. A sauce you mix yourself.</div>
+    </div>
+    <div style="display:grid;place-items:center;height:290px;position:relative">
+      <svg width="250" height="250"><use href="#bowl-wedges"/></svg>
+      <span class="btn sm ghost" style="position:absolute;right:16px;bottom:6px">Skip</span>
+    </div>
+    <div class="pad stack" style="padding-top:4px">
+      <span class="btn primary block">Build your slop</span>
+      <span class="btn block">Surprise me</span>
+      <span class="btn block ghost">My bowls (3)</span>
+    </div>
+    <div class="pad"><div class="small">Popular bowls</div><div class="row" style="margin-top:6px"><span class="chip">Gochujang beef</span><span class="chip">Hot honey</span><span class="chip">Peanut tofu</span></div></div>
+    <div class="callout" style="top:70px;left:30px">1</div>
+    <div class="callout" style="top:160px;left:290px">2</div>
+    <div class="callout" style="top:452px;left:6px">3</div>
+    <div class="callout" style="top:560px;left:6px">4</div>
+    <div class="callout" style="top:640px;left:6px">5</div>
+    <div class="homeind"></div>
+  </div>
+  <div class="notes">
+    <h2>W01 Landing</h2><div class="route">/</div>
+    <ol>
+      <li>Headline and buttons paint first (they are the LCP element). Goal 10.</li>
+      <li>Hero bowl builds a random archetype by itself after first paint, about 3 s. Skip button and taps on empty space finish it. Reduced motion shows the finished bowl.</li>
+      <li>Primary: Build your slop goes to the builder (W02). Surprise me builds a random bowl, respecting saved filters, and lands on the Reveal (W07).</li>
+      <li>My bowls only appears for returning visitors with saved bowls (W11).</li>
+      <li>Archetype links go to the prerendered recipe pages (W13). Header: logo always returns here; My bowls; sound toggle (44 px, aria-pressed).</li>
+    </ol>
+  </div>
+</section>
+
+<!-- W02 Builder: Base step, first visit -->
+<section class="screen" id="w02">
+  <div class="phone">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon">My</span><span class="icon">&#9835;</span></div></div>
+    <div class="bowlzone" style="height:270px">
+      <svg width="210" height="210"><use href="#bowl-empty"/></svg>
+      <div class="small" style="position:absolute;bottom:8px">Pick a base. Watch it drop.</div>
+    </div>
+    <div class="meter"><div class="barwrap"><div class="barfill" style="width:0%"></div><div class="ticks"><span style="left:40%"></span><span style="left:60%"></span><span style="left:80%"></span></div></div><div class="row"><span><b>0 g</b> protein</span><span>0 kcal / C 0 / F 0</span></div></div>
+    <div class="tabs"><div class="tab on">Base</div><div class="tab">Protein</div><div class="tab">Veggies</div><div class="tab">Sauce</div></div>
+    <div class="between pad" style="padding:8px 14px"><span style="font-weight:700">Pick 1 or 2 bases</span><span class="chip">Filters &middot; 0</span></div>
+    <div class="grid2" style="padding:0 14px">
+      <div class="card"><div class="art ph"></div><div class="nm">Jasmine rice</div><div class="mac">150 g &middot; 195 kcal &middot; P4</div></div>
+      <div class="card" style="transform:rotate(-2deg)"><div class="art ph"></div><div class="nm">Brown rice</div><div class="mac">150 g &middot; 185 kcal &middot; P4</div></div>
+      <div class="card"><div class="art ph"></div><div class="nm">Crispy potatoes</div><div class="mac">150 g &middot; 150 kcal</div></div>
+      <div class="card"><div class="art ph"></div><div class="nm">Rice noodles</div><div class="mac">150 g &middot; 160 kcal</div><div class="atags"><span class="atag mini a-gluten"><i></i></span></div></div>
+    </div>
+    <div class="bottombar"><span class="small" style="flex:1">Step 1 of 4</span><span class="btn" style="opacity:.4">Next: Protein</span></div>
+    <div class="callout" style="top:60px;left:14px">1</div>
+    <div class="callout" style="top:322px;left:6px">2</div>
+    <div class="callout" style="top:362px;left:6px">3</div>
+    <div class="callout" style="top:405px;left:330px">4</div>
+    <div class="callout" style="top:460px;left:180px">5</div>
+    <div class="callout" style="top:705px;left:330px">6</div>
+    <div class="homeind"></div>
+  </div>
+  <div class="notes">
+    <h2>W02 Builder: Base step, first visit</h2><div class="route">/build (step in history state)</div>
+    <ol>
+      <li>Bowl pinned at about 40% of the viewport before the first pick; shrinks to about 28% after it (W03). One-line prompt fades after the first pick.</li>
+      <li>Protein meter: role=meter, ticks at 20 / 30 / 40 g, kcal / carbs / fat counters beside it.</li>
+      <li>Step tabs are a tablist (arrow keys). Steps can be visited in any order; replaceState, so Back does not walk through tabs.</li>
+      <li>Filters button with active count opens the filter sheet (W04).</li>
+      <li>Cards: illustration, name, macros for the current portion, allergen tags. After about 4 s idle on step 1 the first card wiggles once.</li>
+      <li>Sticky thumb-zone bar with safe-area padding. Next stays disabled until the step minimum is met (Base 1).</li>
+    </ol>
+  </div>
+</section>
+
+<!-- W03 Builder: Protein step with a selection -->
+<section class="screen" id="w03">
+  <div class="phone">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon">My</span><span class="icon">&#9835;</span></div></div>
+    <div class="bowlzone" style="height:200px"><svg width="170" height="170"><use href="#bowl-wedges"/></svg></div>
+    <div class="meter"><div class="barwrap"><div class="barfill" style="width:58%"></div><div class="ticks"><span style="left:40%"></span><span style="left:60%"></span><span style="left:80%"></span></div></div><div class="row"><span><b>29 g</b> protein</span><span>420 kcal / C 48 / F 9</span></div></div>
+    <div class="tabs"><div class="tab"><span class="ck">&#10003;</span> Base</div><div class="tab on">Protein</div><div class="tab">Veggies</div><div class="tab">Sauce</div></div>
+    <div class="between pad" style="padding:8px 14px"><span style="font-weight:700">Pick 1 or 2 proteins</span><span class="chip on">Filters &middot; 1</span></div>
+    <div class="grid2" style="padding:0 14px">
+      <div class="card sel"><span class="check">&#10003;</span><div class="art ph"></div><div class="nm">Chicken thigh</div><div class="mac">195 g &middot; 380 kcal &middot; P42</div><div class="seg"><span>Light</span><span>Reg</span><span class="on">Extra</span></div></div>
+      <div class="card"><div class="art ph"></div><div class="nm">Tofu</div><div class="mac">130 g &middot; 105 kcal &middot; P11</div><div class="atags"><span class="atag mini a-soy"><i></i></span></div></div>
+      <div class="card"><div class="art ph"></div><div class="nm">Salmon</div><div class="mac">130 g &middot; 270 kcal &middot; P29</div><div class="atags"><span class="atag mini a-fish"><i></i></span></div></div>
+      <div class="card"><div class="art ph"></div><div class="nm">Chickpeas</div><div class="mac">130 g &middot; 210 kcal &middot; P11</div></div>
+    </div>
+    <div class="bottombar"><span class="small" style="flex:1">Step 2 of 4</span><span class="btn primary">Next: Veggies</span></div>
+    <div class="callout" style="top:60px;left:14px">1</div>
+    <div class="callout" style="top:250px;left:6px">2</div>
+    <div class="callout" style="top:296px;left:82px">3</div>
+    <div class="callout" style="top:440px;left:6px">4</div>
+    <div class="callout" style="top:500px;left:150px">5</div>
+    <div class="homeind"></div>
+  </div>
+  <div class="notes">
+    <h2>W03 Builder: protein picked, portion set</h2><div class="route">/build</div>
+    <ol>
+      <li>Bowl shrinks to about 28% after the first pick. Each protein or veg gets its own wedge, clockwise in pick order; wedges re-flow with Flip.</li>
+      <li>Meter counts up (GSAP tween); crossing 20 / 30 / 40 g plays the meter "pop" with a sound.</li>
+      <li>Completed steps show a check on their tab.</li>
+      <li>Tap the card body to select or deselect. A selected card shows a check and expands a Light / Regular / Extra radio group (arrow keys). Changing portion tweens pile size and macros; live region: "Chicken thigh, extra, 195 g".</li>
+      <li>Cards show allergen tags as compact icons (label as accessible name; tap opens the legend, W12).</li>
+    </ol>
+  </div>
+</section>
+
+<!-- W04 Filters sheet + filtered-out warning -->
+<section class="screen" id="w04">
+  <div class="phone">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon">My</span><span class="icon">&#9835;</span></div></div>
+    <div class="bowlzone" style="height:200px"><svg width="170" height="170"><use href="#bowl-wedges"/></svg></div>
+    <div class="scrim"></div>
+    <div class="sheet" style="height:480px">
+      <div class="grab"></div>
+      <div class="between"><b>Filters</b><span class="btn link">Clear all</span></div>
+      <div class="small" style="margin:12px 0 6px">Diet</div>
+      <div class="chips"><span class="chip">All</span><span class="chip on">Vegetarian</span><span class="chip">Vegan</span></div>
+      <div class="small" style="margin:14px 0 6px">Free of</div>
+      <div class="chips">
+        <span class="chip on"><span class="atag mini a-peanut" style="border:none"><i></i></span>Peanut</span>
+        <span class="chip"><span class="atag mini a-nut" style="border:none"><i></i></span>Tree nut</span>
+        <span class="chip on"><span class="atag mini a-sesame" style="border:none"><i></i></span>Sesame</span>
+        <span class="chip"><span class="atag mini a-soy" style="border:none"><i></i></span>Soy</span>
+        <span class="chip"><span class="atag mini a-gluten" style="border:none"><i></i></span>Gluten</span>
+        <span class="chip"><span class="atag mini a-dairy" style="border:none"><i></i></span>Dairy</span>
+        <span class="chip"><span class="atag mini a-egg" style="border:none"><i></i></span>Egg</span>
+        <span class="chip"><span class="atag mini a-fish" style="border:none"><i></i></span>Fish</span>
+        <span class="chip"><span class="atag mini a-shell" style="border:none"><i></i></span>Shellfish</span>
+      </div>
+      <div class="btn link" style="margin-top:8px">What do these mean?</div>
+      <div class="warnline" style="margin-top:12px">Your bowl has chicken thigh, which isn't vegetarian. <u>Remove it</u></div>
+      <div style="margin-top:14px"><span class="btn primary block">Show 11 options</span></div>
+    </div>
+    <div class="callout" style="top:350px;left:44px">1</div>
+    <div class="callout" style="top:432px;left:92px">2</div>
+    <div class="callout" style="top:563px;left:186px">3</div>
+    <div class="callout" style="top:598px;left:6px">4</div>
+    <div class="callout" style="top:655px;left:6px">5</div>
+    <div class="homeind"></div>
+  </div>
+  <div class="notes">
+    <h2>W04 Filters sheet</h2><div class="route">/build (sheet, no history entry)</div>
+    <ol>
+      <li>Diet chips: All, Vegetarian (includes vegan), Vegan.</li>
+      <li>"Free of" chips, one per allergen; each shows its icon and label. Free of gluten doubles as gluten-free. Saved in localStorage.</li>
+      <li>Legend link opens W12.</li>
+      <li>Items already in the bowl that a new filter excludes stay, with a warning and one-tap remove (also shown on the wedge).</li>
+      <li>Apply closes the sheet; the grid swaps (fade out 100 ms, stagger in). If a step has nothing left: "Nothing fits your filters" with Clear filters.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- W05 Veggies: limit feedback -->
+<section class="screen" id="w05">
+  <div class="phone">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon">My</span><span class="icon">&#9835;</span></div></div>
+    <div class="bowlzone" style="height:200px"><svg width="170" height="170" style="transform:rotate(-6deg)"><use href="#bowl-full"/></svg><span class="anno" style="position:absolute;right:14px;top:12px">wobble</span></div>
+    <div class="meter"><div class="barwrap"><div class="barfill" style="width:74%"></div><div class="ticks"><span style="left:40%"></span><span style="left:60%"></span><span style="left:80%"></span></div></div><div class="row"><span><b>37 g</b> protein</span><span>540 kcal / C 61 / F 14</span></div></div>
+    <div class="tabs"><div class="tab"><span class="ck">&#10003;</span> Base</div><div class="tab"><span class="ck">&#10003;</span> Protein</div><div class="tab on">Veggies 4/4</div><div class="tab">Sauce</div></div>
+    <div class="between pad" style="padding:8px 14px"><span style="font-weight:700">Up to 4 veggies</span><span class="chip">Filters &middot; 0</span></div>
+    <div class="grid2" style="padding:0 14px">
+      <div class="card sel"><span class="check">&#10003;</span><div class="art ph"></div><div class="nm">Broccoli</div><div class="mac">30 g &middot; 10 kcal</div></div>
+      <div class="card sel"><span class="check">&#10003;</span><div class="art ph"></div><div class="nm">Edamame</div><div class="mac">30 g &middot; 36 kcal</div><div class="atags"><span class="atag mini a-soy"><i></i></span></div></div>
+      <div class="card" style="transform:translateX(4px)"><div class="art ph"></div><div class="nm">Kimchi</div><div class="mac">30 g &middot; 5 kcal</div></div>
+      <div class="card"><div class="art ph"></div><div class="nm">Corn</div><div class="mac">30 g &middot; 29 kcal</div></div>
+    </div>
+    <div class="toast" style="bottom:86px">Bowl's full, chef. Drop one first.</div>
+    <div class="bottombar"><span class="small" style="flex:1">Step 3 of 4</span><span class="btn primary">Next: Sauce</span></div>
+    <div class="callout" style="top:60px;left:14px">1</div>
+    <div class="callout" style="top:292px;left:200px">2</div>
+    <div class="callout" style="top:560px;left:180px">3</div>
+    <div class="callout" style="top:650px;left:30px">4</div>
+    <div class="homeind"></div>
+  </div>
+  <div class="notes">
+    <h2>W05 Veggies: limit reached</h2><div class="route">/build</div>
+    <ol>
+      <li>Trying a 5th veg wobbles the bowl and flashes the wedges (reduced motion: no wobble, toast only).</li>
+      <li>Tab shows the count against the max.</li>
+      <li>The tapped card does a 3-shake; cards are never silently disabled.</li>
+      <li>Toast sits above the sticky bar (slide up 200 ms, 2 s hold). Never steals focus.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- W06 Sauce station -->
+<section class="screen" id="w06">
+  <div class="phone">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon">My</span><span class="icon">&#9835;</span></div></div>
+    <div class="bowlzone" style="height:120px"><svg width="100" height="100"><use href="#bowl-full"/></svg></div>
+    <div class="scrim"></div>
+    <div class="sheet" style="height:650px">
+      <div class="grab"></div>
+      <div class="between"><b>Sauce 1 of 2</b><span class="btn link">Close</span></div>
+      <div style="display:grid;place-items:center;position:relative;height:130px">
+        <svg width="110" height="110"><use href="#cup"/></svg>
+        <div class="stamp" style="right:42px;top:18px">Named it!</div>
+      </div>
+      <div class="center" style="font-weight:800">Spicy mayo</div>
+      <div class="small center">mayo &middot; sriracha &middot; lime &middot; <span style="color:var(--accent)">+ garlic</span></div>
+      <div class="small" style="margin:10px 0 6px">Start from a preset</div>
+      <div class="chips" style="flex-wrap:nowrap;overflow:hidden"><span class="chip on">Spicy mayo</span><span class="chip">Yum yum</span><span class="chip">Tzatziki</span><span class="chip">Peanut</span><span class="chip">Hot honey</span></div>
+      <div class="tabs" style="margin-top:10px"><div class="tab">Base &#10003;</div><div class="tab">Heat &#10003;</div><div class="tab">Acid &#10003;</div><div class="tab">Sweet</div><div class="tab on">Aromatics</div></div>
+      <div class="small" style="margin:8px 0 6px">Up to 3</div>
+      <div class="chips"><span class="chip on">Garlic</span><span class="chip">Ginger</span><span class="chip">Dill</span><span class="chip">Cilantro</span><span class="chip">Scallion</span><span class="chip">Sesame oil <span class="atag mini a-sesame" style="border:none"><i></i></span></span><span class="chip">Cumin</span><span class="chip">Smoked paprika</span><span class="chip">Mirin</span></div>
+      <div class="row" style="margin-top:12px"><span class="atag a-egg"><i></i>Egg</span><span class="small">40 g &middot; 290 kcal</span></div>
+      <div style="position:absolute;left:14px;right:14px;bottom:24px"><span class="btn primary block">Add to bowl</span></div>
+    </div>
+    <div class="callout" style="top:200px;left:110px">1</div>
+    <div class="callout" style="top:200px;left:300px">2</div>
+    <div class="callout" style="top:332px;left:150px">3</div>
+    <div class="callout" style="top:405px;left:6px">4</div>
+    <div class="callout" style="top:458px;left:70px">5</div>
+    <div class="callout" style="top:572px;left:200px">6</div>
+    <div class="callout" style="top:680px;left:6px">7</div>
+    <div class="homeind"></div>
+  </div>
+  <div class="notes">
+    <h2>W06 Sauce station</h2><div class="route">/build (bottom sheet, pushState so Back closes it)</div>
+    <ol>
+      <li>Cup pinned at the top. Each pick pours in; liquid color is a weighted mix of the components, with a swirl.</li>
+      <li>Preset match stamps "Named it!" (under 600 ms, sound) and is announced. No match shows a generated name.</li>
+      <li>Recipe line under the name; extras beyond the preset are highlighted.</li>
+      <li>Presets row (20): tapping one fills the slots; the user can then tweak.</li>
+      <li>Slot tabs: Base (exactly 1), Heat 0-2, Acid 0-2, Sweet 0-1, Aromatics 0-3. Checks show filled slots.</li>
+      <li>Chip grid for the active slot. Filters hide excluded components and presets.</li>
+      <li>Add to bowl closes the sheet and plays the drizzle (or dollop) on the bowl; focus moves to "Add a second sauce" or Next. Sheet is a modal dialog: focus trapped and returned.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- W07 Reveal top -->
+<section class="screen" id="w07">
+  <div class="phone">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon">My</span><span class="icon">&#9835;</span></div></div>
+    <div style="display:grid;place-items:center;height:290px;background:var(--fill2);position:relative">
+      <svg width="250" height="250" style="transform:rotate(-8deg)"><use href="#bowl-full"/></svg>
+    </div>
+    <div class="pad center">
+      <div class="big">The Gochujang Goblin</div>
+      <div class="row" style="justify-content:center;margin-top:8px;flex-wrap:wrap"><span class="chip">Omni</span><span class="atag a-soy"><i></i>Soy</span><span class="atag a-sesame"><i></i>Sesame</span><span class="atag a-gluten"><i></i>Gluten</span><span class="btn link" style="height:20px">?</span></div>
+      <div class="row" style="justify-content:center;gap:16px;margin-top:10px;font-size:12px"><span><b>612</b> kcal</span><span><b>41 g</b> P</span><span><b>68 g</b> C</span><span><b>18 g</b> F</span></div>
+    </div>
+    <div class="pad" style="padding-top:0">
+      <span class="btn primary block">Share image</span>
+      <div class="grid3" style="margin-top:8px"><span class="btn sm">Share link</span><span class="btn sm">Download</span><span class="btn sm">Save video</span></div>
+      <div class="grid2" style="margin-top:8px"><span class="btn sm">Save to My bowls</span><span class="btn sm ghost">Post to feed (M2)</span></div>
+      <div class="row" style="justify-content:center;margin-top:8px"><span class="btn sm">Edit bowl</span><span class="btn sm">Surprise me</span><span class="btn link">Start over</span></div>
+    </div>
+    <div class="small center">Recipe, macros and grocery list below &darr;</div>
+    <div class="callout" style="top:60px;left:14px">1</div>
+    <div class="callout" style="top:345px;left:30px">2</div>
+    <div class="callout" style="top:378px;left:14px">3</div>
+    <div class="callout" style="top:440px;left:6px">4</div>
+    <div class="callout" style="top:532px;left:6px">5</div>
+    <div class="callout" style="top:582px;left:6px">6</div>
+    <div class="homeind"></div>
+  </div>
+  <div class="notes">
+    <h2>W07 Reveal (top)</h2><div class="route">/build (Reveal is pushState; Back returns to the builder)</div>
+    <ol>
+      <li>Bowl grows back, scales up and rotates slightly. The preview image and share cards are rendered in the background as soon as this mounts; preview upload happens here too.</li>
+      <li>Name slam / type-in (tap finishes it). Focus lands on the name. Deterministic from the bowl code.</li>
+      <li>Diet badge and allergen tags with the legend button (W12). kcal / P / C / F summary.</li>
+      <li>Share row: Share image is the one primary. Share link, Download (square or story), Save video. Spinner only if the image blobs are not ready yet.</li>
+      <li>Keep row: Save to My bowls; Post to the Slop Feed arrives in M2.</li>
+      <li>Bowl row: Edit bowl (back to tabs, focus restored), Surprise me, Start over (undo toast for 5 s). All actions are live from the first frame.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- W08 Reveal details -->
+<section class="screen" id="w08">
+  <div class="phone tall">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon">My</span><span class="icon">&#9835;</span></div></div>
+    <div class="between pad" style="background:var(--fill2);border-bottom:1px solid var(--line)"><svg width="54" height="54"><use href="#bowl-full"/></svg><div style="flex:1;margin-left:10px"><b>The Gochujang Goblin</b><div class="small">612 kcal &middot; 41 g P</div></div><span class="btn sm primary">Share</span></div>
+    <div class="pad stack">
+      <div class="between"><b>Servings</b><span class="stepper"><span>&minus;</span><span>1</span><span>+</span></span></div>
+      <div><b>Bowl</b>
+        <div class="kv"><span>Jasmine rice (regular)</span><span>150 g</span></div>
+        <div class="kv"><span>Ground beef (regular)</span><span>130 g</span></div>
+        <div class="kv"><span>Shredded carrot</span><span>40 g</span></div>
+        <div class="kv"><span>Cucumber</span><span>40 g</span></div>
+        <div class="kv"><span>Kimchi</span><span>40 g</span></div>
+      </div>
+      <div><b>Gochujang glaze</b> <span class="small">(40 g)</span>
+        <div class="kv"><span>Soy sauce</span><span>2 tsp</span></div>
+        <div class="kv"><span>Gochujang</span><span>2 tsp</span></div>
+        <div class="kv"><span>Honey</span><span>1 tsp</span></div>
+        <div class="kv"><span>Sesame oil, rice vinegar, garlic</span><span>1/2 tsp each</span></div>
+      </div>
+      <div><b>Macros</b> <span class="small">(approximate)</span>
+        <div class="macrobar" style="margin-top:6px"><span style="flex:27"></span><span style="flex:44"></span><span style="flex:29"></span></div>
+        <div class="grid4 small" style="margin-top:6px"><span>612 kcal</span><span>P 41 g</span><span>C 68 g</span><span>F 18 g</span></div>
+        <div class="small">Fiber 6 g</div>
+      </div>
+      <div><b>Allergens</b> <span class="btn link">What do these mean?</span>
+        <div class="row" style="flex-wrap:wrap;margin-top:4px"><span class="atag a-soy"><i></i>Soy</span><span class="atag a-sesame"><i></i>Sesame</span><span class="atag a-gluten"><i></i>Gluten</span></div>
+        <div class="small">Check labels: store soy sauce usually has wheat.</div>
+      </div>
+      <span class="btn block">Grocery list</span>
+      <div class="box pad" style="padding:10px">
+        <div class="between"><b>Grocery list &middot; 4 servings</b><span class="btn sm">Copy</span></div>
+        <div class="small" style="margin-top:6px">Produce</div><div class="txt w70"></div><div class="txt w50"></div>
+        <div class="small">Protein</div><div class="txt w60"></div>
+        <div class="small">Pantry</div><div class="txt w80"></div><div class="txt w40"></div>
+      </div>
+    </div>
+    <div class="callout" style="top:60px;left:14px">1</div>
+    <div class="callout" style="top:122px;left:6px">2</div>
+    <div class="callout" style="top:168px;left:6px">3</div>
+    <div class="callout" style="top:440px;left:6px">4</div>
+    <div class="callout" style="top:560px;left:6px">5</div>
+    <div class="callout" style="top:668px;left:6px">6</div>
+    <div class="homeind"></div>
+  </div>
+  <div class="notes">
+    <h2>W08 Reveal (scrolled): recipe, macros, meal prep</h2><div class="route">/build (Reveal)</div>
+    <ol>
+      <li>The recipe card scrolls in its own container; a compact bowl bar with Share stays pinned.</li>
+      <li>Servings stepper 1 to 7 scales every gram, sauce amount and macro total. Not part of the share code.</li>
+      <li>Grams per pick (category total split across picks, times portion). Sauce amounts rounded to kitchen fractions, scaled to 40 g per sauce.</li>
+      <li>Macro panel: stacked calorie split bar for protein / carbs / fat, then grams; fiber below. Labeled approximate.</li>
+      <li>Allergen tags with the legend link and the "check labels" note.</li>
+      <li>Grocery list groups Produce / Protein / Pantry for the chosen servings, with Copy to clipboard (toast on success or denial).</li>
+    </ol>
+  </div>
+</section>
+
+<!-- W09 Share outputs -->
+<section class="screen" id="w09">
+  <div style="display:flex;gap:18px;align-items:flex-start">
+    <div class="mini-phone" style="height:330px">
+      <div class="frame-label">Story 1080x1920</div>
+      <div class="pad center" style="padding-top:22px"><svg width="120" height="120"><use href="#bowl-full"/></svg>
+        <div style="font-weight:800;margin-top:4px">The Gochujang Goblin</div>
+        <div class="small">jasmine rice &middot; ground beef &middot; carrot &middot; cucumber &middot; kimchi &middot; gochujang glaze</div>
+        <div class="small" style="margin-top:4px"><b>612 kcal &middot; P41 C68 F18</b></div>
+        <div class="row" style="justify-content:center;margin-top:6px"><span class="atag a-soy"><i></i>Soy</span><span class="atag a-sesame"><i></i>Ses.</span><span class="atag a-gluten"><i></i>Glu.</span></div>
+        <div class="small" style="font-size:8px;margin-top:4px">legend strip: icon = allergen name</div>
+        <div class="small" style="margin-top:8px"><b>slopbowlclub.com</b></div>
+      </div>
+    </div>
+    <div>
+      <div style="width:200px;height:200px;border:2px solid var(--ink);border-radius:10px;position:relative" class="pad center"><div class="frame-label">Square 1080x1080</div><svg width="110" height="110" style="margin-top:10px"><use href="#bowl-full"/></svg><div style="font-weight:800;font-size:12px">The Gochujang Goblin</div><div class="small" style="font-size:9px">612 kcal &middot; P41 &middot; slopbowlclub.com</div></div>
+      <div style="width:240px;height:126px;border:2px solid var(--ink);border-radius:8px;position:relative;margin-top:16px;display:flex;align-items:center;gap:8px;padding:10px"><div class="frame-label">Link preview 1200x630</div><svg width="90" height="90"><use href="#bowl-full"/></svg><div><b style="font-size:12px">The Gochujang Goblin</b><div class="small" style="font-size:9px">612 kcal, 41 g protein. Soy, sesame, gluten.</div></div></div>
+    </div>
+    <div>
+      <div class="small" style="margin-bottom:6px"><b>Video, 1080x1920, about 6 s</b></div>
+      <div class="row">
+        <div class="mini-phone" style="width:100px;height:178px"><div class="frame-label">0-0.5 s</div><div class="center" style="padding-top:30px"><svg width="70" height="70"><use href="#bowl-full"/></svg><div style="font-size:9px;font-weight:800">The Gochujang Goblin</div></div></div>
+        <div class="mini-phone" style="width:100px;height:178px"><div class="frame-label">0.5-4.5 s</div><div class="center" style="padding-top:30px"><svg width="70" height="70"><use href="#bowl-wedges"/></svg><div style="font-size:9px">build replay</div></div></div>
+        <div class="mini-phone" style="width:100px;height:178px"><div class="frame-label">4.5-6 s</div><div class="center pad" style="padding-top:26px"><div style="font-size:9px;font-weight:800">The Gochujang Goblin</div><div style="font-size:8px">612 kcal P41 C68 F18</div><div class="row" style="justify-content:center;gap:2px;margin-top:4px"><span class="atag mini a-soy"><i></i></span><span class="atag mini a-sesame"><i></i></span><span class="atag mini a-gluten"><i></i></span></div><div style="font-size:8px;margin-top:6px">slopbowlclub.com</div></div></div>
+      </div>
+      <div class="box pad" style="margin-top:12px;width:320px"><div class="between"><b style="font-size:12px">Saving video</b><span class="btn sm">Cancel</span></div><div class="barwrap" style="height:8px;border:1.5px solid var(--ink);border-radius:4px;margin-top:8px;position:relative;overflow:hidden"><div style="position:absolute;inset:0 45% 0 0;background:var(--accent)"></div></div></div>
+    </div>
+  </div>
+  <div class="notes">
+    <h2>W09 Share outputs</h2><div class="route">generated in the browser from the export render</div>
+    <ol>
+      <li>Story card: bowl, name, ingredients, kcal / P / C / F, allergen tags with a legend strip, URL printed on the image (some apps drop shared text).</li>
+      <li>Square card: same content, tighter.</li>
+      <li>Link preview: rendered once per unique bowl, uploaded on Reveal mount, served at /img/v&lt;ART&gt;/&lt;code&gt;.png. Title and description injected by the Worker.</li>
+      <li>Video: 0.5 s hook frame (finished bowl and name), build replay, 1.5 s end card. Encoding shows a cancellable progress bar.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- W10 Shared link arrival + invalid -->
+<section class="screen" id="w10">
+  <div class="phone">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon">My</span><span class="icon">&#9835;</span></div></div>
+    <div style="display:grid;place-items:center;height:270px;background:var(--fill2);position:relative">
+      <svg width="230" height="230"><use href="#bowl-wedges"/></svg>
+      <span class="btn sm ghost" style="position:absolute;right:14px;bottom:10px">Skip</span>
+    </div>
+    <div class="pad center">
+      <div class="small">Someone's slop bowl</div>
+      <div class="big">The Gochujang Goblin</div>
+      <div class="row" style="justify-content:center;margin-top:8px"><span class="atag a-soy"><i></i>Soy</span><span class="atag a-sesame"><i></i>Sesame</span><span class="atag a-gluten"><i></i>Gluten</span></div>
+      <div class="small" style="margin-top:6px"><b>612</b> kcal &middot; <b>41 g</b> P &middot; <b>68 g</b> C &middot; <b>18 g</b> F</div>
+    </div>
+    <div class="pad stack" style="padding-top:0">
+      <span class="btn primary block">Remix this bowl</span>
+      <span class="btn block">Build your own</span>
+      <div class="grid3"><span class="btn sm">Share image</span><span class="btn sm">Share link</span><span class="btn sm">Save</span></div>
+    </div>
+    <div class="callout" style="top:60px;left:14px">1</div>
+    <div class="callout" style="top:330px;left:90px">2</div>
+    <div class="callout" style="top:470px;left:6px">3</div>
+    <div class="homeind"></div>
+  </div>
+  <div class="phone" style="height:420px">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon">My</span><span class="icon">&#9835;</span></div></div>
+    <div style="display:grid;place-items:center;height:200px"><svg width="150" height="150" style="transform:rotate(160deg)"><use href="#bowl-empty"/></svg></div>
+    <div class="pad center"><div class="big" style="font-size:18px">This bowl hit the floor.</div><div class="small">The link is broken or from a newer version.</div><div style="margin-top:12px"><span class="btn primary">Build your own</span></div></div>
+  </div>
+  <div class="notes">
+    <h2>W10 Shared link arrival</h2><div class="route">/s/:code</div>
+    <ol>
+      <li>The Worker injects og:title / description / image into the SPA shell (noindex). The replay plays (about 4 s max, Skip or tap empty space).</li>
+      <li>Labeled "Someone's slop bowl" until the visitor edits or saves it.</li>
+      <li>Exception to the Reveal rule: Remix this bowl is the primary (opens it in the builder); Build your own starts fresh. Back from here goes to the landing.</li>
+    </ol>
+    <p class="small" style="margin-top:12px"><b>Right frame:</b> invalid or unknown code. Worker returns 200 with default OG tags; SPA shows this state.</p>
+  </div>
+</section>
+
+<!-- W11 My bowls -->
+<section class="screen" id="w11">
+  <div class="phone">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon" style="background:var(--ink);color:#fff">My</span><span class="icon">&#9835;</span></div></div>
+    <div class="pad"><div class="big" style="font-size:18px">My bowls</div><div class="small">Saved on this device only.</div></div>
+    <div class="pad stack" style="padding-top:0">
+      <div class="box row" style="padding:8px"><svg width="56" height="56"><use href="#bowl-full"/></svg><div style="flex:1"><b>The Gochujang Goblin</b><div class="small">Nov 30 &middot; 612 kcal &middot; 41 g P</div></div><span class="btn sm primary">Rebuild</span></div>
+      <div class="box row" style="padding:8px"><svg width="56" height="56"><use href="#bowl-wedges"/></svg><div style="flex:1"><b>Hot Honey Hustle</b><div class="small">Nov 28 &middot; 580 kcal &middot; 38 g P</div></div><span class="btn sm primary">Rebuild</span></div>
+      <div class="box row" style="padding:8px;opacity:.5"><svg width="56" height="56"><use href="#bowl-empty"/></svg><div style="flex:1"><b>Tahini Situation</b><div class="small">Can't rebuild this one</div></div><span class="btn sm">Remove</span></div>
+    </div>
+    <div class="callout" style="top:132px;left:6px">1</div>
+    <div class="callout" style="top:270px;left:6px">2</div>
+    <div class="homeind"></div>
+  </div>
+  <div class="phone" style="height:420px">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon" style="background:var(--ink);color:#fff">My</span><span class="icon">&#9835;</span></div></div>
+    <div class="pad"><div class="big" style="font-size:18px">My bowls</div></div>
+    <div class="center"><svg width="130" height="130"><use href="#bowl-empty"/></svg><div style="font-weight:700;margin-top:6px">Nothing yet</div><div style="margin-top:12px"><span class="btn primary">Build your slop</span></div></div>
+  </div>
+  <div class="notes">
+    <h2>W11 My bowls</h2><div class="route">/my</div>
+    <ol>
+      <li>Each entry: thumbnail render, generated name, date, kcal and protein, Rebuild (replay into the Reveal). Stored in localStorage (memory fallback in private mode).</li>
+      <li>An entry whose code no longer decodes is greyed with "Can't rebuild this one" and Remove.</li>
+    </ol>
+    <p class="small" style="margin-top:12px"><b>Right frame:</b> empty state.</p>
+  </div>
+</section>
+
+<!-- W12 Allergen legend -->
+<section class="screen" id="w12">
+  <div class="phone">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon">My</span><span class="icon">&#9835;</span></div></div>
+    <div class="bowlzone" style="height:200px"><svg width="170" height="170"><use href="#bowl-full"/></svg></div>
+    <div class="scrim"></div>
+    <div class="sheet" style="height:560px">
+      <div class="grab"></div>
+      <div class="between"><b>Allergen tags</b><span class="btn link">Close</span></div>
+      <div class="stack" style="margin-top:10px">
+        <div class="row"><span class="atag a-peanut"><i></i>Peanut</span><span class="small">Peanuts, peanut butter, peanut sauce</span></div>
+        <div class="row"><span class="atag a-nut"><i></i>Tree nut</span><span class="small">Almonds, cashews, walnuts</span></div>
+        <div class="row"><span class="atag a-sesame"><i></i>Sesame</span><span class="small">Sesame oil, seeds, tahini</span></div>
+        <div class="row"><span class="atag a-soy"><i></i>Soy</span><span class="small">Soy sauce, tofu, tempeh, edamame</span></div>
+        <div class="row"><span class="atag a-gluten"><i></i>Gluten</span><span class="small">Wheat: couscous, seitan, most soy sauce</span></div>
+        <div class="row"><span class="atag a-dairy"><i></i>Dairy</span><span class="small">Yogurt, sour cream, paneer</span></div>
+        <div class="row"><span class="atag a-egg"><i></i>Egg</span><span class="small">Eggs, mayo, Kewpie, aioli</span></div>
+        <div class="row"><span class="atag a-fish"><i></i>Fish</span><span class="small">Salmon, tuna</span></div>
+        <div class="row"><span class="atag a-shell"><i></i>Shellfish</span><span class="small">Shrimp</span></div>
+        <div class="row"><span class="atag a-none"><i></i>No major allergens</span><span class="small">None of the 9 above</span></div>
+      </div>
+      <div class="small" style="margin-top:12px">Approximate. Always check labels.</div>
+      <span class="btn block" style="margin-top:10px">Filter: free of...</span>
+    </div>
+    <div class="callout" style="top:290px;left:6px">1</div>
+    <div class="callout" style="top:700px;left:6px">2</div>
+    <div class="homeind"></div>
+  </div>
+  <div class="notes">
+    <h2>W12 Allergen legend</h2><div class="route">sheet on mobile, popover on desktop; also on /about</div>
+    <ol>
+      <li>All 9 tags plus "No major allergens", each with a one-line description. Tags are neutral pills with dark text and icon; the color is only the left border, so contrast holds on any background.</li>
+      <li>Shortcut into the Free of filters (W04). In M2, tapping a tag on any bowl opens the feed filtered to bowls free of it.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- W13 Archetype page -->
+<section class="screen" id="w13">
+  <div class="phone tall">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon">My</span><span class="icon">&#9835;</span></div></div>
+    <div class="pad"><div class="small">Slop bowl recipe</div><div class="big">Gochujang Beef Bowl</div><div class="small">Jasmine rice, ground beef, carrot, cucumber, kimchi, gochujang glaze.</div></div>
+    <div class="center"><svg width="200" height="200"><use href="#bowl-full"/></svg></div>
+    <div class="pad stack">
+      <span class="btn primary block">Build this bowl</span>
+      <div class="row" style="justify-content:center;gap:14px;font-size:12px"><span><b>610</b> kcal</span><span><b>40 g</b> P</span><span><b>70 g</b> C</span><span><b>17 g</b> F</span></div>
+      <div class="row" style="justify-content:center"><span class="atag a-soy"><i></i>Soy</span><span class="atag a-sesame"><i></i>Sesame</span><span class="atag a-gluten"><i></i>Gluten</span></div>
+      <div><b>Ingredients</b><div class="txt w80"></div><div class="txt w70"></div><div class="txt w60"></div><div class="txt w70"></div></div>
+      <div><b>Sauce</b><div class="txt w60"></div><div class="txt w50"></div></div>
+      <div><b>How the slop bowl works</b><div class="txt w80"></div><div class="txt w80"></div><div class="txt w50"></div></div>
+      <div><b>More bowls</b><div class="row" style="margin-top:6px;flex-wrap:wrap"><span class="chip">Hot honey</span><span class="chip">Teriyaki salmon</span><span class="chip">Peanut tofu</span></div></div>
+    </div>
+    <div class="callout" style="top:60px;left:14px">1</div>
+    <div class="callout" style="top:350px;left:6px">2</div>
+    <div class="callout" style="top:520px;left:6px">3</div>
+    <div class="homeind"></div>
+  </div>
+  <div class="notes">
+    <h2>W13 Archetype page</h2><div class="route">/bowls/:slug (prerendered static HTML)</div>
+    <ol>
+      <li>Real HTML for search: title, recipe, macros, allergens, OG image rendered at build. Indexable, in sitemap.xml. 12 pages.</li>
+      <li>Build this bowl opens the builder with the replay into the Reveal.</li>
+      <li>Ingredient grams, sauce recipe, a short explainer, and links to other archetypes.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- W14 Desktop builder -->
+<section class="screen" id="w14">
+  <div class="desk">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon">My</span><span class="icon">&#9835;</span></div></div>
+    <div style="display:flex;height:554px">
+      <div style="width:50%;border-right:1px solid var(--line);background:var(--fill2);display:flex;flex-direction:column;align-items:center;justify-content:center">
+        <svg width="320" height="320"><use href="#bowl-wedges"/></svg>
+        <div class="meter" style="width:340px"><div class="barwrap"><div class="barfill" style="width:58%"></div><div class="ticks"><span style="left:40%"></span><span style="left:60%"></span><span style="left:80%"></span></div></div><div class="row"><span><b>29 g</b> protein</span><span>420 kcal / C 48 / F 9</span></div></div>
+      </div>
+      <div style="width:50%;position:relative">
+        <div class="tabs"><div class="tab"><span class="ck">&#10003;</span> Base</div><div class="tab on">Protein</div><div class="tab">Veggies</div><div class="tab">Sauce</div></div>
+        <div class="pad"><div class="chips"><span class="chip">All</span><span class="chip">Vegetarian</span><span class="chip">Vegan</span><span class="chip">Free of: peanut</span><span class="chip">sesame</span><span class="chip">soy</span><span class="chip">gluten</span><span class="chip">+5</span></div></div>
+        <div class="grid3" style="padding:0 14px">
+          <div class="card sel"><span class="check">&#10003;</span><div class="art ph"></div><div class="nm">Chicken thigh</div><div class="seg"><span>Light</span><span>Reg</span><span class="on">Extra</span></div></div>
+          <div class="card"><div class="art ph"></div><div class="nm">Tofu</div><div class="mac">105 kcal &middot; P11</div></div>
+          <div class="card"><div class="art ph"></div><div class="nm">Salmon</div><div class="mac">270 kcal &middot; P29</div></div>
+          <div class="card"><div class="art ph"></div><div class="nm">Steak</div><div class="mac">250 kcal &middot; P34</div></div>
+          <div class="card"><div class="art ph"></div><div class="nm">Tempeh</div><div class="mac">250 kcal &middot; P26</div></div>
+          <div class="card"><div class="art ph"></div><div class="nm">Shrimp</div><div class="mac">130 kcal &middot; P27</div></div>
+        </div>
+        <div style="position:absolute;right:14px;bottom:14px"><span class="btn primary">Next: Veggies</span></div>
+      </div>
+    </div>
+    <div class="callout" style="top:60px;left:14px">1</div>
+    <div class="callout" style="top:58px;left:486px">2</div>
+    <div class="homeind" style="display:none"></div>
+  </div>
+  <div class="notes">
+    <h2>W14 Desktop builder (1280)</h2><div class="route">/build</div>
+    <ol>
+      <li>Bowl and meter sticky on the left half; never shrinks.</li>
+      <li>Tabs, inline filter chips (no sheet), 3 to 4 column grid on the right. Sauce station opens as a right-side panel, not a bottom sheet; the legend is a popover. Tablet (768) uses the mobile layout with 3 columns.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- W15 M2 Feed -->
+<section class="screen" id="w15">
+  <div class="phone">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon">My</span><span class="icon">&#9835;</span></div></div>
+    <div class="pad" style="padding-bottom:6px"><div class="big" style="font-size:18px">The Slop Feed</div></div>
+    <div class="tabs"><div class="tab on">Top</div><div class="tab">New</div><div class="tab">Most protein</div></div>
+    <div class="pad" style="padding:8px 14px"><div class="between"><div class="chips"><span class="chip on">This week</span><span class="chip">All time</span></div><span class="chip">Filters &middot; 2</span></div>
+      <div class="chips" style="margin-top:8px;flex-wrap:nowrap;overflow:hidden"><span class="chip">Poultry</span><span class="chip on">Soy &amp; Seitan</span><span class="chip">Beef</span><span class="chip">Seafood</span><span class="chip">Beans</span></div></div>
+    <div class="box pad" style="margin:0 14px 10px"><div class="between"><b style="font-size:12px">Top Soy &amp; Seitan bowls this week</b><span class="btn link">See 10</span></div></div>
+    <div class="pad stack" style="padding-top:0">
+      <div class="box row" style="padding:8px"><svg width="70" height="70"><use href="#bowl-full"/></svg><div style="flex:1"><b>Peanut Tofu Situation</b><div class="small">580 kcal &middot; P30 C66 F20 &middot; Vegetarian</div><div class="row" style="margin-top:4px"><span class="atag mini a-peanut"><i></i></span><span class="atag mini a-soy"><i></i></span><span class="spoons" style="margin-left:6px"><span class="spoon on" style="width:12px;height:12px"></span><span class="spoon on" style="width:12px;height:12px"></span><span class="spoon on" style="width:12px;height:12px"></span><span class="spoon on" style="width:12px;height:12px"></span><span class="spoon" style="width:12px;height:12px"></span></span><span class="small">4.4 (38)</span></div></div></div>
+      <div class="box row" style="padding:8px"><svg width="70" height="70"><use href="#bowl-wedges"/></svg><div style="flex:1"><b>Tempeh Gremlin</b><div class="small">540 kcal &middot; P34 C58 F16 &middot; Vegan</div><div class="row" style="margin-top:4px"><span class="atag mini a-soy"><i></i></span><span class="small" style="margin-left:6px">4.2 (21)</span></div></div></div>
+      <div class="box row" style="padding:8px"><svg width="70" height="70"><use href="#bowl-full"/></svg><div style="flex:1"><b>Seitan Hustle</b><div class="small">610 kcal &middot; P44 C60 F15 &middot; Vegan</div><div class="row" style="margin-top:4px"><span class="atag mini a-gluten"><i></i></span><span class="small" style="margin-left:6px">4.0 (12)</span></div></div></div>
+    </div>
+    <div class="callout" style="top:118px;left:6px">1</div>
+    <div class="callout" style="top:172px;left:6px">2</div>
+    <div class="callout" style="top:250px;left:6px">3</div>
+    <div class="callout" style="top:316px;left:6px">4</div>
+    <div class="homeind"></div>
+  </div>
+  <div class="notes">
+    <h2>W15 Slop Feed <span class="tag">M2</span></h2><div class="route">/feed</div>
+    <ol>
+      <li>Sorts: Top (Bayesian score), New, Most protein. 20 per page, keyset pagination (infinite scroll with a "Load more" fallback).</li>
+      <li>Window: this week / all time (Top only). Filters sheet adds diet and Free of chips, same as W04.</li>
+      <li>Protein family chips. Selecting a family surfaces its weekly leaderboard (top 10).</li>
+      <li>Cards: cached bowl image, generated name, kcal / P / C / F, diet, allergen tags, average spoons and vote count. Tap opens the bowl page (W16).</li>
+    </ol>
+  </div>
+</section>
+
+<!-- W16 M2 Published bowl -->
+<section class="screen" id="w16">
+  <div class="phone">
+    <div class="header"><span class="logo">Slop Bowl Club</span><div class="hicons"><span class="icon">My</span><span class="icon">&#9835;</span></div></div>
+    <div style="display:grid;place-items:center;height:250px;background:var(--fill2)"><svg width="220" height="220"><use href="#bowl-full"/></svg></div>
+    <div class="pad center">
+      <div class="big">Peanut Tofu Situation</div>
+      <div class="small" style="margin-top:4px">580 kcal &middot; P30 C66 F20 &middot; Vegetarian</div>
+      <div class="row" style="justify-content:center;margin-top:6px"><span class="atag a-peanut"><i></i>Peanut</span><span class="atag a-soy"><i></i>Soy</span></div>
+      <div class="small" style="margin-top:8px">4.4 average &middot; 38 ratings</div>
+    </div>
+    <div class="box pad center" style="margin:0 14px">
+      <div style="font-weight:700">Rate this slop</div>
+      <div class="spoons" style="justify-content:center;margin-top:8px"><span class="spoon on"></span><span class="spoon on"></span><span class="spoon on"></span><span class="spoon on"></span><span class="spoon"></span></div>
+      <div class="small" style="margin-top:6px">You gave it 4. Tap to change.</div>
+    </div>
+    <div class="pad stack">
+      <span class="btn primary block">Build this bowl</span>
+      <div class="grid2"><span class="btn sm">Share image</span><span class="btn sm">Share link</span></div>
+      <div class="center small">Recipe and macros below &darr;</div>
+    </div>
+    <div class="callout" style="top:60px;left:14px">1</div>
+    <div class="callout" style="top:420px;left:6px">2</div>
+    <div class="callout" style="top:530px;left:6px">3</div>
+    <div class="homeind"></div>
+  </div>
+  <div class="notes">
+    <h2>W16 Published bowl <span class="tag">M2</span></h2><div class="route">/b/:id</div>
+    <ol>
+      <li>Same layout as the Reveal for a shared bowl, plus rating. Worker injects meta including the rating.</li>
+      <li>1 to 5 spoons: one rating per browser per bowl, re-rating replaces it. Spoons fill with a small GSAP pour. Invisible Turnstile runs on submit.</li>
+      <li>Build this bowl opens it in the builder with the replay. Recipe, macros and allergens below, as in W08.</li>
+    </ol>
+  </div>
+</section>
+
+</body>
+</html>
