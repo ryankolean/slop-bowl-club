@@ -150,6 +150,11 @@
   .frames .f .cap { font-size: 10px; color: var(--mid); margin-top: 4px; }
   .frames .f .t { font: 700 10px ui-monospace, Menlo, monospace; }
   .cell { width: 120px; height: 120px; border: 1.5px solid var(--ink); border-radius: 10px; position: relative; overflow: hidden; background: #fff; }
+  .photo { position: relative; background: repeating-linear-gradient(45deg, #f6e3d3 0 6px, #ecd2bd 6px 12px); border: 1.5px solid #c9a58a; border-radius: 8px; }
+  .photo .lb { position: absolute; left: 4px; bottom: 3px; font: 700 8.5px ui-monospace, Menlo, monospace; color: #7a4a2a; background: rgba(255,255,255,.8); padding: 0 3px; border-radius: 3px; }
+  .linen { background-color: #f4f0e8; background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.035) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0,0,0,.035) 0 1px, transparent 1px 3px); }
+  .layer { display: flex; align-items: center; gap: 8px; font-size: 11px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .layer .sw { width: 34px; height: 18px; border-radius: 4px; flex: none; }
 </style>
 </head>
 <body>
@@ -372,6 +377,91 @@
   </div>
 </section>
 
+<!-- F04 Ingredient art -->
+<section class="screen" id="f04">
+  <div style="width:780px">
+    <div class="small" style="margin-bottom:6px"><b>1. Asset kit for one ingredient (chicken thigh)</b></div>
+    <div class="row" style="gap:14px;align-items:flex-end">
+      <div><div class="photo" style="width:150px;height:104px"><span class="lb">HERO 320px</span></div><div class="small center">card photo</div></div>
+      <div><div class="photo" style="width:110px;height:110px;border-radius:50%"><span class="lb" style="left:26px">PILE 360px</span></div><div class="small center">fills wedge, scales by portion</div></div>
+      <div><div style="display:grid;grid-template-columns:repeat(3,34px);gap:6px;padding:8px;border:1.5px dashed #c9a58a;border-radius:8px">
+        <div class="photo" style="height:26px;border-radius:40% 60% 50% 45%"></div><div class="photo" style="height:26px;border-radius:55% 40% 60% 35%"></div><div class="photo" style="height:26px;border-radius:35% 55% 45% 60%"></div>
+        <div class="photo" style="height:26px;border-radius:60% 35% 40% 55%"></div><div class="photo" style="height:26px;border-radius:45% 60% 35% 50%"></div><div class="photo" style="height:26px;border-radius:50% 45% 60% 40%"></div>
+      </div><div class="small center">PIECES atlas: 4 to 6 cutouts</div></div>
+      <div style="flex:1"><div class="small">All three: shot straight down, soft light from upper left, background removed, no utensils, hands, logos or garnish. Stock first, generated if no stock passes.</div></div>
+    </div>
+
+    <div class="row" style="gap:28px;align-items:flex-start;margin-top:22px">
+      <div style="width:250px">
+        <div class="small" style="margin-bottom:6px"><b>2. Bowl layers, bottom to top</b></div>
+        <div class="stack">
+          <div class="layer"><span class="sw" style="background:#fde3d6;border:1px dashed var(--accent)"></span>7 Steam wisp <span class="tag small">vector</span></div>
+          <div class="layer"><span class="sw" style="background:linear-gradient(90deg,#e8622a,#f3b38f)"></span>6 Sauce, glossy strokes <span class="small">vector, live color</span></div>
+          <div class="layer"><span class="sw photo"></span>5 Pieces (atlas, seeded)</div>
+          <div class="layer"><span class="sw photo" style="border-radius:0 18px 0 0"></span>4 Wedge piles, clipped</div>
+          <div class="layer"><span class="sw photo" style="border-radius:18px 18px 4px 4px"></span>3 Base mound</div>
+          <div class="layer"><span class="sw" style="background:#fff;border:2px solid #222;border-radius:50%"></span>2 Bowl photo</div>
+          <div class="layer"><span class="sw linen" style="border:1px solid var(--line)"></span>1 Linen surface tile</div>
+        </div>
+        <div class="small" style="margin-top:6px">One shared soft shadow is drawn by the app under layers 3 to 5.</div>
+      </div>
+      <div>
+        <div class="small" style="margin-bottom:6px"><b>3. Portion as seen in the bowl</b></div>
+        <div class="row" style="gap:12px">
+          <div><div class="cell"><svg width="120" height="120" viewBox="0 0 120 120">
+  <circle cx="60" cy="60" r="54" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="60" cy="60" r="46" fill="url(#grain)" stroke="#bbb"/>
+  <clipPath id="wc3"><path d="M60,60 L60,14 A46,46 0 0,1 99.8,37 Z"/></clipPath>
+  <path d="M60,60 L60,14 A46,46 0 0,1 99.8,37 Z" fill="none" stroke="#777" stroke-dasharray="3 2"/>
+  
+  <circle cx="77" cy="35" r="11" fill="#e3b892" stroke="#7a4a2a" stroke-width="1" clip-path="url(#wc3)"/>
+  <rect x="66" y="27" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-45 70 30)"/><rect x="78" y="37" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-8 82 40)"/><rect x="70" y="41" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(29 74 44)"/>
+</svg></div><div class="small center">Light: small pile,<br>3 pieces, floor shows</div></div>
+          <div><div class="cell"><svg width="120" height="120" viewBox="0 0 120 120">
+  <circle cx="60" cy="60" r="54" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="60" cy="60" r="46" fill="url(#grain)" stroke="#bbb"/>
+  <clipPath id="wc5"><path d="M60,60 L60,14 A46,46 0 0,1 99.8,37 Z"/></clipPath>
+  <path d="M60,60 L60,14 A46,46 0 0,1 99.8,37 Z" fill="none" stroke="#777" stroke-dasharray="3 2"/>
+  
+  <circle cx="77" cy="35" r="17" fill="#e3b892" stroke="#7a4a2a" stroke-width="1" clip-path="url(#wc5)"/>
+  <rect x="66" y="27" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-45 70 30)"/><rect x="78" y="37" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-8 82 40)"/><rect x="70" y="41" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(29 74 44)"/><rect x="84" y="27" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-24 88 30)"/><rect x="62" y="19" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(13 66 22)"/>
+</svg></div><div class="small center">Regular: pile fills,<br>5 pieces</div></div>
+          <div><div class="cell"><svg width="120" height="120" viewBox="0 0 120 120">
+  <circle cx="60" cy="60" r="54" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="60" cy="60" r="46" fill="url(#grain)" stroke="#bbb"/>
+  <clipPath id="wc8"><path d="M60,60 L60,14 A46,46 0 0,1 99.8,37 Z"/></clipPath>
+  <path d="M60,60 L60,14 A46,46 0 0,1 99.8,37 Z" fill="none" stroke="#777" stroke-dasharray="3 2"/>
+  <circle cx="78" cy="36" r="27" fill="rgba(0,0,0,.18)" clip-path="url(#wc8)"/>
+  <circle cx="77" cy="35" r="24" fill="#e3b892" stroke="#7a4a2a" stroke-width="1" clip-path="url(#wc8)"/>
+  <rect x="66" y="27" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-45 70 30)"/><rect x="78" y="37" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-8 82 40)"/><rect x="70" y="41" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(29 74 44)"/><rect x="84" y="27" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-24 88 30)"/><rect x="62" y="19" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(13 66 22)"/><rect x="88" y="43" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-40 92 46)"/><rect x="76" y="21" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-3 80 24)"/><rect x="82" y="49" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(34 86 52)"/>
+</svg></div><div class="small center">Extra: heaped 1.15x,<br>8 pieces, deeper shadow</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" style="gap:28px;align-items:flex-start;margin-top:22px">
+      <div>
+        <div class="small" style="margin-bottom:6px"><b>4. Card with photo</b></div>
+        <div class="row" style="gap:12px">
+          <div style="width:160px"><div class="card" style="padding:0;overflow:hidden"><div class="photo linen" style="height:96px;border:none;border-radius:0;display:grid;place-items:center"><div class="photo" style="width:78px;height:70px;border-radius:50%"></div><span class="lb">HERO on linen</span></div><div style="padding:6px 8px 8px"><div class="nm" style="margin-top:0">Chicken thigh</div><div class="mac">130 g &middot; 253 kcal &middot; P32</div><div class="atags"><span class="atag mini a-none"><i></i></span></div></div></div><div class="small center">default</div></div>
+          <div style="width:160px"><div class="card" style="padding:0;overflow:hidden"><div style="height:96px;background:#c98a55;display:grid;place-items:center;color:#fff;font-size:10px">dominant color</div><div style="padding:6px 8px 8px"><div class="nm" style="margin-top:0">Chicken thigh</div><div class="mac">130 g &middot; 253 kcal &middot; P32</div><div class="atags"><span class="atag mini a-none"><i></i></span></div></div></div><div class="small center">loading or failed</div></div>
+          <div style="width:110px"><div class="card" style="padding:0;overflow:hidden"><div class="photo" style="height:62px;border:none;border-radius:0;display:grid;place-items:center"><span class="lb">ramekin</span></div><div style="padding:5px 7px"><div class="nm" style="margin-top:0;font-size:11px">Gochujang</div><div class="mac">heat</div></div></div><div class="small center">sauce component chip</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="notes">
+    <h2>F04 Ingredient art</h2><div class="route">every ingredient, bowl, card and share image</div>
+    <ol>
+      <li>Every ingredient ships a 3-part photo kit: hero (card), pile (wedge or base mound) and a pieces atlas for the drop animations. Same angle and light on all of them so they layer into one believable bowl.</li>
+      <li>The bowl is a stack of photo layers on a linen surface. Only the sauce and steam are drawn, because sauce color is mixed live from its components; sauce gets glossy edge and highlight strokes so it sits right next to photos.</li>
+      <li>Light / Regular / Extra must read from the bowl alone: pile size, piece count (3 / 5 / 8 for a chunk item), and a deeper shadow on Extra.</li>
+      <li>Cards keep their exact size from W19. The photo sits on the same linen as the bowl. Until the photo decodes (or if it fails), the card shows the ingredient's dominant color and stays fully usable.</li>
+      <li>Sauce station chips get a small top-down photo of the component (a ramekin or spoonful).</li>
+    </ol>
+  </div>
+</section>
+
 <h2 class="group">Screens</h2>
 <p class="intro">Every M1 screen, plus two M2 screens. Mobile frames are 375 x 760 and not to scale for zone heights; where they differ, F01 to F03 win. Numbers show one example bowl: jasmine rice, chicken thigh (Extra), up to 4 veggies, spicy mayo.</p>
 
@@ -445,7 +535,7 @@
       <li>Protein meter: role=meter, ticks at 20 / 30 / 40 g, kcal / carbs / fat counters beside it.</li>
       <li>Step tabs are a tablist (arrow keys). Steps can be visited in any order; replaceState, so Back does not walk through tabs.</li>
       <li>Filters button with active count opens the filter sheet (W04).</li>
-      <li>Cards: illustration, name, macros for the current portion, allergen tags. After about 4 s idle on step 1 the first card wiggles once.</li>
+      <li>Cards: photo, name, macros for the current portion, allergen tags. After about 4 s idle on step 1 the first card wiggles once.</li>
       <li>Sticky thumb-zone bar with safe-area padding. Next stays disabled until the step minimum is met (Base 1).</li>
     </ol>
   </div>
@@ -1115,7 +1205,7 @@
       <li>An item already in the bowl that a filter excludes stays visible in the grid (others are hidden), marked red with the reason.</li>
       <li>At the step max, unselected cards stay tappable; tapping one shakes and toasts (W05). Never greyed.</li>
       <li>Card art loads lazily; a shimmer skeleton holds the exact card size so nothing shifts.</li>
-      <li>If an illustration fails, the card still works with a placeholder.</li>
+      <li>If a photo fails, the card still works, showing the ingredient's dominant color (F04).</li>
       <li>Tabs: check when the minimum is met, a count on Veggies (the only step where the max is hit while picking), red mark while an item there is filtered out.</li>
     </ol>
   </div>

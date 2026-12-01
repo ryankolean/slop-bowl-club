@@ -1,16 +1,16 @@
 # Wireframes
 
-Low-fidelity wireframes for Slop Bowl Club. They show layout and flow, not visual style: grey boxes stand in for art, and the orange is only an accent for calls to action and callouts. The numbered callouts on each screen match the notes beside it.
+Low-fidelity wireframes for Slop Bowl Club. They show layout and flow, not visual style: grey boxes stand in for UI and peach hatched boxes stand in for food photos, and the orange is only an accent for calls to action and callouts. The numbered callouts on each screen match the notes beside it.
 
 - Source: [wireframes.html](wireframes.html) (open in a browser; one section per screen)
 - Renders: [png/](png/) (2x, exported from the HTML with Playwright)
 - Design: [../superpowers/specs/2026-11-30-slop-bowl-club-design.md](../superpowers/specs/2026-11-30-slop-bowl-club-design.md)
 
-Mobile first: phone frames are 375 px wide and every rule starts there. F01-F03 set the layout system, T01 and D01-D04 say how it stretches to tablet and desktop, and N01-N02 cover installing to the home screen and the later path to iOS and Android apps. M2 screens (W15, W16) are not part of the first release.
+Mobile first: phone frames are 375 px wide and every rule starts there. F01-F03 set the layout system, F04 sets how photographed ingredients are built and layered, T01 and D01-D04 say how it stretches to tablet and desktop, and N01-N02 cover installing to the home screen and the later path to iOS and Android apps. M2 screens (W15, W16) are not part of the first release.
 
 Groups:
 
-- **Foundations (F):** zones and sizes, scroll behavior, phone sizes and thumb reach.
+- **Foundations (F):** zones and sizes, scroll behavior, phone sizes and thumb reach, ingredient art.
 - **Screens (W01-W16):** the main path, one screen per state.
 - **States and edge cases (W17-W20):** the Sauce step, editing from the bowl, component states, system states.
 - **Gestures and motion (W21-W22):** touch gestures and frame-by-frame timing.
@@ -68,6 +68,7 @@ flowchart LR
 | F01 | Mobile builder anatomy (zones, sizes) | `/build` | Mobile layout (375) |
 | F02 | Grid scrolled: bowl collapses | `/build` | Mobile layout (375) |
 | F03 | Phone sizes and thumb reach | all | Mobile layout (375) |
+| F04 | Ingredient art (asset kit, bowl layers, portions, photo card) | n/a | Ingredient art, Catalog > Ingredient list |
 | W17 | Sauce step, before and after a sauce | `/build` | Sauce station, Steps and selection rules |
 | W18 | Edit from the bowl (wedge popover, filtered item) | `/build` | Bowl composition, Diet and allergens |
 | W19 | Component states (cards, tabs, buttons) | n/a | Cards and portions |
@@ -101,6 +102,7 @@ flowchart LR
 ![F01](png/f01.png)
 ![F02](png/f02.png)
 ![F03](png/f03.png)
+![F04](png/f04.png)
 ![W17](png/w17.png)
 ![W18](png/w18.png)
 ![W19](png/w19.png)
