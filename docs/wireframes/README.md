@@ -1,6 +1,6 @@
 # Wireframes
 
-Low-fidelity wireframes for Slop Bowl Club. They show layout and flow, not visual style: grey boxes stand in for UI and peach hatched boxes stand in for food photos, and the orange is only an accent for calls to action and callouts. The numbered callouts on each screen match the notes beside it.
+Low-fidelity wireframes for Slop Bowl Club. They show layout and flow, not visual style: grey boxes stand in for UI, food shows the placeholder photos and sauce bottles from `src/art/placeholders/` (uncut stand-ins, not final art), and the orange is only an accent for calls to action and callouts. The numbered callouts on each screen match the notes beside it.
 
 - Source: [wireframes.html](wireframes.html) (open in a browser; one section per screen)
 - Renders: [png/](png/) (2x, exported from the HTML with Playwright)

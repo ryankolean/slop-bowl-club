@@ -150,6 +150,7 @@
   .frames .f .cap { font-size: 10px; color: var(--mid); margin-top: 4px; }
   .frames .f .t { font: 700 10px ui-monospace, Menlo, monospace; }
   .cell { width: 120px; height: 120px; border: 1.5px solid var(--ink); border-radius: 10px; position: relative; overflow: hidden; background: #fff; }
+  .chip .bt { width: 18px; height: 18px; vertical-align: -5px; margin: -4px 3px -4px -6px; }
   .photo { position: relative; background: repeating-linear-gradient(45deg, #f6e3d3 0 6px, #ecd2bd 6px 12px); border: 1.5px solid #c9a58a; border-radius: 8px; }
   .photo .lb { position: absolute; left: 4px; bottom: 3px; font: 700 8.5px ui-monospace, Menlo, monospace; color: #7a4a2a; background: rgba(255,255,255,.8); padding: 0 3px; border-radius: 3px; }
   .linen { background-color: #f4f0e8; background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.035) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0,0,0,.035) 0 1px, transparent 1px 3px); }
@@ -242,10 +243,10 @@
     <div class="tabs" style="height:40px"><div class="tab"><span class="ck">&#10003;</span> Base</div><div class="tab on">Protein</div><div class="tab">Veggies</div><div class="tab">Sauce</div></div>
     <div class="between pad" style="padding:8px 16px;height:40px"><span style="font-weight:700">Pick 1 or 2 proteins</span><span class="chip">Filters &middot; 0</span></div>
     <div class="grid2" style="padding:0 16px">
-      <div class="card"><div class="art ph"></div><div class="nm">Chicken thigh</div><div class="mac">130 g &middot; 250 kcal &middot; P28</div></div>
-      <div class="card"><div class="art ph"></div><div class="nm">Tofu</div><div class="mac">130 g &middot; 105 kcal &middot; P11</div></div>
-      <div class="card"><div class="art ph"></div><div class="nm">Salmon</div><div class="mac">130 g &middot; 270 kcal &middot; P29</div></div>
-      <div class="card"><div class="art ph"></div><div class="nm">Chickpeas</div><div class="mac">130 g &middot; 210 kcal &middot; P11</div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/chicken-thigh.webp) center/cover"></div><div class="nm">Chicken thigh</div><div class="mac">130 g &middot; 250 kcal &middot; P28</div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/tofu.webp) center/cover"></div><div class="nm">Tofu</div><div class="mac">130 g &middot; 105 kcal &middot; P11</div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/salmon.webp) center/cover"></div><div class="nm">Salmon</div><div class="mac">130 g &middot; 270 kcal &middot; P29</div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/chickpeas.webp) center/cover"></div><div class="nm">Chickpeas</div><div class="mac">130 g &middot; 210 kcal &middot; P11</div></div>
     </div>
     <div class="bottombar" style="height:94px;padding:10px 16px 44px"><span class="small" style="flex:1">Step 2 of 4</span><span class="btn primary">Next: Veggies</span></div>
     <div class="zone fixed" style="top:0;height:47px"><b>safe area top 47</b></div>
@@ -288,12 +289,12 @@
     <div class="tabs" style="height:40px"><div class="tab"><span class="ck">&#10003;</span> Base</div><div class="tab"><span class="ck">&#10003;</span> Protein</div><div class="tab on">Veggies 1/4</div><div class="tab">Sauce</div></div>
     <div class="between pad" style="padding:8px 16px;height:40px"><span style="font-weight:700">Up to 4 veggies</span><span class="chip">Filters &middot; 0</span></div>
     <div class="grid2" style="padding:0 16px">
-      <div class="card"><div class="art ph"></div><div class="nm">Corn</div><div class="mac">60 g &middot; 52 kcal</div></div>
-      <div class="card"><div class="art ph"></div><div class="nm">Kimchi</div><div class="mac">60 g &middot; 9 kcal</div></div>
-      <div class="card"><div class="art ph"></div><div class="nm">Cucumber</div><div class="mac">60 g &middot; 9 kcal</div></div>
-      <div class="card"><div class="art ph"></div><div class="nm">Avocado</div><div class="mac">60 g &middot; 96 kcal</div></div>
-      <div class="card"><div class="art ph"></div><div class="nm">Red cabbage</div><div class="mac">60 g &middot; 19 kcal</div></div>
-      <div class="card"><div class="art ph"></div><div class="nm">Snap peas</div><div class="mac">60 g &middot; 25 kcal</div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/corn.webp) center/cover"></div><div class="nm">Corn</div><div class="mac">60 g &middot; 52 kcal</div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/kimchi.webp) center/cover"></div><div class="nm">Kimchi</div><div class="mac">60 g &middot; 9 kcal</div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/cucumber.webp) center/cover"></div><div class="nm">Cucumber</div><div class="mac">60 g &middot; 9 kcal</div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/avocado.webp) center/cover"></div><div class="nm">Avocado</div><div class="mac">60 g &middot; 96 kcal</div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/cabbage-red.webp) center/cover"></div><div class="nm">Red cabbage</div><div class="mac">60 g &middot; 19 kcal</div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/snap-peas.webp) center/cover"></div><div class="nm">Snap peas</div><div class="mac">60 g &middot; 25 kcal</div></div>
     </div>
     <div class="bottombar" style="height:94px;padding:10px 16px 44px"><span class="small" style="flex:1">Step 3 of 4</span><span class="btn primary">Next: Sauce</span></div>
     <div class="zone" style="top:91px;height:112px"><b>collapsed 112</b></div>
@@ -382,11 +383,11 @@
   <div style="width:780px">
     <div class="small" style="margin-bottom:6px"><b>1. Asset kit for one ingredient (chicken thigh)</b></div>
     <div class="row" style="gap:14px;align-items:flex-end">
-      <div><div class="photo" style="width:150px;height:104px"><span class="lb">HERO 320px</span></div><div class="small center">card photo</div></div>
-      <div><div class="photo" style="width:110px;height:110px;border-radius:50%"><span class="lb" style="left:26px">PILE 360px</span></div><div class="small center">fills wedge, scales by portion</div></div>
+      <div><div class="photo" style="width:150px;height:104px;background:url(../../src/art/placeholders/chicken-thigh.webp) center/cover"><span class="lb">HERO 320px</span></div><div class="small center">card photo</div></div>
+      <div><div class="photo" style="width:110px;height:110px;border-radius:50%;background:url(../../src/art/placeholders/chicken-thigh.webp) center/cover"><span class="lb" style="left:26px">PILE 360px</span></div><div class="small center">fills wedge, scales by portion</div></div>
       <div><div style="display:grid;grid-template-columns:repeat(3,34px);gap:6px;padding:8px;border:1.5px dashed #c9a58a;border-radius:8px">
-        <div class="photo" style="height:26px;border-radius:40% 60% 50% 45%"></div><div class="photo" style="height:26px;border-radius:55% 40% 60% 35%"></div><div class="photo" style="height:26px;border-radius:35% 55% 45% 60%"></div>
-        <div class="photo" style="height:26px;border-radius:60% 35% 40% 55%"></div><div class="photo" style="height:26px;border-radius:45% 60% 35% 50%"></div><div class="photo" style="height:26px;border-radius:50% 45% 60% 40%"></div>
+        <div class="photo" style="height:26px;border-radius:40% 60% 50% 45%;background:url(../../src/art/placeholders/chicken-thigh.webp) 10% 20%/300% no-repeat"></div><div class="photo" style="height:26px;border-radius:55% 40% 60% 35%;background:url(../../src/art/placeholders/chicken-thigh.webp) 60% 30%/300% no-repeat"></div><div class="photo" style="height:26px;border-radius:35% 55% 45% 60%;background:url(../../src/art/placeholders/chicken-thigh.webp) 30% 70%/300% no-repeat"></div>
+        <div class="photo" style="height:26px;border-radius:60% 35% 40% 55%;background:url(../../src/art/placeholders/chicken-thigh.webp) 80% 75%/300% no-repeat"></div><div class="photo" style="height:26px;border-radius:45% 60% 35% 50%;background:url(../../src/art/placeholders/chicken-thigh.webp) 45% 45%/300% no-repeat"></div><div class="photo" style="height:26px;border-radius:50% 45% 60% 40%;background:url(../../src/art/placeholders/chicken-thigh.webp) 20% 50%/300% no-repeat"></div>
       </div><div class="small center">PIECES atlas: 4 to 6 cutouts</div></div>
       <div style="flex:1"><div class="small">All three: shot straight down, soft light from upper left, background removed, no utensils, hands, logos or garnish. Stock first, generated if no stock passes.</div></div>
     </div>
@@ -397,43 +398,43 @@
         <div class="stack">
           <div class="layer"><span class="sw" style="background:#fde3d6;border:1px dashed var(--accent)"></span>7 Steam wisp <span class="tag small">vector</span></div>
           <div class="layer"><span class="sw" style="background:linear-gradient(90deg,#e8622a,#f3b38f)"></span>6 Sauce, glossy strokes <span class="small">vector, live color</span></div>
-          <div class="layer"><span class="sw photo"></span>5 Pieces (atlas, seeded)</div>
-          <div class="layer"><span class="sw photo" style="border-radius:0 18px 0 0"></span>4 Wedge piles, clipped</div>
-          <div class="layer"><span class="sw photo" style="border-radius:18px 18px 4px 4px"></span>3 Base mound</div>
-          <div class="layer"><span class="sw" style="background:#fff;border:2px solid #222;border-radius:50%"></span>2 Bowl photo</div>
-          <div class="layer"><span class="sw linen" style="border:1px solid var(--line)"></span>1 Linen surface tile</div>
+          <div class="layer"><span class="sw photo" style="background:url(../../src/art/placeholders/chicken-thigh.webp) center/cover"></span>5 Pieces (atlas, seeded)</div>
+          <div class="layer"><span class="sw photo" style="border-radius:0 18px 0 0;background:url(../../src/art/placeholders/broccoli.webp) center/cover"></span>4 Wedge piles, clipped</div>
+          <div class="layer"><span class="sw photo" style="border-radius:18px 18px 4px 4px;background:url(../../src/art/placeholders/rice-jasmine.webp) center/cover"></span>3 Base mound</div>
+          <div class="layer"><span class="sw" style="background:url(../../src/art/placeholders/bowl.webp) center/cover;border:1px solid var(--line);border-radius:50%"></span>2 Bowl photo</div>
+          <div class="layer"><span class="sw linen" style="border:1px solid var(--line);background:url(../../src/art/placeholders/linen.webp) center/cover"></span>1 Linen surface tile</div>
         </div>
         <div class="small" style="margin-top:6px">One shared soft shadow is drawn by the app under layers 3 to 5.</div>
       </div>
       <div>
         <div class="small" style="margin-bottom:6px"><b>3. Portion as seen in the bowl</b></div>
         <div class="row" style="gap:12px">
-          <div><div class="cell"><svg width="120" height="120" viewBox="0 0 120 120">
-  <circle cx="60" cy="60" r="54" fill="#fff" stroke="#222" stroke-width="2"/>
-  <circle cx="60" cy="60" r="46" fill="url(#grain)" stroke="#bbb"/>
+          <div><div class="cell"><svg width="120" height="120" viewBox="0 0 120 120"><defs><pattern id="pp-bowl" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="../../src/art/placeholders/bowl.webp" width="1" height="1" preserveAspectRatio="xMidYMid slice"/></pattern><pattern id="pp-rice" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="../../src/art/placeholders/rice-jasmine.webp" x="-.45" y="-.4" width="1.9" height="1.9" preserveAspectRatio="xMidYMid slice"/></pattern><pattern id="pp-chk" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="../../src/art/placeholders/chicken-thigh.webp" x="-.3" y="-.3" width="1.6" height="1.6" preserveAspectRatio="xMidYMid slice"/></pattern></defs>
+  <circle cx="60" cy="60" r="54" fill="url(#pp-bowl)" stroke="#bbb" stroke-width="1"/>
+  <circle cx="60" cy="60" r="46" fill="url(#pp-rice)" stroke="none"/>
   <clipPath id="wc3"><path d="M60,60 L60,14 A46,46 0 0,1 99.8,37 Z"/></clipPath>
   <path d="M60,60 L60,14 A46,46 0 0,1 99.8,37 Z" fill="none" stroke="#777" stroke-dasharray="3 2"/>
   
-  <circle cx="77" cy="35" r="11" fill="#e3b892" stroke="#7a4a2a" stroke-width="1" clip-path="url(#wc3)"/>
-  <rect x="66" y="27" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-45 70 30)"/><rect x="78" y="37" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-8 82 40)"/><rect x="70" y="41" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(29 74 44)"/>
+  <circle cx="77" cy="35" r="11" fill="url(#pp-chk)" stroke="#7a4a2a" stroke-opacity=".4" stroke-width="1" clip-path="url(#wc3)"/>
+  <rect x="66" y="27" width="8" height="6" rx="1.5" fill="url(#pp-chk)" stroke="#5a3418" stroke-opacity=".5" stroke-width=".6" transform="rotate(-45 70 30)"/><rect x="78" y="37" width="8" height="6" rx="1.5" fill="url(#pp-chk)" stroke="#5a3418" stroke-opacity=".5" stroke-width=".6" transform="rotate(-8 82 40)"/><rect x="70" y="41" width="8" height="6" rx="1.5" fill="url(#pp-chk)" stroke="#5a3418" stroke-opacity=".5" stroke-width=".6" transform="rotate(29 74 44)"/>
 </svg></div><div class="small center">Light: small pile,<br>3 pieces, floor shows</div></div>
           <div><div class="cell"><svg width="120" height="120" viewBox="0 0 120 120">
-  <circle cx="60" cy="60" r="54" fill="#fff" stroke="#222" stroke-width="2"/>
-  <circle cx="60" cy="60" r="46" fill="url(#grain)" stroke="#bbb"/>
+  <circle cx="60" cy="60" r="54" fill="url(#pp-bowl)" stroke="#bbb" stroke-width="1"/>
+  <circle cx="60" cy="60" r="46" fill="url(#pp-rice)" stroke="none"/>
   <clipPath id="wc5"><path d="M60,60 L60,14 A46,46 0 0,1 99.8,37 Z"/></clipPath>
   <path d="M60,60 L60,14 A46,46 0 0,1 99.8,37 Z" fill="none" stroke="#777" stroke-dasharray="3 2"/>
   
-  <circle cx="77" cy="35" r="17" fill="#e3b892" stroke="#7a4a2a" stroke-width="1" clip-path="url(#wc5)"/>
-  <rect x="66" y="27" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-45 70 30)"/><rect x="78" y="37" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-8 82 40)"/><rect x="70" y="41" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(29 74 44)"/><rect x="84" y="27" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-24 88 30)"/><rect x="62" y="19" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(13 66 22)"/>
+  <circle cx="77" cy="35" r="17" fill="url(#pp-chk)" stroke="#7a4a2a" stroke-opacity=".4" stroke-width="1" clip-path="url(#wc5)"/>
+  <rect x="66" y="27" width="8" height="6" rx="1.5" fill="url(#pp-chk)" stroke="#5a3418" stroke-opacity=".5" stroke-width=".6" transform="rotate(-45 70 30)"/><rect x="78" y="37" width="8" height="6" rx="1.5" fill="url(#pp-chk)" stroke="#5a3418" stroke-opacity=".5" stroke-width=".6" transform="rotate(-8 82 40)"/><rect x="70" y="41" width="8" height="6" rx="1.5" fill="url(#pp-chk)" stroke="#5a3418" stroke-opacity=".5" stroke-width=".6" transform="rotate(29 74 44)"/><rect x="84" y="27" width="8" height="6" rx="1.5" fill="url(#pp-chk)" stroke="#5a3418" stroke-opacity=".5" stroke-width=".6" transform="rotate(-24 88 30)"/><rect x="62" y="19" width="8" height="6" rx="1.5" fill="url(#pp-chk)" stroke="#5a3418" stroke-opacity=".5" stroke-width=".6" transform="rotate(13 66 22)"/>
 </svg></div><div class="small center">Regular: pile fills,<br>5 pieces</div></div>
           <div><div class="cell"><svg width="120" height="120" viewBox="0 0 120 120">
-  <circle cx="60" cy="60" r="54" fill="#fff" stroke="#222" stroke-width="2"/>
-  <circle cx="60" cy="60" r="46" fill="url(#grain)" stroke="#bbb"/>
+  <circle cx="60" cy="60" r="54" fill="url(#pp-bowl)" stroke="#bbb" stroke-width="1"/>
+  <circle cx="60" cy="60" r="46" fill="url(#pp-rice)" stroke="none"/>
   <clipPath id="wc8"><path d="M60,60 L60,14 A46,46 0 0,1 99.8,37 Z"/></clipPath>
   <path d="M60,60 L60,14 A46,46 0 0,1 99.8,37 Z" fill="none" stroke="#777" stroke-dasharray="3 2"/>
   <circle cx="78" cy="36" r="27" fill="rgba(0,0,0,.18)" clip-path="url(#wc8)"/>
-  <circle cx="77" cy="35" r="24" fill="#e3b892" stroke="#7a4a2a" stroke-width="1" clip-path="url(#wc8)"/>
-  <rect x="66" y="27" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-45 70 30)"/><rect x="78" y="37" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-8 82 40)"/><rect x="70" y="41" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(29 74 44)"/><rect x="84" y="27" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-24 88 30)"/><rect x="62" y="19" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(13 66 22)"/><rect x="88" y="43" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-40 92 46)"/><rect x="76" y="21" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(-3 80 24)"/><rect x="82" y="49" width="8" height="6" rx="1.5" fill="#c98a55" stroke="#7a4a2a" stroke-width=".8" transform="rotate(34 86 52)"/>
+  <circle cx="77" cy="35" r="24" fill="url(#pp-chk)" stroke="#7a4a2a" stroke-opacity=".4" stroke-width="1" clip-path="url(#wc8)"/>
+  <rect x="66" y="27" width="8" height="6" rx="1.5" fill="url(#pp-chk)" stroke="#5a3418" stroke-opacity=".5" stroke-width=".6" transform="rotate(-45 70 30)"/><rect x="78" y="37" width="8" height="6" rx="1.5" fill="url(#pp-chk)" stroke="#5a3418" stroke-opacity=".5" stroke-width=".6" transform="rotate(-8 82 40)"/><rect x="70" y="41" width="8" height="6" rx="1.5" fill="url(#pp-chk)" stroke="#5a3418" stroke-opacity=".5" stroke-width=".6" transform="rotate(29 74 44)"/><rect x="84" y="27" width="8" height="6" rx="1.5" fill="url(#pp-chk)" stroke="#5a3418" stroke-opacity=".5" stroke-width=".6" transform="rotate(-24 88 30)"/><rect x="62" y="19" width="8" height="6" rx="1.5" fill="url(#pp-chk)" stroke="#5a3418" stroke-opacity=".5" stroke-width=".6" transform="rotate(13 66 22)"/><rect x="88" y="43" width="8" height="6" rx="1.5" fill="url(#pp-chk)" stroke="#5a3418" stroke-opacity=".5" stroke-width=".6" transform="rotate(-40 92 46)"/><rect x="76" y="21" width="8" height="6" rx="1.5" fill="url(#pp-chk)" stroke="#5a3418" stroke-opacity=".5" stroke-width=".6" transform="rotate(-3 80 24)"/><rect x="82" y="49" width="8" height="6" rx="1.5" fill="url(#pp-chk)" stroke="#5a3418" stroke-opacity=".5" stroke-width=".6" transform="rotate(34 86 52)"/>
 </svg></div><div class="small center">Extra: heaped 1.15x,<br>8 pieces, deeper shadow</div></div>
         </div>
       </div>
@@ -443,9 +444,9 @@
       <div>
         <div class="small" style="margin-bottom:6px"><b>4. Card with photo</b></div>
         <div class="row" style="gap:12px">
-          <div style="width:160px"><div class="card" style="padding:0;overflow:hidden"><div class="photo linen" style="height:96px;border:none;border-radius:0;display:grid;place-items:center"><div class="photo" style="width:78px;height:70px;border-radius:50%"></div><span class="lb">HERO on linen</span></div><div style="padding:6px 8px 8px"><div class="nm" style="margin-top:0">Chicken thigh</div><div class="mac">130 g &middot; 253 kcal &middot; P32</div><div class="atags"><span class="atag mini a-none"><i></i></span></div></div></div><div class="small center">default</div></div>
+          <div style="width:160px"><div class="card" style="padding:0;overflow:hidden"><div class="photo linen" style="background:url(../../src/art/placeholders/linen.webp) center/cover;height:96px;border:none;border-radius:0;display:grid;place-items:center"><div class="photo" style="background:url(../../src/art/placeholders/chicken-thigh.webp) center/cover;width:78px;height:70px;border-radius:50%"></div><span class="lb">HERO on linen</span></div><div style="padding:6px 8px 8px"><div class="nm" style="margin-top:0">Chicken thigh</div><div class="mac">130 g &middot; 253 kcal &middot; P32</div><div class="atags"><span class="atag mini a-none"><i></i></span></div></div></div><div class="small center">default</div></div>
           <div style="width:160px"><div class="card" style="padding:0;overflow:hidden"><div style="height:96px;background:#c98a55;display:grid;place-items:center;color:#fff;font-size:10px">dominant color</div><div style="padding:6px 8px 8px"><div class="nm" style="margin-top:0">Chicken thigh</div><div class="mac">130 g &middot; 253 kcal &middot; P32</div><div class="atags"><span class="atag mini a-none"><i></i></span></div></div></div><div class="small center">loading or failed</div></div>
-          <div style="width:110px"><div class="card" style="padding:0;overflow:hidden"><div class="photo" style="height:62px;border:none;border-radius:0;display:grid;place-items:center"><span class="lb">ramekin</span></div><div style="padding:5px 7px"><div class="nm" style="margin-top:0;font-size:11px">Gochujang</div><div class="mac">heat</div></div></div><div class="small center">sauce component chip</div></div>
+          <div style="width:110px"><div class="card" style="padding:0;overflow:hidden"><div class="photo" style="height:62px;border:none;border-radius:0;display:grid;place-items:center;background:url(../../src/art/placeholders/linen.webp) center/cover"><img src="../../src/art/placeholders/sauces/s-gochujang.svg" alt="" style="height:58px"><span class="lb">bottle placeholder</span></div><div style="padding:5px 7px"><div class="nm" style="margin-top:0;font-size:11px">Gochujang</div><div class="mac">heat</div></div></div><div class="small center">sauce component chip</div></div>
         </div>
       </div>
     </div>
@@ -514,10 +515,10 @@
     <div class="tabs"><div class="tab on">Base</div><div class="tab">Protein</div><div class="tab">Veggies</div><div class="tab">Sauce</div></div>
     <div class="between pad" style="padding:8px 14px"><span style="font-weight:700">Pick 1 or 2 bases</span><span class="chip">Filters &middot; 0</span></div>
     <div class="grid2" style="padding:0 14px">
-      <div class="card"><div class="art ph"></div><div class="nm">Jasmine rice</div><div class="mac">150 g &middot; 195 kcal &middot; P4</div></div>
-      <div class="card" style="transform:rotate(-2deg)"><div class="art ph"></div><div class="nm">Brown rice</div><div class="mac">150 g &middot; 185 kcal &middot; P4</div></div>
-      <div class="card"><div class="art ph"></div><div class="nm">Crispy potatoes</div><div class="mac">150 g &middot; 150 kcal</div></div>
-      <div class="card"><div class="art ph"></div><div class="nm">Quinoa</div><div class="mac">150 g &middot; 180 kcal &middot; P7</div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/rice-jasmine.webp) center/cover"></div><div class="nm">Jasmine rice</div><div class="mac">150 g &middot; 195 kcal &middot; P4</div></div>
+      <div class="card" style="transform:rotate(-2deg)"><div class="art ph" style="background:url(../../src/art/placeholders/rice-brown.webp) center/cover"></div><div class="nm">Brown rice</div><div class="mac">150 g &middot; 185 kcal &middot; P4</div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/potato-crispy.webp) center/cover"></div><div class="nm">Crispy potatoes</div><div class="mac">150 g &middot; 150 kcal</div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/quinoa.webp) center/cover"></div><div class="nm">Quinoa</div><div class="mac">150 g &middot; 180 kcal &middot; P7</div></div>
     </div>
     <div class="bottombar"><span class="small" style="flex:1">Step 1 of 4</span><span class="btn" style="opacity:.4">Next: Protein</span></div>
     <div class="callout" style="top:60px;left:-30px">1</div>
@@ -550,10 +551,10 @@
     <div class="tabs"><div class="tab"><span class="ck">&#10003;</span> Base</div><div class="tab on">Protein</div><div class="tab">Veggies</div><div class="tab">Sauce</div></div>
     <div class="between pad" style="padding:8px 14px"><span style="font-weight:700">Pick 1 or 2 proteins</span><span class="chip on">Filters &middot; 1</span></div>
     <div class="grid2" style="padding:0 14px">
-      <div class="card sel"><span class="check">&#10003;</span><div class="art ph"></div><div class="nm">Chicken thigh</div><div class="mac">195 g &middot; 380 kcal &middot; P42</div><div class="seg"><span>Light</span><span>Reg</span><span class="on">Extra</span></div></div>
-      <div class="card"><div class="art ph"></div><div class="nm">Tofu</div><div class="mac">130 g &middot; 105 kcal &middot; P11</div><div class="atags"><span class="atag mini a-soy"><i></i></span></div></div>
-      <div class="card"><div class="art ph"></div><div class="nm">Salmon</div><div class="mac">130 g &middot; 270 kcal &middot; P29</div><div class="atags"><span class="atag mini a-fish"><i></i></span></div></div>
-      <div class="card"><div class="art ph"></div><div class="nm">Chickpeas</div><div class="mac">130 g &middot; 210 kcal &middot; P11</div></div>
+      <div class="card sel"><span class="check">&#10003;</span><div class="art ph" style="background:url(../../src/art/placeholders/chicken-thigh.webp) center/cover"></div><div class="nm">Chicken thigh</div><div class="mac">195 g &middot; 380 kcal &middot; P42</div><div class="seg"><span>Light</span><span>Reg</span><span class="on">Extra</span></div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/tofu.webp) center/cover"></div><div class="nm">Tofu</div><div class="mac">130 g &middot; 105 kcal &middot; P11</div><div class="atags"><span class="atag mini a-soy"><i></i></span></div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/salmon.webp) center/cover"></div><div class="nm">Salmon</div><div class="mac">130 g &middot; 270 kcal &middot; P29</div><div class="atags"><span class="atag mini a-fish"><i></i></span></div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/chickpeas.webp) center/cover"></div><div class="nm">Chickpeas</div><div class="mac">130 g &middot; 210 kcal &middot; P11</div></div>
     </div>
     <div class="bottombar"><span class="small" style="flex:1">Step 2 of 4</span><span class="btn primary">Next: Veggies</span></div>
     <div class="callout" style="top:60px;left:-30px">1</div>
@@ -630,10 +631,10 @@
     <div class="tabs"><div class="tab"><span class="ck">&#10003;</span> Base</div><div class="tab"><span class="ck">&#10003;</span> Protein</div><div class="tab on">Veggies 4/4</div><div class="tab">Sauce</div></div>
     <div class="between pad" style="padding:8px 14px"><span style="font-weight:700">Up to 4 veggies</span><span class="chip">Filters &middot; 0</span></div>
     <div class="grid2" style="padding:0 14px">
-      <div class="card sel"><span class="check">&#10003;</span><div class="art ph"></div><div class="nm">Broccoli</div><div class="mac">30 g &middot; 10 kcal</div></div>
-      <div class="card sel"><span class="check">&#10003;</span><div class="art ph"></div><div class="nm">Edamame</div><div class="mac">30 g &middot; 36 kcal</div><div class="atags"><span class="atag mini a-soy"><i></i></span></div></div>
-      <div class="card" style="transform:translateX(4px)"><div class="art ph"></div><div class="nm">Kimchi</div><div class="mac">30 g &middot; 5 kcal</div></div>
-      <div class="card"><div class="art ph"></div><div class="nm">Corn</div><div class="mac">30 g &middot; 29 kcal</div></div>
+      <div class="card sel"><span class="check">&#10003;</span><div class="art ph" style="background:url(../../src/art/placeholders/broccoli.webp) center/cover"></div><div class="nm">Broccoli</div><div class="mac">30 g &middot; 10 kcal</div></div>
+      <div class="card sel"><span class="check">&#10003;</span><div class="art ph" style="background:url(../../src/art/placeholders/edamame.webp) center/cover"></div><div class="nm">Edamame</div><div class="mac">30 g &middot; 36 kcal</div><div class="atags"><span class="atag mini a-soy"><i></i></span></div></div>
+      <div class="card" style="transform:translateX(4px)"><div class="art ph" style="background:url(../../src/art/placeholders/kimchi.webp) center/cover"></div><div class="nm">Kimchi</div><div class="mac">30 g &middot; 5 kcal</div></div>
+      <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/corn.webp) center/cover"></div><div class="nm">Corn</div><div class="mac">30 g &middot; 29 kcal</div></div>
     </div>
     <div class="toast" style="bottom:86px">Bowl's full, chef. Drop one first.</div>
     <div class="bottombar"><span class="small" style="flex:1">Step 3 of 4</span><span class="btn primary">Next: Sauce</span></div>
@@ -673,7 +674,7 @@
       <div class="chips" style="flex-wrap:nowrap;overflow:hidden"><span class="chip on">Spicy mayo</span><span class="chip">Yum yum</span><span class="chip">Tzatziki</span><span class="chip">Peanut</span><span class="chip">Hot honey</span></div>
       <div class="tabs" style="margin-top:10px"><div class="tab">Base &#10003;</div><div class="tab">Heat &#10003;</div><div class="tab">Acid &#10003;</div><div class="tab">Sweet</div><div class="tab on">Aromatics</div></div>
       <div class="small" style="margin:8px 0 6px">Up to 3</div>
-      <div class="chips"><span class="chip on">Garlic</span><span class="chip">Ginger</span><span class="chip">Dill</span><span class="chip">Cilantro</span><span class="chip">Scallion</span><span class="chip">Sesame oil <span class="atag mini a-sesame" style="border:none"><i></i></span></span><span class="chip">Cumin</span><span class="chip">Smoked paprika</span><span class="chip">Mirin</span></div>
+      <div class="chips"><span class="chip on"><img class="bt" src="../../src/art/placeholders/sauces/s-garlic.svg" alt="">Garlic</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-ginger.svg" alt="">Ginger</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-dill.svg" alt="">Dill</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-cilantro.svg" alt="">Cilantro</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-scallion.svg" alt="">Scallion</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-sesame-oil.svg" alt="">Sesame oil <span class="atag mini a-sesame" style="border:none"><i></i></span></span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-cumin.svg" alt="">Cumin</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-paprika.svg" alt="">Smoked paprika</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-mirin.svg" alt="">Mirin</span></div>
       <div class="row" style="margin-top:12px"><span class="atag a-egg"><i></i>Egg</span><span class="small">40 g &middot; 290 kcal</span></div>
       <div style="position:absolute;left:14px;right:14px;bottom:24px"><span class="btn primary block">Add to bowl</span></div>
     </div>
@@ -986,12 +987,12 @@
         <div class="tabs"><div class="tab"><span class="ck">&#10003;</span> Base</div><div class="tab on">Protein</div><div class="tab">Veggies</div><div class="tab">Sauce</div></div>
         <div class="pad"><div class="chips"><span class="chip">All</span><span class="chip">Vegetarian</span><span class="chip">Vegan</span><span class="chip">Free of: peanut</span><span class="chip">sesame</span><span class="chip">soy</span><span class="chip">gluten</span><span class="chip">+5</span></div></div>
         <div class="grid3" style="padding:0 14px">
-          <div class="card sel"><span class="check">&#10003;</span><div class="art ph"></div><div class="nm">Chicken thigh</div><div class="seg"><span>Light</span><span>Reg</span><span class="on">Extra</span></div></div>
-          <div class="card"><div class="art ph"></div><div class="nm">Tofu</div><div class="mac">105 kcal &middot; P11</div></div>
-          <div class="card"><div class="art ph"></div><div class="nm">Salmon</div><div class="mac">270 kcal &middot; P29</div></div>
-          <div class="card"><div class="art ph"></div><div class="nm">Steak</div><div class="mac">250 kcal &middot; P34</div></div>
-          <div class="card"><div class="art ph"></div><div class="nm">Tempeh</div><div class="mac">250 kcal &middot; P26</div></div>
-          <div class="card"><div class="art ph"></div><div class="nm">Shrimp</div><div class="mac">130 kcal &middot; P27</div></div>
+          <div class="card sel"><span class="check">&#10003;</span><div class="art ph" style="background:url(../../src/art/placeholders/chicken-thigh.webp) center/cover"></div><div class="nm">Chicken thigh</div><div class="seg"><span>Light</span><span>Reg</span><span class="on">Extra</span></div></div>
+          <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/tofu.webp) center/cover"></div><div class="nm">Tofu</div><div class="mac">105 kcal &middot; P11</div></div>
+          <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/salmon.webp) center/cover"></div><div class="nm">Salmon</div><div class="mac">270 kcal &middot; P29</div></div>
+          <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/steak.webp) center/cover"></div><div class="nm">Steak</div><div class="mac">250 kcal &middot; P34</div></div>
+          <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/tempeh.webp) center/cover"></div><div class="nm">Tempeh</div><div class="mac">250 kcal &middot; P26</div></div>
+          <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/shrimp.webp) center/cover"></div><div class="nm">Shrimp</div><div class="mac">130 kcal &middot; P27</div></div>
         </div>
         <div style="position:absolute;right:14px;bottom:14px"><span class="btn primary">Next: Veggies</span></div>
       </div>
@@ -1144,7 +1145,7 @@
     </div>
     <div class="meter"><div class="barwrap"><div class="barfill" style="width:98%"></div><div class="ticks"><span style="left:40%"></span><span style="left:60%"></span><span style="left:80%"></span></div></div><div class="row"><span><b>49 g</b> protein</span><span>625 kcal / C 52 / F 22</span></div></div>
     <div class="tabs"><div class="tab"><span class="ck">&#10003;</span> Base</div><div class="tab"><span class="ck">&#10003;</span> Protein</div><div class="tab on">Veggies 1/4</div><div class="tab">Sauce</div></div>
-    <div class="grid2" style="padding:10px 16px;opacity:.5"><div class="card"><div class="art ph"></div><div class="nm">Corn</div></div><div class="card"><div class="art ph"></div><div class="nm">Kimchi</div></div></div>
+    <div class="grid2" style="padding:10px 16px;opacity:.5"><div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/corn.webp) center/cover"></div><div class="nm">Corn</div></div><div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/kimchi.webp) center/cover"></div><div class="nm">Kimchi</div></div></div>
     <div class="bottombar"><span class="small" style="flex:1">Step 3 of 4</span><span class="btn primary">Next: Sauce</span></div>
     <div class="callout" style="top:110px;left:-30px">1</div>
     <div class="callout" style="top:84px;left:-30px">2</div>
@@ -1180,12 +1181,12 @@
   <div style="width:760px">
     <div class="small" style="margin-bottom:6px"><b>Ingredient card</b></div>
     <div style="display:grid;grid-template-columns:repeat(4,160px);gap:14px">
-      <div><div class="card"><div class="art ph"></div><div class="nm">Tofu</div><div class="mac">130 g &middot; 105 kcal &middot; P11</div><div class="atags"><span class="atag mini a-soy"><i></i></span></div></div><div class="small center">1 default</div></div>
-      <div><div class="card" style="transform:scale(.96)"><div class="art ph"></div><div class="nm">Tofu</div><div class="mac">130 g &middot; 105 kcal &middot; P11</div><div class="atags"><span class="atag mini a-soy"><i></i></span></div></div><div class="small center">2 pressed (0.96, 80 ms)</div></div>
-      <div><div class="card sel"><span class="check">&#10003;</span><div class="art ph"></div><div class="nm">Tofu</div><div class="mac">130 g &middot; 105 kcal &middot; P11</div><div class="seg"><span>Light</span><span class="on">Reg</span><span>Extra</span></div></div><div class="small center">3 selected + portion</div></div>
-      <div><div class="card focusring"><div class="art ph"></div><div class="nm">Tofu</div><div class="mac">130 g &middot; 105 kcal &middot; P11</div><div class="atags"><span class="atag mini a-soy"><i></i></span></div></div><div class="small center">4 keyboard focus</div></div>
-      <div><div class="card sel" style="border-color:var(--warn)"><span class="check" style="background:var(--warn)">!</span><div class="art ph"></div><div class="nm">Edamame</div><div class="mac" style="color:var(--warn)">Contains soy (filtered)</div><div class="seg"><span>Light</span><span class="on">Reg</span><span>Extra</span></div></div><div class="small center">5 in bowl, filtered out</div></div>
-      <div><div class="card" style="transform:translateX(4px)"><div class="art ph"></div><div class="nm">Corn</div><div class="mac">30 g &middot; 29 kcal</div></div><div class="small center">6 at limit: 3-shake</div></div>
+      <div><div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/tofu.webp) center/cover"></div><div class="nm">Tofu</div><div class="mac">130 g &middot; 105 kcal &middot; P11</div><div class="atags"><span class="atag mini a-soy"><i></i></span></div></div><div class="small center">1 default</div></div>
+      <div><div class="card" style="transform:scale(.96)"><div class="art ph" style="background:url(../../src/art/placeholders/tofu.webp) center/cover"></div><div class="nm">Tofu</div><div class="mac">130 g &middot; 105 kcal &middot; P11</div><div class="atags"><span class="atag mini a-soy"><i></i></span></div></div><div class="small center">2 pressed (0.96, 80 ms)</div></div>
+      <div><div class="card sel"><span class="check">&#10003;</span><div class="art ph" style="background:url(../../src/art/placeholders/tofu.webp) center/cover"></div><div class="nm">Tofu</div><div class="mac">130 g &middot; 105 kcal &middot; P11</div><div class="seg"><span>Light</span><span class="on">Reg</span><span>Extra</span></div></div><div class="small center">3 selected + portion</div></div>
+      <div><div class="card focusring"><div class="art ph" style="background:url(../../src/art/placeholders/tofu.webp) center/cover"></div><div class="nm">Tofu</div><div class="mac">130 g &middot; 105 kcal &middot; P11</div><div class="atags"><span class="atag mini a-soy"><i></i></span></div></div><div class="small center">4 keyboard focus</div></div>
+      <div><div class="card sel" style="border-color:var(--warn)"><span class="check" style="background:var(--warn)">!</span><div class="art ph" style="background:url(../../src/art/placeholders/edamame.webp) center/cover"></div><div class="nm">Edamame</div><div class="mac" style="color:var(--warn)">Contains soy (filtered)</div><div class="seg"><span>Light</span><span class="on">Reg</span><span>Extra</span></div></div><div class="small center">5 in bowl, filtered out</div></div>
+      <div><div class="card" style="transform:translateX(4px)"><div class="art ph" style="background:url(../../src/art/placeholders/corn.webp) center/cover"></div><div class="nm">Corn</div><div class="mac">30 g &middot; 29 kcal</div></div><div class="small center">6 at limit: 3-shake</div></div>
       <div><div class="card"><div class="art skel"></div><div class="skel" style="height:10px;margin-top:8px;width:70%"></div><div class="skel" style="height:8px;margin-top:6px;width:90%"></div></div><div class="small center">7 art loading</div></div>
       <div><div class="card"><div class="art ph" style="display:grid;place-items:center;font-size:20px;color:var(--mid)">?</div><div class="nm">Tofu</div><div class="mac">130 g &middot; 105 kcal</div></div><div class="small center">8 art failed: name stays</div></div>
     </div>
@@ -1277,7 +1278,7 @@
       <div class="small" style="margin:6px 0">Start from a preset</div>
       <div class="chips" style="flex-wrap:nowrap;overflow:hidden"><span class="chip on">Spicy mayo</span><span class="chip">Yum yum</span><span class="chip">Tzatziki</span><span class="chip">Peanut</span><span class="chip">Hot honey</span></div>
       <div class="tabs" style="margin-top:10px"><div class="tab">Base</div><div class="tab">Heat</div><div class="tab">Acid</div><div class="tab">Sweet</div><div class="tab on">Arom.</div></div>
-      <div class="chips" style="margin-top:8px"><span class="chip on">Garlic</span><span class="chip">Ginger</span><span class="chip">Dill</span><span class="chip">Cilantro</span><span class="chip">Scallion</span></div>
+      <div class="chips" style="margin-top:8px"><span class="chip on"><img class="bt" src="../../src/art/placeholders/sauces/s-garlic.svg" alt="">Garlic</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-ginger.svg" alt="">Ginger</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-dill.svg" alt="">Dill</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-cilantro.svg" alt="">Cilantro</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-scallion.svg" alt="">Scallion</span></div>
     </div>
     <div class="anno" style="position:absolute;top:212px;left:100px;z-index:7;background:#fff;padding:2px 6px;border-radius:6px">&#8597; drag handle: snap back or dismiss</div>
     <div class="anno" style="position:absolute;top:404px;left:190px;z-index:7;background:#fff;padding:2px 6px;border-radius:6px">&#8596; presets scroll sideways</div>
@@ -1310,8 +1311,8 @@
   <div style="width:900px">
     <div class="small" style="margin-bottom:6px"><b>A. Pick a protein (chunk form), about 900 ms</b></div>
     <div class="frames">
-      <div class="f"><div class="cell" style="display:grid;place-items:center"><div class="card" style="width:84px;transform:scale(.96)"><div class="art ph" style="height:34px"></div><div class="nm" style="font-size:10px">Tofu</div></div></div><div class="t">0-80</div><div class="cap">Press: card scales to 0.96</div></div>
-      <div class="f"><div class="cell" style="display:grid;place-items:center"><div class="card sel" style="width:84px"><span class="check" style="width:16px;height:16px;font-size:10px">&#10003;</span><div class="art ph" style="height:34px"></div><div class="nm" style="font-size:10px">Tofu</div><div class="seg" style="margin-top:3px"><span style="font-size:7px;padding:2px 0">L</span><span class="on" style="font-size:7px;padding:2px 0">R</span><span style="font-size:7px;padding:2px 0">X</span></div></div></div><div class="t">80-280</div><div class="cap">Check pops (back.out), portion control opens</div></div>
+      <div class="f"><div class="cell" style="display:grid;place-items:center"><div class="card" style="width:84px;transform:scale(.96)"><div class="art ph" style="height:34px;background:url(../../src/art/placeholders/tofu.webp) center/cover"></div><div class="nm" style="font-size:10px">Tofu</div></div></div><div class="t">0-80</div><div class="cap">Press: card scales to 0.96</div></div>
+      <div class="f"><div class="cell" style="display:grid;place-items:center"><div class="card sel" style="width:84px"><span class="check" style="width:16px;height:16px;font-size:10px">&#10003;</span><div class="art ph" style="height:34px;background:url(../../src/art/placeholders/tofu.webp) center/cover"></div><div class="nm" style="font-size:10px">Tofu</div><div class="seg" style="margin-top:3px"><span style="font-size:7px;padding:2px 0">L</span><span class="on" style="font-size:7px;padding:2px 0">R</span><span style="font-size:7px;padding:2px 0">X</span></div></div></div><div class="t">80-280</div><div class="cap">Check pops (back.out), portion control opens</div></div>
       <div class="f"><div class="cell" style="display:grid;place-items:center"><svg width="100" height="100" viewBox="0 0 200 200"><use href="#bowl-base"/><path d="M100 100 L100 24 A76 76 0 0 1 165.8 62 Z" fill="#fff" stroke="#e8622a" stroke-dasharray="5 4"/></svg></div><div class="t">80-330</div><div class="cap">Wedges re-flow (Flip) to open a gap</div></div>
       <div class="f"><div class="cell" style="display:grid;place-items:center"><svg width="100" height="100" viewBox="0 0 200 200"><use href="#bowl-base"/><g fill="#c98f5f"><rect x="118" y="2" width="12" height="10" rx="2"/><rect x="136" y="16" width="12" height="10" rx="2" transform="rotate(30 142 21)"/><rect x="112" y="30" width="12" height="10" rx="2"/></g><path d="M124 8 v10 M142 22 v10" stroke="#999" stroke-dasharray="2 2"/></svg></div><div class="t">200-600</div><div class="cap">6-10 pieces drop with rotation, staggered 30 ms</div></div>
       <div class="f"><div class="cell" style="display:grid;place-items:center"><svg width="100" height="100"><use href="#bowl-wedges"/></svg></div><div class="t">450-650</div><div class="cap">Land: squash 1.15/0.85, settle, plop sound</div></div>
@@ -1362,12 +1363,12 @@
         <div class="tabs"><div class="tab"><span class="ck">&#10003;</span> Base</div><div class="tab on">Protein</div><div class="tab">Veggies</div><div class="tab">Sauce</div></div>
         <div class="between pad" style="padding:10px 24px"><span style="font-weight:700">Pick 1 or 2 proteins</span><div class="chips"><span class="chip">All</span><span class="chip">Vegetarian</span><span class="chip">Vegan</span><span class="chip">Free of &middot; 0</span></div></div>
         <div class="grid3" style="padding:0 24px;gap:14px">
-          <div class="card sel"><span class="check">&#10003;</span><div class="art ph" style="height:90px"></div><div class="nm">Chicken thigh</div><div class="mac">195 g &middot; 380 kcal &middot; P42</div><div class="seg"><span>Light</span><span>Reg</span><span class="on">Extra</span></div></div>
-          <div class="card"><div class="art ph" style="height:90px"></div><div class="nm">Tofu</div><div class="mac">130 g &middot; 105 kcal &middot; P11</div></div>
-          <div class="card"><div class="art ph" style="height:90px"></div><div class="nm">Salmon</div><div class="mac">130 g &middot; 270 kcal &middot; P29</div></div>
-          <div class="card"><div class="art ph" style="height:90px"></div><div class="nm">Steak</div><div class="mac">130 g &middot; 250 kcal &middot; P34</div></div>
-          <div class="card"><div class="art ph" style="height:90px"></div><div class="nm">Tempeh</div><div class="mac">130 g &middot; 250 kcal &middot; P26</div></div>
-          <div class="card"><div class="art ph" style="height:90px"></div><div class="nm">Shrimp</div><div class="mac">130 g &middot; 130 kcal &middot; P27</div></div>
+          <div class="card sel"><span class="check">&#10003;</span><div class="art ph" style="height:90px;background:url(../../src/art/placeholders/chicken-thigh.webp) center/cover"></div><div class="nm">Chicken thigh</div><div class="mac">195 g &middot; 380 kcal &middot; P42</div><div class="seg"><span>Light</span><span>Reg</span><span class="on">Extra</span></div></div>
+          <div class="card"><div class="art ph" style="height:90px;background:url(../../src/art/placeholders/tofu.webp) center/cover"></div><div class="nm">Tofu</div><div class="mac">130 g &middot; 105 kcal &middot; P11</div></div>
+          <div class="card"><div class="art ph" style="height:90px;background:url(../../src/art/placeholders/salmon.webp) center/cover"></div><div class="nm">Salmon</div><div class="mac">130 g &middot; 270 kcal &middot; P29</div></div>
+          <div class="card"><div class="art ph" style="height:90px;background:url(../../src/art/placeholders/steak.webp) center/cover"></div><div class="nm">Steak</div><div class="mac">130 g &middot; 250 kcal &middot; P34</div></div>
+          <div class="card"><div class="art ph" style="height:90px;background:url(../../src/art/placeholders/tempeh.webp) center/cover"></div><div class="nm">Tempeh</div><div class="mac">130 g &middot; 250 kcal &middot; P26</div></div>
+          <div class="card"><div class="art ph" style="height:90px;background:url(../../src/art/placeholders/shrimp.webp) center/cover"></div><div class="nm">Shrimp</div><div class="mac">130 g &middot; 130 kcal &middot; P27</div></div>
         </div>
         <div class="bottombar" style="padding:12px 24px 28px"><span class="small" style="flex:1">Step 2 of 4</span><span class="btn primary" style="min-width:200px">Next: Veggies</span></div>
         <div class="callout" style="top:70px;left:-30px">1</div>
@@ -1407,11 +1408,11 @@
         <div class="small" style="margin:12px 0 6px">Presets</div>
         <div class="chips"><span class="chip on">Spicy mayo</span><span class="chip">Yum yum</span><span class="chip">Tzatziki</span><span class="chip">Peanut</span><span class="chip">Hot honey</span><span class="chip">Teriyaki</span><span class="chip">Lemon tahini</span><span class="chip">+13</span></div>
         <div style="display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin-top:12px;font-size:11px">
-          <b>Base &#10003;</b><div class="chips"><span class="chip on">Mayo</span><span class="chip">Kewpie</span><span class="chip">Greek yogurt</span><span class="chip">Tahini</span><span class="chip">+6</span></div>
-          <b>Heat &#10003; <span class="small">0-2</span></b><div class="chips"><span class="chip on">Sriracha</span><span class="chip">Gochujang</span><span class="chip">Chili crisp</span><span class="chip">+3</span></div>
-          <b>Acid &#10003; <span class="small">0-2</span></b><div class="chips"><span class="chip on">Lime</span><span class="chip">Lemon</span><span class="chip">Rice vinegar</span><span class="chip">+2</span></div>
-          <b>Sweet <span class="small">0-1</span></b><div class="chips"><span class="chip">Honey</span><span class="chip">Maple</span><span class="chip">+3</span></div>
-          <b>Aromatics <span class="small">0-3</span></b><div class="chips"><span class="chip on">Garlic</span><span class="chip">Ginger</span><span class="chip">Dill</span><span class="chip">+6</span></div>
+          <b>Base &#10003;</b><div class="chips"><span class="chip on"><img class="bt" src="../../src/art/placeholders/sauces/s-mayo.svg" alt="">Mayo</span><span class="chip">Kewpie</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-yogurt.svg" alt="">Greek yogurt</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-tahini.svg" alt="">Tahini</span><span class="chip">+6</span></div>
+          <b>Heat &#10003; <span class="small">0-2</span></b><div class="chips"><span class="chip on"><img class="bt" src="../../src/art/placeholders/sauces/s-sriracha.svg" alt="">Sriracha</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-gochujang.svg" alt="">Gochujang</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-chili-crisp.svg" alt="">Chili crisp</span><span class="chip">+3</span></div>
+          <b>Acid &#10003; <span class="small">0-2</span></b><div class="chips"><span class="chip on"><img class="bt" src="../../src/art/placeholders/sauces/s-lime.svg" alt="">Lime</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-lemon.svg" alt="">Lemon</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-rice-vinegar.svg" alt="">Rice vinegar</span><span class="chip">+2</span></div>
+          <b>Sweet <span class="small">0-1</span></b><div class="chips"><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-honey.svg" alt="">Honey</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-maple.svg" alt="">Maple</span><span class="chip">+3</span></div>
+          <b>Aromatics <span class="small">0-3</span></b><div class="chips"><span class="chip on"><img class="bt" src="../../src/art/placeholders/sauces/s-garlic.svg" alt="">Garlic</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-ginger.svg" alt="">Ginger</span><span class="chip"><img class="bt" src="../../src/art/placeholders/sauces/s-dill.svg" alt="">Dill</span><span class="chip">+6</span></div>
         </div>
         <div style="position:absolute;right:18px;bottom:14px"><span class="btn primary">Add to bowl</span></div>
       </div>
@@ -1521,9 +1522,9 @@
       <div style="width:50%;position:relative">
         <div class="tabs"><div class="tab"><span class="ck">&#10003;</span> Base <span class="kbd">1</span></div><div class="tab"><span class="ck">&#10003;</span> Protein <span class="kbd">2</span></div><div class="tab on">Veggies <span class="kbd">3</span></div><div class="tab">Sauce <span class="kbd">4</span></div></div>
         <div class="grid3" style="padding:14px">
-          <div class="card sel hover" style="transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.12)"><span class="check">&#10003;</span><div class="art ph"></div><div class="nm">Broccoli</div><div class="seg"><span>Light</span><span class="on">Reg</span><span>Extra</span></div></div>
-          <div class="card focusring"><div class="art ph"></div><div class="nm">Corn</div><div class="mac">30 g &middot; 29 kcal</div></div>
-          <div class="card"><div class="art ph"></div><div class="nm">Kimchi</div><div class="mac">30 g &middot; 5 kcal</div></div>
+          <div class="card sel hover" style="transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.12)"><span class="check">&#10003;</span><div class="art ph" style="background:url(../../src/art/placeholders/broccoli.webp) center/cover"></div><div class="nm">Broccoli</div><div class="seg"><span>Light</span><span class="on">Reg</span><span>Extra</span></div></div>
+          <div class="card focusring"><div class="art ph" style="background:url(../../src/art/placeholders/corn.webp) center/cover"></div><div class="nm">Corn</div><div class="mac">30 g &middot; 29 kcal</div></div>
+          <div class="card"><div class="art ph" style="background:url(../../src/art/placeholders/kimchi.webp) center/cover"></div><div class="nm">Kimchi</div><div class="mac">30 g &middot; 5 kcal</div></div>
         </div>
         <div class="pop" style="right:14px;top:220px;width:250px">
           <div class="between"><b>Keyboard</b><span class="kbd">?</span></div>
