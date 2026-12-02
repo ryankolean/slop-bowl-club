@@ -1,0 +1,45 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "slop-bowl-club",
+  "main": "worker/index.ts",
+  // wrangler dev and deploy regenerate the art files
+  "build": { "command": "npm run -s art:manifest" },
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/s/*", "/b/*", "/img/*", "/api/*"],
+  },
+  "observability": { "enabled": true },
+  "vars": {
+    "ENVIRONMENT": "local",
+    "TURNSTILE_HOSTS": "localhost",
+    "SITE_ORIGIN": "http://localhost:8787",
+  },
+  // Local-only ids. T03 adds the real preview and production ids under env.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sbc-local",
+      "database_id": "local",
+      "migrations_dir": "migrations",
+    },
+    {
+      "binding": "IMAGES_DB",
+      "database_name": "sbc-images-local",
+      "database_id": "local-images",
+      "migrations_dir": "migrations-images",
+    },
+  ],
+  "ratelimits": [
+    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+  ],
+  "triggers": { "crons": ["17 4 * * *"] },
+  "env": {
+    "preview": {},
+    "production": {},
+  },
+}

@@ -1,0 +1,15 @@
+dist
+coverage
+.wrangler
+playwright-report
+test-results
+package-lock.json
+docs/wireframes
+src/art/manifest.ts
+src/art/credits.json
+src/art/version.ts
+# Hand-formatted docs and pre-existing art files: keep their layout stable.
+*.md
+docs
+src/art/placeholders
+scripts/art/placeholder-bottles.mjs
