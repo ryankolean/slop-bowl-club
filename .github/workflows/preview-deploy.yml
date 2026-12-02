@@ -106,9 +106,10 @@ jobs:
           URL: ${{ steps.upload.outputs.url }}
         run: |
           for i in 1 2 3 4 5; do
-            curl -fsS "$URL/api/health" | tee health.json && break
+            curl -fsS -o health.json "$URL/api/health" && break
             sleep 5
           done
+          cat health.json
           jq -e '.ok == true' health.json
           curl -fsS -o /dev/null "$URL/"
       - name: Comment the preview URL
