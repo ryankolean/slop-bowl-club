@@ -33,16 +33,10 @@ jobs:
           # Cloudflare's always-pass invisible test key (D7).
           VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000BB
       - name: Collect deployable inputs
-        env:
-          PR: ${{ github.event.number }}
-        run: |
-          echo "$PR" > pr-number.txt
-          tar -czf preview-inputs.tgz dist worker src migrations migrations-images
+        run: tar -czf preview-inputs.tgz dist worker src migrations migrations-images
       # preview-deploy.yml (run from main via workflow_run) deploys this.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: preview-inputs
-          path: |
-            preview-inputs.tgz
-            pr-number.txt
+          path: preview-inputs.tgz
           retention-days: 1

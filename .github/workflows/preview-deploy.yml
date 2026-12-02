@@ -61,11 +61,13 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
           path: artifact
-      - name: Read and validate the PR number
+      - name: Resolve the PR from the head SHA
+        # Trusted event data only: the artifact never picks the deploy target.
         id: pr
         run: |
-          n=$(head -c 12 artifact/pr-number.txt | tr -d '\n\r ')
-          if ! [[ "$n" =~ ^[0-9]{1,7}$ ]]; then echo "Bad PR number" >&2; exit 1; fi
+          n=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/pulls" --jq \
+            "[.[] | select(.state == \"open\" and .head.sha == \"$HEAD_SHA\" and .head.repo.full_name == \"$GITHUB_REPOSITORY\") | .number] | if length == 1 then .[0] else empty end")
+          if ! [[ "$n" =~ ^[0-9]{1,7}$ ]]; then echo "No single open same-repo PR at $HEAD_SHA" >&2; exit 1; fi
           echo "number=$n" >> "$GITHUB_OUTPUT"
           echo "alias=pr-$n" >> "$GITHUB_OUTPUT"
       - name: Swap in the PR's built output and sources
