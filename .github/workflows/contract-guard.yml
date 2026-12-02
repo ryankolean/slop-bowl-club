@@ -41,8 +41,9 @@ jobs:
           echo "## contract-guard" >> "$GITHUB_STEP_SUMMARY"
 
           # 1. Contract surfaces change only with the contract-change label.
-          contract_files=$(git diff --no-renames --name-only "$mb" "$HEAD_SHA" \
-            | grep -E '^(src/contracts/|tests/contract/|migrations[^/]*/)' || true)
+          # Pathspecs let git match paths, so quoted or unusual file names cannot slip past a regex.
+          contract_files=$(git diff --no-renames --name-only "$mb" "$HEAD_SHA" -- \
+            'src/contracts/' 'tests/contract/' ':(glob)migrations*/**')
           if [ -n "$contract_files" ] && ! has_label contract-change; then
             report "Contract files changed without the contract-change label: $(tr '\n' ' ' <<<"$contract_files")"
           fi
@@ -64,8 +65,8 @@ jobs:
           fi
 
           # 4. Visual baselines change only with the visual-change label.
-          baselines=$(git diff --no-renames --name-only --diff-filter=AM "$mb" "$HEAD_SHA" -- 'tests/' \
-            | grep -E '(__screenshots__/|-snapshots/).*\.png$' || true)
+          baselines=$(git diff --no-renames --name-only --diff-filter=AM "$mb" "$HEAD_SHA" -- \
+            ':(glob)tests/**/__screenshots__/**/*.png' ':(glob)tests/**/*-snapshots/**/*.png')
           if [ -n "$baselines" ] && ! has_label visual-change; then
             report "Visual baselines changed without the visual-change label: $(tr '\n' ' ' <<<"$baselines")"
           fi

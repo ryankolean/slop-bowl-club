@@ -100,11 +100,22 @@ jobs:
               }
               after = threads.pageInfo.hasNextPage ? threads.pageInfo.endCursor : null;
             } while (after);
-            const reviewFailed =
-              context.eventName === 'pull_request' && process.env.REVIEW_RESULT === 'failure';
+            const FAILED = 'Claude review did not complete; re-run it';
+            let reviewFailed = process.env.REVIEW_RESULT === 'failure';
+            if (context.eventName !== 'pull_request') {
+              // A comment rerun has no review result; keep a failed review failed for this SHA.
+              const { data: statuses } = await github.rest.repos.listCommitStatusesForRef({
+                owner,
+                repo,
+                ref: pr.head.sha,
+                per_page: 100,
+              });
+              const latest = statuses.find((s) => s.context === 'claude-review/blocking');
+              reviewFailed = latest?.description === FAILED;
+            }
             const ok = open === 0 && !reviewFailed;
             const description = reviewFailed
-              ? 'Claude review did not complete; re-run it'
+              ? FAILED
               : open === 0
                 ? 'No open blocking findings'
                 : `${open} blocking finding(s) need an owner reply`;
