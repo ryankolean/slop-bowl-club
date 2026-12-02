@@ -72,20 +72,37 @@ jobs:
           name: preview-inputs
       - name: Swap in the PR's built output and sources
         run: |
+          # Accept only regular files and dirs under the five expected roots,
+          # so the artifact cannot replace main's toolchain or config.
+          tar -tzvf preview-inputs.tgz > listing.txt
+          if grep -vE '^[d-]' listing.txt; then echo "Links or special files in the artifact" >&2; exit 1; fi
+          if tar -tzf preview-inputs.tgz | grep -vE '^(dist|worker|src|migrations|migrations-images)(/|$)' | grep -q .; then
+            echo "Unexpected paths in the artifact" >&2; exit 1
+          fi
+          if tar -tzf preview-inputs.tgz | grep -q '\.\.'; then echo "Path traversal in the artifact" >&2; exit 1; fi
           rm -rf dist worker src migrations migrations-images
-          tar -xzf preview-inputs.tgz
-          rm preview-inputs.tgz
+          tar -xzf preview-inputs.tgz --no-same-owner --no-same-permissions dist worker src migrations migrations-images
+          rm preview-inputs.tgz listing.txt
+      - name: Check main has preview config
+        id: basecfg
+        run: |
+          if grep -q 'sbc-preview' wrangler.jsonc; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
+            echo "::notice::main has no preview Cloudflare config yet (the PR that adds it). Skipping the deploy."
+            echo "ok=false" >> "$GITHUB_OUTPUT"; fi
       - name: Apply D1 migrations to the preview database (additive only)
+        if: steps.basecfg.outputs.ok == 'true'
         run: |
           npx wrangler d1 migrations apply DB --env preview --remote
           npx wrangler d1 migrations apply IMAGES_DB --env preview --remote
       - name: Create the preview Worker on first use
+        if: steps.basecfg.outputs.ok == 'true'
         # versions upload needs an existing Worker; this runs once, ever.
         run: |
           if ! npx wrangler deployments list --env preview >/dev/null 2>&1; then
             npx wrangler deploy --env preview
           fi
       - name: Upload preview version
+        if: steps.basecfg.outputs.ok == 'true'
         id: upload
         run: |
           npx wrangler versions upload --env preview --preview-alias "$ALIAS" | tee upload.log
@@ -93,6 +110,7 @@ jobs:
           if [ -z "$url" ]; then echo "No alias URL in wrangler output" >&2; exit 1; fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Smoke test
+        if: steps.basecfg.outputs.ok == 'true'
         env:
           URL: ${{ steps.upload.outputs.url }}
         run: |
@@ -103,6 +121,7 @@ jobs:
           jq -e '.ok == true' health.json
           curl -fsS -o /dev/null "$URL/"
       - name: Comment the preview URL
+        if: steps.basecfg.outputs.ok == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           URL: ${{ steps.upload.outputs.url }}
