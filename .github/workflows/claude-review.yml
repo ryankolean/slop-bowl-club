@@ -1,0 +1,109 @@
+name: Claude review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+  # Re-evaluates the blocking status when the owner replies on a review thread.
+  pull_request_review_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !contains(github.event.pull_request.labels.*.name, 'no-review')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: anthropics/claude-code-action@9f8ede8e419ef9c96137a6e6da7e943d25a08412 # v1.0.292
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The reviewer never pushes, so the workflow token is enough. It also lets PRs that
+          # change this file be reviewed, which the GitHub App token exchange refuses.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          plugin_marketplaces: https://github.com/anthropics/claude-plugins-official.git
+          plugins: code-review@claude-plugins-official
+          prompt: >-
+            /code-review:code-review --comment
+            Review this PR against REVIEW.md and the Jira task's "Done when" list in the PR body.
+            Start every inline comment with **blocking** or **nit** as REVIEW.md asks.
+            If you find nothing, post one PR comment saying the review found no issues.
+          claude_args: >-
+            --max-turns 25
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
+
+  blocking-status:
+    # Sets claude-review/blocking: red while a blocking thread has no owner reply and is unresolved.
+    needs: review
+    if: >-
+      always() &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event_name == 'pull_request_review_comment' || needs.review.result != 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: review-status-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      pull-requests: read
+      statuses: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = context.payload.pull_request;
+            const query = `query($owner: String!, $repo: String!, $number: Int!, $after: String) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $number) {
+                  reviewThreads(first: 100, after: $after) {
+                    pageInfo { hasNextPage endCursor }
+                    nodes {
+                      isResolved
+                      comments(first: 100) { nodes { body author { login } } }
+                    }
+                  }
+                }
+              }
+            }`;
+            let after = null;
+            let open = 0;
+            do {
+              const res = await github.graphql(query, { owner, repo, number: pr.number, after });
+              const threads = res.repository.pullRequest.reviewThreads;
+              for (const t of threads.nodes) {
+                const [first, ...rest] = t.comments.nodes;
+                if (!first || t.isResolved) continue;
+                if (!/^\W*blocking\b/i.test(first.body)) continue;
+                const ownerReplied = rest.some((c) => c.author?.login === owner);
+                if (!ownerReplied) open += 1;
+              }
+              after = threads.pageInfo.hasNextPage ? threads.pageInfo.endCursor : null;
+            } while (after);
+            await github.rest.repos.createCommitStatus({
+              owner,
+              repo,
+              sha: pr.head.sha,
+              context: 'claude-review/blocking',
+              state: open === 0 ? 'success' : 'failure',
+              description: open === 0 ? 'No open blocking findings' : `${open} blocking finding(s) need an owner reply`,
+              target_url: `${context.serverUrl}/${owner}/${repo}/pull/${pr.number}/files`,
+            });
+            core.summary.addRaw(`Open blocking findings: ${open}`).write();
