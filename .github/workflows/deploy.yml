@@ -53,8 +53,9 @@ jobs:
       - name: Health check
         run: |
           for i in 1 2 3 4 5; do
-            curl -fsS "$SITE_ORIGIN/api/health" | tee health.json && break
+            curl -fsS -o health.json "$SITE_ORIGIN/api/health" && break
             sleep 5
           done
           # turnstile is reported from T31 on; until then only ok is checked.
+          cat health.json
           jq -e '.ok == true and ((.turnstile // "production") == "production")' health.json
