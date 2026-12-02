@@ -1,0 +1,140 @@
+name: Preview deploy
+
+# workflow_run always runs this file as it exists on main, so a PR cannot edit
+# the job that holds the Cloudflare token. The PR contributes only the artifact
+# its unprivileged "Preview build" run produced: built assets, Worker source
+# (bundled here, never executed) and SQL for the preview database.
+on:
+  workflow_run:
+    workflows: [Preview build]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-deploy-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: preview
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: preview
+    permissions:
+      contents: read
+      actions: read
+      statuses: write
+      pull-requests: write
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      BUILD_OK: ${{ github.event.workflow_run.conclusion == 'success' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Mark the preview check pending
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
+            -f state=pending -f context=preview -f description="Deploying preview" >/dev/null
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Stop if the build failed
+        if: env.BUILD_OK != 'true'
+        run: |
+          echo "Preview build did not succeed" >&2
+          exit 1
+      - name: Install main's toolchain
+        run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: preview-inputs
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: artifact
+      - name: Resolve the PR from the head SHA
+        # Trusted event data only: the artifact never picks the deploy target.
+        id: pr
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/pulls" --jq \
+            "[.[] | select(.state == \"open\" and .head.sha == \"$HEAD_SHA\" and .head.repo.full_name == \"$GITHUB_REPOSITORY\") | .number] | if length == 1 then .[0] else empty end")
+          if ! [[ "$n" =~ ^[0-9]{1,7}$ ]]; then echo "No single open same-repo PR at $HEAD_SHA" >&2; exit 1; fi
+          echo "number=$n" >> "$GITHUB_OUTPUT"
+          echo "alias=pr-$n" >> "$GITHUB_OUTPUT"
+      - name: Swap in the PR's built output and sources
+        run: |
+          a=artifact/preview-inputs.tgz
+          # Only regular files and dirs under the five expected roots.
+          if tar -tzvf "$a" | grep -vE '^[d-]'; then echo "Links or special files in the artifact" >&2; exit 1; fi
+          if tar -tzf "$a" | grep -vE '^(dist|worker|src|migrations|migrations-images)(/|$)' | grep -q .; then
+            echo "Unexpected paths in the artifact" >&2; exit 1
+          fi
+          if tar -tzf "$a" | grep -q '\.\.'; then echo "Path traversal in the artifact" >&2; exit 1; fi
+          rm -rf dist worker src migrations migrations-images
+          tar -xzf "$a" --no-same-owner --no-same-permissions dist worker src migrations migrations-images
+          rm -rf artifact
+      - name: Apply D1 migrations to the preview database (additive only)
+        run: |
+          npx wrangler d1 migrations apply DB --env preview --remote
+          npx wrangler d1 migrations apply IMAGES_DB --env preview --remote
+      - name: Create the preview Worker on first use
+        # versions upload needs an existing Worker; this runs once, ever.
+        run: |
+          if ! npx wrangler deployments list --env preview >/dev/null 2>&1; then
+            npx wrangler deploy --env preview
+          fi
+      - name: Upload preview version
+        id: upload
+        env:
+          ALIAS: ${{ steps.pr.outputs.alias }}
+        run: |
+          npx wrangler versions upload --env preview --preview-alias "$ALIAS" | tee upload.log
+          url=$(grep -oE "https://${ALIAS}-[a-z0-9.-]+\.workers\.dev" upload.log | head -1)
+          if [ -z "$url" ]; then echo "No alias URL in wrangler output" >&2; exit 1; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Smoke test
+        env:
+          URL: ${{ steps.upload.outputs.url }}
+        run: |
+          for i in 1 2 3 4 5; do
+            curl -fsS "$URL/api/health" | tee health.json && break
+            sleep 5
+          done
+          jq -e '.ok == true' health.json
+          curl -fsS -o /dev/null "$URL/"
+      - name: Comment the preview URL
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          URL: ${{ steps.upload.outputs.url }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        with:
+          script: |
+            const marker = '<!-- sbc-preview -->';
+            const issue_number = Number(process.env.PR_NUMBER);
+            const { owner, repo } = context.repo;
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: issue_number });
+            if (pr.head.sha !== process.env.HEAD_SHA) return; // a newer push owns the comment
+            const body = `${marker}\nPreview: ${process.env.URL}\n\nCommit ${process.env.HEAD_SHA.slice(0, 7)}. Turnstile runs on test keys here (D7).`;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const mine = comments.find((c) => c.body?.startsWith(marker));
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+      - name: Report the preview check
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+          URL: ${{ steps.upload.outputs.url }}
+        run: |
+          state=failure; [ "$RESULT" = success ] && state=success
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
+            -f state="$state" -f context=preview -f description="Preview $RESULT" \
+            -f target_url="${URL:-$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID}" >/dev/null

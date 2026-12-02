@@ -38,8 +38,62 @@
     { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
   ],
   "triggers": { "crons": ["17 4 * * *"] },
+  // Ids and hosts recorded in docs/factory/runbook-secrets.md (T03).
   "env": {
-    "preview": {},
-    "production": {},
+    "preview": {
+      "name": "slop-bowl-club-preview",
+      "workers_dev": true,
+      "preview_urls": true,
+      "vars": {
+        "ENVIRONMENT": "preview",
+        "TURNSTILE_HOSTS": "slop-bowl-club-preview.ryan-kolean.workers.dev",
+        "SITE_ORIGIN": "https://slop-bowl-club-preview.ryan-kolean.workers.dev",
+      },
+      // One database holds both migration sets, to save a D1 slot.
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "sbc-preview",
+          "database_id": "6e365c74-e300-48d1-876f-4823200d731a",
+          "migrations_dir": "migrations",
+        },
+        {
+          "binding": "IMAGES_DB",
+          "database_name": "sbc-preview",
+          "database_id": "6e365c74-e300-48d1-876f-4823200d731a",
+          "migrations_dir": "migrations-images",
+        },
+      ],
+      "ratelimits": [
+        { "name": "RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+      ],
+    },
+    "production": {
+      "name": "slop-bowl-club",
+      "workers_dev": true,
+      "preview_urls": false,
+      "vars": {
+        "ENVIRONMENT": "production",
+        "TURNSTILE_HOSTS": "slop-bowl-club.ryan-kolean.workers.dev",
+        "SITE_ORIGIN": "https://slop-bowl-club.ryan-kolean.workers.dev",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "sbc-prod",
+          "database_id": "354fb2ac-187a-4c79-9a0e-85a6611df6f9",
+          "migrations_dir": "migrations",
+        },
+        {
+          "binding": "IMAGES_DB",
+          "database_name": "sbc-images-prod",
+          "database_id": "9b72ecdd-0bb7-4606-8464-81fc225e6887",
+          "migrations_dir": "migrations-images",
+        },
+      ],
+      "ratelimits": [
+        { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+      ],
+    },
   },
 }
