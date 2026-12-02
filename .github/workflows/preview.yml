@@ -1,4 +1,4 @@
-name: Preview
+name: Preview build
 
 on:
   pull_request:
@@ -33,105 +33,16 @@ jobs:
           # Cloudflare's always-pass invisible test key (D7).
           VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000BB
       - name: Collect deployable inputs
-        run: tar -czf preview-inputs.tgz dist worker src migrations migrations-images
+        env:
+          PR: ${{ github.event.number }}
+        run: |
+          echo "$PR" > pr-number.txt
+          tar -czf preview-inputs.tgz dist worker src migrations migrations-images
+      # preview-deploy.yml (run from main via workflow_run) deploys this.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: preview-inputs
-          path: preview-inputs.tgz
+          path: |
+            preview-inputs.tgz
+            pr-number.txt
           retention-days: 1
-
-  # Holds the Cloudflare token. Runs only main's toolchain, config and scripts;
-  # the PR contributes built assets, Worker source (bundled, never executed
-  # here) and SQL applied to the preview database only.
-  preview:
-    name: preview
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: preview
-    permissions:
-      contents: read
-      pull-requests: write
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      ALIAS: pr-${{ github.event.number }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - name: Install main's toolchain
-        run: npm ci
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: preview-inputs
-      - name: Swap in the PR's built output and sources
-        run: |
-          # Accept only regular files and dirs under the five expected roots,
-          # so the artifact cannot replace main's toolchain or config.
-          tar -tzvf preview-inputs.tgz > listing.txt
-          if grep -vE '^[d-]' listing.txt; then echo "Links or special files in the artifact" >&2; exit 1; fi
-          if tar -tzf preview-inputs.tgz | grep -vE '^(dist|worker|src|migrations|migrations-images)(/|$)' | grep -q .; then
-            echo "Unexpected paths in the artifact" >&2; exit 1
-          fi
-          if tar -tzf preview-inputs.tgz | grep -q '\.\.'; then echo "Path traversal in the artifact" >&2; exit 1; fi
-          rm -rf dist worker src migrations migrations-images
-          tar -xzf preview-inputs.tgz --no-same-owner --no-same-permissions dist worker src migrations migrations-images
-          rm preview-inputs.tgz listing.txt
-      - name: Check main has preview config
-        id: basecfg
-        run: |
-          if grep -q 'sbc-preview' wrangler.jsonc; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
-            echo "::notice::main has no preview Cloudflare config yet (the PR that adds it). Skipping the deploy."
-            echo "ok=false" >> "$GITHUB_OUTPUT"; fi
-      - name: Apply D1 migrations to the preview database (additive only)
-        if: steps.basecfg.outputs.ok == 'true'
-        run: |
-          npx wrangler d1 migrations apply DB --env preview --remote
-          npx wrangler d1 migrations apply IMAGES_DB --env preview --remote
-      - name: Create the preview Worker on first use
-        if: steps.basecfg.outputs.ok == 'true'
-        # versions upload needs an existing Worker; this runs once, ever.
-        run: |
-          if ! npx wrangler deployments list --env preview >/dev/null 2>&1; then
-            npx wrangler deploy --env preview
-          fi
-      - name: Upload preview version
-        if: steps.basecfg.outputs.ok == 'true'
-        id: upload
-        run: |
-          npx wrangler versions upload --env preview --preview-alias "$ALIAS" | tee upload.log
-          url=$(grep -oE "https://${ALIAS}-[a-z0-9.-]+\.workers\.dev" upload.log | head -1)
-          if [ -z "$url" ]; then echo "No alias URL in wrangler output" >&2; exit 1; fi
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-      - name: Smoke test
-        if: steps.basecfg.outputs.ok == 'true'
-        env:
-          URL: ${{ steps.upload.outputs.url }}
-        run: |
-          for i in 1 2 3 4 5; do
-            curl -fsS "$URL/api/health" | tee health.json && break
-            sleep 5
-          done
-          jq -e '.ok == true' health.json
-          curl -fsS -o /dev/null "$URL/"
-      - name: Comment the preview URL
-        if: steps.basecfg.outputs.ok == 'true'
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        env:
-          URL: ${{ steps.upload.outputs.url }}
-        with:
-          script: |
-            const marker = '<!-- sbc-preview -->';
-            const body = `${marker}\nPreview: ${process.env.URL}\n\nCommit ${context.payload.pull_request.head.sha.slice(0, 7)}. Turnstile runs on test keys here (D7).`;
-            const { owner, repo } = context.repo;
-            const issue_number = context.payload.pull_request.number;
-            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
-            const mine = comments.find((c) => c.body?.startsWith(marker));
-            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
-            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
