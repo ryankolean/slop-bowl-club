@@ -40,6 +40,7 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           plugin_marketplaces: https://github.com/anthropics/claude-plugins-official.git
           plugins: code-review@claude-plugins-official
+          show_full_output: true
           prompt: >-
             /code-review:code-review --comment
             Review this PR against REVIEW.md and the Jira task's "Done when" list in the PR body.
