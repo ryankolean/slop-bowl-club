@@ -32,6 +32,14 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Token shape (debug, no value printed)
+        env:
+          T: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          echo "length=${#T}"
+          case "$T" in sk-ant-oat01-*) echo "prefix=sk-ant-oat01-" ;; *) echo "prefix=unexpected" ;; esac
+          if printf '%s' "$T" | grep -q '[[:space:]]'; then echo "whitespace=yes"; else echo "whitespace=no"; fi
+          if printf '%s' "$T" | grep -q '[^A-Za-z0-9_-]'; then echo "other_chars=yes"; else echo "other_chars=no"; fi
       - uses: anthropics/claude-code-action@9f8ede8e419ef9c96137a6e6da7e943d25a08412 # v1.0.292
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
