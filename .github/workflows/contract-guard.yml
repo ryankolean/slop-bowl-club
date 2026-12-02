@@ -1,0 +1,75 @@
+name: Contract guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contract-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  contract-guard:
+    name: contract-guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check contract, test and baseline rules
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          set -euo pipefail
+          mb=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+          labels=$(jq -r '.[]' <<<"$LABELS")
+          has_label() { grep -qxF "$1" <<<"$labels"; }
+          fail=0
+          report() {
+            echo "::error::$1"
+            printf -- '- %s\n' "$1" >> "$GITHUB_STEP_SUMMARY"
+            fail=1
+          }
+          echo "## contract-guard" >> "$GITHUB_STEP_SUMMARY"
+
+          # 1. Contract surfaces change only with the contract-change label.
+          contract_files=$(git diff --name-only "$mb" "$HEAD_SHA" \
+            | grep -E '^(src/contracts/|tests/contract/|migrations[^/]*/)' || true)
+          if [ -n "$contract_files" ] && ! has_label contract-change; then
+            report "Contract files changed without the contract-change label: $(tr '\n' ' ' <<<"$contract_files")"
+          fi
+
+          # 2. Contract tests are never deleted.
+          removed=$(git diff -U0 "$mb" "$HEAD_SHA" -- 'tests/contract/' \
+            | grep -E '^-[^-]' | grep -E '\b(it|contractIt)\(' || true)
+          if [ -n "$removed" ]; then
+            report "A contract test (it( or contractIt() was removed from tests/contract/."
+            printf '%s\n' "$removed"
+          fi
+
+          # 3. No new skip, only, todo, fixme, fails, skipIf or runIf in tests/.
+          skips=$(git diff -U0 "$mb" "$HEAD_SHA" -- 'tests/' ':(exclude)tests/contract/helpers.ts' \
+            | grep -E '^\+[^+]' | grep -E '\.(skip|only|todo|fixme|fails)\b|\b(skipIf|runIf)\b' || true)
+          if [ -n "$skips" ]; then
+            report "New skip, only, todo, fixme, fails, skipIf or runIf added under tests/."
+            printf '%s\n' "$skips"
+          fi
+
+          # 4. Visual baselines change only with the visual-change label.
+          baselines=$(git diff --name-only --diff-filter=AMR "$mb" "$HEAD_SHA" -- 'tests/' \
+            | grep -E '(__screenshots__/|-snapshots/).*\.png$' || true)
+          if [ -n "$baselines" ] && ! has_label visual-change; then
+            report "Visual baselines changed without the visual-change label: $(tr '\n' ' ' <<<"$baselines")"
+          fi
+
+          if [ "$fail" -eq 0 ]; then
+            echo "All contract-guard rules pass." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$fail"

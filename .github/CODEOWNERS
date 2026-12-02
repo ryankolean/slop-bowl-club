@@ -1,0 +1,8 @@
+# The owner is a required reviewer on contract surfaces, migrations, baselines and CI.
+/src/contracts/ @ryankolean
+/tests/contract/ @ryankolean
+/migrations/ @ryankolean
+/migrations-images/ @ryankolean
+/tests/visual/ @ryankolean
+/.github/ @ryankolean
+/REVIEW.md @ryankolean

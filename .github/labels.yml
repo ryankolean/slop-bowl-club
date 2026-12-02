@@ -1,0 +1,19 @@
+# Repo labels. Create or update each with: gh label create "<name>" --color <color> --description "<description>" --force
+- name: contract-change
+  color: b60205
+  description: Changes src/contracts, tests/contract or migrations. Owner approval required.
+- name: visual-change
+  color: d93f0b
+  description: Adds or changes visual baselines. List every changed image in the PR body.
+- name: no-review
+  color: cfd3d7
+  description: Skip the automatic Claude review.
+- name: dependencies
+  color: 0366d6
+  description: Dependency update (Dependabot).
+- name: github_actions
+  color: 000000
+  description: GitHub Actions update (Dependabot).
+- name: site-down
+  color: e11d21
+  description: Opened by site-health when production checks fail.
