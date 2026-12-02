@@ -2,7 +2,7 @@
 
 Build your slop bowl: pick a base, a protein, veggies and a sauce you mix yourself, and watch it all land in the bowl. Share it, save it, and (soon) rate other people's bowls.
 
-Status: design phase. Nothing is built yet.
+Status: design done, factory set up (see [docs/factory/](docs/factory/README.md)). Code starts with task T01.
 
 - Design: [docs/superpowers/specs/2026-11-30-slop-bowl-club-design.md](docs/superpowers/specs/2026-11-30-slop-bowl-club-design.md)
 - Wireframes: [docs/wireframes/](docs/wireframes/)
