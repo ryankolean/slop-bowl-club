@@ -6,7 +6,7 @@ Goal: run on Cloudflare at **zero cost** while still meeting the spec's free-tie
 
 - **R2 is enabled:** a bucket already exists for another project. R2 needs a payment method, so **a card is on file**. The spec's assumption ("R2 needs a payment method... if the owner does not want that, use the D1 blob fallback") is therefore moot as a sign-up hurdle. It still matters for cost: R2 overages bill that card.
 - **D1 already holds 4 databases** from other projects. The Workers Free plan allows 10 per account.
-- **Not yet verified:** which Workers plan the account is on. On **Workers Free**, going over a limit returns errors and never bills. On **Workers Paid** ($5/month), D1 and Worker overages bill. T03's first step is to confirm the plan is Free in the dashboard (Workers & Pages > Plans) and record it in `docs/factory/repo-settings.md`.
+- **Verified 2026-12-02: the account is on Workers Free** (Billing > Subscriptions). Background: On **Workers Free**, going over a limit returns errors and never bills. On **Workers Paid** ($5/month), D1 and Worker overages bill. T03's first step is to confirm the plan is Free in the dashboard (Workers & Pages > Plans) and record it in `docs/factory/repo-settings.md`.
 
 ## Zero-cost rule
 

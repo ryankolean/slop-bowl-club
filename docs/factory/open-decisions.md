@@ -11,10 +11,10 @@ As of 2026-12-02, after the factory setup. These are ordered by **when they bloc
 - D2 D1 blob storage; D8 the bit-packed wire format; D9 system fonts until D10; D11 3 agents.
 - D10 a short brand session before T21; D13 synthesized sounds.
 - D-ImageGen local FLUX.1-schnell. The owner's Mac is an M1 Pro with 16 GB, so it runs 4-bit quantized (mflux, about 7 GB of weights) instead of full precision.
+- D4 checked 2026-12-02 in the dashboard (Billing > Subscriptions): **Workers Free, active**. Other subscriptions: R2 Paid ($0 base, usage-billed; not used by this project), Teams Free, one Free zone. The page also has a **Spend limits (beta)** tab worth checking for R2.
 - D5 stay on `workers.dev` (no domain purchase; the WAF rule stays dropped); D7 PR previews on test keys.
 
 **Waiting on the owner (zero-cost rule):**
-- D4: confirm the Workers plan is Free. The wrangler OAuth token cannot read billing, and the dashboard does not load under automation.
 - D12: a Pexels API key needs a new free Pexels account. Approve it, or keep Commons only.
 - D14: name the test phones. BrowserStack's free open-source plan needs an account and may no longer exist. The fallback is your phone plus Chrome CPU throttling.
 
