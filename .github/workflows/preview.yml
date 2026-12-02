@@ -11,20 +11,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  preview:
-    name: preview
-    # Forks get no secrets; previews are for same-repo branches only.
+  # Runs the PR's own code (npm ci, build scripts) with no secrets at all.
+  build:
+    name: preview-build
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: preview
-    permissions:
-      contents: read
-      pull-requests: write
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      ALIAS: pr-${{ github.event.number }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,8 +30,52 @@ jobs:
         run: npm run build
         env:
           VITE_SITE_ORIGIN: ${{ vars.SITE_ORIGIN_PREVIEW }}
-          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
-      - name: Apply D1 migrations (additive only)
+          # Cloudflare's always-pass invisible test key (D7).
+          VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000BB
+      - name: Collect deployable inputs
+        run: tar -czf preview-inputs.tgz dist worker src migrations migrations-images
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-inputs
+          path: preview-inputs.tgz
+          retention-days: 1
+
+  # Holds the Cloudflare token. Runs only main's toolchain, config and scripts;
+  # the PR contributes built assets, Worker source (bundled, never executed
+  # here) and SQL applied to the preview database only.
+  preview:
+    name: preview
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: preview
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      ALIAS: pr-${{ github.event.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install main's toolchain
+        run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: preview-inputs
+      - name: Swap in the PR's built output and sources
+        run: |
+          rm -rf dist worker src migrations migrations-images
+          tar -xzf preview-inputs.tgz
+          rm preview-inputs.tgz
+      - name: Apply D1 migrations to the preview database (additive only)
         run: |
           npx wrangler d1 migrations apply DB --env preview --remote
           npx wrangler d1 migrations apply IMAGES_DB --env preview --remote
