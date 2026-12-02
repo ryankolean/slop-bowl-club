@@ -2,6 +2,24 @@
 
 As of 2026-12-02, after the factory setup. These are ordered by **when they block work**. Each has a recommendation; agree with it, or pick another option. Decisions already made in the spec (the name, rendering approach A, Cloudflare + D1, community ratings) are not repeated here.
 
+## Status (2026-12-02)
+
+**Owner rule for the proof of concept:** take every recommendation below unless it costs money. Anything the zero-cost rule turns into a new choice goes back to the owner, one item at a time.
+
+**Accepted as recommended:**
+- D1 `claude setup-token`; D3 the owner merges every PR in Waves 0 and 1; D6 MIT.
+- D2 D1 blob storage; D8 the bit-packed wire format; D9 system fonts until D10; D11 3 agents.
+- D10 a short brand session before T21; D13 synthesized sounds.
+- D-ImageGen local FLUX.1-schnell. The owner's Mac is an M1 Pro with 16 GB, so it runs 4-bit quantized (mflux, about 7 GB of weights) instead of full precision.
+- D5 stay on `workers.dev` (no domain purchase; the WAF rule stays dropped); D7 PR previews on test keys.
+
+**Waiting on the owner (zero-cost rule):**
+- D4: confirm the Workers plan is Free. The wrangler OAuth token cannot read billing, and the dashboard does not load under automation.
+- D12: a Pexels API key needs a new free Pexels account. Approve it, or keep Commons only.
+- D14: name the test phones. BrowserStack's free open-source plan needs an account and may no longer exist. The fallback is your phone plus Chrome CPU throttling.
+
+**Owner actions (free, need your hands):** run `claude setup-token`; install the Claude GitHub App on the repo; D15 USPTO search before launch.
+
 ## Blocks Wave 0 (needed before the first code PR merges)
 
 | # | Decision | Why it matters | Options | Recommendation |
