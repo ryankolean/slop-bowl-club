@@ -10,15 +10,21 @@ As of 2026-12-02, after the factory setup. These are ordered by **when they bloc
 - D1 `claude setup-token`; D3 the owner merges every PR in Waves 0 and 1; D6 MIT.
 - D2 D1 blob storage; D8 the bit-packed wire format; D9 system fonts until D10; D11 3 agents.
 - D10 a short brand session before T21; D13 synthesized sounds.
-- D-ImageGen local FLUX.1-schnell. The owner's Mac is an M1 Pro with 16 GB, so it runs 4-bit quantized (mflux, about 7 GB of weights) instead of full precision.
+- D-ImageGen local FLUX.1-schnell, now the **main** source of clean art, not just a gap filler. The owner's Mac is an M1 Pro with 16 GB, so it runs 4-bit quantized (mflux, about 7 GB of weights). T18 builds `npm run art:generate`: generate top-down, cut out with BiRefNet (MIT, local), normalize, and produce per-item piece cutouts for the build animation.
+- D12 (owner, 2026-12-02): **Wikimedia Commons only** for the PoC. No Pexels account.
+- D14 (owner, 2026-12-02): **emulated devices only.** T19, T20 and T47 run on Playwright's `Pixel 7` (Chromium) and `iPhone 13` (WebKit) profiles with CPU throttling. The owner has a Pixel and an iPhone for an optional smoke check. Known gap: emulation does not reproduce real GPU frame timing or iOS hardware video encoding, so those numbers are estimates.
 - D4 checked 2026-12-02 in the dashboard (Billing > Subscriptions): **Workers Free, active**. Other subscriptions: R2 Paid ($0 base, usage-billed; not used by this project), Teams Free, one Free zone. The page also has a **Spend limits (beta)** tab worth checking for R2.
 - D5 stay on `workers.dev` (no domain purchase; the WAF rule stays dropped); D7 PR previews on test keys.
 
 **Waiting on the owner (zero-cost rule):**
-- D12: a Pexels API key needs a new free Pexels account. Approve it, or keep Commons only.
-- D14: name the test phones. BrowserStack's free open-source plan needs an account and may no longer exist. The fallback is your phone plus Chrome CPU throttling.
 
 **Owner actions (free, need your hands):** run `claude setup-token`; install the Claude GitHub App on the repo; D15 USPTO search before launch.
+
+## Roadmap (after the PoC)
+
+- Pexels API (free account and key in 1Password) for more real photos (D12).
+- Real-device performance pass on the owner's Pixel and iPhone, or a device cloud, before a public launch (D14).
+- Revisit R2 storage and a custom domain if the PoC earns it (D2, D5).
 
 ## Blocks Wave 0 (needed before the first code PR merges)
 

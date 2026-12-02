@@ -92,8 +92,8 @@ M2      T48 -> {T49, T50} -> {T51, T52}
 | T15 | Sauce matcher, color mix, sauce style | 2 | lib | T08 | [SUMMIT-465](https://ryan-kolean.atlassian.net/browse/SUMMIT-465) |
 | T16 | Diet, allergens, filters, rng, names, surprise, derive | 2 | lib | T08, T13 | [SUMMIT-466](https://ryan-kolean.atlassian.net/browse/SUMMIT-466) |
 | T17 | Bowl store, storage wrapper, session mirror | 2 | state | T09, T12, T13 | [SUMMIT-467](https://ryan-kolean.atlassian.net/browse/SUMMIT-467) |
-| T18 | Art pipeline on 3 ingredients | 2 | art | T10 | [SUMMIT-468](https://ryan-kolean.atlassian.net/browse/SUMMIT-468) |
-| T19 | Art and motion spike on a phone (throwaway + findings) | 2 | motion | T10, T18 | [SUMMIT-469](https://ryan-kolean.atlassian.net/browse/SUMMIT-469) |
+| T18 | Art pipeline (generate, cut out, normalize) on 3 ingredients | 2 | art | T10 | [SUMMIT-468](https://ryan-kolean.atlassian.net/browse/SUMMIT-468) |
+| T19 | Art and motion spike on emulated phones (throwaway + findings) | 2 | motion | T10, T18 | [SUMMIT-469](https://ryan-kolean.atlassian.net/browse/SUMMIT-469) |
 | T20 | Video export spike (throwaway + findings) | 2 | share | T10 | [SUMMIT-470](https://ryan-kolean.atlassian.net/browse/SUMMIT-470) |
 | T46 | Visual, a11y and Lighthouse harness | 2 | quality | T11 | [SUMMIT-471](https://ryan-kolean.atlassian.net/browse/SUMMIT-471) |
 | T21a | Sheet, Popover, Scrim primitives and history adapter | 2 | ui-primitives | T11, T12, T17 | [SUMMIT-472](https://ryan-kolean.atlassian.net/browse/SUMMIT-472) |
@@ -255,9 +255,9 @@ Stub hand-off rule: when a task creates a stub or placeholder file that a later 
 | T15 | `src/lib/{matcher,colormix}.ts` bodies | C4 | contract tests pass; every one of the 20 presets matches itself, and itself plus one extra |
 | T16 | `src/lib/{diet,filters,rng,name,surprise,derive}.ts` bodies, `src/data/names.ts`, adds the names to `golden-archetypes.json` (`contract-change` label) | C4, T13 | contract tests pass; names are reviewed for offensive combinations (list attached to the PR); Review Focus 4 test |
 | T17 | `src/state/{reducer,selectors,store.tsx,filters,ui,myBowls}`, `src/platform/storage.ts` | C5, C10, T13 | contract tests pass; Review Focus 2 unit test; a unit test seeds `sbc:v1:draft` and the store restores the bowl |
-| T18 | `scripts/art/pipeline/*`, `src/art/kits/{rice-jasmine,chicken-thigh,broccoli}/*` | C6 | the pipeline reruns from the originals; `npm run art:lint` passes on the 3 kits; checklist review notes in `docs/spikes/art-pipeline.md` |
-| T19 | `docs/spikes/motion.md` (device model, numbers, screen recording paths), `spikes/motion/*` (deleted after the findings merge) | C6, C7, T18 | on a mid-range phone: decode time, memory, Flip on 6 wedges, goo cost and node count recorded; the caps confirmed or adjusted (a contract-change PR if so) |
-| T20 | `docs/spikes/video.md` (device, timings, playback proof per app), `spikes/video/*` | C7 | 180 frames encode in 10 s or less on an iPhone 12-class device (or the fallback is chosen); the file plays in Instagram and TikTok |
+| T18 | `scripts/art/pipeline/*`, `scripts/art/generate/*`, `src/art/kits/{rice-jasmine,chicken-thigh,broccoli}/*` | C6 | `npm run art:generate -- <id>` runs local FLUX.1-schnell (mflux, 4-bit) with a fixed prompt template (top-down 90 degrees, plain neutral background, soft even light) and a recorded seed, then cuts out with BiRefNet (MIT, local) and normalizes color; it produces the hero, the pile and 3 to 6 single-piece cutouts per item (the pieces the build animation drops in); Wikimedia Commons photos are used as-is where they pass the checklist; the pipeline reruns from the recorded inputs; `npm run art:lint` passes on the 3 kits; review notes in `docs/spikes/art-pipeline.md` |
+| T19 | `docs/spikes/motion.md` (device profile, numbers, trace paths), `spikes/motion/*` (deleted after the findings merge) | C6, C7, T18 | on Playwright's emulated `Pixel 7` (Chromium, 4x CPU throttle) and `iPhone 13` (WebKit) profiles: decode time, memory, Flip on 6 wedges, goo cost and node count recorded; the caps confirmed or adjusted (a contract-change PR if so). The owner's Pixel and iPhone are an optional smoke check, never a gate |
+| T20 | `docs/spikes/video.md` (profile, timings, playback proof per app), `spikes/video/*` | C7 | 180 frames encode in 10 s or less under the emulated `iPhone 13` WebKit profile with 4x CPU throttle (or the fallback is chosen); the file passes an `ffprobe` check for the Instagram and TikTok upload specs (H.264, yuv420p, 1080x1920, 30 fps) |
 | T21a | `src/components/{Sheet,Popover,Scrim}/`, `src/platform/history.ts` | C9, C10, T17 | focus trap and return; drag past 30% or flick closes; scrim, Esc and swipe call `history.pop()`; Back closes the top overlay first; fixture `primitives-sheet` with `harness: "primitives"` |
 | T46 | `tests/visual/*`, `lighthouserc.json`, `tests/a11y/*`, `scripts/visual/*` | C9 | the harness from [visual-checks.md](../../factory/visual-checks.md) runs in CI; baselines exist for the fixtures that already render |
 
@@ -300,7 +300,7 @@ Stub hand-off rule: when a task creates a stub or placeholder file that a later 
 | T42 | `src/pages/About.tsx`, `.github/ISSUE_TEMPLATE/removal.yml` | the content checklist from the spec's Operations section |
 | T43 | `.github/workflows/site-health.yml` | opens an issue on failure; fails if Turnstile is in test mode in production; Cloudflare usage notifications configured (documented) |
 | T45 | `src/share/video/*` | the spec's Video export section; lazy chunk; feature-detected; cancellable |
-| T47 | `docs/launch.md`, `README.md` | device perf recorded; Lighthouse at 90 or above on production; PageSpeed report URL saved with date; portfolio README |
+| T47 | `docs/launch.md`, `README.md` | emulated device perf recorded (Pixel 7 and iPhone 13 profiles); Lighthouse at 90 or above on production; PageSpeed report URL saved with date; portfolio README |
 
 ## M2
 

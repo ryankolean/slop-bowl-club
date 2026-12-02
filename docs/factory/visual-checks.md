@@ -104,7 +104,7 @@ The spec's W22 storyboards become seekable checks:
 
 - **Lighthouse CI** on `/`, `/build` and one `/s/` code, mobile preset, 3 runs, median. Performance and Accessibility must each be 0.9 or higher. Results are uploaded to temporary public storage (free) and linked in the PR.
 - **Bundle size:** `scripts/check-size.mjs` fails if the initial JS is over 200 KB gzipped, and reports the change against `main`.
-- **Frame budget smoke:** Chromium with a 4x CPU slowdown records a trace during a 6-wedge Extra entrance and fails if more than 5% of frames exceed 16.7 ms. A real-device check is part of T19 and T47 and is recorded in `docs/launch.md`.
+- **Frame budget smoke:** Chromium with a 4x CPU slowdown records a trace during a 6-wedge Extra entrance and fails if more than 5% of frames exceed 16.7 ms. The same run repeats under the emulated `Pixel 7` and `iPhone 13` profiles in T19 and T47 and is recorded in `docs/launch.md`.
 
 ## Layer 8: art asset lint (`npm run art:lint`, CI-blocking for `src/art/kits/**`)
 

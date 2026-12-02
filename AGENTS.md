@@ -26,6 +26,7 @@ All of these exist once T01 merges. Node 26 LTS (`.nvmrc`), npm.
 | `npm run test:visual` | screenshot and layout checks (run inside the pinned Playwright container for baselines) |
 | `npm run test:visual:update` | regenerate baselines (Docker; see `docs/factory/visual-checks.md`) |
 | `npm run art:manifest` | regenerate `src/art/manifest.ts` and the credits from the kit sidecars |
+| `npm run art:generate -- <id>` | generate an item's art locally (FLUX.1-schnell, cutout, normalize); local Mac only, never in CI |
 | `npm run db:migrate:local` | apply D1 migrations locally |
 
 ## How to work a task
