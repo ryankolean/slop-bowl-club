@@ -8,3 +8,7 @@ dist/
 coverage/
 playwright-report/
 test-results/
+src/art/manifest.ts
+src/art/credits.json
+src/art/version.ts
+.claude/settings.local.json

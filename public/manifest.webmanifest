@@ -1,0 +1,9 @@
+{
+  "name": "Slop Bowl Club",
+  "short_name": "Slop Bowl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fffaf2",
+  "theme_color": "#e8a33d",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

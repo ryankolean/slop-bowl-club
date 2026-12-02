@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `npm run dev:worker`. Turnstile's always-pass test secret; never real keys.
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+ADMIN_KEY=dev
+HMAC_KEY=dev
