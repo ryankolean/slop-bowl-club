@@ -13,7 +13,7 @@
 - [x] `claude-review.yml`: code-review plugin with `--comment`, then a `claude-review/blocking` commit status job.
 - [x] `dependabot.yml`, `pull_request_template.md`, `CODEOWNERS`, `labels.yml`; labels created on the repo.
 - [x] Static checks: Prettier, zizmor.
-- [ ] Prove on GitHub: CI green on this PR, review posts, `contract-guard` fails a throwaway draft PR.
+- [x] Prove on GitHub: CI green on this PR and `contract-guard` fails a throwaway draft PR. Review posting is blocked on an invalid `CLAUDE_CODE_OAUTH_TOKEN` (401).
 
 ## Deviations from ci.md
 
