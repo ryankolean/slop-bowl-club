@@ -1,0 +1,188 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`C1 constants equal the spec > snapshot: any change to a constant shows up as a contract diff 1`] = `
+{
+  "ALLERGENS": [
+    "peanut",
+    "treenut",
+    "sesame",
+    "soy",
+    "gluten",
+    "dairy",
+    "egg",
+    "fish",
+    "shellfish",
+  ],
+  "BAYES": {
+    "C": 5,
+    "m": 3.5,
+  },
+  "CAPS": {
+    "d1RowsWrittenSoft": 60000,
+    "imageBytes": {
+      "d1": 450000000,
+      "r2": 4000000000,
+    },
+    "imageObjects": 30000,
+  },
+  "CATEGORY_GRAMS": {
+    "base": 150,
+    "protein": 130,
+    "sauce": 40,
+    "veg": 120,
+  },
+  "DIET_RANK": {
+    "omni": 2,
+    "vegan": 0,
+    "vegetarian": 1,
+  },
+  "EVENT_NAMES": {
+    "client": [
+      "build_completed",
+      "share_image",
+      "share_link",
+      "image_saved",
+      "video_saved",
+    ],
+    "server": [
+      "publish",
+      "rating",
+    ],
+  },
+  "FORM_SOUND": {
+    "chunk": "thud",
+    "dollop": "squelch",
+    "drizzle": "drizzle",
+    "floret": "plop",
+    "grain": "rustle",
+    "round": "plop",
+    "shred": "rustle",
+    "slice": "plop",
+  },
+  "HEADERS": {
+    "adminKey": "X-Admin-Key",
+    "anonId": "X-Anon-Id",
+    "turnstileToken": "X-Turnstile-Token",
+  },
+  "MAX_SAUCE_COMPONENTS": 9,
+  "PORTION_MULT": {
+    "extra": 1.5,
+    "light": 0.5,
+    "regular": 1,
+  },
+  "PREVIEW": {
+    "cards": {
+      "square": {
+        "h": 1080,
+        "w": 1080,
+      },
+      "story": {
+        "h": 1920,
+        "w": 1080,
+      },
+    },
+    "h": 630,
+    "maxBytes": 204800,
+    "quality": 0.8,
+    "w": 1200,
+  },
+  "PROTEIN_FAMILIES": [
+    "poultry",
+    "beef",
+    "pork",
+    "seafood",
+    "soy-seitan",
+    "beans-legumes",
+    "eggs-dairy",
+  ],
+  "RATE_LIMITS": {
+    "burstPerMinute": 10,
+    "eventBatches": {
+      "perHour": 10,
+    },
+    "images": {
+      "perDay": 100,
+      "perHour": 30,
+    },
+    "publishes": {
+      "perHour": 10,
+    },
+    "ratings": {
+      "perHour": 60,
+    },
+  },
+  "ROUTES": {
+    "about": "/about",
+    "archetype": "/bowls/:slug",
+    "build": "/build",
+    "feed": "/feed",
+    "home": "/",
+    "myBowls": "/my",
+    "published": "/b/:id",
+    "share": "/s/:code",
+  },
+  "SELECTION": {
+    "base": {
+      "max": 2,
+      "min": 1,
+    },
+    "protein": {
+      "max": 2,
+      "min": 1,
+    },
+    "sauce": {
+      "max": 2,
+      "min": 1,
+    },
+    "veg": {
+      "max": 4,
+      "min": 0,
+    },
+  },
+  "SERVINGS": {
+    "max": 7,
+    "min": 1,
+  },
+  "SLOT_LIMITS": {
+    "acid": {
+      "max": 2,
+      "min": 0,
+    },
+    "aromatic": {
+      "max": 3,
+      "min": 0,
+    },
+    "base": {
+      "max": 1,
+      "min": 1,
+    },
+    "heat": {
+      "max": 2,
+      "min": 0,
+    },
+    "sweet": {
+      "max": 1,
+      "min": 0,
+    },
+  },
+  "STORAGE_KEYS": {
+    "local": {
+      "anonId": "sbc:v1:anonId",
+      "filters": "sbc:v1:filters",
+      "installSnoozeUntil": "sbc:v1:installSnoozeUntil",
+      "myBowls": "sbc:v1:myBowls",
+      "shortcuts": "sbc:v1:shortcuts",
+      "sound": "sbc:v1:sound",
+      "uploaded": "sbc:v1:uploaded",
+    },
+    "session": {
+      "draft": "sbc:v1:draft",
+    },
+  },
+  "TURNSTILE_ACTIONS": [
+    "img",
+    "publish",
+    "rate",
+  ],
+}
+`;
