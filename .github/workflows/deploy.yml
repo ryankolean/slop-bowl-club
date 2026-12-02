@@ -40,6 +40,7 @@ jobs:
         env:
           VITE_SITE_ORIGIN: ${{ vars.SITE_ORIGIN_PRODUCTION }}
           VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+          VITE_CF_BEACON_TOKEN: ${{ vars.VITE_CF_BEACON_TOKEN }}
       - name: Apply D1 migrations before the Worker
         run: |
           npx wrangler d1 migrations apply DB --env production --remote
