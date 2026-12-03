@@ -26,5 +26,4 @@ Jira: SUMMIT-463. Contract: `docs/factory/contracts.md` section C3 (stubs and te
 - Unknown and duplicate entries still count toward the step total; a repeated sauce component is counted once toward its slot.
 - `validateSauce` reports slot violations with `sauce: 0`.
 - Violation order: steps base, protein, veg (count, then per-pick entries), then the sauce count, then each sauce (entries, then slots in `SLOT_LIMITS` order).
-- `__STUB__` is exported as `false` instead of deleted: `tests/contract/helpers.ts` types the module as `MaybeStub` (only an optional `__STUB__`), and TypeScript weak-type detection (TS2559) rejects a module with no overlapping export. `contractIt` checks `=== true`, so `false` runs every test as plain `it`. The clean fix is `mod: object` in the helper, a `contract-change`.
 - `tests/unit/codec.prop.test.ts` also checks `encode` of each archetype against the independent codes in `tests/contract/golden-archetypes.json` (T08): all 12 match.

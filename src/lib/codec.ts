@@ -6,11 +6,6 @@ import type { Bowl, Pick, Portion, Sauce, Step } from "../contracts/domain.ts";
 import { componentById, ingredientById, itemByCode } from "../data/index.ts";
 import { type RuleViolation, validateBowl } from "./rules.ts";
 
-// Implemented: contractIt runs these tests as plain `it`. The flag stays as `false` because
-// tests/contract/helpers.ts types the module as MaybeStub, which TypeScript rejects (TS2559) for
-// a module with no __STUB__ export at all.
-export const __STUB__ = false;
-
 export const CODEC_VERSION = 1;
 export const MAX_CODE_LEN = 96;
 

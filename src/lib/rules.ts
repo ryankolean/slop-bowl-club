@@ -5,9 +5,6 @@ import type { Bowl, BuilderStep, Sauce, Slot, Step } from "../contracts/domain.t
 import { SELECTION, SLOT_LIMITS } from "../contracts/constants.ts";
 import { componentById, ingredientById } from "../data/index.ts";
 
-// Implemented: see the note on __STUB__ in codec.ts.
-export const __STUB__ = false;
-
 export type RuleViolation =
   | { kind: "count"; step: BuilderStep; min: number; max: number; actual: number }
   | { kind: "slot"; sauce: number; slot: Slot; min: number; max: number; actual: number }
