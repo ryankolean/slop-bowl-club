@@ -15,6 +15,7 @@
     "eslint.config.js",
     "scripts/**/*.mjs",
     "tests/e2e",
-    "tests/visual"
+    "tests/visual",
+    "tests/a11y"
   ]
 }

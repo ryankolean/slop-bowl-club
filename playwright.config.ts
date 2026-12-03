@@ -28,6 +28,18 @@ export default defineConfig({
     {
       name: "visual",
       testDir: "./tests/visual",
+      // C9 baseline paths: tests/visual/__screenshots__/<fixtureId>-<width>.png
+      snapshotPathTemplate: "{testDir}/__screenshots__/{arg}{ext}",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 800 },
+        contextOptions: { reducedMotion: "reduce" },
+      },
+    },
+    // axe checks on every fixture (T46); runs in the CI visual job's pinned image.
+    {
+      name: "a11y",
+      testDir: "./tests/a11y",
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1280, height: 800 },
