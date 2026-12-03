@@ -1,14 +1,82 @@
-// Contract C5 safe-fake stub. Ownership passes to T17, which implements it and deletes __STUB__.
-import type { BowlState } from "./types.ts";
+// Bowl selectors (C5). Pure functions of BowlState.
+import { SELECTION } from "../contracts/constants.ts";
+import type { Bowl, BuilderStep, Pick, Step } from "../contracts/domain.ts";
+import { ingredientById } from "../data/index.ts";
+import { pickGrams } from "../lib/grams.ts";
+import { validateBowl, validateSauce } from "../lib/rules.ts";
+import type { BowlState, Rejection } from "./types.ts";
 
-export const __STUB__ = true;
+const STEPS: readonly Step[] = ["base", "protein", "veg"];
 
-export const canNext: (s: BowlState) => boolean = () => false;
+export function canNext(s: BowlState): boolean {
+  const count = s.step === "sauce" ? s.bowl.sauces.length : s.bowl[s.step].length;
+  return count >= SELECTION[s.step].min;
+}
 
-export const canReveal: (s: BowlState) => boolean = () => false;
+// Every minimum met and nothing out of the rules, the same test `derived` uses.
+export function canReveal(s: BowlState): boolean {
+  return validateBowl(s.bowl).length === 0;
+}
 
-// True when validateSauce(draft) (C3) is empty.
-export const canCommitDraft: (s: BowlState) => boolean = () => false;
+export function canCommitDraft(s: BowlState): boolean {
+  return s.draft !== null && validateSauce(s.draft.components).length === 0;
+}
 
-// Text for the live region, or null when nothing worth announcing changed.
-export const liveSummary: (prev: BowlState, next: BowlState) => string | null = () => null;
+// Grams per pick as the cards and wedges show them (C4 pickGrams), by pick order.
+function grams(bowl: Bowl, step: Step, pick: Pick): number {
+  return pickGrams(bowl)[step][bowl[step].indexOf(pick)] ?? 0;
+}
+
+function nameOf(id: string): string {
+  return ingredientById(id)?.name ?? id;
+}
+
+const STEP_LABEL: Record<BuilderStep, string> = {
+  base: "Bases",
+  protein: "Proteins",
+  veg: "Veggies",
+  sauce: "Sauces",
+};
+
+function rejectionText(r: Rejection): string {
+  if (r.target.kind === "slot") return `The ${r.target.slot} slot is full`;
+  return `${STEP_LABEL[r.target.step]} are full`;
+}
+
+function isEmpty(b: Bowl): boolean {
+  return !b.base.length && !b.protein.length && !b.veg.length && !b.sauces.length;
+}
+
+// Text for the polite live region (spec, Screen readers), or null when nothing worth announcing
+// changed. The page debounces it, so rapid taps collapse into the last summary.
+export function liveSummary(prev: BowlState, next: BowlState): string | null {
+  if (next.rejection && next.rejection.at !== prev.rejection?.at) {
+    return rejectionText(next.rejection);
+  }
+  if (prev.bowl === next.bowl) return null;
+  const said: string[] = [];
+  for (const step of STEPS) {
+    const before = prev.bowl[step];
+    const after = next.bowl[step];
+    for (const p of after) {
+      const old = before.find((b) => b.id === p.id);
+      if (!old) said.push(`${nameOf(p.id)} added, ${String(grams(next.bowl, step, p))} g`);
+      else if (old.portion !== p.portion) {
+        said.push(`${nameOf(p.id)}, ${p.portion}, ${String(grams(next.bowl, step, p))} g`);
+      }
+    }
+    for (const b of before) {
+      if (!after.some((p) => p.id === b.id)) said.push(`${nameOf(b.id)} removed`);
+    }
+  }
+  const a = prev.bowl.sauces.length;
+  const b = next.bowl.sauces.length;
+  if (b > a) said.push("Sauce added");
+  else if (b < a) said.push("Sauce removed");
+  else if (JSON.stringify(prev.bowl.sauces) !== JSON.stringify(next.bowl.sauces)) {
+    said.push("Sauce updated");
+  }
+  // A load, Start over or Undo changes many things at once: one short line, not a list.
+  if (said.length > 1) return isEmpty(next.bowl) ? "Bowl cleared" : "Bowl updated";
+  return said[0] ?? null;
+}
