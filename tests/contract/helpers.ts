@@ -11,11 +11,13 @@ export interface MaybeStub {
  * edits the test itself.
  */
 export function contractIt(
-  mod: MaybeStub,
+  // `object`, not `MaybeStub`: an implemented module exports no `__STUB__`, and
+  // TypeScript's weak-type check would reject it against an all-optional type.
+  mod: object,
   name: string,
   fn: () => unknown,
 ): void {
-  if (mod.__STUB__ === true) {
+  if ((mod as MaybeStub).__STUB__ === true) {
     it.fails(name, fn);
   } else {
     it(name, fn);
