@@ -3,6 +3,7 @@
 import type { Health } from "../src/contracts/api.ts";
 import { ART_VERSION } from "../src/art/version.ts";
 import { seedImage } from "./api/admin-img.ts";
+import { deleteImage, getImage, headImage, putImage } from "./api/img.ts";
 import type { Env } from "./env.ts";
 import { apiError, json, notBuilt } from "./headers.ts";
 import { rewriteShareMeta, shareMeta } from "./meta.ts";
@@ -73,10 +74,10 @@ const ROUTES: Route[] = [
   { method: "PUT", pattern: /^\/api\/admin\/img\/(?<key>.+)$/, handler: seed },
   { method: "GET", pattern: /^\/s\/(?<code>[^/]+)$/, handler: shareShell },
   // T33: image cache API.
-  { method: "GET", pattern: IMG, handler: notBuilt },
-  { method: "HEAD", pattern: IMG, handler: notBuilt },
-  { method: "PUT", pattern: API_IMG, handler: notBuilt },
-  { method: "DELETE", pattern: API_IMG, handler: notBuilt },
+  { method: "GET", pattern: IMG, handler: getImage },
+  { method: "HEAD", pattern: IMG, handler: headImage },
+  { method: "PUT", pattern: API_IMG, handler: putImage },
+  { method: "DELETE", pattern: API_IMG, handler: deleteImage },
   // T34: events and stats.
   { method: "POST", pattern: /^\/api\/events$/, handler: notBuilt },
   { method: "GET", pattern: /^\/api\/stats$/, handler: notBuilt },
