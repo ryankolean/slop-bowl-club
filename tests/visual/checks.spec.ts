@@ -136,12 +136,13 @@ test("a toast too close to the action bar or covering it is caught", async ({ pa
   ]);
 });
 
-test("the bowl SVG node budget is 150", async ({ page }) => {
-  const svg = (n: number) => `<svg>${"<circle r='1'/>".repeat(n - 1)}</svg>`;
+test("the bowl SVG node budget is 150 rendered nodes", async ({ page }) => {
+  const defs = `<defs>${"<symbol><image/></symbol>".repeat(60)}</defs>`;
+  const svg = (n: number) => `<svg>${defs}${"<circle r='1'/>".repeat(n - 1)}</svg>`;
   await mount(page, box("bowl", "", svg(150)));
   expect(await checkBowlSvgBudget(page)).toEqual([]);
   await mount(page, box("bowl", "", svg(151)));
-  expect(await checkBowlSvgBudget(page)).toEqual(["bowl has 151 SVG nodes, budget 150"]);
+  expect(await checkBowlSvgBudget(page)).toEqual(["bowl has 151 rendered SVG nodes, budget 150"]);
 });
 
 test("grid columns follow the width breakpoints", async ({ page }) => {

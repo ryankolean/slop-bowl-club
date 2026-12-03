@@ -145,12 +145,15 @@ export async function checkActionBar(page: Page): Promise<string[]> {
 }
 
 export async function checkBowlSvgBudget(page: Page): Promise<string[]> {
+  // Counts rendered nodes only: <defs> holds one shared <symbol> per atlas frame that the
+  // pieces reference with <use>, and the T19 spike measured the rendered count as the cost.
   const count = await page.evaluate<number>(
     `(() => { const b = document.querySelector('[data-testid="bowl"]');
-      return b ? b.querySelectorAll("svg, svg *").length : 0; })()`,
+      if (!b) return 0;
+      return [...b.querySelectorAll("svg, svg *")].filter((n) => !n.closest("defs")).length; })()`,
   );
   return count > MAX_BOWL_SVG_NODES
-    ? [`bowl has ${String(count)} SVG nodes, budget ${String(MAX_BOWL_SVG_NODES)}`]
+    ? [`bowl has ${String(count)} rendered SVG nodes, budget ${String(MAX_BOWL_SVG_NODES)}`]
     : [];
 }
 
