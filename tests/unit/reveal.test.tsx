@@ -93,6 +93,13 @@ describe("reveal", () => {
     expect(document.activeElement).toBe(name);
   });
 
+  it("focuses the name without scrolling its container back to the top", () => {
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    render(props());
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(focus.mock.contexts[0]).toBe(q("reveal-name"));
+  });
+
   it("groups the actions in three rows with Share image as the one primary", () => {
     render(props());
     const rows = [...host.querySelectorAll('[data-testid^="reveal-row-"]')];

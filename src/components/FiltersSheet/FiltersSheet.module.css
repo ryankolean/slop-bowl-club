@@ -1,12 +1,28 @@
 /* The filters sheet body (W04) and the conflict warnings it shares with the allergen rows. */
 
+/* Fills the Sheet panel at most: its 85dvh cap less the handle, the body's bottom padding and the
+   safe area (Sheet.module.css). Only .scroll shrinks, so "Show n" always stays on screen. */
 .sheet {
-  display: grid;
-  gap: var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
   max-width: var(--content-max);
+  max-height: calc(85dvh - var(--tap-min) - var(--s-4) - env(safe-area-inset-bottom));
   margin: 0 auto;
   color: var(--c-ink);
   font-family: var(--f-body);
+}
+
+/* The padding keeps focus rings at the edges from being clipped by the overflow. */
+.scroll {
+  display: grid;
+  flex: 0 1 auto;
+  gap: var(--s-5);
+  min-height: 0;
+  margin: calc(-1 * var(--s-2));
+  padding: var(--s-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .header {
@@ -75,6 +91,7 @@
 }
 
 .show {
+  flex: none;
   min-height: var(--tap-min);
   padding: var(--s-3) var(--s-5);
   border: 0;

@@ -37,44 +37,48 @@ export function FiltersSheet(p: FiltersSheetProps) {
   return (
     <Sheet id="filters" label="Filters" open={p.open} onClose={p.onClose}>
       <div className={styles["sheet"]}>
-        <div className={styles["header"]}>
-          <h2 className={styles["title"]}>Filters</h2>
+        {/* The options scroll on their own and "Show n" sits below them, so it stays in reach
+            when the chips and warnings run past a short phone screen. */}
+        <div className={styles["scroll"]}>
+          <div className={styles["header"]}>
+            <h2 className={styles["title"]}>Filters</h2>
+            <button
+              type="button"
+              className={styles["link"]}
+              disabled={activeFilterCount(p.filters) === 0}
+              data-testid="filters-clear"
+              onClick={() => {
+                p.onFilters(NO_FILTERS);
+              }}
+            >
+              Clear all
+            </button>
+          </div>
+          <FilterChips
+            filters={p.filters}
+            onFilters={p.onFilters}
+            testId="filters"
+            layout="stacked"
+          />
           <button
             type="button"
             className={styles["link"]}
-            disabled={activeFilterCount(p.filters) === 0}
-            data-testid="filters-clear"
-            onClick={() => {
-              p.onFilters(NO_FILTERS);
-            }}
+            data-testid="filters-legend"
+            onClick={p.onLegend}
           >
-            Clear all
+            What do these mean?
           </button>
+          <FilterConflicts
+            bowl={p.bowl}
+            filters={p.filters}
+            testId="filters-conflict"
+            onRemove={(id) => {
+              p.onRemove(id);
+              // The pressed button is gone with its warning; keep focus inside the dialog.
+              show.current?.focus();
+            }}
+          />
         </div>
-        <FilterChips
-          filters={p.filters}
-          onFilters={p.onFilters}
-          testId="filters"
-          layout="stacked"
-        />
-        <button
-          type="button"
-          className={styles["link"]}
-          data-testid="filters-legend"
-          onClick={p.onLegend}
-        >
-          What do these mean?
-        </button>
-        <FilterConflicts
-          bowl={p.bowl}
-          filters={p.filters}
-          testId="filters-conflict"
-          onRemove={(id) => {
-            p.onRemove(id);
-            // The pressed button is gone with its warning; keep focus inside the dialog.
-            show.current?.focus();
-          }}
-        />
         <button
           ref={show}
           type="button"

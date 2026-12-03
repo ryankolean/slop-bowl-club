@@ -113,9 +113,10 @@ export function Reveal(p: RevealProps & RevealExtraProps) {
   };
 
   // Once per bowl: focus the name (spec, Focus management), the slam beat, and the link-preview
-  // upload (C9: the Reveal calls it on mount).
+  // upload (C9: the Reveal calls it on mount). The name already opens in view, and a scrolling focus
+  // would yank any scrolled ancestor (the page, or the Reveal's own container) back to it.
   useEffect(() => {
-    nameRef.current?.focus();
+    nameRef.current?.focus({ preventScroll: true });
     createFeedback(getPlatform()).beat("slam");
     schedulePreviewUpload(code, bowl, derived);
   }, [code, bowl, derived]);
