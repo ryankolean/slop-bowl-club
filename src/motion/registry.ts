@@ -25,6 +25,8 @@ const running = new Map<string, Timeline>();
 const roots = new Map<string, SVGSVGElement>();
 const exiting = new Set<Timeline>();
 let latestExit: Timeline | null = null;
+// Picks drawn but hidden until their entrance starts, by key, with the layer that is hidden.
+const held = new Map<string, Element>();
 
 function targetsOf(tl: Timeline): Element[] {
   return tl
@@ -44,6 +46,29 @@ function chain(tl: Timeline, fn: () => void): void {
     if (typeof prev === "function") (prev as () => void)();
     fn();
   });
+}
+
+/**
+ * Hides a just-drawn pick until its entrance starts (spec, Ingredient art: up to 300 ms of decode),
+ * so it never paints at its end state first. Called before paint.
+ */
+export function hold(key: string, layer: Element): void {
+  held.set(key, layer);
+  gsap.set(layer, { opacity: 0 });
+}
+
+/**
+ * Hands a held layer to its entrance, right before the entrance is built in the same task, so the
+ * entrance's own start state is what paints next. False when the hold was already cleared (exit,
+ * `finishAll`, or an earlier entrance for the same key): the caller then skips its entrance. The
+ * reduced fade starts from the held opacity 0, so that layer stays shut; opening it would show it
+ * whole until GSAP writes the fade's lazily rendered start value.
+ */
+export function release(key: string, layer: Element, reduced: boolean): boolean {
+  if (held.get(key) !== layer) return false;
+  held.delete(key);
+  if (!reduced) gsap.set(layer, { opacity: 1 });
+  return true;
 }
 
 export function play(key: string, tl: Timeline): void {
@@ -104,6 +129,11 @@ export function exit(key: string): Promise<void> {
   tl?.kill();
   const layer = leavingLayer(key);
   roots.delete(key);
+  // Removed before its entrance started: it was never seen, so it leaves unseen.
+  if (held.delete(key)) {
+    if (layer) gsap.set(layer, { opacity: 0 });
+    return Promise.resolve();
+  }
   if (!layer) return Promise.resolve();
   clearGoo(layer);
   return new Promise<void>((resolve) => {
@@ -137,6 +167,9 @@ export const masterReplay: MasterReplayFn = (root, bowl, opts) => {
 
 export function finishAll(): void {
   for (const tl of [...running.values(), ...exiting]) tl.progress(1);
+  // A pick still waiting on its art jumps to its end state too; its entrance is then skipped.
+  for (const layer of held.values()) gsap.set(layer, { opacity: 1 });
+  held.clear();
   running.clear();
   roots.clear();
   exiting.clear();
