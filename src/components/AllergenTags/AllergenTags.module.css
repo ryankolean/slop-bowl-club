@@ -1,0 +1,109 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row[data-compact="false"] {
+  gap: var(--s-2);
+}
+
+/* Neutral pill, ink text and icon; the allergen color is only the left border. */
+.tag {
+  --tag-color: var(--c-ink-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: var(--tag-min);
+  padding: 0 var(--s-2) 0 var(--s-1);
+  font: inherit;
+  font-size: var(--t-3);
+  line-height: 1;
+  color: var(--c-ink);
+  white-space: nowrap;
+  background: var(--c-card);
+  border: calc(var(--s-1) * 0.25) solid color-mix(in srgb, var(--c-ink) 24%, transparent);
+  border-left: var(--s-1) solid var(--tag-color);
+  border-radius: var(--r-pill);
+}
+
+.tag svg {
+  flex: none;
+  width: var(--t-4);
+  height: var(--t-4);
+}
+
+.tag[data-compact="true"] {
+  justify-content: center;
+  min-width: var(--tag-min);
+  padding: 0 var(--s-1);
+}
+
+button.tag {
+  min-height: var(--tap-min);
+  cursor: pointer;
+  transition: transform var(--m-press) ease-out;
+  touch-action: manipulation;
+}
+
+button.tag:active {
+  transform: scale(var(--m-press-scale));
+}
+
+button.tag:focus-visible {
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
+}
+
+.label {
+  padding-block: var(--s-1);
+}
+
+.sr {
+  position: absolute;
+  width: calc(var(--s-1) * 0.25);
+  height: calc(var(--s-1) * 0.25);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tag[data-allergen="peanut"] {
+  --tag-color: var(--c-allergen-peanut);
+}
+.tag[data-allergen="treenut"] {
+  --tag-color: var(--c-allergen-treenut);
+}
+.tag[data-allergen="sesame"] {
+  --tag-color: var(--c-allergen-sesame);
+}
+.tag[data-allergen="soy"] {
+  --tag-color: var(--c-allergen-soy);
+}
+.tag[data-allergen="gluten"] {
+  --tag-color: var(--c-allergen-gluten);
+}
+.tag[data-allergen="dairy"] {
+  --tag-color: var(--c-allergen-dairy);
+}
+.tag[data-allergen="egg"] {
+  --tag-color: var(--c-allergen-egg);
+}
+.tag[data-allergen="fish"] {
+  --tag-color: var(--c-allergen-fish);
+}
+.tag[data-allergen="shellfish"] {
+  --tag-color: var(--c-allergen-shellfish);
+}
+.tag[data-allergen="none"] {
+  --tag-color: var(--c-diet-vegan);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.tag {
+    transition: none;
+  }
+}
