@@ -28,12 +28,39 @@ function parseNames(text: string): EventName[] | null {
   return names;
 }
 
+// Reads at most `max` bytes. A missing or lying Content-Length (chunked) must not let a client make
+// the Worker buffer an unbounded body, so the stream is counted and cancelled past the cap.
+async function readCapped(request: Request, max: number): Promise<string | null> {
+  if (!request.body) return "";
+  // Workers types the body as ReadableStream<any>; a request body is always bytes.
+  const reader = (request.body as ReadableStream<Uint8Array>).getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    bytes.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 export async function postEvents(request: Request, env: Env): Promise<Response> {
   const bad = () =>
     apiError(400, "bad_request", `Send { names } with 1 to ${MAX_NAMES} known events.`);
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES) return bad();
-  const text = await request.text();
-  if (text.length > MAX_BYTES) return bad();
+  const text = await readCapped(request, MAX_BYTES);
+  if (text === null) return bad();
   const names = parseNames(text);
   if (!names) return bad();
 

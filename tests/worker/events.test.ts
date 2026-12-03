@@ -93,3 +93,60 @@ describe("POST /api/events", () => {
     expect(await counts()).toEqual({ image_saved: 1 });
   });
 });
+
+describe("POST /api/events body cap", () => {
+  const streamed = (body: ReadableStream<Uint8Array>): Request =>
+    new Request("http://localhost/api/events", { method: "POST", body });
+
+  it("answers 400 to an endless body without Content-Length, reading little past the cap", async () => {
+    let pulls = 0;
+    let cancelled = false;
+    const chunk = new Uint8Array(1024).fill(0x20);
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls++;
+        controller.enqueue(chunk);
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const req = streamed(endless);
+    expect(req.headers.get("content-length")).toBeNull();
+    const res = await call(req);
+    expect(res.status).toBe(400);
+    expect((await res.json<ApiError>()).error.code).toBe("bad_request");
+    // The cap is 2048 bytes: three 1 KB chunks cross it, one more may be queued ahead.
+    expect(pulls).toBeLessThanOrEqual(5);
+    expect(cancelled).toBe(true);
+    expect(await counts()).toEqual({});
+  });
+
+  it("counts the cap in bytes, not characters", async () => {
+    // About 1150 characters but over 2048 bytes once UTF-8 encoded.
+    const text = JSON.stringify({ names: ["share_link"], pad: "é".repeat(1100) });
+    expect(text.length).toBeLessThan(2048);
+    const bytes = new TextEncoder().encode(text);
+    expect(bytes.byteLength).toBeGreaterThan(2048);
+    const one = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes);
+        controller.close();
+      },
+    });
+    expect((await call(streamed(one))).status).toBe(400);
+    expect(await counts()).toEqual({});
+  });
+
+  it("accepts a valid streamed body without Content-Length", async () => {
+    const bytes = new TextEncoder().encode(JSON.stringify({ names: ["share_link"] }));
+    const one = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes);
+        controller.close();
+      },
+    });
+    expect((await call(streamed(one))).status).toBe(204);
+    expect(await counts()).toEqual({ share_link: 1 });
+  });
+});

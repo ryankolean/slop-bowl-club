@@ -26,3 +26,4 @@ Branch `t34-events-stats`. Contracts: [C10, C11](../../../factory/contracts.md#c
 - **Check order:** body shape (CPU only), then `checkLimit`, then the quota read, then `chargeQuota`, then the write.
 - **Stats** reports client event names only (`Stats.events` is `Record<EventName, number>`); missing names are 0. `rowsWritten` is today's; image totals come from the newest quota row (running totals).
 - **Beacon:** a postbuild step, so it also reaches the archetype pages written by `10-prerender.mjs`. The token is validated as `[A-Za-z0-9]{16,64}` so it cannot break out of the attribute, and is never printed.
+- **Body cap:** the events body is read as a stream with a byte counter and cancelled past 2048 bytes, so a missing or lying `Content-Length` cannot make the Worker buffer an unbounded body. The early `Content-Length` rejection stays. Stats takes no body.
