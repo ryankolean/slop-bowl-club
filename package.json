@@ -11,6 +11,7 @@
     "dev": "vite",
     "predev": "npm run -s art:manifest",
     "dev:worker": "vite build --mode fixtures && wrangler dev",
+    "predev:worker": "npm run -s art:manifest",
     "build": "tsc -b && vite build && for f in scripts/postbuild.d/*.mjs; do [ -e \"$f\" ] || continue; node \"$f\" || exit 1; done",
     "prebuild": "npm run -s art:manifest",
     "typecheck": "tsc -b --noEmit",
