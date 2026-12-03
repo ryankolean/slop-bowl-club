@@ -194,7 +194,8 @@ function StationBody({
   });
   useEffect(() => {
     if (!pane) return;
-    title.current?.focus();
+    // The pane replaces the right column in place, so taking focus must not scroll the page.
+    title.current?.focus({ preventScroll: true });
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       e.preventDefault();

@@ -39,6 +39,9 @@ for (const { id, visible } of FIXTURES) {
         "document.documentElement.scrollWidth - document.documentElement.clientWidth",
       );
       expect(overflow).toBe(0);
+      // The gallery renders every harness; opening the station must not scroll it (see
+      // primitives-gallery.spec.ts).
+      expect(await page.evaluate<number>("window.scrollY")).toBe(0);
       expect(errors).toEqual([]);
       // PR evidence only; not a visual baseline.
       await page.screenshot({ path: test.info().outputPath(`${id}-${String(width)}.png`) });
