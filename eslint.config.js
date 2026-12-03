@@ -56,6 +56,8 @@ export default defineConfig([
     "src/art/manifest.ts",
     "src/art/version.ts",
     "tests/lint/**/*.fixture.ts",
+    // Agent worktrees live inside the checkout; each one lints itself.
+    ".claude/worktrees",
   ]),
   {
     files: ["**/*.{ts,tsx,js,mjs}"],
