@@ -26,7 +26,7 @@ All of these exist once T01 merges. Node 26 LTS (`.nvmrc`), npm.
 | `npm run test:visual` | screenshot and layout checks (CI runs them in the pinned Playwright image) |
 | `npm run test:visual:update` | regenerate baselines in CI (`visual-baselines.yml`) and download them; push the branch first. No Docker needed |
 | `npm run art:manifest` | regenerate `src/art/manifest.ts` and the credits from the kit sidecars |
-| `npm run art:generate -- <id>` | generate an item's art (FLUX.1-schnell on Workers AI, cutout, normalize); runs in the manual `art-generate.yml` workflow, never in PR CI |
+| `npm run art:generate -- <id>` | generate an item's art (generator per D-ImageGen, cutout, normalize; Wave 6); runs in the manual `art-generate.yml` workflow, never in PR CI |
 | `npm run db:migrate:local` | apply D1 migrations locally |
 
 ## How to work a task

@@ -59,15 +59,17 @@ These five inputs are implied by the spec but no contract test covers them; each
 - **File ownership.** Every file is owned by exactly one task (the Owns column). A task may read anything but may only write its own files, plus new test files it creates. When it needs a change in someone else's file, it stops and comments on the Jira task. The exceptions are `package.json` and the lockfile: adding a dependency is allowed and rebases cleanly, and the PR body lists every dependency added.
 - **No shared lists.** The art manifest and the per-asset credits are generated at build time from per-item sidecars and are gitignored. Fixtures are collected with `import.meta.glob`. Routes are wired once by T21. A task may add new npm scripts and new files under `scripts/postbuild.d/` (run in order by `build`). It never edits existing ones.
 - **Concurrency.** At most 4 implementer agents at once (Max 5x quota). The critical path takes priority: T01, then T05, then T06, then T07 and T08, then T13 to T16.
+- **Flows before art (owner, 2026-12-03).** Placeholders carry every screen through Wave 5. The builder, sharing and page flows are built, tested and validated first, so the experience is smooth before anything is polished. Real art (T18, T44a to T44d) and the image generator (D-ImageGen) wait for Wave 6. No earlier task waits on real art or tunes its look to it.
 - **Done means** that every "Done when" item has evidence in the PR, CI is green (including the visual and contract guards), the Claude review has no open blocking comments, and the owner has merged.
 
 ```
 Wave 0  T01 -> T02 -> T03 -> T04                                   (serial, infra)
 Wave 1  T05 -> {T06, T09, T10, T12} ; T06 -> {T07, T08} ; T09 -> T11 (contracts)
-Wave 2  T13 T14 T15 T16 T17 | T18 T19 T20 | T21a T46              (logic, spikes, primitives, harness)
-Wave 3  T21 T22 T23 T24 T26 T27 T28 T29 T40 | T44a-d ; T24 -> T25 ; all -> T30
+Wave 2  T13 T14 T15 T16 T17 | T19 T20 | T21a T46                  (logic, spikes, primitives, harness)
+Wave 3  T21 T22 T23 T24 T26 T27 T28 T29 T40 ; T24 -> T25 ; all -> T30
 Wave 4  T31 -> {T32, T33, T34} ; T25 -> T35 -> {T36, T37}          (worker, sharing)
-Wave 5  T38 T39 T41 T42 T43 T45 ; T47 last                         (pages, video, launch)
+Wave 5  T38 T39 T41 T42 T43 T45                                    (pages, video)
+Wave 6  T18 -> {T44a, T44b, T44c, T44d} ; T47 last                 (art polish, launch)
 M2      T48 -> {T49, T50} -> {T51, T52}
 ```
 
@@ -92,8 +94,8 @@ M2      T48 -> {T49, T50} -> {T51, T52}
 | T15 | Sauce matcher, color mix, sauce style | 2 | lib | T08 | [SUMMIT-465](https://ryan-kolean.atlassian.net/browse/SUMMIT-465) |
 | T16 | Diet, allergens, filters, rng, names, surprise, derive | 2 | lib | T08, T13 | [SUMMIT-466](https://ryan-kolean.atlassian.net/browse/SUMMIT-466) |
 | T17 | Bowl store, storage wrapper, session mirror | 2 | state | T09, T12, T13 | [SUMMIT-467](https://ryan-kolean.atlassian.net/browse/SUMMIT-467) |
-| T18 | Art pipeline (generate, cut out, normalize) on 3 ingredients | 2 | art | T10 | [SUMMIT-468](https://ryan-kolean.atlassian.net/browse/SUMMIT-468) |
-| T19 | Art and motion spike on emulated phones (throwaway + findings) | 2 | motion | T10, T18 | [SUMMIT-469](https://ryan-kolean.atlassian.net/browse/SUMMIT-469) |
+| T18 | Art pipeline (generate, cut out, normalize) on 3 ingredients | 6 | art | T30, T38, D-ImageGen | [SUMMIT-468](https://ryan-kolean.atlassian.net/browse/SUMMIT-468) |
+| T19 | Art and motion spike on emulated phones (throwaway + findings) | 2 | motion | T10 | [SUMMIT-469](https://ryan-kolean.atlassian.net/browse/SUMMIT-469) |
 | T20 | Video export spike (throwaway + findings) | 2 | share | T10 | [SUMMIT-470](https://ryan-kolean.atlassian.net/browse/SUMMIT-470) |
 | T46 | Visual, a11y and Lighthouse harness | 2 | quality | T11 | [SUMMIT-471](https://ryan-kolean.atlassian.net/browse/SUMMIT-471) |
 | T21a | Sheet, Popover, Scrim primitives and history adapter | 2 | ui-primitives | T11, T12, T17 | [SUMMIT-472](https://ryan-kolean.atlassian.net/browse/SUMMIT-472) |
@@ -107,10 +109,10 @@ M2      T48 -> {T49, T50} -> {T51, T52}
 | T28 | Reveal, macro panel, grocery list, servings | 3 | ui-reveal | T11, T14, T16 | [SUMMIT-480](https://ryan-kolean.atlassian.net/browse/SUMMIT-480) |
 | T29 | Toasts, limit feedback, system states | 3 | ui-feedback | T11 | [SUMMIT-481](https://ryan-kolean.atlassian.net/browse/SUMMIT-481) |
 | T40 | Sound and haptics engine | 3 | audio | T12 | [SUMMIT-482](https://ryan-kolean.atlassian.net/browse/SUMMIT-482) |
-| T44a | Art kits: bases | 3 | art | T18, D-ImageGen | [SUMMIT-483](https://ryan-kolean.atlassian.net/browse/SUMMIT-483) |
-| T44b | Art kits: proteins | 3 | art | T18, D-ImageGen | [SUMMIT-484](https://ryan-kolean.atlassian.net/browse/SUMMIT-484) |
-| T44c | Art kits: veggies | 3 | art | T18, D-ImageGen | [SUMMIT-485](https://ryan-kolean.atlassian.net/browse/SUMMIT-485) |
-| T44d | Art kits: sauce components, bowl, linen, cup, bottle | 3 | art | T18, D-ImageGen | [SUMMIT-486](https://ryan-kolean.atlassian.net/browse/SUMMIT-486) |
+| T44a | Art kits: bases | 6 | art | T18, D-ImageGen | [SUMMIT-483](https://ryan-kolean.atlassian.net/browse/SUMMIT-483) |
+| T44b | Art kits: proteins | 6 | art | T18, D-ImageGen | [SUMMIT-484](https://ryan-kolean.atlassian.net/browse/SUMMIT-484) |
+| T44c | Art kits: veggies | 6 | art | T18, D-ImageGen | [SUMMIT-485](https://ryan-kolean.atlassian.net/browse/SUMMIT-485) |
+| T44d | Art kits: sauce components, bowl, linen, cup, bottle | 6 | art | T18, D-ImageGen | [SUMMIT-486](https://ryan-kolean.atlassian.net/browse/SUMMIT-486) |
 | T30 | Builder page integration | 3 | builder | T21 to T29, T40 | [SUMMIT-487](https://ryan-kolean.atlassian.net/browse/SUMMIT-487) |
 | T31 | Worker core: router, assets, headers, health, cron, image store | 4 | worker | T03, T12, T13 | [SUMMIT-488](https://ryan-kolean.atlassian.net/browse/SUMMIT-488) |
 | T32 | `/s/` share meta (HTMLRewriter) | 4 | worker-meta | T31, T16 | [SUMMIT-489](https://ryan-kolean.atlassian.net/browse/SUMMIT-489) |
@@ -255,8 +257,7 @@ Stub hand-off rule: when a task creates a stub or placeholder file that a later 
 | T15 | `src/lib/{matcher,colormix}.ts` bodies | C4 | contract tests pass; every one of the 20 presets matches itself, and itself plus one extra |
 | T16 | `src/lib/{diet,filters,rng,name,surprise,derive}.ts` bodies, `src/data/names.ts`, adds the names to `golden-archetypes.json` (`contract-change` label) | C4, T13 | contract tests pass; names are reviewed for offensive combinations (list attached to the PR); Review Focus 4 test |
 | T17 | `src/state/{reducer,selectors,store.tsx,filters,ui,myBowls}`, `src/platform/storage.ts` | C5, C10, T13 | contract tests pass; Review Focus 2 unit test; a unit test seeds `sbc:v1:draft` and the store restores the bowl |
-| T18 | `scripts/art/pipeline/*`, `scripts/art/generate/*`, `.github/workflows/art-generate.yml`, `src/art/kits/{rice-jasmine,chicken-thigh,broccoli}/*` | C6 | `npm run art:generate -- <id>` calls FLUX.1-schnell on Workers AI (`@cf/black-forest-labs/flux-1-schnell`, REST, token `CLOUDFLARE_AI_TOKEN`) with a fixed prompt template (top-down 90 degrees, plain neutral background, soft even light) and a recorded seed, then cuts out with BiRefNet (MIT) on the runner and normalizes color; it produces the hero, the pile and 3 to 6 single-piece cutouts per item (the pieces the build animation drops in); Wikimedia Commons photos are used as-is where they pass the checklist; the pipeline reruns from the recorded inputs; `npm run art:lint` passes on the 3 kits; review notes in `docs/spikes/art-pipeline.md` |
-| T19 | `docs/spikes/motion.md` (device profile, numbers, trace paths), `spikes/motion/*` (deleted after the findings merge) | C6, C7, T18 | on Playwright's emulated `Pixel 7` (Chromium, 4x CPU throttle) and `iPhone 13` (WebKit) profiles: decode time, memory, Flip on 6 wedges, goo cost and node count recorded; the caps confirmed or adjusted (a contract-change PR if so). The owner's Pixel and iPhone are an optional smoke check, never a gate |
+| T19 | `docs/spikes/motion.md` (device profile, numbers, trace paths), `spikes/motion/*` (deleted after the findings merge) | C6, C7 (placeholder art) | on Playwright's emulated `Pixel 7` (Chromium, 4x CPU throttle) and `iPhone 13` (WebKit) profiles: decode time, memory, Flip on 6 wedges, goo cost and node count recorded; the caps confirmed or adjusted (a contract-change PR if so). The owner's Pixel and iPhone are an optional smoke check, never a gate |
 | T20 | `docs/spikes/video.md` (profile, timings, playback proof per app), `spikes/video/*` | C7 | 180 frames encode in 10 s or less under the emulated `iPhone 13` WebKit profile with 4x CPU throttle (or the fallback is chosen); the file passes an `ffprobe` check for the Instagram and TikTok upload specs (H.264, yuv420p, 1080x1920, 30 fps) |
 | T21a | `src/components/{Sheet,Popover,Scrim}/`, `src/platform/history.ts` | C9, C10, T17 | focus trap and return; drag past 30% or flick closes; scrim, Esc and swipe call `history.pop()`; Back closes the top overlay first; fixture `primitives-sheet` with `harness: "primitives"` |
 | T46 | `tests/visual/*`, `lighthouserc.json`, `tests/a11y/*`, `scripts/visual/*` | C9 | the harness from [visual-checks.md](../../factory/visual-checks.md) runs in CI; baselines exist for the fixtures that already render |
@@ -275,7 +276,6 @@ Stub hand-off rule: when a task creates a stub or placeholder file that a later 
 | T28 | `src/components/{Reveal,MacroPanel,GroceryList,ServingsStepper}/` | action grouping; shared-bowl variant; the 1280x800 two-pane fit; fixtures w07, w08, d02 |
 | T29 | `src/components/{Toast,SystemStates,OfflineBanner}/` | one toast at a time; Undo stays 5 s; pauses on hover and focus; fixture w20 |
 | T40 | `src/audio/*`, `src/platform/{audio,haptics}.ts` | audio starts after the first gesture; mute persists; ambient session where supported; licenses in credits |
-| T44a to T44d | `src/art/kits/<id>/*` and `tests/visual/__screenshots__/kit-<id>-*.png` for their items only | every item passes the art checklist and `npm run art:lint`; the build regenerates the manifest, credits and `ART_VERSION` (nothing generated is committed) |
 | T30 | `src/pages/Build.tsx` (including `/s/:code` load and the invalid-code screen), `tests/e2e/{build,rapid-taps}.spec.ts` | mounts `ToastHost`, `OfflineBanner` and the polite live region (`liveSummary`, 400 ms debounce); keyboard shortcuts 1 to 4, N, R, Esc, M and ? (off-switch, ignored while typing); first-visit prompt and 4 s wiggle; card and wedge hover cross-highlight; Surprise me with Undo; the full build flow e2e; Review Focus 4 e2e (`tests/e2e/filters-edge.spec.ts`, moved here from T23 because it needs the page); Review Focus 1; fixtures w02 to w06, w14, w17, w18, d04 match |
 
 ## Wave 4: Worker and sharing
@@ -301,6 +301,15 @@ Stub hand-off rule: when a task creates a stub or placeholder file that a later 
 | T43 | `.github/workflows/site-health.yml` | opens an issue on failure; fails if Turnstile is in test mode in production; Cloudflare usage notifications configured (documented) |
 | T45 | `src/share/video/*` | the spec's Video export section; lazy chunk; feature-detected; cancellable |
 | T47 | `docs/launch.md`, `README.md` | emulated device perf recorded (Pixel 7 and iPhone 13 profiles); Lighthouse at 90 or above on production; PageSpeed report URL saved with date; portfolio README |
+
+## Wave 6: Art polish (after the flows)
+
+Starts once T30 and T38 are merged and the flows are validated on placeholders. T47 runs last, after this wave, and re-measures decode time and memory on the real kits.
+
+| Task | Owns | Consumes | Done when |
+|---|---|---|---|
+| T18 | `scripts/art/pipeline/*`, `scripts/art/generate/*`, `.github/workflows/art-generate.yml`, `src/art/kits/{rice-jasmine,chicken-thigh,broccoli}/*` | C6 | `npm run art:generate -- <id>` calls the generator chosen in D-ImageGen with a fixed prompt template (top-down 90 degrees, plain neutral background, soft even light) and a recorded seed, then cuts out with BiRefNet (MIT) on the runner and normalizes color; it produces the hero, the pile and 3 to 6 single-piece cutouts per item (the pieces the build animation drops in); Wikimedia Commons photos are used as-is where they pass the checklist; the pipeline reruns from the recorded inputs; `npm run art:lint` passes on the 3 kits; review notes in `docs/spikes/art-pipeline.md` |
+| T44a to T44d | `src/art/kits/<id>/*` and `tests/visual/__screenshots__/kit-<id>-*.png` for their items only | C6, T18 | every item passes the art checklist and `npm run art:lint`; the build regenerates the manifest, credits and `ART_VERSION` (nothing generated is committed) |
 
 ## M2
 
