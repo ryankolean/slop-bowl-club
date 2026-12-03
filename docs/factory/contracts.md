@@ -78,7 +78,7 @@ export type DerivedBowl = {
 | Constant | Value |
 |---|---|
 | `PORTION_MULT` | `{ light: 0.5, regular: 1, extra: 1.5 }` |
-| `CATEGORY_GRAMS` | `{ base: 150, protein: 160, veg: 120, sauce: 40 }` |
+| `CATEGORY_GRAMS` | `{ base: 150, protein: 130, veg: 120, sauce: 40 }` |
 | `SELECTION` | `{ base: {min:1,max:2}, protein: {min:1,max:2}, veg: {min:0,max:4}, sauce: {min:1,max:2} }` |
 | `SLOT_LIMITS` | `{ base: {min:1,max:1}, heat: {min:0,max:2}, acid: {min:0,max:2}, sweet: {min:0,max:1}, aromatic: {min:0,max:3} }` |
 | `MAX_SAUCE_COMPONENTS` | `9` |
