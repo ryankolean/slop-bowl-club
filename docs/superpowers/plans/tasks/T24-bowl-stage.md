@@ -37,4 +37,5 @@ Branch `t24-bowl-stage`. Contracts: [C6 placement and layer ids, C7 motion, C9 `
 - **Store access:** `BowlProps` has no portion or remove callbacks, so the Bowl dispatches `portion`, `toggle`, `sauceRemove` and `undo` through `useBowl()`, like `useRemoveFiltered` (T23). Swap calls `onWedge(step, id)`.
 - **Popover visibility** goes through `useOverlay` ("popover"), so Back closes it. The Bowl also takes an optional controlled `selection` so the gallery fixtures can open it without opening every other "popover" demo on the page.
 - **Exit:** a removed wedge stays drawn at its old place (hidden from screen readers) until the C7 `exit(key)` resolves; the stub resolves at once.
-- **Visual baselines:** `tests/visual` has no spec yet (T46 runs in parallel), so this PR adds no baselines.
+- **Visual baselines:** after merging T46's harness from main, CI rendered new baselines for w18, w18-filtered and f04. The empty "Bowl" gallery section shifts the other gallery fixtures a few pixels, so their baselines were regenerated too (no product change).
+- **Node budget check:** T46's `checkBowlSvgBudget` counts `<defs>` as well; the T19 spike counts rendered nodes only (145 at the worst case, 272 with defs). Reported to the owner; T46's file is not T24's.
