@@ -12,10 +12,13 @@ permissions:
 
 jobs:
   review:
+    # Dependabot runs get only Dependabot secrets, so the review token is absent and the job
+    # would always fail. Version bumps are covered by verify, e2e and visual instead.
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.draft == false &&
       github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
       !contains(github.event.pull_request.labels.*.name, 'no-review')
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -114,10 +117,13 @@ jobs:
               reviewFailed = latest?.description === FAILED;
             }
             const ok = open === 0 && !reviewFailed;
+            const skipped = process.env.REVIEW_RESULT === 'skipped' && context.eventName === 'pull_request';
             const description = reviewFailed
               ? FAILED
               : open === 0
-                ? 'No open blocking findings'
+                ? skipped
+                  ? 'Review skipped (Dependabot or no-review label)'
+                  : 'No open blocking findings'
                 : `${open} blocking finding(s) need an owner reply`;
             await github.rest.repos.createCommitStatus({
               owner,
