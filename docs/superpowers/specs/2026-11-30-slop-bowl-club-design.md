@@ -263,7 +263,7 @@ The name generator uses word lists keyed to dominant flavor (sauce heat, sweetne
 
 Wireframes: [W03](../../wireframes/png/w03.png), [W08](../../wireframes/png/w08.png).
 
-Category totals at Regular: base 150 g, protein 130 g, veg 120 g, 40 g per sauce. Each category total is split equally across its picks, then each pick is scaled by its portion multiplier (Light 0.5, Regular 1, Extra 1.5). Example: two bases, one Extra: 75 g x 1.5 = 113 g and 75 g. Sauces are not portioned in v1.
+Category totals at Regular: base 150 g, protein 160 g (raised from 130 g by T08 so every archetype clears 450 kcal), veg 120 g, 40 g per sauce. Each category total is split equally across its picks, then each pick is scaled by its portion multiplier (Light 0.5, Regular 1, Extra 1.5). Example: two bases, one Extra: 75 g x 1.5 = 113 g and 75 g. Sauces are not portioned in v1.
 
 Sauce recipes: each component has a default `amount` and `unit` plus its `grams`. The sauce's components are scaled together so they total 40 g; displayed amounts are rounded to kitchen-friendly fractions (1/4 tsp, 1/2 tbsp, 1/4 cup steps). Servings multiplies every amount and the grocery list. Macros always show one bowl, with a "2 servings = 1,224 kcal" line when servings is over 1.
 
