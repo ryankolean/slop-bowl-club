@@ -17,7 +17,7 @@ Jira: SUMMIT-464. Contract: `docs/factory/contracts.md` section C4. Stubs create
 - [x] `fractions.ts`: nearest kitchen step (half up, never below one step), quarter fractions, `sauceRecipe` scaled to 40 g x servings before rounding.
 - [x] `macros.ts`: per100g x rounded pick grams, plus each sauce scaled to 40 g; `roundMacros` display rounding.
 - [x] `grocery.ts`: one line per id, grouped Produce, Protein, Pantry, first-seen order inside a section.
-- [ ] `live.ts`: blocked on T15 (see Decisions).
+- [x] `live.ts`: `pickGrams`, `bowlMacros`, and each sauce from T15 (`sauceName`, `matchPreset`, `mixColor`, `sauceStyle`); follow-up PR after T15 merged.
 - [x] Contract tests pass as normal tests; `npm run verify` green; self-review; PR.
 
 ## Decisions
@@ -27,4 +27,4 @@ Jira: SUMMIT-464. Contract: `docs/factory/contracts.md` section C4. Stubs create
 - `RecipeLine.grams` is unrounded (the tests allow either); the UI rounds for display.
 - Unknown ids throw: bowls reach `src/lib` only through the codec or the reducer, which validate ids, so an unknown id is a programming error. An empty sauce adds nothing.
 - Grocery: an ingredient picked twice sums its grams into one line (`"<grams> g"`). A component shared by two sauces sums the two recipe amounts (each already a kitchen step), so a single-sauce component's qty equals its `sauceRecipe` display exactly.
-- `live.ts` needs `sauceName`, `matchPreset`, `mixColor` and `sauceStyle` from T15. Against T15's stubs the sauce-name cases fail, and a real body with `__STUB__` kept would make the empty-bowl case pass under `it.fails` (red). So `live.ts` stays the T08 stub in this PR and gets its body once T15 merges.
+- `live.ts` needs `sauceName`, `matchPreset`, `mixColor` and `sauceStyle` from T15, so it shipped in a follow-up PR once T15 merged.
