@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://slopbowl.club/schemas/kit.schema.json",
+  "title": "Art kit sidecar (contract C6)",
+  "description": "src/art/kits/<id>/kit.json: ArtEntry without src paths, plus placeholder. The build reads hero.webp, pile.webp and pieces.webp from the same folder.",
+  "type": "object",
+  "required": ["id", "placeholder", "hero", "dominant", "credit"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "placeholder": { "type": "boolean" },
+    "hero": { "$ref": "#/$defs/img" },
+    "pile": { "$ref": "#/$defs/img" },
+    "pieces": {
+      "type": "object",
+      "required": ["atlas", "frames"],
+      "additionalProperties": false,
+      "properties": {
+        "atlas": { "$ref": "#/$defs/img" },
+        "frames": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 6,
+          "items": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "dominant": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+    "credit": {
+      "type": "object",
+      "required": ["kind", "source", "license"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["stock", "generated"] },
+        "source": { "type": "string", "minLength": 1 },
+        "author": { "type": "string", "minLength": 1 },
+        "license": { "type": "string", "minLength": 1 },
+        "prompt": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "$defs": {
+    "img": {
+      "type": "object",
+      "required": ["w", "h"],
+      "additionalProperties": false,
+      "properties": {
+        "w": { "type": "integer", "minimum": 1 },
+        "h": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}
