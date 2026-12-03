@@ -1,0 +1,101 @@
+/* W17 Sauce step panel. */
+.pad {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--gutter);
+  color: var(--c-ink);
+  font-family: var(--f-body);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-4);
+  font-weight: 700;
+}
+
+.sub,
+.label {
+  margin: 0;
+  font-size: var(--t-3);
+  font-weight: 400;
+  color: var(--c-ink-2);
+}
+
+.launch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-5) var(--s-4);
+  border: thin solid var(--c-ink-2);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+}
+
+.open {
+  min-height: calc(var(--tap-min) + var(--s-2));
+  padding: 0 var(--s-5);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+  font: inherit;
+  font-size: var(--t-4);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--m-press);
+}
+
+.scroller {
+  display: flex;
+  gap: var(--s-2);
+  margin-inline: calc(var(--gutter) * -1);
+  padding: var(--s-1) var(--gutter);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* Its chips never widen the page: the row scrolls inside whatever width it is given. */
+  contain: inline-size;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    var(--c-ink) var(--gutter),
+    var(--c-ink) calc(100% - var(--s-6)),
+    transparent
+  );
+}
+
+.second {
+  min-height: calc(var(--tap-min) * 2);
+  border: calc(var(--s-1) / 2) dashed var(--c-ink-2);
+  border-radius: var(--r-card);
+  background: none;
+  color: var(--c-ink-2);
+  font: inherit;
+  font-size: var(--t-4);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--m-press);
+}
+
+.open:active,
+.second:active {
+  transform: scale(var(--m-press-scale));
+}
+
+.open:focus-visible,
+.second:focus-visible {
+  outline: var(--s-1) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) / 2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open,
+  .second {
+    transition: none;
+  }
+}
