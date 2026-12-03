@@ -4,7 +4,7 @@
 // ART_VERSION hashes every input to a rendered preview, so any art change gives a new version.
 // Usage: node scripts/art/build-manifest.mjs [--root <repo dir>]  (tests pass a throwaway copy)
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -203,6 +203,8 @@ for (const dir of kitIds) {
     fail(`${where} is not valid JSON: ${String(e)}`);
   }
   const errors = validate(schema, kit, "kit", schema);
+  if (typeof kit !== "object" || kit === null)
+    fail(`${where} is invalid:\n  ${errors.join("\n  ")}`);
   if (kit?.id !== dir) errors.push(`kit.id must equal the folder name "${dir}"`);
   if (kit?.credit?.kind === "generated" && !kit.credit.prompt)
     errors.push("kit.credit.prompt is required for a generated asset");
@@ -236,8 +238,13 @@ for (const dir of kitIds) {
 function files(rel) {
   const abs = join(root, rel);
   if (!existsSync(abs)) return [];
-  if (statSync(abs).isFile()) return [rel];
-  return readdirSync(abs).flatMap((name) => files(posix(join(rel, name))));
+  const stat = lstatSync(abs);
+  if (stat.isSymbolicLink()) return [];
+  if (stat.isFile()) return [rel];
+  // Dotfiles (.DS_Store, editor swap files) are never art and would make the hash machine-specific.
+  return readdirSync(abs)
+    .filter((name) => !name.startsWith("."))
+    .flatMap((name) => files(posix(join(rel, name))));
 }
 const inputs = [
   ...files("src/art").filter((f) => !GENERATED.some((g) => f === `src/art/${g}`)),
@@ -246,9 +253,9 @@ const inputs = [
   ...files("src/styles/tokens.ts"),
   ...files("src/styles/fonts"),
   ...files("public/fonts"),
-]
-  .filter((f) => !f.endsWith(".DS_Store"))
-  .sort();
+  // The script writes the cup and bottle stubs and the placeholder color into the manifest.
+  ...files("scripts/art/build-manifest.mjs"),
+].sort();
 const hash = createHash("sha256");
 for (const f of inputs)
   hash

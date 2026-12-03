@@ -10,16 +10,16 @@ Owns: `src/art/{types,placement}.ts`, `src/art/kit.schema.json`, `scripts/art/bu
 - A kit sidecar is `ArtEntry` with every `Img` reduced to `{ w, h }` (the script fills `src` from the files next to `kit.json`), plus `placeholder: boolean`. `kit.schema.json` is the single source for its shape; the script validates every sidecar against it and fails the build on the first error.
 - The generated `manifest.ts` imports each image with `?url&no-inline`, so Vite fingerprints it and never inlines art into the JS bundle.
 - Placeholders: ingredient ids are the `placeholders/*.webp` names except the shared ids, component ids are the `placeholders/sauces/*.svg` names. `cup` and `bottle` get an inline vector stub until T44d. Placeholder entries have no `pile` or `pieces`, so `pieceCount` consumers show only the hero.
-- `ART_VERSION`: first 8 hex of SHA-256 over sorted `path\0bytes\0` records of the C6 inputs (`src/art/**` minus the 3 generated files, `src/data/**`, `src/lib/{colormix,name,placement}.ts`, `src/styles/tokens.ts`, font files under `src/styles/fonts/` and `public/fonts/`). Missing inputs are skipped, so the script runs before T06 and T11 land.
+- `ART_VERSION`: first 8 hex of SHA-256 over sorted `path\0bytes\0` records of the C6 inputs (`src/art/**` minus the 3 generated files, `src/data/**`, `src/lib/{colormix,name,placement}.ts`, `src/styles/tokens.ts`, font files under `src/styles/fonts/` and `public/fonts/`, plus the script itself, since it writes the `cup` and `bottle` stubs). Dotfiles and symlinks are skipped. Missing inputs are skipped, so the script runs before T06 and T11 land.
 - The script takes `--root <dir>` so tests build a throwaway copy of the tree instead of writing into the real `src/art`.
-- Stub tests: `contractIt` (T11) is not on main yet, and contract-guard forbids `.fails`. Each logic test in `art.test.ts` and `motion.test.ts` therefore picks its body from the module's `__STUB__` flag: the stub branch asserts the safe fake, the spec branch asserts the spec values. When T24 or T25 deletes `__STUB__`, the spec branch runs with no test edit.
+- Stub tests: `contractIt` (T11) is not on main yet, and contract-guard forbids `.fails`. Each placement test in `art.test.ts` therefore picks its body from the module's `__STUB__` flag: the stub branch asserts the safe fake, the spec branch asserts the spec values. When T24 deletes `__STUB__`, the spec branch runs with no test edit (checked against a throwaway implementation). `motion.test.ts` covers labels and durations only, as C7 says, and holds for the stub and T25 alike.
 - Registry stub: every entrance and sauce entrance is the reduced-motion fallback (one 150 ms opacity fade with the `land`, `settle` and `end` labels), so consumers can play real timelines before T25. `play`, `exit` and `finishAll` keep a map and jump timelines to their end.
 
 ## Steps
 
 - [x] Baseline `npm run verify` on the untouched branch (green).
-- [ ] Write `tests/contract/art.test.ts` and `tests/contract/motion.test.ts`. Run: fail (modules missing).
-- [ ] Write `src/art/types.ts`, `src/art/kit.schema.json`, `src/art/placement.ts` (stub).
-- [ ] Rewrite `scripts/art/build-manifest.mjs`: placeholders, kits, schema validation, credits, `ART_VERSION`.
-- [ ] Write `src/motion/types.ts`, `src/motion/registry.ts` (stub). Contract tests green.
-- [ ] `npm run verify` green; PR with the Contract section filled.
+- [x] Write `tests/contract/art.test.ts` and `tests/contract/motion.test.ts`. Run: fail (modules missing).
+- [x] Write `src/art/types.ts`, `src/art/kit.schema.json`, `src/art/placement.ts` (stub).
+- [x] Rewrite `scripts/art/build-manifest.mjs`: placeholders, kits, schema validation, credits, `ART_VERSION`.
+- [x] Write `src/motion/types.ts`, `src/motion/registry.ts` (stub). Contract tests green.
+- [x] `npm run verify` green; PR with the Contract section filled.
