@@ -1,0 +1,400 @@
+// T25: entrances, registry, replay, steam, goo and navigation (spec, Animation choreography and
+// Reduced motion; W22; contract C7). jsdom has no SVG geometry, so GSAP writes transforms and
+// opacity to inline styles here; these tests check timing, order and end states, not pixels.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Bowl, Form } from "../../src/contracts/domain";
+import {
+  ENTRANCES,
+  SAUCE_ENTRANCE,
+  exit,
+  finishAll,
+  lastExit,
+  masterReplay,
+  play,
+} from "../../src/motion/registry";
+import { gooOn, resetGoo, setGooProbe } from "../../src/motion/goo";
+import { startSteam } from "../../src/motion/steam";
+import type { EntranceCtx } from "../../src/motion/types";
+
+const SVG = "http://www.w3.org/2000/svg";
+const FORMS: Form[] = ["grain", "chunk", "slice", "shred", "round", "floret"];
+
+function el<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string> = {},
+  kids: Element[] = [],
+): SVGElementTagNameMap[K] {
+  const e = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  for (const k of kids) e.appendChild(k);
+  return e;
+}
+
+const PLACEMENTS = [
+  { frame: 0, x: 500, y: 260, rot: 10, scale: 1 },
+  { frame: 1, x: 540, y: 300, rot: -20, scale: 1 },
+  { frame: 2, x: 470, y: 320, rot: 45, scale: 1 },
+];
+
+function pickLayer(key: string, id: string, layerId: string, pieces = PLACEMENTS): SVGGElement {
+  return el("g", { "data-layer": layerId, "data-key": key, "data-item": id, "data-portion": "regular" }, [
+    el("g", { "data-part": "pile" }, [
+      el("g", { "data-part": "pile-scale" }, [
+        el("path", { "data-part": "shadow" }),
+        el("image", { "data-part": "pile-image" }),
+      ]),
+    ]),
+    ...pieces.map((p) =>
+      el("use", {
+        "data-part": "piece",
+        transform: `translate(${String(p.x)} ${String(p.y)}) rotate(${String(p.rot)})`,
+      }),
+    ),
+  ]);
+}
+
+function sauceLayer(index: number, style: "drizzle" | "dollop"): SVGGElement {
+  const parts = style === "drizzle" ? ["hit", "edge", "color", "highlight"] : ["edge", "color", "highlight"];
+  return el(
+    "g",
+    { "data-layer": `sauce-${String(index)}`, "data-key": `sauce:${String(index)}` },
+    parts.map((p) =>
+      el(p === "highlight" && style === "dollop" ? "ellipse" : "path", {
+        "data-part": p,
+        ...(p === "color" ? (style === "drizzle" ? { stroke: "#c8321f" } : { fill: "#c8321f" }) : {}),
+      }),
+    ),
+  );
+}
+
+function ctx(form: Form, layer: SVGGElement, reduced = false): EntranceCtx {
+  return { layer, itemId: "tofu", form, portion: "regular", placements: PLACEMENTS, reduced };
+}
+
+const pieces = (layer: Element) => [...layer.querySelectorAll<SVGElement>('[data-part="piece"]')];
+const opacity = (e: Element) => (e as SVGElement).style.opacity;
+
+beforeEach(() => {
+  resetGoo();
+});
+
+afterEach(() => {
+  finishAll();
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
+});
+
+describe("entrances", () => {
+  it.each(FORMS)("%s hides its pieces and pile at the start and shows them at the end", (form) => {
+    const layer = pickLayer("protein:tofu", "tofu", "wedge-0");
+    const tl = ENTRANCES[form](ctx(form, layer)).pause(0);
+    const pile = layer.querySelector('[data-part="pile"]') as SVGElement;
+    expect(opacity(pile)).toBe("0");
+    for (const p of pieces(layer)) {
+      // Each piece is hidden or scaled to nothing until its turn.
+      const hidden = opacity(p) === "0" || /scale\(0[,)]/.test(p.style.transform);
+      expect(hidden, `${form} piece hidden`).toBe(true);
+    }
+    tl.progress(1);
+    expect(opacity(pile)).toBe("1");
+    for (const p of pieces(layer)) expect(opacity(p)).not.toBe("0");
+  });
+
+  it.each(FORMS)("%s lands before it settles, and lasts about a second at most", (form) => {
+    const tl = ENTRANCES[form](ctx(form, pickLayer("veg:x", "broccoli", "wedge-1"))).pause();
+    const { land, settle, end } = tl.labels;
+    expect(land).toBeGreaterThan(0);
+    expect(settle).toBeGreaterThan(land ?? 0);
+    expect(end).toBeCloseTo(tl.duration(), 6);
+    expect(tl.duration()).toBeLessThanOrEqual(1.1);
+  });
+
+  it("reduced motion fades the whole layer and leaves its parts alone", () => {
+    const layer = pickLayer("protein:tofu", "tofu", "wedge-0");
+    const tl = ENTRANCES.chunk(ctx("chunk", layer, true)).pause(0);
+    expect(opacity(layer)).toBe("0");
+    for (const p of pieces(layer)) expect(p.style.transform).toBe("");
+    tl.progress(1);
+    expect(opacity(layer)).toBe("1");
+  });
+
+  it("a drizzle draws its edge, color and highlight strokes, not its hit area", () => {
+    const layer = sauceLayer(0, "drizzle");
+    for (const p of layer.querySelectorAll("path")) {
+      Object.assign(p, { getTotalLength: () => 600 });
+    }
+    const tl = SAUCE_ENTRANCE.drizzle(layer, "#c8321f", false).pause(0);
+    // jsdom cannot render a dash offset, so read what the timeline draws instead.
+    const drawn = tl
+      .getChildren(true, true, false)
+      .filter((t) => "drawSVG" in t.vars)
+      .flatMap((t) => (t as gsap.core.Tween).targets<Element>())
+      .map((e) => e.getAttribute("data-part"));
+    expect(drawn).toEqual(["edge", "color", "highlight"]);
+    expect(tl.labels["land"]).toBeGreaterThan(0.5);
+  });
+
+  it("a drizzle without SVG geometry falls back to a fade", () => {
+    const layer = sauceLayer(0, "drizzle");
+    const tl = SAUCE_ENTRANCE.drizzle(layer, "#c8321f", false).pause(0);
+    expect(opacity(layer)).toBe("0");
+    tl.progress(1);
+    expect(opacity(layer)).toBe("1");
+  });
+
+  it("a dollop drops in and spreads", () => {
+    const layer = sauceLayer(1, "dollop");
+    const tl = SAUCE_ENTRANCE.dollop(layer, "#c8321f", false).pause(0);
+    const color = layer.querySelector('[data-part="color"]') as SVGElement;
+    expect(opacity(color)).toBe("0");
+    tl.progress(1);
+    expect(opacity(color)).toBe("1");
+    expect(tl.labels["settle"]).toBeGreaterThan(tl.labels["land"] ?? 0);
+  });
+});
+
+describe("registry", () => {
+  it("rapid taps: a running entrance jumps to 90% when the next starts", () => {
+    const a = ENTRANCES.chunk(ctx("chunk", pickLayer("protein:a", "tofu", "wedge-0")));
+    play("protein:a", a);
+    const b = ENTRANCES.floret(ctx("floret", pickLayer("veg:b", "broccoli", "wedge-1")));
+    play("veg:b", b);
+    expect(a.progress()).toBeCloseTo(0.9, 6);
+    expect(b.progress()).toBe(0);
+  });
+
+  it("other motion (cards, meter, reflow) is not jumped by a new pick", () => {
+    const card = ENTRANCES.chunk(ctx("chunk", pickLayer("protein:c", "tofu", "wedge-0")));
+    play("card:tofu", card);
+    play("protein:d", ENTRANCES.chunk(ctx("chunk", pickLayer("protein:d", "tofu", "wedge-1"))));
+    expect(card.progress()).toBe(0);
+  });
+
+  it("replaying the same key finishes the earlier timeline", () => {
+    const first = SAUCE_ENTRANCE.dollop(sauceLayer(0, "dollop"), "#c8321f", false);
+    play("sauce:0", first);
+    play("sauce:0", SAUCE_ENTRANCE.dollop(sauceLayer(0, "dollop"), "#c8321f", false));
+    expect(first.progress()).toBe(1);
+  });
+
+  it("exit reverses the entrance on the leaving layer at 1.5x, then fades it, then resolves", async () => {
+    const root = el("svg");
+    document.body.appendChild(root);
+    const live = pickLayer("protein:tofu", "tofu", "wedge-0");
+    root.appendChild(live);
+    const tl = ENTRANCES.chunk(ctx("chunk", live));
+    play("protein:tofu", tl);
+    tl.progress(1);
+    // T24 renders the removed pick again as `<key>:out`.
+    live.remove();
+    const out = pickLayer("protein:tofu:out", "tofu", "wedge-0");
+    root.appendChild(out);
+    const done = exit("protein:tofu");
+    let resolved = false;
+    void done.then(() => {
+      resolved = true;
+    });
+    finishAll();
+    await done;
+    expect(resolved).toBe(true);
+    expect(opacity(out)).toBe("0");
+  });
+
+  it("exit takes 1/1.5 of the entrance plus the fade", () => {
+    const root = el("svg");
+    document.body.appendChild(root);
+    const live = pickLayer("veg:corn", "corn", "wedge-0");
+    root.appendChild(live);
+    const entrance = ENTRANCES.round(ctx("round", live));
+    play("veg:corn", entrance);
+    entrance.progress(1);
+    live.remove();
+    root.appendChild(pickLayer("veg:corn:out", "corn", "wedge-0"));
+    const spy = vi.spyOn(console, "warn");
+    void exit("veg:corn");
+    const exiting = lastExit();
+    expect(exiting?.duration()).toBeCloseTo(entrance.duration() / 1.5 + 0.15, 2);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("exit of a pick that was never played rebuilds its entrance from the DOM", () => {
+    const root = el("svg");
+    document.body.appendChild(root);
+    root.appendChild(pickLayer("base:quinoa:out", "quinoa", "floor-0"));
+    void exit("base:quinoa");
+    expect(lastExit()?.duration()).toBeGreaterThan(0.3);
+  });
+
+  it("exit resolves at once when nothing is drawn", async () => {
+    await expect(exit("veg:nothing")).resolves.toBeUndefined();
+  });
+});
+
+describe("masterReplay", () => {
+  const bowl: Bowl = {
+    base: [{ id: "quinoa", portion: "regular" }],
+    protein: [{ id: "tofu", portion: "extra" }],
+    veg: [
+      { id: "broccoli", portion: "regular" },
+      { id: "corn", portion: "regular" },
+      { id: "carrot", portion: "regular" },
+      { id: "avocado", portion: "regular" },
+      { id: "edamame", portion: "regular" },
+    ],
+    sauces: [["s-mayo"], ["s-soy"]],
+  };
+
+  function scene(): SVGSVGElement {
+    const root = el("svg");
+    root.appendChild(pickLayer("base:quinoa", "quinoa", "floor-0"));
+    bowl.protein.concat(bowl.veg).forEach((p, i) => {
+      root.appendChild(pickLayer(`${i === 0 ? "protein" : "veg"}:${p.id}`, p.id, `wedge-${String(i)}`));
+    });
+    root.appendChild(sauceLayer(0, "drizzle"));
+    root.appendChild(sauceLayer(1, "dollop"));
+    document.body.appendChild(root);
+    return root;
+  }
+
+  it("plays bases, then wedges in order, then sauces, within 4 s", () => {
+    const root = scene();
+    const tl = masterReplay(root, bowl, { maxSeconds: 4, reduced: false }).pause();
+    expect(tl.duration()).toBeLessThanOrEqual(4);
+    expect(tl.duration()).toBeGreaterThan(2);
+    const starts = tl.getChildren(false).map((c) => c.startTime());
+    expect(starts).toEqual([...starts].sort((x, y) => x - y));
+    expect(starts.length).toBe(1 + 6 + 2);
+  });
+
+  it("starts with the bowl empty and ends with it whole", () => {
+    const root = scene();
+    const tl = masterReplay(root, bowl, { maxSeconds: 4, reduced: false }).pause(0);
+    const pile = root.querySelector('[data-layer="wedge-5"] [data-part="pile"]') as SVGElement;
+    expect(opacity(pile)).toBe("0");
+    tl.progress(1);
+    expect(opacity(pile)).toBe("1");
+  });
+
+  it("under reduced motion jumps to the end", () => {
+    const root = scene();
+    const tl = masterReplay(root, bowl, { maxSeconds: 4, reduced: true });
+    expect(tl.progress()).toBe(1);
+    expect(opacity(root.querySelector('[data-layer="wedge-0"]') as Element)).toBe("1");
+  });
+
+  it("is finished by finishAll (navigation)", () => {
+    const tl = masterReplay(scene(), bowl, { maxSeconds: 4, reduced: false });
+    finishAll();
+    expect(tl.progress()).toBe(1);
+  });
+
+  it("takes goo off the sauces while it plays and puts it back after", () => {
+    vi.stubGlobal("navigator", { hardwareConcurrency: 8 });
+    const root = scene();
+    const sauce = root.querySelector<SVGGElement>('[data-layer="sauce-0"]') as SVGGElement;
+    setGooProbe(() => undefined);
+    play("sauce:0", SAUCE_ENTRANCE.drizzle(sauce, "#c8321f", false));
+    finishAll();
+    expect(gooOn(sauce)).toBe(true);
+    const tl = masterReplay(root, bowl, { maxSeconds: 4, reduced: false });
+    expect(gooOn(sauce)).toBe(false);
+    tl.progress(1);
+    expect(gooOn(sauce)).toBe(true);
+  });
+});
+
+describe("goo", () => {
+  function drawn(): SVGGElement {
+    const root = el("svg");
+    const layer = sauceLayer(0, "drizzle");
+    root.appendChild(el("g", { "data-part": "stage" }, [layer]));
+    document.body.appendChild(root);
+    play("sauce:0", SAUCE_ENTRANCE.drizzle(layer, "#c8321f", false));
+    finishAll();
+    return layer;
+  }
+
+  it("is set in one step on the static layer after the draw, with its filter in the svg", () => {
+    vi.stubGlobal("navigator", { hardwareConcurrency: 8 });
+    setGooProbe(() => undefined);
+    const layer = drawn();
+    expect(gooOn(layer)).toBe(true);
+    const id = /url\(#(.+)\)/.exec(layer.getAttribute("filter") ?? "")?.[1] ?? "";
+    expect(layer.ownerSVGElement?.querySelector(`filter[id="${id}"]`)).toBeTruthy();
+  });
+
+  it("is skipped on 4 cores or fewer", () => {
+    vi.stubGlobal("navigator", { hardwareConcurrency: 4 });
+    expect(gooOn(drawn())).toBe(false);
+  });
+
+  it("is skipped under reduced motion", () => {
+    vi.stubGlobal("navigator", { hardwareConcurrency: 8 });
+    document.documentElement.dataset["reducedMotion"] = "true";
+    try {
+      expect(gooOn(drawn())).toBe(false);
+    } finally {
+      delete document.documentElement.dataset["reducedMotion"];
+    }
+  });
+
+  it("is dropped for the session when its apply frame runs over 25 ms", () => {
+    vi.stubGlobal("navigator", { hardwareConcurrency: 8 });
+    let report: (ms: number) => void = () => undefined;
+    setGooProbe((cb) => {
+      report = cb;
+    });
+    const layer = drawn();
+    expect(gooOn(layer)).toBe(true);
+    report(31);
+    expect(gooOn(layer)).toBe(false);
+    play("sauce:0", SAUCE_ENTRANCE.drizzle(layer, "#c8321f", false));
+    finishAll();
+    expect(gooOn(layer)).toBe(false);
+  });
+
+  it("comes off before a redraw and while an ancestor animates", () => {
+    vi.stubGlobal("navigator", { hardwareConcurrency: 8 });
+    setGooProbe(() => undefined);
+    const layer = drawn();
+    const redraw = SAUCE_ENTRANCE.drizzle(layer, "#c8321f", false);
+    expect(gooOn(layer)).toBe(false);
+    redraw.progress(1);
+    play("sauce:0", SAUCE_ENTRANCE.drizzle(layer, "#c8321f", false));
+    finishAll();
+    expect(gooOn(layer)).toBe(true);
+    const stage = layer.parentElement as Element;
+    const wobble = ENTRANCES.chunk(ctx("chunk", pickLayer("x:y", "tofu", "wedge-0")));
+    wobble.to(stage, { rotation: 3, duration: 0.4 }, 0);
+    play("bowl:wobble", wobble);
+    expect(gooOn(layer)).toBe(false);
+    wobble.progress(1);
+    expect(gooOn(layer)).toBe(true);
+  });
+});
+
+describe("steam", () => {
+  const steam = () =>
+    el("g", { "data-layer": "steam" }, [el("path"), el("path"), el("path")]);
+
+  it("loops forever", () => {
+    const tl = startSteam(steam(), false);
+    expect(tl?.repeat()).toBe(-1);
+    expect(tl?.duration()).toBeGreaterThan(2);
+    tl?.kill();
+  });
+
+  it("is off under reduced motion", () => {
+    expect(startSteam(steam(), true)).toBeNull();
+  });
+});
+
+describe("navigation", () => {
+  it("Back (popstate) finishes everything", () => {
+    const tl = ENTRANCES.slice(ctx("slice", pickLayer("protein:s", "salmon", "wedge-0")));
+    play("protein:s", tl);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(tl.progress()).toBe(1);
+  });
+});
+

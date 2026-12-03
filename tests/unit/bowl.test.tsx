@@ -4,6 +4,7 @@ import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Bowl, Step } from "../../src/contracts/domain.ts";
+import { finishAll } from "../../src/motion/registry.ts";
 import { initialState } from "../../src/state/reducer.ts";
 import type { BowlState, Rejection } from "../../src/state/types.ts";
 
@@ -397,8 +398,11 @@ describe("exit", () => {
     mount({ bowl: FULL });
     click(layer("wedge-1"));
     click(byTestId("bowl-popover-remove"));
+    // The exit animates (T25): the wedge stays drawn as a leaving copy until it ends.
+    expect(document.querySelector('[data-leaving="true"]')).not.toBeNull();
     await act(async () => {
-      await Promise.resolve();
+      finishAll();
+      await new Promise((r) => setTimeout(r, 0));
     });
     expect(
       [...document.querySelectorAll("[data-layer^='wedge-']")].map((w) =>

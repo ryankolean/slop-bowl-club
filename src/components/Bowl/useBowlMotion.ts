@@ -11,6 +11,7 @@ import { pileScale } from "../../art/placement.ts";
 import type { ManifestEntry } from "../../art/types.ts";
 import type { Portion } from "../../contracts/domain.ts";
 import { ENTRANCES, SAUCE_ENTRANCE, play } from "../../motion/registry.ts";
+import { startSteam } from "../../motion/steam.ts";
 import type { MotionKey } from "../../motion/types.ts";
 import type { LiveBowl, Rejection } from "../../state/types.ts";
 import { MOTION } from "../../styles/tokens.ts";
@@ -61,6 +62,14 @@ export function useBowlMotion(a: {
   const itemSig = a.items.map((i) => `${i.key}@${i.kind}${i.index}/${i.portion}`).join("|");
 
   const { contextSafe } = useGSAP({ scope: a.scope });
+
+  // The idle steam loop (T25), in this scope so it stops when the bowl unmounts.
+  useGSAP(
+    () => {
+      startSteam(a.scope.current?.querySelector('[data-layer="steam"]') ?? null, reducedMotion());
+    },
+    { scope: a.scope },
+  );
 
   const enter = contextSafe((item: BowlItem) => {
     void decodeArt(item.art).then(
