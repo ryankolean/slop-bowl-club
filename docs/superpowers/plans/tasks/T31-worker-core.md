@@ -22,7 +22,7 @@ Branch `t31-worker-core`. Contract: [C11](../../../factory/contracts.md#c11-http
   - `cron.test.ts`: the scheduled handler deletes `limits` rows older than 48 h and keeps the rest.
 - [x] **Step 3:** `worker/headers.ts`, `worker/store/d1.ts`, `worker/{limits,quota,turnstile}.ts` stubs plus the health helpers, `worker/api/admin-img.ts`, `worker/m2/*`, `worker/router.ts`, `worker/cron.ts`, `worker/index.ts`, `public/_headers`.
 - [x] **Step 4:** `npm run verify`; `wrangler deploy --dry-run --outdir` for the bundle size.
-- [ ] **Step 5:** commit, PR with evidence, watch CI and the preview smoke test.
+- [x] **Step 5:** commit, PR with evidence, watch CI and the preview smoke test.
 
 ## Decisions
 
@@ -30,7 +30,7 @@ Branch `t31-worker-core`. Contract: [C11](../../../factory/contracts.md#c11-http
 - **Headers:** `withSecurityHeaders()` copies `SECURITY_HEADERS` onto every Worker response (API, `/s/`, `/img/`, the asset fallthrough). `public/_headers` covers static assets served without the Worker; a worker test keeps it equal to `SECURITY_HEADERS`.
 - **Turnstile mode:** `"test"` outside production (D7: PR previews run on test keys). In production it is `"test"` when `TURNSTILE_SECRET` is unset or one of Cloudflare's published test secrets, else `"production"`. Health is 503 with `ok: false` when production reports `"test"`.
 - **Quota level:** one read of the latest `quota` row: `rows_written` counts only for today; image count and bytes are running totals. `near` above 80% of any cap, `full` at the cap. The byte cap is `CAPS.imageBytes.d1` while `IMAGES_DB` is bound, else `.r2`.
-- **Storage check:** health reads `quota` from `DB` and runs `usage()`-free `SELECT 1` on the image store; any error is `storage: "error"` and 503.
+- **Storage check:** health runs `SELECT 1` on `DB` and `IMAGES_DB` (reachability, per the spec) and reads the `quota` row, all in parallel; a failure is `storage: "error"` and 503. A failed quota read (missing schema) is an error in preview and production, where deploys migrate first, but not locally: Playwright waits for a 200 from `wrangler dev`, which starts on an unmigrated database in CI.
 - **Status codes:** unknown `/api/*` path 404 `not_found`; known path with the wrong method 405 `bad_request`; M2 and not-yet-built M1 routes 501 `internal` ("Not built yet"). T01's unknown-route test expected `bad_request`; C11 has `not_found`, so the updated test pins that.
 - **Routes owned by later Wave 4 tasks** (`/img/*`, `PUT` and `DELETE /api/img/*`, `/api/events`, `/api/stats`) are registered in `router.ts` and answer 501 until T33 and T34 wire their handlers in. `/s/:code` serves the SPA shell from `env.ASSETS` with `noindex`; T32 adds the meta rewrite there.
 - **Admin seed route:** `PUT /api/admin/img/:key` with `X-Admin-Key`, compared in constant time (SHA-256 both sides, then `timingSafeEqual`); 503 when the secret is unset (fails closed), 401 on a wrong key, 403 when the key is not in `DENY_KEYS(ART_VERSION)` or a `fallbackKey(ART_VERSION, family | "generic")`, 413 above `PREVIEW.maxBytes`, 201 otherwise (upsert: replace an existing key). A new key charges the quota (`chargeQuota(env, 1, { bytes })`); a replaced key does not.
