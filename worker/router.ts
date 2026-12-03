@@ -5,6 +5,7 @@ import { ART_VERSION } from "../src/art/version.ts";
 import { seedImage } from "./api/admin-img.ts";
 import type { Env } from "./env.ts";
 import { apiError, json, notBuilt } from "./headers.ts";
+import { rewriteShareMeta, shareMeta } from "./meta.ts";
 import { deleteBowl, getBowl, publishBowl } from "./m2/bowls.ts";
 import { leaderboard, listBowls } from "./m2/feed.ts";
 import { publishedShell } from "./m2/published-meta.ts";
@@ -52,10 +53,11 @@ async function health(_request: Request, env: Env): Promise<Response> {
   return json(body, ok ? 200 : 503);
 }
 
-// The SPA shell for a share link. T32 adds the share meta rewrite here.
-async function shareShell(request: Request, env: Env): Promise<Response> {
+// The SPA shell for a share link, with the bowl's share meta (worker/meta.ts).
+async function shareShell(request: Request, env: Env, params: Params): Promise<Response> {
   const shell = await env.ASSETS.fetch(new Request(new URL("/", request.url)));
-  const res = new Response(shell.body, shell);
+  const meta = shareMeta(params["code"] ?? "", env.SITE_ORIGIN);
+  const res = new Response(rewriteShareMeta(shell, meta).body, shell);
   res.headers.set("x-robots-tag", "noindex");
   return res;
 }
