@@ -12,7 +12,7 @@ for (const f of await loadFixtures()) {
     if (pending.length > 0) {
       test.info().annotations.push({
         type: "pending",
-        description: `${f.id}: no baseline until the screen renders (missing ${pending.join(", ")})`,
+        description: `${f.id}: no baseline until it renders as declared (not visible: ${pending.join(", ")})`,
       });
       return;
     }

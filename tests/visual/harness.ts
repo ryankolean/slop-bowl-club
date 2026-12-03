@@ -4,6 +4,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { expect, type Page } from "@playwright/test";
+import { missingVisible } from "./checks.ts";
 
 // A structural copy of C9's Fixture, limited to what the harness reads. The fixture modules are
 // imported by computed path so the node tsconfig does not typecheck the app sources.
@@ -25,15 +26,12 @@ const FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), "../../src/dev
 /** C9 default when a fixture names no viewport: the 375 phone frame the W wireframes use. */
 export const DEFAULT_VIEWPORT = { w: 375, h: 812 } as const;
 
-/** Fixed clock for every capture, so nothing time based moves a baseline. */
+/** Start date for every capture, so nothing date based moves a baseline. */
 export const FIXED_TIME = new Date("2026-06-01T12:00:00Z");
 
 function isFixture(value: unknown): value is HarnessFixture {
   return (
-    typeof value === "object" &&
-    value !== null &&
-    "id" in value &&
-    typeof value.id === "string"
+    typeof value === "object" && value !== null && "id" in value && typeof value.id === "string"
   );
 }
 
@@ -56,14 +54,37 @@ export function viewportOf(f: HarnessFixture): { width: number; height: number }
   return { width: v.w, height: v.h };
 }
 
+/**
+ * The gallery stacks every component's demo on one long page, so a gallery fixture's subject (its
+ * first expected test id) is scrolled to the top of the viewport. Subjects inside a fixed layer,
+ * such as an open sheet or the full screen Reveal, are already in view and are left alone: the
+ * Reveal harness applies `scroll` to its own container.
+ */
+const SCROLL_TO_SUBJECT = `(id) => {
+  const el = document.querySelector('[data-testid="' + CSS.escape(id) + '"]');
+  if (!el) return;
+  for (let p = el; p; p = p.parentElement) {
+    if (getComputedStyle(p).position === "fixed") return;
+  }
+  window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY);
+}`;
+
 /** Opens a fixture at its viewport and waits until it is safe to measure or screenshot. */
 export async function openFixture(page: Page, f: HarnessFixture): Promise<void> {
   await page.setViewportSize(viewportOf(f));
-  await page.clock.setFixedTime(FIXED_TIME);
+  // A fixed start date that keeps flowing: GSAP's ticker reads Date.now, so a frozen clock
+  // (setFixedTime) would hold every tween on its first frame.
+  await page.clock.install({ time: FIXED_TIME });
+  await page.clock.resume();
   await page.goto(`/dev/fixture/${f.id}`);
   const root = page.getByTestId("fixture-root");
   await expect(root).toHaveAttribute("data-fixture-ready", "true");
-  if (f.scroll) {
+  // Pages are lazy chunks (C9 routes); readiness flips before a chunk arrives and renders.
+  await page.waitForLoadState("networkidle");
+  const subject = f.expect?.visible?.[0];
+  if (f.harness === "primitives" && subject) {
+    await page.evaluate(`(${SCROLL_TO_SUBJECT})(${JSON.stringify(subject)})`);
+  } else if (f.scroll) {
     await page.evaluate(`window.scrollTo(0, ${String(f.scroll)})`);
   }
   // Every image decoded, so a capture never catches one half painted.
@@ -84,18 +105,15 @@ export function hasBaseline(f: HarnessFixture): boolean {
 }
 
 /**
- * A fixture is pending while its screen has not landed: it has no baseline yet and test ids it
- * expects are not on the page (T11 wrote fixtures ahead of the screens). Pending fixtures still
- * load cleanly and pass axe. Layout and pixel checks start once the screen renders, and from then
- * on a missing baseline fails until the owning task commits one rendered in CI.
+ * A fixture is pending while it does not yet show what it declares: it has no baseline and some
+ * expected test id is not visible (T11 wrote fixtures ahead of the screens). Pending fixtures
+ * still load cleanly and pass axe, and get no baseline of the wrong picture. Layout and pixel
+ * checks start once the fixture renders as declared; from then on a missing baseline fails until
+ * the owning task commits one rendered in CI, and a regression fails against that baseline.
  */
 export async function pendingIds(page: Page, f: HarnessFixture): Promise<string[]> {
   if (hasBaseline(f)) return [];
-  const ids = f.expect?.visible ?? [];
-  const present = await page.evaluate<boolean[]>(
-    `${JSON.stringify(ids)}.map((id) => document.querySelector('[data-testid="' + CSS.escape(id) + '"]') !== null)`,
-  );
-  return ids.filter((_, i) => !present[i]);
+  return missingVisible(page, f.expect?.visible ?? []);
 }
 
 /** Collects console errors and uncaught exceptions; the definition of done allows none. */

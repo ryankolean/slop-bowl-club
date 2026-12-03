@@ -15,7 +15,7 @@ for (const f of await loadFixtures()) {
     if (pending.length > 0) {
       test.info().annotations.push({
         type: "pending",
-        description: `${f.id}: screen not built yet (missing ${pending.join(", ")})`,
+        description: `${f.id}: not rendering as declared yet (not visible: ${pending.join(", ")})`,
       });
       expect(await checkNoSidewaysScroll(page)).toEqual([]);
     } else {

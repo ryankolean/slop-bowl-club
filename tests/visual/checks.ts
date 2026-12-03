@@ -23,8 +23,15 @@ async function boxes(page: Page, ids: string[]): Promise<Record<string, Box | nu
       if (!el) { out[id] = null; continue; }
       const r = el.getBoundingClientRect();
       const s = getComputedStyle(el);
+      // A stuck entrance tween leaves opacity at 0 on the element or a wrapper.
+      let opaque = true;
+      for (let p = el; p; p = p.parentElement) {
+        if (getComputedStyle(p).opacity === "0") { opaque = false; break; }
+      }
+      // Part of it must reach into the viewport: a fixture shows its subject, not something below.
+      const inView = r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
       out[id] = { x: r.x, y: r.y, w: r.width, h: r.height,
-        shown: r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" };
+        shown: r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && opaque && inView };
     }
     return out;
   })()`);
@@ -94,6 +101,8 @@ export async function checkNoSidewaysScroll(page: Page): Promise<string[]> {
 /**
  * Buttons, tabs, radios and links are at least 44x44 (24 inside compact allergen tags). The
  * gallery's own demo controls (`*-demo-open`, `*-demo-close`) are harness chrome, not product UI.
+ * Links laid out inline in running text (credits, "open on GitHub") take the WCAG 2.5.8 inline
+ * exception: their size is set by the line of text around them.
  */
 export async function checkTargets(page: Page): Promise<string[]> {
   return page.evaluate<string[]>(`(() => {
@@ -105,6 +114,7 @@ export async function checkTargets(page: Page): Promise<string[]> {
       const r = el.getBoundingClientRect();
       const s = getComputedStyle(el);
       if (r.width === 0 || r.height === 0 || s.visibility === "hidden") continue;
+      if (el.tagName === "A" && s.display === "inline") continue;
       const min = el.closest('[data-compact="true"]') ? ${String(MIN_COMPACT_TARGET_PX)} : ${String(MIN_TARGET_PX)};
       if (r.width < min - 0.5 || r.height < min - 0.5) {
         const name = id || el.tagName.toLowerCase() + ' "' + (el.textContent || "").trim().slice(0, 24) + '"';

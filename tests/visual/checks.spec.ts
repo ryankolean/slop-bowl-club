@@ -30,6 +30,29 @@ test("visibility check flags missing and hidden test ids", async ({ page }) => {
   expect(await checkVisible(page, ["b", "c"])).toEqual(["b is not visible", "c is not visible"]);
 });
 
+test("visibility check treats a fully transparent element or ancestor as hidden", async ({
+  page,
+}) => {
+  await mount(
+    page,
+    box("faded", "height:10px;opacity:0") +
+      `<div style="opacity:0">${box("inner", "height:10px")}</div>` +
+      box("dim", "height:10px;opacity:0.5"),
+  );
+  expect(await checkVisible(page, ["faded", "inner", "dim"])).toEqual([
+    "faded is not visible",
+    "inner is not visible",
+  ]);
+});
+
+test("visibility check requires the element to reach into the viewport", async ({ page }) => {
+  await mount(
+    page,
+    box("spacer", "height:800px") + box("edge", "height:20px") + box("below", "height:20px"),
+  );
+  expect(await checkVisible(page, ["edge", "below"])).toEqual(["below is not visible"]);
+});
+
 test("order check holds top to bottom and catches a swap", async ({ page }) => {
   await mount(page, box("top", "height:20px") + box("bottom", "height:20px"));
   expect(await checkOrder(page, ["top", "bottom"], 375)).toEqual([]);
@@ -90,6 +113,13 @@ test("small targets are caught, compact tags get 24 px and demo chrome is ignore
     "target small is 44x30, minimum 44",
     'target a "link" is 20x20, minimum 44',
   ]);
+});
+
+test("links inline in running text are exempt from the target size, as in WCAG 2.5.8", async ({
+  page,
+}) => {
+  await mount(page, `<p>The code is open on <a href="/x">GitHub</a>.</p>`);
+  expect(await checkTargets(page)).toEqual([]);
 });
 
 test("a toast too close to the action bar or covering it is caught", async ({ page }) => {
