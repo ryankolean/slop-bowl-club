@@ -1,0 +1,159 @@
+/* Filter chips, the phone Filters button and the empty-step state (W04, W05). */
+
+.bar {
+  min-width: 0;
+}
+
+.stacked {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s-2) var(--s-4);
+}
+
+.group {
+  display: grid;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.inline .group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.heading {
+  color: var(--c-ink-2);
+  font-family: var(--f-body);
+  font-size: var(--t-3);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+/* Every chip and button here is a full 44 px target (spec, Mobile layout). */
+.chip,
+.open,
+.clear {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--tap-min);
+  padding: 0 var(--s-4);
+  border: thin solid var(--c-ink-2);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  color: var(--c-ink);
+  font-family: var(--f-body);
+  font-size: var(--t-4);
+  cursor: pointer;
+  transition: transform var(--m-press) ease-out;
+}
+
+.chip:active,
+.open:active,
+.clear:active {
+  transform: scale(var(--m-press-scale));
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--c-ink);
+  background: var(--c-ink);
+  color: var(--c-card);
+}
+
+.chip:focus-visible,
+.open:focus-visible,
+.clear:focus-visible {
+  outline: var(--s-1) solid var(--c-focus);
+  outline-offset: var(--s-1);
+}
+
+/* The allergen color is a dot only; the text carries the meaning (spec, Allergen tag contrast). */
+.dot {
+  flex: none;
+  width: var(--s-3);
+  height: var(--s-3);
+  border-radius: var(--r-pill);
+  box-shadow: 0 0 0 calc(var(--s-1) / 2) var(--c-card);
+}
+
+.open {
+  flex: none;
+}
+
+.badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--s-5);
+  height: var(--s-5);
+  padding: 0 var(--s-1);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-size: var(--t-3);
+  font-weight: 700;
+}
+
+.badge[data-active="true"] {
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-2);
+  padding: var(--s-6) var(--gutter);
+  color: var(--c-ink);
+  text-align: center;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-5);
+  font-weight: 700;
+}
+
+.emptyText {
+  margin: 0;
+  color: var(--c-ink-2);
+  font-size: var(--t-4);
+}
+
+.clear {
+  margin-top: var(--s-2);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip,
+  .open,
+  .clear {
+    transition: none;
+  }
+
+  .chip:active,
+  .open:active,
+  .clear:active {
+    transform: none;
+  }
+}
+
+/* The fixture route forces reduced motion with this flag. */
+:global(:root[data-reduced-motion="true"]) .chip:active,
+:global(:root[data-reduced-motion="true"]) .open:active,
+:global(:root[data-reduced-motion="true"]) .clear:active {
+  transform: none;
+}

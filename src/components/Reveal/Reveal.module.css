@@ -1,0 +1,373 @@
+/* Phones and tablets: one column that scrolls in its own container (spec, Mobile layout), with a
+   compact bar pinned over the recipe. Desktop (64em = 1024): two panes, each scrolling on its
+   own, the recipe visible without scrolling at 1280 x 800 (spec, Layout; D02). */
+.reveal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--c-surface);
+  font-family: var(--f-body);
+  color: var(--c-ink);
+}
+
+.hero {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--gutter) var(--s-5);
+  text-align: center;
+}
+
+.art {
+  width: min(70vw, var(--z-bowl-open-cap));
+  aspect-ratio: 1;
+}
+
+.art > * {
+  width: 100%;
+  height: 100%;
+}
+
+.placeholder {
+  border: calc(var(--s-2) * 1.25) solid var(--c-ink);
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle,
+      transparent 55%,
+      color-mix(in srgb, var(--sauce, var(--c-accent)) 70%, transparent) 56% 60%,
+      transparent 61%
+    ),
+    var(--c-card);
+  box-shadow: var(--shadow-table);
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: var(--t-3);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-ink-2);
+}
+
+.name {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-6);
+  line-height: 1.1;
+}
+
+/* Focus lands here on mount for screen readers (spec, Focus management). The heading is not a tab
+   stop, so it needs no ring. */
+.name:focus {
+  outline: none;
+}
+
+.sr {
+  position: absolute;
+  width: calc(var(--s-1) * 0.25);
+  height: calc(var(--s-1) * 0.25);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+}
+
+.diet {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tag-min);
+  padding: var(--s-1) var(--s-3);
+  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  font-size: var(--t-3);
+}
+
+.allergens {
+  display: contents;
+  list-style: none;
+}
+
+/* Neutral pill with dark text; the allergen color is only the dot (spec, Allergen tag contrast). */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: var(--tag-min);
+  padding: var(--s-1) var(--s-2);
+  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
+  border-inline-start: var(--s-1) solid var(--dot);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  font-size: var(--t-2);
+}
+
+.tag::before {
+  content: "";
+  width: var(--s-2);
+  height: var(--s-2);
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+.legend {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 0;
+  background: transparent;
+  color: var(--c-ink-2);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.summary {
+  margin: 0;
+  font-size: var(--t-4);
+  color: var(--c-ink-2);
+}
+
+.summary b {
+  color: var(--c-ink);
+}
+
+.actions {
+  display: grid;
+  gap: var(--s-2);
+  width: 100%;
+  max-width: calc(var(--s-6) * 14);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-2);
+}
+
+.action {
+  flex: 1 1 0;
+  min-width: max-content;
+  min-height: var(--tap-min);
+  padding: var(--s-2) var(--s-4);
+  border: calc(var(--s-1) * 0.5) solid var(--c-ink);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--t-4);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--m-press);
+}
+
+.action:active {
+  transform: scale(var(--m-press-scale));
+}
+
+.action:focus-visible,
+.barShare:focus-visible,
+.legend:focus-visible {
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
+}
+
+/* The one primary takes the full row on phones (W07). */
+.action[data-primary="true"] {
+  flex-basis: 100%;
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+}
+
+.action[data-variant="link"] {
+  flex: 0 0 auto;
+  border-color: transparent;
+  background: transparent;
+  color: var(--c-ink-2);
+  text-decoration: underline;
+}
+
+.action[aria-disabled="true"] {
+  color: var(--c-ink-2);
+  cursor: default;
+}
+
+.more {
+  margin: 0;
+  font-size: var(--t-3);
+  color: var(--c-ink-2);
+}
+
+.recipe {
+  display: grid;
+  align-content: start;
+  gap: var(--s-4);
+  padding: 0 var(--gutter) var(--s-6);
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-inline: calc(var(--gutter) * -1);
+  padding: var(--s-2) var(--gutter);
+  border-block: calc(var(--s-1) * 0.25) solid color-mix(in srgb, var(--c-ink) 20%, transparent);
+  background: var(--c-surface);
+}
+
+.barText {
+  display: grid;
+  min-width: 0;
+}
+
+.barName {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barMeta {
+  font-size: var(--t-3);
+  color: var(--c-ink-2);
+}
+
+.barShare {
+  min-height: var(--tap-min);
+  padding-inline: var(--s-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.recipeHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.recipeTitle {
+  margin: 0;
+  font-size: var(--t-5);
+}
+
+.cols {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.block {
+  display: grid;
+  gap: var(--s-1);
+  align-content: start;
+}
+
+.blockTitle {
+  margin: 0;
+  font-size: var(--t-4);
+}
+
+.blockNote {
+  font-weight: 400;
+  color: var(--c-ink-2);
+}
+
+.lines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-4);
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding-block: var(--s-1);
+  border-bottom: calc(var(--s-1) * 0.25) dotted var(--c-ink-2);
+}
+
+.qty {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 64em) {
+  .reveal {
+    grid-template-columns: var(--z-pane-desktop) minmax(0, 1fr);
+    align-content: stretch;
+    overflow: hidden;
+  }
+
+  .hero {
+    align-content: center;
+    overflow-y: auto;
+    padding: var(--s-5);
+  }
+
+  .art {
+    width: min(36vh, var(--z-bowl-open-cap));
+  }
+
+  .actions {
+    max-width: none;
+  }
+
+  .action[data-primary="true"] {
+    flex-basis: 0;
+  }
+
+  .more,
+  .bar {
+    display: none;
+  }
+
+  .recipe {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--s-5);
+    border-inline-start: calc(var(--s-1) * 0.25) solid
+      color-mix(in srgb, var(--c-ink) 20%, transparent);
+  }
+
+  .cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-3) var(--s-5);
+  }
+
+  .lines {
+    font-size: var(--t-3);
+  }
+}
+
+@media (min-width: 80em) {
+  .reveal {
+    grid-template-columns: var(--z-pane-wide) minmax(0, 1fr);
+  }
+}

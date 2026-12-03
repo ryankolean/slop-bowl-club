@@ -1,0 +1,19 @@
+/* Two columns at 375 (W03), more as the screen widens. The real grid belongs to the Build page. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--s-6) * 5)), 1fr));
+  gap: var(--s-3);
+}
+
+.state {
+  display: grid;
+  gap: var(--s-2);
+  align-content: start;
+  margin: 0;
+}
+
+.caption {
+  font-size: var(--t-3);
+  color: var(--c-ink-2);
+  text-align: center;
+}

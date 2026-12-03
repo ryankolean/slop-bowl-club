@@ -1,0 +1,383 @@
+/* Sauce station (W06 sheet, D01 pane). Tokens only; layout snaps, only transform and opacity move. */
+.station {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  color: var(--c-ink);
+  font-family: var(--f-body);
+}
+
+/* The sheet fills its 85dvh cap (about the screen below a 120 px bowl strip at 375 x 812). */
+.sheet {
+  min-height: calc(85dvh - var(--tap-min) - env(safe-area-inset-bottom));
+}
+
+.pane {
+  container-type: inline-size;
+  background: var(--c-card);
+  padding: var(--s-5) var(--gutter) 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-4);
+  font-weight: 700;
+}
+
+.title:focus {
+  outline: none;
+}
+
+.title:focus-visible {
+  outline: var(--s-1) solid var(--c-focus);
+}
+
+.close,
+.back {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 var(--s-2);
+  border: 0;
+  background: none;
+  color: var(--c-ink-2);
+  font: inherit;
+  font-size: var(--t-4);
+  text-decoration: underline;
+  text-underline-offset: var(--s-1);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.back {
+  padding-left: 0;
+}
+
+.esc {
+  font-family: var(--f-mono);
+  font-size: var(--t-2);
+  color: var(--c-ink-2);
+}
+
+/* Cup on top, name below on phones (W06); side by side in the pane (D01 item 2). */
+.mix {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+  text-align: center;
+}
+
+.sheet .mix {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-bottom: var(--s-2);
+  background: var(--c-card);
+}
+
+.pane .mix {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s-5);
+  text-align: left;
+}
+
+.cupWrap {
+  position: relative;
+  flex: none;
+}
+
+.cup {
+  display: block;
+  width: calc(var(--s-6) * 3.5);
+  height: auto;
+}
+
+.glass {
+  fill: var(--c-surface);
+}
+
+.glassLine {
+  fill: none;
+  stroke: var(--c-ink);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.wave {
+  fill: none;
+  stroke: var(--c-card);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.4;
+}
+
+/* "Named it!" lands on the cup's rim (W06 item 2). */
+.stamp {
+  position: absolute;
+  top: 0;
+  left: 60%;
+  padding: var(--s-1) var(--s-3);
+  border: calc(var(--s-1) * 0.75) solid var(--c-accent);
+  border-radius: var(--r-card);
+  background: var(--c-card);
+  color: var(--c-accent);
+  font-family: var(--f-display);
+  font-size: var(--t-4);
+  font-weight: 800;
+  white-space: nowrap;
+  transform: rotate(-6deg);
+  pointer-events: none;
+}
+
+.about {
+  min-width: 0;
+}
+
+.name {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-5);
+  font-weight: 700;
+}
+
+.recipe {
+  margin: var(--s-1) 0 0;
+  font-size: var(--t-3);
+  color: var(--c-ink-2);
+  overflow-wrap: anywhere;
+}
+
+.extra {
+  color: var(--c-accent);
+  font-weight: 700;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+  font-size: var(--t-3);
+  color: var(--c-ink-2);
+}
+
+.pane .facts {
+  justify-content: flex-start;
+}
+
+.presets {
+  min-width: 0;
+}
+
+.label {
+  margin: 0 0 var(--s-2);
+  font-size: var(--t-3);
+  font-weight: 400;
+  color: var(--c-ink-2);
+}
+
+/* Sideways preset row with an edge fade (spec, Gestures). */
+.scroller {
+  display: flex;
+  gap: var(--s-2);
+  margin-inline: calc(var(--gutter) * -1);
+  padding: var(--s-1) var(--gutter);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* Its chips never widen the page: the row scrolls inside whatever width it is given. */
+  contain: inline-size;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    var(--c-ink) var(--gutter),
+    var(--c-ink) calc(100% - var(--s-6)),
+    transparent
+  );
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.tabs {
+  display: flex;
+  border-bottom: thin solid var(--c-ink-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* Its chips never widen the page: the row scrolls inside whatever width it is given. */
+  contain: inline-size;
+}
+
+.tab {
+  flex: 1 0 auto;
+  min-height: var(--tap-min);
+  padding: 0 var(--s-2);
+  border: 0;
+  border-bottom: var(--s-1) solid transparent;
+  background: none;
+  color: var(--c-ink-2);
+  font: inherit;
+  font-size: var(--t-4);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tab[aria-selected="true"] {
+  border-bottom-color: var(--c-accent);
+  color: var(--c-ink);
+}
+
+.tab:focus-visible,
+.close:focus-visible,
+.back:focus-visible,
+.commit:focus-visible {
+  outline: var(--s-1) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) / -2);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.rule {
+  margin: 0;
+  font-size: var(--t-3);
+  font-weight: 400;
+  color: var(--c-ink-2);
+}
+
+.empty {
+  margin: 0;
+  font-size: var(--t-3);
+  color: var(--c-ink-2);
+}
+
+/* Desktop: one row per slot, label column then chips (D01 item 4). */
+.rows {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: calc(var(--s-6) * 5) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s-3);
+}
+
+.rowHead {
+  margin: 0;
+  padding-top: var(--s-3);
+  font-size: var(--t-4);
+  font-weight: 700;
+}
+
+.hint {
+  min-height: var(--t-5);
+  margin: 0;
+  font-size: var(--t-3);
+  font-weight: 700;
+  color: var(--c-danger);
+}
+
+/* Add to bowl sits in the thumb zone and stays put while the chips scroll (spec, Mobile layout). */
+.bar {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: var(--s-2) 0 var(--s-3);
+  background: var(--c-card);
+}
+
+.pane .bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.commit {
+  width: 100%;
+  min-height: calc(var(--tap-min) + var(--s-3));
+  padding: 0 var(--s-5);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+  font-family: var(--f-body);
+  font-size: var(--t-4);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--m-press);
+}
+
+.pane .commit {
+  width: auto;
+}
+
+.commit[aria-disabled="true"] {
+  opacity: 0.55;
+}
+
+.commit:active {
+  transform: scale(var(--m-press-scale));
+}
+
+.sr {
+  position: absolute;
+  width: var(--s-1);
+  height: var(--s-1);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .commit {
+    transition: none;
+  }
+}
+
+/* Beside the name the stamp sits above the cup, clear of the text (D01 item 2). */
+.pane .mix {
+  padding-top: var(--s-5);
+}
+
+.pane .stamp {
+  top: calc(var(--s-5) * -1);
+  left: 25%;
+}
+
+/* The pane only ships at 1024 and up, but a narrow pane still must not scroll sideways. */
+@container (max-width: 30rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-1);
+  }
+
+  .pane .mix {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .pane .facts {
+    justify-content: center;
+  }
+}

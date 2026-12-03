@@ -1,0 +1,65 @@
+.panel {
+  display: grid;
+  gap: var(--s-2);
+  font-family: var(--f-body);
+  color: var(--c-ink);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--t-4);
+  font-weight: 700;
+}
+
+.note {
+  font-weight: 400;
+  color: var(--c-ink-2);
+}
+
+.bar {
+  display: flex;
+  height: var(--s-3);
+  overflow: hidden;
+  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c-ink) 10%, transparent);
+}
+
+.seg {
+  flex-basis: 0;
+}
+
+.seg[data-part="protein"] {
+  background: var(--c-accent);
+}
+
+.seg[data-part="carbs"] {
+  background: color-mix(in srgb, var(--c-accent) 45%, var(--c-card));
+}
+
+.seg[data-part="fat"] {
+  background: color-mix(in srgb, var(--c-ink) 25%, var(--c-card));
+}
+
+.values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-3);
+  color: var(--c-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.values li:first-child {
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.total {
+  margin: 0;
+  font-size: var(--t-3);
+  color: var(--c-ink-2);
+}

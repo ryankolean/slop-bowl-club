@@ -74,11 +74,11 @@ slop-bowl-club/
   "test:worker": "vitest run -c vitest.workers.config.ts", "pretest:worker": "npm run -s art:manifest",
   "test:e2e": "playwright test --project e2e",
   "test:visual": "playwright test --project visual",
-  "test:visual:update": "docker run --rm -v $PWD:/w -w /w mcr.microsoft.com/playwright:v1.65.2-noble npx playwright test --project visual --update-snapshots",
+  "test:visual:update": "bash scripts/ci/update-baselines.sh",   // dispatches visual-baselines.yml, downloads the images
   "size": "node scripts/check-size.mjs",
   "verify": "npm run typecheck && npm run lint && npm test && npm run test:worker && npm run build && npm run size",
   "art:manifest": "node scripts/art/build-manifest.mjs",
-  "art:generate": "node scripts/art/generate/index.mjs",   // T18; local only (mflux + BiRefNet), never in CI
+  "art:generate": "node scripts/art/generate/index.mjs",   // T18 (Wave 6); generator per D-ImageGen, run by art-generate.yml
   "predev": "npm run -s art:manifest", "prebuild": "npm run -s art:manifest", "pretypecheck": "npm run -s art:manifest",
   "prelint": "npm run -s art:manifest", "pretest": "npm run -s art:manifest", "preverify": "npm run -s art:manifest",
   "db:migrate:local": "wrangler d1 migrations apply DB --local && wrangler d1 migrations apply IMAGES_DB --local"
@@ -171,7 +171,7 @@ Each item puts a rule into code instead of prose, following Claude Code best pra
 | `shared-logic.md` | `src/{contracts,data,lib}/**` | pure code for three runtimes; registry is append-only; no `Date.now()` or `Math.random()`, use the injected rng |
 | `motion.md` | `src/motion/**`, `src/components/Bowl/**` | `useGSAP` scope; transform and opacity only; register every timeline; reduced-motion branch; decode images before an entrance |
 | `art.md` | `src/art/**`, `scripts/art/**` | the art checklist from the spec; kit sidecars; bump `ART_VERSION`; never commit originals |
-| `tests.md` | `tests/**` | never edit `tests/contract/**`; visual baselines only from the Docker image; name tests after the behavior |
+| `tests.md` | `tests/**` | never edit `tests/contract/**`; visual baselines only from the `visual-baselines.yml` workflow; name tests after the behavior |
 
 **`.claude/skills/`**
 
