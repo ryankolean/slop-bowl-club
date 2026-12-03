@@ -7,14 +7,7 @@ import { call, migrate, testEnv } from "./helpers.ts";
 type Route = [method: string, path: string];
 
 // Spec, "API (Worker)", with sample values for the path parameters.
-const M1_PENDING: Route[] = [
-  ["GET", "/img/vabc12345/somecode.jpg"],
-  ["HEAD", "/img/vabc12345/somecode.jpg"],
-  ["PUT", "/api/img/vabc12345/somecode"],
-  ["DELETE", "/api/img/vabc12345/somecode"],
-  ["POST", "/api/events"],
-  ["GET", "/api/stats"],
-];
+const M1_PENDING: Route[] = [];
 const M2: Route[] = [
   ["POST", "/api/bowls"],
   ["GET", "/api/bowls"],
