@@ -5,11 +5,12 @@ Jira: SUMMIT-473. Contracts: `docs/factory/contracts.md` C8 (tokens), C9 (App en
 ## Owns
 
 - `src/App.tsx`, `src/router.ts`, `src/components/{Shell,StepTabs,Header}/`
-- New tests: `tests/unit/{router,step-tabs,shell,app-shell}.test.tsx`
+- New fixtures `src/dev/fixtures/{f01,f02,f03,t01}.ts` (C9: the owner is the task that builds the screen; confirmed by the owner)
+- New tests: `tests/unit/{router,step-tabs,shell,app-shell,shell-fixtures}.test.tsx`
 - `@testing-library/react` and `@testing-library/dom` (dev dependencies)
 - This plan
 
-Not written here (outside the Owns list, raised on the PR instead): `src/pages/*.tsx` and the fixtures `src/dev/fixtures/{f01,f02,f03,t01}.ts`.
+Not written here: `src/pages/*.tsx` (see Decisions).
 
 ## Steps
 
@@ -23,7 +24,7 @@ Not written here (outside the Owns list, raised on the PR instead): `src/pages/*
 - [x] `router.ts`: route table, lazy pages, `RouterProvider` (browser or memory mode), `useRoute`, `useNavigate`, `Link`.
 - [x] `Header`, `StepTabs`, `Shell` (app frame) and `BuilderLayout` (zones and history rules) with module CSS on tokens only.
 - [x] Page stubs inside `src/components/Shell/stubs.tsx`; the router collects `src/pages/*.tsx` with `import.meta.glob`, so a page task adds its module with no router edit. The Build stub composes `BuilderLayout` with placeholder zone content for T30.
-- [ ] Fixtures f01, f02, f03, t01: blocked, `src/dev/fixtures/*.ts` is outside the Owns list. Proposed contents are in the PR body.
+- [x] Fixtures f01, f02, f03, t01, rendered through the fixture route in `tests/unit/shell-fixtures.test.tsx`.
 - [x] `npm run verify` green; e2e (chromium) green; preview check of `/build` at 375x812, 375x667, 430x932, 768x1024 and 1280x800; scrollWidth at 375; console clean.
 - [x] PR with evidence.
 
