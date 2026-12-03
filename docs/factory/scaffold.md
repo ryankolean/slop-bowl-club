@@ -78,7 +78,7 @@ slop-bowl-club/
   "size": "node scripts/check-size.mjs",
   "verify": "npm run typecheck && npm run lint && npm test && npm run test:worker && npm run build && npm run size",
   "art:manifest": "node scripts/art/build-manifest.mjs",
-  "art:generate": "node scripts/art/generate/index.mjs",   // T18; Workers AI FLUX.1-schnell + BiRefNet, run by art-generate.yml
+  "art:generate": "node scripts/art/generate/index.mjs",   // T18 (Wave 6); generator per D-ImageGen, run by art-generate.yml
   "predev": "npm run -s art:manifest", "prebuild": "npm run -s art:manifest", "pretypecheck": "npm run -s art:manifest",
   "prelint": "npm run -s art:manifest", "pretest": "npm run -s art:manifest", "preverify": "npm run -s art:manifest",
   "db:migrate:local": "wrangler d1 migrations apply DB --local && wrangler d1 migrations apply IMAGES_DB --local"
