@@ -66,7 +66,13 @@ op read "op://Dev Secrets/Slop Bowl Club - HMAC key prod/password" | npx wrangle
 
 ## Notifications
 
-Workers Free has no Workers or D1 usage alerts: overruns return errors and never bill. The only alerts on offer that touch cost are billing alerts, and the account's auto-created budget alert is already on. Nothing else was added (decided 2026-12-02).
+Workers Free has no Workers or D1 usage notifications: Cloudflare offers usage-based alerts only on paid plans, and on Free an overrun returns errors (Worker 1027 or D1 limit errors) instead of billing. What exists and is on:
+
+- **Billing budget alert** (`Default budget alert (auto-created)`): the only Cloudflare alert that touches cost. It covers the R2 card on file.
+- **`site-health.yml`** (T43): every 30 minutes it checks `/`, a known `/s/` link and `/api/health`, and opens or updates one `site-down` issue (GitHub emails the owner) when production is down, runs Turnstile test keys, or reports `quota` `near` (over 80% of a cap) or `full`. It closes the issue on recovery. First run 2026-12-02: green.
+- **`/api/stats`** (admin): quota usage on demand.
+
+GitHub pauses scheduled workflows after 60 days without repo activity. If the repo goes quiet, re-enable Site health in the Actions tab; the budget alert keeps running regardless. Nothing else is added: no paid plan, no third-party monitor (decided 2026-12-02).
 
 ## Still to do
 
