@@ -3,6 +3,8 @@
 import type { Health } from "../src/contracts/api.ts";
 import { ART_VERSION } from "../src/art/version.ts";
 import { seedImage } from "./api/admin-img.ts";
+import { postEvents } from "./api/events.ts";
+import { getStats } from "./api/stats.ts";
 import type { Env } from "./env.ts";
 import { apiError, json, notBuilt } from "./headers.ts";
 import { deleteBowl, getBowl, publishBowl } from "./m2/bowls.ts";
@@ -76,8 +78,8 @@ const ROUTES: Route[] = [
   { method: "PUT", pattern: API_IMG, handler: notBuilt },
   { method: "DELETE", pattern: API_IMG, handler: notBuilt },
   // T34: events and stats.
-  { method: "POST", pattern: /^\/api\/events$/, handler: notBuilt },
-  { method: "GET", pattern: /^\/api\/stats$/, handler: notBuilt },
+  { method: "POST", pattern: /^\/api\/events$/, handler: postEvents },
+  { method: "GET", pattern: /^\/api\/stats$/, handler: getStats },
   // M2.
   { method: "POST", pattern: /^\/api\/bowls$/, handler: publishBowl },
   { method: "GET", pattern: /^\/api\/bowls$/, handler: listBowls },

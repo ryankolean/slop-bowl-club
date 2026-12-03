@@ -12,8 +12,6 @@ const M1_PENDING: Route[] = [
   ["HEAD", "/img/vabc12345/somecode.jpg"],
   ["PUT", "/api/img/vabc12345/somecode"],
   ["DELETE", "/api/img/vabc12345/somecode"],
-  ["POST", "/api/events"],
-  ["GET", "/api/stats"],
 ];
 const M2: Route[] = [
   ["POST", "/api/bowls"],
