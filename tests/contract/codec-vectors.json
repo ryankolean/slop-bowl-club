@@ -1,0 +1,749 @@
+{
+  "valid": [
+    {
+      "name": "archetype chipotle-style",
+      "bowl": {
+        "base": [
+          {
+            "id": "rice-jasmine",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "chicken-thigh",
+            "portion": "regular"
+          }
+        ],
+        "veg": [
+          {
+            "id": "fajita-veg",
+            "portion": "regular"
+          },
+          {
+            "id": "corn",
+            "portion": "regular"
+          },
+          {
+            "id": "romaine",
+            "portion": "regular"
+          }
+        ],
+        "sauces": [["s-sour-cream", "s-chipotle", "s-lime", "s-honey", "s-garlic", "s-cumin"]]
+      },
+      "code": "ARAEQlMcSNH0WKjM4PUJIA"
+    },
+    {
+      "name": "archetype gochujang-beef",
+      "bowl": {
+        "base": [
+          {
+            "id": "rice-jasmine",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "beef-ground",
+            "portion": "regular"
+          }
+        ],
+        "veg": [
+          {
+            "id": "carrot",
+            "portion": "regular"
+          },
+          {
+            "id": "cucumber",
+            "portion": "regular"
+          },
+          {
+            "id": "kimchi",
+            "portion": "regular"
+          }
+        ],
+        "sauces": [
+          ["s-soy", "s-gochujang", "s-rice-vinegar", "s-honey", "s-garlic", "s-sesame-oil"]
+        ]
+      },
+      "code": "ARAEQtMdRlIUWLjI6PUJHA"
+    },
+    {
+      "name": "archetype mediterranean",
+      "bowl": {
+        "base": [
+          {
+            "id": "couscous",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "chicken-breast",
+            "portion": "regular"
+          }
+        ],
+        "veg": [
+          {
+            "id": "cucumber",
+            "portion": "regular"
+          },
+          {
+            "id": "tomato-cherry",
+            "portion": "regular"
+          },
+          {
+            "id": "onion-pickled",
+            "portion": "regular"
+          }
+        ],
+        "sauces": [["s-yogurt", "s-lemon", "s-garlic", "s-dill", "s-cucumber"]]
+      },
+      "code": "ARB0QhMZSJIEVKTlCREw"
+    },
+    {
+      "name": "archetype hot-honey",
+      "bowl": {
+        "base": [
+          {
+            "id": "rice-jasmine",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "chicken-thigh",
+            "portion": "regular"
+          }
+        ],
+        "veg": [
+          {
+            "id": "broccoli",
+            "portion": "regular"
+          },
+          {
+            "id": "onion-pickled",
+            "portion": "regular"
+          }
+        ],
+        "sauces": [["s-honey-base", "s-chili-flakes", "s-cider-vinegar"]]
+      },
+      "code": "ARAEQlIlSBEy82Ow"
+    },
+    {
+      "name": "archetype buffalo",
+      "bowl": {
+        "base": [
+          {
+            "id": "sweet-potato",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "chicken-breast",
+            "portion": "regular"
+          }
+        ],
+        "veg": [
+          {
+            "id": "carrot",
+            "portion": "regular"
+          },
+          {
+            "id": "romaine",
+            "portion": "regular"
+          }
+        ],
+        "sauces": [["s-yogurt", "s-buffalo", "s-garlic", "s-dill", "s-onion-powder"]]
+      },
+      "code": "ARBEQhIdR9FSk1QkRLA"
+    },
+    {
+      "name": "archetype teriyaki-salmon",
+      "bowl": {
+        "base": [
+          {
+            "id": "rice-jasmine",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "salmon",
+            "portion": "regular"
+          }
+        ],
+        "veg": [
+          {
+            "id": "broccoli",
+            "portion": "regular"
+          },
+          {
+            "id": "edamame",
+            "portion": "regular"
+          }
+        ],
+        "sauces": [["s-soy", "s-honey", "s-garlic", "s-ginger", "s-mirin"]]
+      },
+      "code": "ARAEQ5IlSRFS49QkNKA"
+    },
+    {
+      "name": "archetype spicy-tuna",
+      "bowl": {
+        "base": [
+          {
+            "id": "rice-sushi",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "tuna",
+            "portion": "regular"
+          }
+        ],
+        "veg": [
+          {
+            "id": "cucumber",
+            "portion": "regular"
+          },
+          {
+            "id": "avocado",
+            "portion": "regular"
+          },
+          {
+            "id": "edamame",
+            "portion": "regular"
+          }
+        ],
+        "sauces": [["s-kewpie", "s-sriracha", "s-lime"]]
+      },
+      "code": "ARAkRBMZRpJETKDE4A"
+    },
+    {
+      "name": "archetype orange-chicken",
+      "bowl": {
+        "base": [
+          {
+            "id": "rice-jasmine",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "chicken-breast",
+            "portion": "regular"
+          }
+        ],
+        "veg": [
+          {
+            "id": "broccoli",
+            "portion": "regular"
+          },
+          {
+            "id": "snap-peas",
+            "portion": "regular"
+          }
+        ],
+        "sauces": [["s-soy", "s-rice-vinegar", "s-orange-juice", "s-ginger"]]
+      },
+      "code": "ARAEQhIlRtFC46QEMA"
+    },
+    {
+      "name": "archetype peanut-tofu",
+      "bowl": {
+        "base": [
+          {
+            "id": "noodle-rice",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "tofu",
+            "portion": "regular"
+          }
+        ],
+        "veg": [
+          {
+            "id": "cabbage-red",
+            "portion": "regular"
+          },
+          {
+            "id": "carrot",
+            "portion": "regular"
+          },
+          {
+            "id": "cucumber",
+            "portion": "regular"
+          }
+        ],
+        "sauces": [["s-peanut-butter", "s-sriracha", "s-lime", "s-honey", "s-garlic", "s-ginger"]]
+      },
+      "code": "ARBkRFMeR1GUWLDE4PUJDA"
+    },
+    {
+      "name": "archetype breakfast-smash",
+      "bowl": {
+        "base": [
+          {
+            "id": "potato-crispy",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "eggs",
+            "portion": "regular"
+          },
+          {
+            "id": "sausage-pork",
+            "portion": "regular"
+          }
+        ],
+        "veg": [
+          {
+            "id": "fajita-veg",
+            "portion": "regular"
+          }
+        ],
+        "sauces": [["s-mayo", "s-chipotle", "s-lime", "s-garlic"]]
+      },
+      "code": "ARA0hdDURxFCczOEIA"
+    },
+    {
+      "name": "archetype taco",
+      "bowl": {
+        "base": [
+          {
+            "id": "rice-jasmine",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "beef-ground",
+            "portion": "regular"
+          },
+          {
+            "id": "beans-black",
+            "portion": "regular"
+          }
+        ],
+        "veg": [
+          {
+            "id": "corn",
+            "portion": "regular"
+          },
+          {
+            "id": "pico",
+            "portion": "regular"
+          },
+          {
+            "id": "romaine",
+            "portion": "regular"
+          }
+        ],
+        "sauces": [["s-salsa-verde", "s-lime", "s-cilantro"]]
+      },
+      "code": "ARAEgtFEyNJkfRMwOEU"
+    },
+    {
+      "name": "archetype yogurt-ranch",
+      "bowl": {
+        "base": [
+          {
+            "id": "rice-brown",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "chicken-breast",
+            "portion": "regular"
+          }
+        ],
+        "veg": [
+          {
+            "id": "broccoli",
+            "portion": "regular"
+          },
+          {
+            "id": "tomato-cherry",
+            "portion": "regular"
+          }
+        ],
+        "sauces": [["s-yogurt", "s-pickle-brine", "s-garlic", "s-dill", "s-onion-powder"]]
+      },
+      "code": "ARAUQhIlSJFSk8QkRLA"
+    },
+    {
+      "name": "worst case: 2 bases, 2 proteins, 4 veg, 2 sauces of 9",
+      "bowl": {
+        "base": [
+          {
+            "id": "rice-jasmine",
+            "portion": "extra"
+          },
+          {
+            "id": "quinoa",
+            "portion": "light"
+          }
+        ],
+        "protein": [
+          {
+            "id": "chicken-thigh",
+            "portion": "regular"
+          },
+          {
+            "id": "tofu",
+            "portion": "extra"
+          }
+        ],
+        "veg": [
+          {
+            "id": "cucumber",
+            "portion": "light"
+          },
+          {
+            "id": "avocado",
+            "portion": "regular"
+          },
+          {
+            "id": "corn",
+            "portion": "extra"
+          },
+          {
+            "id": "broccoli",
+            "portion": "regular"
+          }
+        ],
+        "sauces": [
+          [
+            "s-mayo",
+            "s-sriracha",
+            "s-gochujang",
+            "s-lime",
+            "s-rice-vinegar",
+            "s-honey",
+            "s-garlic",
+            "s-ginger",
+            "s-scallion"
+          ],
+          [
+            "s-tahini",
+            "s-chili-crisp",
+            "s-jalapeno",
+            "s-lemon",
+            "s-cider-vinegar",
+            "s-maple",
+            "s-dill",
+            "s-cilantro",
+            "s-sesame-oil"
+          ]
+        ]
+      },
+      "code": "ASAIFCCURkGQaSOJUpJzEyODo9QkNGkrNDc5Oz9ERUc"
+    },
+    {
+      "name": "every portion value in one step",
+      "bowl": {
+        "base": [
+          {
+            "id": "rice-brown",
+            "portion": "light"
+          }
+        ],
+        "protein": [
+          {
+            "id": "chicken-breast",
+            "portion": "regular"
+          }
+        ],
+        "veg": [
+          {
+            "id": "corn",
+            "portion": "light"
+          },
+          {
+            "id": "carrot",
+            "portion": "regular"
+          },
+          {
+            "id": "broccoli",
+            "portion": "extra"
+          }
+        ],
+        "sauces": [["s-yogurt", "s-lime", "s-dill"]]
+      },
+      "code": "ARAQQhMjB1JYTKThEA"
+    },
+    {
+      "name": "retired item: steak and s-ketchup (registry.retired.json)",
+      "bowl": {
+        "base": [
+          {
+            "id": "rice-brown",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "steak",
+            "portion": "extra"
+          }
+        ],
+        "veg": [],
+        "sauces": [["s-mayo", "s-ketchup"]]
+      },
+      "code": "ARAUQyASJ0E"
+    },
+    {
+      "name": "two sauces, kewpie sauce first",
+      "bowl": {
+        "base": [
+          {
+            "id": "rice-sushi",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "salmon",
+            "portion": "regular"
+          }
+        ],
+        "veg": [
+          {
+            "id": "edamame",
+            "portion": "regular"
+          }
+        ],
+        "sauces": [
+          ["s-kewpie", "s-sriracha"],
+          ["s-soy", "s-rice-vinegar", "s-ginger", "s-sesame-oil"]
+        ]
+      },
+      "code": "ARAkQ5EkSIoMULjpDRw"
+    },
+    {
+      "name": "two sauces, soy sauce first",
+      "bowl": {
+        "base": [
+          {
+            "id": "rice-sushi",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "salmon",
+            "portion": "regular"
+          }
+        ],
+        "veg": [
+          {
+            "id": "edamame",
+            "portion": "regular"
+          }
+        ],
+        "sauces": [
+          ["s-soy", "s-rice-vinegar", "s-ginger", "s-sesame-oil"],
+          ["s-kewpie", "s-sriracha"]
+        ]
+      },
+      "code": "ARAkQ5EkSQuOkNHIoMQ"
+    },
+    {
+      "name": "half and half, jasmine rice first",
+      "bowl": {
+        "base": [
+          {
+            "id": "rice-jasmine",
+            "portion": "regular"
+          },
+          {
+            "id": "quinoa",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "tempeh",
+            "portion": "regular"
+          }
+        ],
+        "veg": [],
+        "sauces": [["s-peanut-butter", "s-lime"]]
+      },
+      "code": "ASAEFREkBIsOAA"
+    },
+    {
+      "name": "half and half, quinoa first",
+      "bowl": {
+        "base": [
+          {
+            "id": "quinoa",
+            "portion": "regular"
+          },
+          {
+            "id": "rice-jasmine",
+            "portion": "regular"
+          }
+        ],
+        "protein": [
+          {
+            "id": "tempeh",
+            "portion": "regular"
+          }
+        ],
+        "veg": [],
+        "sauces": [["s-peanut-butter", "s-lime"]]
+      },
+      "code": "ASBUAREkBIsOAA"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "97 characters",
+      "code": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "error": "too_long"
+    },
+    {
+      "name": "contains +",
+      "code": "ARA+QhEjRInOAA",
+      "error": "bad_alphabet"
+    },
+    {
+      "name": "contains /",
+      "code": "ARA/QhEjRInOAA",
+      "error": "bad_alphabet"
+    },
+    {
+      "name": "has = padding",
+      "code": "ARAEQhEjRInOAA=",
+      "error": "bad_alphabet"
+    },
+    {
+      "name": "empty string",
+      "code": "",
+      "error": "truncated"
+    },
+    {
+      "name": "version byte only",
+      "code": "AQ",
+      "error": "truncated"
+    },
+    {
+      "name": "archetype chipotle-style missing its last byte",
+      "code": "ARAEQlMcSNH0WKjM4PUJ",
+      "error": "truncated"
+    },
+    {
+      "name": "version 2",
+      "code": "AhAEQhEjRInOAA",
+      "error": "bad_version"
+    },
+    {
+      "name": "version 0",
+      "code": "ABAEQhEjRInOAA",
+      "error": "bad_version"
+    },
+    {
+      "name": "code 255 unassigned",
+      "code": "AR_0QhEjRInOAA",
+      "error": "unknown_code"
+    },
+    {
+      "name": "code 78 unassigned (first free code)",
+      "code": "ARTkQhEjRInOAA",
+      "error": "unknown_code"
+    },
+    {
+      "name": "protein code used as a base",
+      "code": "ARCUQhEjRInOAA",
+      "error": "unknown_code"
+    },
+    {
+      "name": "sauce component used as a veg pick",
+      "code": "ARAEQhE4RInOAA",
+      "error": "unknown_code"
+    },
+    {
+      "name": "ingredient used as a sauce component",
+      "code": "ARAEQhEjRIjJwA",
+      "error": "unknown_code"
+    },
+    {
+      "name": "portion 11",
+      "code": "ARAEQjEjRInOAA",
+      "error": "bad_portion"
+    },
+    {
+      "name": "non-zero padding bit",
+      "code": "ARAEQhEjRInOAQ",
+      "error": "trailing_bits"
+    },
+    {
+      "name": "one extra zero byte",
+      "code": "ARAEQhEjRInOAAA",
+      "error": "trailing_bits"
+    },
+    {
+      "name": "one extra non-zero byte",
+      "code": "ARAEQhEjRInOAIA",
+      "error": "trailing_bits"
+    },
+    {
+      "name": "a 5th veg",
+      "code": "ARAEQhUZRpI0lR1Eic4A",
+      "error": "rules"
+    },
+    {
+      "name": "a sauce with 2 bases",
+      "code": "ARAEQhEjRMnKDgA",
+      "error": "rules"
+    },
+    {
+      "name": "no base",
+      "code": "AQEIRI0SJzg",
+      "error": "rules"
+    },
+    {
+      "name": "3 bases",
+      "code": "ATAEFQdEIRI0SJzg",
+      "error": "rules"
+    },
+    {
+      "name": "no protein",
+      "code": "ARAEBI0SJzg",
+      "error": "rules"
+    },
+    {
+      "name": "no sauce",
+      "code": "ARAEQhEjQA",
+      "error": "rules"
+    },
+    {
+      "name": "3 sauces",
+      "code": "ARAEQhEjTInOCKDkik6A",
+      "error": "rules"
+    },
+    {
+      "name": "the same base picked twice",
+      "code": "ASBUFhCESNEic4A",
+      "error": "rules"
+    },
+    {
+      "name": "the same component twice in a sauce",
+      "code": "ARAEQhEjRMnQkIA",
+      "error": "rules"
+    },
+    {
+      "name": "a sauce with no components",
+      "code": "ARAEQhEjRAA",
+      "error": "rules"
+    }
+  ]
+}
