@@ -12,7 +12,7 @@ export default {
   route: "/build",
   state: { ...initialState, bowl, step: "sauce", revealed: true },
   viewport: { w: 375, h: 812 },
-  scroll: 760,
+  scroll: 720,
   flags: { art: "placeholder" },
   expect: { visible: ["reveal-bar", "servings", "recipe-bowl", "macros"] },
   wireframe: "w08",

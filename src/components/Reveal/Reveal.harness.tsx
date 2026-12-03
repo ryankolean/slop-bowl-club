@@ -88,9 +88,9 @@ export default function RevealHarness() {
   return <BoxedDemo />;
 }
 
-// The Reveal focuses its name on mount, which scrolls the page to it. The gallery renders every
-// entry at once, so mounting it on load would drag the page away from whichever fixture is under
-// test (the w12-desktop legend popover ended up off screen). It mounts on request instead.
+// The Reveal takes focus and runs its slam beat and preview upload on mount. The gallery renders
+// every entry at once, so mounting it on load would pull focus away from whichever fixture is under
+// test. It mounts on request instead.
 function BoxedDemo() {
   const [shown, setShown] = useState(false);
   if (!shown) {

@@ -82,3 +82,14 @@ test("servings scale the recipe and the grocery list from the keyboard", async (
   await expect(page.getByTestId("grocery-title")).toHaveText("Grocery list · 2 servings");
   await expect(page.getByTestId("macros-servings")).toContainText("2 servings =");
 });
+
+test("w08: focusing the name on mount keeps the recipe scrolled into view", async ({ page }) => {
+  await open(page, "w08", 375, 812);
+  await expect(page.getByTestId("reveal-name")).toBeFocused();
+  expect(
+    await page.evaluate<number>(`document.querySelector('[data-testid="reveal"]').scrollTop`),
+  ).toBeGreaterThan(0);
+  for (const testId of ["reveal-bar", "servings", "recipe-bowl", "macros"]) {
+    await expect(page.getByTestId(testId)).toBeInViewport();
+  }
+});
