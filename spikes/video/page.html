@@ -1,0 +1,460 @@
+<!doctype html>
+<!--
+  T20 video export spike (throwaway). Served by spikes/video/run.mjs, never by the app.
+  Renders a 6 s, 30 fps, 1080x1920 bowl build and encodes it three ways:
+    wc-svg     every frame is the whole bowl SVG (photos inlined as data URIs), serialized with
+               XMLSerializer, decoded with Image.decode() and drawn to a canvas, then WebCodecs H.264
+               into MP4 through mediabunny (the spec's primary path, worst case: no frame caching)
+    wc-direct  photo layers drawn straight onto the canvas from decoded ImageBitmaps, only the
+               vector sauce layer goes through SVG rasterizing (the spec's named optimization),
+               then WebCodecs H.264 into MP4
+    mr         the wc-direct drawing played in real time and recorded with MediaRecorder from
+               canvas.captureStream(30), in whatever container the browser offers (the fallback)
+  `slow` adds a busy-wait of (slow - 1) x each frame's main-thread drawing time, a stand-in for
+  CPU throttling where CDP is unavailable (WebKit). Encoders run off the main thread, as with CDP.
+-->
+<meta charset="utf-8" />
+<title>T20 video spike</title>
+<body>
+  <script type="module">
+    import {
+      BufferTarget,
+      CanvasSource,
+      Mp4OutputFormat,
+      Output,
+      VideoSample,
+      VideoSampleSource,
+      canEncodeVideo,
+    } from "/mediabunny.mjs";
+
+    const W = 1080;
+    const H = 1920;
+    const FPS = 30;
+    const FRAMES = 180;
+    const HOOK = 15; // 0.5 s hook frame: finished bowl plus name
+    const END = 45; // 1.5 s end card
+    const BUILD = FRAMES - HOOK - END; // 4 s build replay
+    const ITEMS = [
+      "rice-jasmine",
+      "quinoa",
+      "salmon",
+      "chicken-thigh",
+      "broccoli",
+      "avocado",
+      "edamame",
+      "corn",
+      "cucumber",
+      "kimchi",
+      "carrot",
+      "onion-pickled",
+    ];
+    const PIECES = 6;
+    const NS = "http://www.w3.org/2000/svg";
+    const BOWL = { cx: 540, cy: 1040, r: 430 };
+
+    let seed = 42;
+    const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+
+    const blobToDataUrl = (blob) =>
+      new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+        r.readAsDataURL(blob);
+      });
+
+    const art = new Map();
+    async function loadArt() {
+      for (const name of ["linen", "bowl", ...ITEMS]) {
+        const blob = await (await fetch(`/art/${name}.webp`)).blob();
+        art.set(name, { url: await blobToDataUrl(blob), bitmap: await createImageBitmap(blob) });
+      }
+    }
+
+    // Deterministic piece layout inside the bowl.
+    const pieces = [];
+    function layout() {
+      seed = 42;
+      ITEMS.forEach((item, i) => {
+        for (let p = 0; p < PIECES; p++) {
+          const a = rnd() * Math.PI * 2;
+          const d = Math.sqrt(rnd()) * BOWL.r * 0.72;
+          pieces.push({
+            item,
+            i,
+            x: BOWL.cx + Math.cos(a) * d,
+            y: BOWL.cy + Math.sin(a) * d * 0.62,
+            rot: rnd() * 360,
+            size: 150 + rnd() * 90,
+          });
+        }
+      });
+    }
+
+    const easeOut = (t) => 1 - (1 - t) ** 3;
+    // State of one piece at build frame b (0..BUILD): drops in from above, then settles.
+    function pieceAt(piece, b) {
+      const start = piece.i * 8;
+      const t = Math.min(1, Math.max(0, (b - start) / 20));
+      return { dy: (1 - easeOut(t)) * -700, s: 0.6 + 0.4 * easeOut(t), o: t > 0 ? 1 : 0 };
+    }
+    const buildFrame = (f) => (f < HOOK || f >= HOOK + BUILD ? BUILD : f - HOOK);
+    const sauceProgress = (b) => Math.min(1, Math.max(0, (b - 98) / 20));
+    const SAUCE_D =
+      "M260 900 C 380 820, 460 1060, 560 960 S 760 860, 820 1080 S 640 1240, 480 1160 S 300 1100, 360 1000";
+
+    // Export-mode DOM copy: one SVG with inline attributes only, photos as data URIs.
+    let svg;
+    let uses = [];
+    let saucePath;
+    function buildSvg() {
+      svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("xmlns", NS);
+      svg.setAttribute("width", String(W));
+      svg.setAttribute("height", String(H));
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.setAttribute("aria-hidden", "true");
+      const defs = document.createElementNS(NS, "defs");
+      for (const item of ITEMS) {
+        const img = document.createElementNS(NS, "image");
+        img.setAttribute("id", `a-${item}`);
+        img.setAttribute("href", art.get(item).url);
+        img.setAttribute("x", "-0.5");
+        img.setAttribute("y", "-0.5");
+        img.setAttribute("width", "1");
+        img.setAttribute("height", "1");
+        defs.append(img);
+      }
+      svg.append(defs);
+      const bg = document.createElementNS(NS, "image");
+      bg.setAttribute("href", art.get("linen").url);
+      bg.setAttribute("width", String(W));
+      bg.setAttribute("height", String(H));
+      bg.setAttribute("preserveAspectRatio", "xMidYMid slice");
+      svg.append(bg);
+      const bowl = document.createElementNS(NS, "image");
+      bowl.setAttribute("href", art.get("bowl").url);
+      bowl.setAttribute("x", String(BOWL.cx - BOWL.r * 1.25));
+      bowl.setAttribute("y", String(BOWL.cy - BOWL.r * 1.25));
+      bowl.setAttribute("width", String(BOWL.r * 2.5));
+      bowl.setAttribute("height", String(BOWL.r * 2.5));
+      svg.append(bowl);
+      uses = pieces.map((p) => {
+        const u = document.createElementNS(NS, "use");
+        u.setAttribute("href", `#a-${p.item}`);
+        svg.append(u);
+        return u;
+      });
+      svg.append(sauceLayer());
+      // Hide the wrapper, not the svg: a style on the root svg is serialized and would
+      // shift the rasterized image out of its own viewport.
+      const holder = document.createElement("div");
+      holder.style.position = "absolute";
+      holder.style.left = "-99999px";
+      holder.append(svg);
+      document.body.append(holder);
+    }
+    function sauceLayer() {
+      const g = document.createElementNS(NS, "g");
+      saucePath = document.createElementNS(NS, "path");
+      saucePath.setAttribute("d", SAUCE_D);
+      saucePath.setAttribute("fill", "none");
+      saucePath.setAttribute("stroke", "#e8a23a");
+      saucePath.setAttribute("stroke-width", "22");
+      saucePath.setAttribute("stroke-linecap", "round");
+      saucePath.setAttribute("pathLength", "1");
+      saucePath.setAttribute("stroke-dasharray", "1 1");
+      g.append(saucePath);
+      return g;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    async function rasterize(svgEl) {
+      const text = new XMLSerializer().serializeToString(svgEl);
+      const url = URL.createObjectURL(new Blob([text], { type: "image/svg+xml" }));
+      try {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        return img;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    function overlay(f) {
+      ctx.textAlign = "center";
+      if (f < HOOK) {
+        ctx.fillStyle = "#1d1a16";
+        ctx.font = "bold 96px system-ui, sans-serif";
+        ctx.fillText("The Midnight Goblin", W / 2, 300);
+      } else if (f >= HOOK + BUILD) {
+        ctx.fillStyle = "rgba(255,250,240,0.88)";
+        ctx.fillRect(60, 1380, W - 120, 440);
+        ctx.fillStyle = "#1d1a16";
+        ctx.font = "bold 84px system-ui, sans-serif";
+        ctx.fillText("The Midnight Goblin", W / 2, 1490);
+        ctx.font = "56px system-ui, sans-serif";
+        ctx.fillText("~720 kcal  P 42  C 81  F 24", W / 2, 1590);
+        ctx.font = "44px system-ui, sans-serif";
+        ctx.fillText("fish  soy  sesame", W / 2, 1670);
+        ctx.fillText("slopbowl.club", W / 2, 1760);
+      }
+    }
+
+    async function drawSvgFrame(f) {
+      const b = buildFrame(f);
+      pieces.forEach((p, k) => {
+        const s = pieceAt(p, b);
+        const size = p.size * s.s;
+        uses[k].setAttribute(
+          "transform",
+          `translate(${p.x} ${p.y + s.dy}) rotate(${p.rot}) scale(${size})`,
+        );
+        uses[k].setAttribute("opacity", String(s.o));
+      });
+      saucePath.setAttribute("stroke-dashoffset", String(1 - sauceProgress(b)));
+      const img = await rasterize(svg);
+      ctx.drawImage(img, 0, 0, W, H);
+      overlay(f);
+    }
+
+    let sauceSvg;
+    function buildSauceSvg() {
+      sauceSvg = document.createElementNS(NS, "svg");
+      sauceSvg.setAttribute("xmlns", NS);
+      sauceSvg.setAttribute("width", String(W));
+      sauceSvg.setAttribute("height", String(H));
+      sauceSvg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      sauceSvg.append(sauceLayer());
+    }
+
+    async function drawDirectFrame(f) {
+      const b = buildFrame(f);
+      ctx.drawImage(art.get("linen").bitmap, 0, 0, W, H);
+      const br = BOWL.r * 2.5;
+      ctx.drawImage(art.get("bowl").bitmap, BOWL.cx - br / 2, BOWL.cy - br / 2, br, br);
+      for (const p of pieces) {
+        const s = pieceAt(p, b);
+        if (s.o === 0) continue;
+        const size = p.size * s.s;
+        ctx.save();
+        ctx.globalAlpha = s.o;
+        ctx.translate(p.x, p.y + s.dy);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.drawImage(art.get(p.item).bitmap, -size / 2, -size / 2, size, size);
+        ctx.restore();
+      }
+      saucePath.setAttribute("stroke-dashoffset", String(1 - sauceProgress(b)));
+      ctx.drawImage(await rasterize(sauceSvg), 0, 0, W, H);
+      overlay(f);
+    }
+
+    function spin(ms) {
+      const until = performance.now() + ms;
+      while (performance.now() < until) {
+        /* busy-wait: stands in for a slower CPU */
+      }
+    }
+
+    async function timedDraw(draw, f, slow, stats) {
+      const t = performance.now();
+      await draw(f);
+      const dt = performance.now() - t;
+      if (slow > 1) spin(dt * (slow - 1));
+      stats.drawMs += performance.now() - t;
+    }
+
+    async function upload(name, blob) {
+      await fetch(`/upload/${encodeURIComponent(name)}`, { method: "POST", body: blob });
+    }
+
+    // BT.709 limited range ("tv") colors, which ffprobe reports as yuv420p. A canvas handed
+    // straight to the encoder comes out full range (yuvj420p) in both engines.
+    const LIMITED = { primaries: "bt709", transfer: "bt709", matrix: "bt709", fullRange: false };
+    const i420 = new Uint8Array((W * H * 3) / 2);
+    function canvasToI420() {
+      const rgba = ctx.getImageData(0, 0, W, H).data;
+      const uOff = W * H;
+      const vOff = uOff + (W * H) / 4;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const p = (y * W + x) * 4;
+          i420[y * W + x] = ((47 * rgba[p] + 157 * rgba[p + 1] + 16 * rgba[p + 2] + 128) >> 8) + 16;
+        }
+      }
+      for (let y = 0; y < H; y += 2) {
+        for (let x = 0; x < W; x += 2) {
+          const a = (y * W + x) * 4;
+          const b = a + W * 4;
+          const r = (rgba[a] + rgba[a + 4] + rgba[b] + rgba[b + 4]) >> 2;
+          const g = (rgba[a + 1] + rgba[a + 5] + rgba[b + 1] + rgba[b + 5]) >> 2;
+          const bl = (rgba[a + 2] + rgba[a + 6] + rgba[b + 2] + rgba[b + 6]) >> 2;
+          const c = (y / 2) * (W / 2) + x / 2;
+          i420[uOff + c] = ((-26 * r - 87 * g + 112 * bl + 128) >> 8) + 128;
+          i420[vOff + c] = ((112 * r - 102 * g - 10 * bl + 128) >> 8) + 128;
+        }
+      }
+      return i420;
+    }
+
+    async function runWebCodecs(draw, slow, name, pixel) {
+      const stats = { drawMs: 0 };
+      let encoderConfig = null;
+      const t0 = performance.now();
+      const output = new Output({
+        format: new Mp4OutputFormat({ fastStart: "in-memory" }),
+        target: new BufferTarget(),
+      });
+      const config = {
+        codec: "avc",
+        bitrate: 8_000_000,
+        keyFrameInterval: 2,
+        onEncoderConfig: (c) => {
+          encoderConfig = { ...c };
+        },
+      };
+      const source =
+        pixel === "canvas" ? new CanvasSource(canvas, config) : new VideoSampleSource(config);
+      output.addVideoTrack(source, { frameRate: FPS });
+      await output.start();
+      for (let f = 0; f < FRAMES; f++) {
+        const timestamp = f / FPS;
+        const duration = 1 / FPS;
+        if (pixel === "canvas") {
+          await timedDraw(draw, f, slow, stats);
+          await source.add(timestamp, duration);
+          continue;
+        }
+        let sample;
+        await timedDraw(
+          async (frame) => {
+            await draw(frame);
+            sample =
+              pixel === "i420"
+                ? new VideoSample(canvasToI420(), {
+                    format: "I420",
+                    codedWidth: W,
+                    codedHeight: H,
+                    timestamp,
+                    duration,
+                    colorSpace: LIMITED,
+                  })
+                : new VideoSample(canvas, { timestamp, duration, colorSpace: LIMITED });
+          },
+          f,
+          slow,
+          stats,
+        );
+        await source.add(sample);
+        sample.close();
+      }
+      await output.finalize();
+      const totalMs = performance.now() - t0;
+      const blob = new Blob([output.target.buffer], { type: "video/mp4" });
+      await upload(`${name}.mp4`, blob);
+      return {
+        totalMs,
+        drawMs: stats.drawMs,
+        bytes: blob.size,
+        file: `${name}.mp4`,
+        encoderConfig,
+      };
+    }
+
+    const MR_TYPES = [
+      "video/mp4;codecs=avc1.640028",
+      "video/mp4;codecs=avc1",
+      "video/mp4",
+      "video/webm;codecs=h264",
+      "video/webm;codecs=vp9",
+      "video/webm",
+    ];
+
+    async function runMediaRecorder(draw, slow, name) {
+      const mimeType = MR_TYPES.find((t) => MediaRecorder.isTypeSupported(t));
+      if (!mimeType) throw new Error("no MediaRecorder type");
+      const stats = { drawMs: 0 };
+      await draw(0);
+      const stream = canvas.captureStream(FPS);
+      const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8_000_000 });
+      const chunks = [];
+      rec.ondataavailable = (e) => {
+        if (e.data.size) chunks.push(e.data);
+      };
+      const stopped = new Promise((r) => (rec.onstop = r));
+      const t0 = performance.now();
+      rec.start();
+      let last = -1;
+      let dropped = 0;
+      for (;;) {
+        const f = Math.floor(((performance.now() - t0) / 1000) * FPS);
+        if (f >= FRAMES) break;
+        if (f !== last) {
+          dropped += Math.max(0, f - last - 1);
+          await timedDraw(draw, f, slow, stats);
+          last = f;
+        }
+        await new Promise((r) => setTimeout(r, 2));
+      }
+      rec.stop();
+      await stopped;
+      stream.getTracks().forEach((t) => t.stop());
+      const totalMs = performance.now() - t0;
+      const ext = mimeType.startsWith("video/mp4") ? "mp4" : "webm";
+      const blob = new Blob(chunks, { type: mimeType });
+      await upload(`${name}.${ext}`, blob);
+      return {
+        totalMs,
+        drawMs: stats.drawMs,
+        bytes: blob.size,
+        file: `${name}.${ext}`,
+        mimeType,
+        dropped,
+      };
+    }
+
+    let ready;
+    window.detect = async () => {
+      const avc =
+        typeof VideoEncoder === "function"
+          ? await canEncodeVideo("avc", { width: W, height: H })
+          : false;
+      return {
+        userAgent: navigator.userAgent,
+        hardwareConcurrency: navigator.hardwareConcurrency,
+        videoEncoder: typeof VideoEncoder === "function",
+        canEncodeAvc1080x1920: avc,
+        mediaRecorder: typeof MediaRecorder === "function",
+        mediaRecorderTypes:
+          typeof MediaRecorder === "function"
+            ? MR_TYPES.filter((t) => MediaRecorder.isTypeSupported(t))
+            : [],
+        canvasCaptureStream: typeof canvas.captureStream === "function",
+      };
+    };
+    window.runSpike = async ({ mode, slow, name, pixel = "i420" }) => {
+      ready ??= (async () => {
+        const t = performance.now();
+        await loadArt();
+        layout();
+        buildSvg();
+        buildSauceSvg();
+        await document.fonts.ready;
+        return performance.now() - t;
+      })();
+      const setupMs = await ready;
+      const draw = mode === "wc-svg" ? drawSvgFrame : drawDirectFrame;
+      const r =
+        mode === "mr"
+          ? await runMediaRecorder(draw, slow, name)
+          : await runWebCodecs(draw, slow, name, pixel);
+      return { ...r, setupMs };
+    };
+    window.spikeLoaded = true;
+  </script>
+</body>
