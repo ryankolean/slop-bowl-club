@@ -42,8 +42,8 @@ One task per branch and per worktree. The branch is named `t<NN>-<slug>`. The PR
 
 ## Ownership and parallel safety
 
-- The plan's **Owns** list is the complete set of files your task may write. You may also add new test files and dependencies (`package.json` and the lockfile; list each new dependency in the PR body).
-- If you need a change in a file another task owns, do not make it. Comment on your Jira task with what you need and why, and continue with a local adapter or stop.
+- The plan's **Owns** list is the complete set of files your task may write, including any **edit scope** entries (files a merged task handed on, limited to the change the note names). You may also add new test files, fixtures and dependencies (`package.json` and the lockfile; list each new dependency in the PR body). Full rules: the plan's "Ownership rules" section.
+- If you need a change in a file your Owns list does not name, do not make it silently. If its owner has merged, open a small docs PR (`docs: amend T<NN> owns`) adding it with an edit scope, or put that plan edit in your PR's first commit and say so. If its owner has not merged, comment on your Jira task and stop.
 - Never edit `src/contracts/**` or `tests/contract/**` unless your PR carries the `contract-change` label and the owner asked for it. Never weaken, skip or delete a contract test to get green.
 - Generated files (`src/art/manifest.ts`, the credits photo section) are regenerated, never hand-edited.
 
