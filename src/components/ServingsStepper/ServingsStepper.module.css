@@ -1,0 +1,51 @@
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  border: calc(var(--s-1) * 0.5) solid var(--c-ink);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  font-family: var(--f-body);
+  color: var(--c-ink);
+}
+
+.btn {
+  display: grid;
+  place-items: center;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: inherit;
+  font-size: var(--t-5);
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--m-press);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(var(--m-press-scale));
+}
+
+.btn:disabled {
+  color: var(--c-ink-2);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn:focus-visible {
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
+}
+
+.value {
+  min-width: calc(var(--s-6) * 2.5);
+  padding-inline: var(--s-2);
+  border-inline: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
+  font-size: var(--t-4);
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
