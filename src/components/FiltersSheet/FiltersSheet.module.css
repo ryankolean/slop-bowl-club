@@ -1,0 +1,114 @@
+/* The filters sheet body (W04) and the conflict warnings it shares with the allergen rows. */
+
+.sheet {
+  display: grid;
+  gap: var(--s-5);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  color: var(--c-ink);
+  font-family: var(--f-body);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-5);
+}
+
+.link,
+.remove {
+  min-height: var(--tap-min);
+  padding: 0 var(--s-1);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--t-4);
+  text-decoration: underline;
+  text-underline-offset: var(--s-1);
+  cursor: pointer;
+}
+
+.link {
+  justify-self: start;
+  color: var(--c-ink-2);
+}
+
+.link:disabled {
+  cursor: default;
+  text-decoration: none;
+  opacity: 0.5;
+}
+
+.conflicts {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Dashed red, like the wedge outline (spec, Diet and allergens). */
+.conflict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border: thin dashed var(--c-danger);
+  border-radius: var(--r-card);
+  color: var(--c-danger);
+  font-size: var(--t-4);
+}
+
+.remove {
+  min-height: var(--tap-min);
+  font-weight: 700;
+}
+
+.show {
+  min-height: var(--tap-min);
+  padding: var(--s-3) var(--s-5);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+  font: inherit;
+  font-size: var(--t-4);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--m-press) ease-out;
+}
+
+.show:active {
+  transform: scale(var(--m-press-scale));
+}
+
+.link:focus-visible,
+.remove:focus-visible,
+.show:focus-visible {
+  outline: var(--s-1) solid var(--c-focus);
+  outline-offset: var(--s-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .show {
+    transition: none;
+  }
+
+  .show:active {
+    transform: none;
+  }
+}
+
+:global(:root[data-reduced-motion="true"]) .show:active {
+  transform: none;
+}
