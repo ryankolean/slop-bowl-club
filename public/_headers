@@ -1,0 +1,6 @@
+# Security headers for static assets (spec, Security and abuse). Worker routes set the same values
+# in worker/headers.ts from SECURITY_HEADERS; tests/worker/headers.test.ts keeps them equal.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
