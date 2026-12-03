@@ -1,0 +1,92 @@
+.meter {
+  position: relative;
+  min-height: var(--z-meter);
+  padding-inline: var(--gutter);
+  font-family: var(--f-body);
+  color: var(--c-ink);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.bar {
+  position: relative;
+  height: var(--s-3);
+}
+
+.track {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c-ink) 12%, transparent);
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  background: var(--c-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.mark {
+  position: absolute;
+  top: calc(var(--s-1) * -0.5);
+  bottom: calc(var(--s-1) * -0.5);
+  width: calc(var(--s-1) * 0.5);
+  margin-inline-start: calc(var(--s-1) * -0.25);
+  border-radius: var(--r-pill);
+  background: var(--c-ink-2);
+}
+
+.tick[data-reached="true"] .mark {
+  background: var(--c-ink);
+}
+
+.protein {
+  font-family: var(--f-display);
+  font-size: var(--t-4);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  margin-inline-start: var(--s-1);
+  font-family: var(--f-body);
+  font-size: var(--t-3);
+  font-weight: 400;
+}
+
+/* Sits on the protein line, right-aligned, so the bar keeps the full width. */
+.side {
+  position: absolute;
+  inset-inline-end: var(--gutter);
+  bottom: 0;
+  font-size: var(--t-3);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.sr {
+  position: absolute;
+  width: calc(var(--s-1) * 0.25);
+  height: calc(var(--s-1) * 0.25);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
