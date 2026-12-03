@@ -1,0 +1,32 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-family: var(--f-body);
+  touch-action: manipulation;
+}
+
+.main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.page {
+  display: grid;
+  gap: var(--s-4);
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding: var(--s-5) var(--gutter);
+}
+
+.pageTitle {
+  font-family: var(--f-display);
+  font-size: var(--t-5);
+}

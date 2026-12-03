@@ -1,14 +1,48 @@
-import type { AppProps } from "./contracts/ui.ts";
+// The App entry (C9). Fixtures and tests mount the real app through it in a given state; with no
+// props it follows the address bar.
+import { Suspense, useLayoutEffect } from "react";
+import type { AppProps, FixtureFlags } from "./contracts/ui.ts";
+import { FlagsContext, Shell } from "./components/Shell/index.ts";
+import { PAGES, RouterProvider, useRoute } from "./router.ts";
+import { useFilters } from "./state/filters.ts";
 import { BowlProvider } from "./state/store.tsx";
+import { useOverlay } from "./state/ui.ts";
 
-// Placeholder until T21 builds the app shell. It takes the C9 `AppProps` so fixtures and tests can
-// mount it in a given state already; T21 wires the rest of the props.
-export function App({ initialState }: AppProps) {
+const NO_FLAGS: FixtureFlags = {};
+
+function Page() {
+  const Current = PAGES[useRoute().page];
   return (
-    <BowlProvider {...(initialState ? { initial: initialState } : {})}>
-      <main data-testid="app-shell">
-        <h1>Slop Bowl Club</h1>
-      </main>
-    </BowlProvider>
+    <Suspense fallback={null}>
+      <Current />
+    </Suspense>
+  );
+}
+
+// Filters and the open overlay are shared module stores, so a fixture seeds them once, before paint.
+function Seed({ filters, overlay }: { filters: AppProps["filters"]; overlay: AppProps["overlay"] }) {
+  const [, setFilters] = useFilters();
+  const [, setOverlay] = useOverlay();
+  useLayoutEffect(() => {
+    if (filters) setFilters(filters);
+    if (overlay) setOverlay(overlay);
+    // Seeding is a mount-time step only; later prop changes are not fixture states.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+}
+
+export function App({ initialPath, initialState, filters, overlay, flags }: AppProps) {
+  return (
+    <FlagsContext value={flags ?? NO_FLAGS}>
+      <RouterProvider {...(initialPath !== undefined ? { initialPath } : {})}>
+        <BowlProvider {...(initialState ? { initial: initialState } : {})}>
+          <Seed filters={filters} overlay={overlay} />
+          <Shell>
+            <Page />
+          </Shell>
+        </BowlProvider>
+      </RouterProvider>
+    </FlagsContext>
   );
 }
