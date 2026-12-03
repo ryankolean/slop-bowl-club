@@ -1,0 +1,16 @@
+/* Fixtures force reduced motion regardless of the OS setting, so captures never catch a CSS
+   transition mid-way. GSAP timelines are finished separately through finishAll(). */
+:global(html[data-reduced-motion="true"]) *,
+:global(html[data-reduced-motion="true"]) *::before,
+:global(html[data-reduced-motion="true"]) *::after {
+  animation-duration: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  scroll-behavior: auto !important;
+}
+
+.missing {
+  padding: var(--s-4) var(--gutter);
+  font-family: var(--f-body);
+  color: var(--c-ink);
+}

@@ -1,0 +1,86 @@
+/* Contract C8 (docs/factory/contracts.md). Names are frozen; values mirror src/styles/tokens.ts,
+   and tests/contract/fixtures.test.ts keeps them equal. Breakpoints live in tokens.ts BP because
+   custom properties cannot be used in media queries. */
+:root {
+  /* Color */
+  --c-surface: #f6f1e7;
+  --c-card: #fffdf8;
+  --c-ink: #2a2118;
+  --c-ink-2: #5f5346;
+  --c-accent: #b8401a;
+  --c-accent-ink: #ffffff;
+  --c-focus: #1d5fd1;
+  --c-danger: #b3261e;
+  --c-allergen-peanut: #9a6416;
+  --c-allergen-treenut: #7a4f26;
+  --c-allergen-sesame: #8a7012;
+  --c-allergen-soy: #55731b;
+  --c-allergen-gluten: #a0670f;
+  --c-allergen-dairy: #2f6fb3;
+  --c-allergen-egg: #9a7a00;
+  --c-allergen-fish: #1f6a88;
+  --c-allergen-shellfish: #c2402b;
+  --c-diet-vegan: #2f7a50;
+  --c-diet-vegetarian: #4e7f25;
+  --c-diet-omni: #7c5e4b;
+
+  /* Space */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --gutter: 16px;
+
+  /* Zones (bowl zone fractions of 100dvh; desktop pane widths) */
+  --z-header: 44px;
+  --z-meter: 40px;
+  --z-tabs: 40px;
+  --z-steprow: 40px;
+  --z-actionbar: 60px;
+  --z-bowl-open: 40dvh;
+  --z-bowl-picked: 28dvh;
+  --z-bowl-scrolled: 112px;
+  --z-bowl-open-short: 36dvh;
+  --z-bowl-picked-short: 24dvh;
+  --z-bowl-scrolled-short: 96px;
+  --z-bowl-open-cap: 360px;
+  --z-bowl-picked-cap: 260px;
+  --z-pane-desktop: 45%;
+  --z-pane-wide: 50%;
+  --content-max: 1440px;
+
+  /* Targets */
+  --tap-min: 44px;
+  --tag-min: 24px;
+  --card-portion-gap: 8px;
+
+  /* Type */
+  --f-display: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  --f-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --t-1: 11px;
+  --t-2: 12px;
+  --t-3: 13px;
+  --t-4: 15px;
+  --t-5: 22px;
+  --t-6: 32px;
+
+  /* Shape */
+  --r-card: 12px;
+  --r-pill: 999px;
+  --shadow-table: 2px 4px 12px rgb(42 33 24 / 0.18);
+
+  /* Motion (CSS transitions; the full set is MOTION in tokens.ts) */
+  --m-press: 80ms;
+  --m-press-scale: 0.96;
+  --m-flip: 250ms;
+  --m-fade: 150ms;
+
+  /* Z-index */
+  --zi-scrim: 20;
+  --zi-sheet: 30;
+  --zi-popover: 40;
+  --zi-toast: 50;
+}
