@@ -1,0 +1,56 @@
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--zi-scrim);
+  pointer-events: none;
+}
+
+.root > * {
+  pointer-events: auto;
+}
+
+/* Sizes to its content up to 85% of the screen (W21); its body scrolls past that. */
+.panel {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: var(--zi-sheet);
+  display: flex;
+  flex-direction: column;
+  max-width: var(--content-max);
+  max-height: 85dvh;
+  margin: 0 auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  color: var(--c-ink);
+  background: var(--c-card);
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  box-shadow: var(--shadow-table);
+  outline: none;
+}
+
+.panel:focus-visible {
+  outline: var(--s-1) solid var(--c-focus);
+}
+
+/* A full 44 px drag target around a small grab bar. */
+.handle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-height: var(--tap-min);
+  cursor: grab;
+  touch-action: none;
+}
+
+.handle::before {
+  content: "";
+  width: var(--s-6);
+  height: var(--s-1);
+  border-radius: var(--r-pill);
+  background: var(--c-ink-2);
+}
+
+.body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--gutter) var(--s-4);
+}
