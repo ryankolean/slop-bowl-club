@@ -1,0 +1,41 @@
+name: Removal request
+description: Ask us to take down a shared bowl, a published bowl or a preview image.
+title: "[Removal] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for flagging this. Issues here are public, so please leave personal details out.
+        We only need the link.
+  - type: input
+    id: link
+    attributes:
+      label: Link to remove
+      description: The share link (/s/...), published bowl (/b/...) or image link (/img/...).
+      placeholder: Paste the full link here
+    validations:
+      required: true
+  - type: dropdown
+    id: what
+    attributes:
+      label: What should go
+      options:
+        - The preview image
+        - The published bowl and its ratings
+        - Not sure, both
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Anything else we should know (optional)
+      description: A short note is plenty.
+    validations:
+      required: false
+  - type: checkboxes
+    id: public
+    attributes:
+      label: Before you send
+      options:
+        - label: I understand this issue is public and I left out personal details.
+          required: true
