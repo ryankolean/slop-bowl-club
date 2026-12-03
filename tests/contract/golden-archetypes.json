@@ -3,7 +3,7 @@
     {
       "slug": "chipotle-style",
       "code": "ARAEQlMcSNH0WKjM4PUJIA",
-      "name": "",
+      "name": "Honey Medley",
       "diet": "omni",
       "allergens": ["dairy"],
       "mask": 32,
@@ -15,7 +15,7 @@
     {
       "slug": "gochujang-beef",
       "code": "ARAEQtMdRlIUWLjI6PUJHA",
-      "name": "",
+      "name": "The Beefy Party",
       "diet": "omni",
       "allergens": ["sesame", "soy", "gluten", "fish", "shellfish"],
       "mask": 412,
@@ -27,7 +27,7 @@
     {
       "slug": "mediterranean",
       "code": "ARB0QhMZSJIEVKTlCREw",
-      "name": "",
+      "name": "Clucky Jam",
       "diet": "omni",
       "allergens": ["gluten", "dairy"],
       "mask": 48,
@@ -39,7 +39,7 @@
     {
       "slug": "hot-honey",
       "code": "ARAEQlIlSBEy82Ow",
-      "name": "",
+      "name": "The Clucky Rodeo",
       "diet": "omni",
       "allergens": [],
       "mask": 0,
@@ -51,7 +51,7 @@
     {
       "slug": "buffalo",
       "code": "ARBEQhIdR9FSk1QkRLA",
-      "name": "",
+      "name": "The Buffalo Special",
       "diet": "omni",
       "allergens": ["dairy"],
       "mask": 32,
@@ -63,7 +63,7 @@
     {
       "slug": "teriyaki-salmon",
       "code": "ARAEQ5IlSRFS49QkNKA",
-      "name": "",
+      "name": "The Honey Rodeo",
       "diet": "omni",
       "allergens": ["soy", "gluten", "fish"],
       "mask": 152,
@@ -75,7 +75,7 @@
     {
       "slug": "spicy-tuna",
       "code": "ARAkRBMZRpJETKDE4A",
-      "name": "",
+      "name": "The Sriracha Groove",
       "diet": "omni",
       "allergens": ["soy", "egg", "fish"],
       "mask": 200,
@@ -87,7 +87,7 @@
     {
       "slug": "orange-chicken",
       "code": "ARAEQhIlRtFC46QEMA",
-      "name": "",
+      "name": "Clucky Rodeo",
       "diet": "omni",
       "allergens": ["soy", "gluten"],
       "mask": 24,
@@ -99,7 +99,7 @@
     {
       "slug": "peanut-tofu",
       "code": "ARBkRFMeR1GUWLDE4PUJDA",
-      "name": "",
+      "name": "Tofu Remix",
       "diet": "vegetarian",
       "allergens": ["peanut", "soy"],
       "mask": 9,
@@ -111,7 +111,7 @@
     {
       "slug": "breakfast-smash",
       "code": "ARA0hdDURxFCczOEIA",
-      "name": "",
+      "name": "The Chipotle Hustle",
       "diet": "omni",
       "allergens": ["egg"],
       "mask": 64,
@@ -123,7 +123,7 @@
     {
       "slug": "taco",
       "code": "ARAEgtFEyNJkfRMwOEU",
-      "name": "",
+      "name": "Verde Shuffle",
       "diet": "omni",
       "allergens": [],
       "mask": 0,
@@ -135,7 +135,7 @@
     {
       "slug": "yogurt-ranch",
       "code": "ARAUQhIlSJFSk8QkRLA",
-      "name": "",
+      "name": "The Ranch Medley",
       "diet": "omni",
       "allergens": ["dairy"],
       "mask": 32,
