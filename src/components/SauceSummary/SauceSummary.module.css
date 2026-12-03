@@ -1,0 +1,160 @@
+/* W17 summary card: cup, text, then Edit and Remove. Wraps the actions below on narrow phones. */
+.card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  border: thin solid var(--c-ink-2);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-family: var(--f-body);
+}
+
+.text {
+  min-width: 0;
+}
+
+.name {
+  margin: 0;
+  font-size: var(--t-4);
+  font-weight: 700;
+}
+
+.style {
+  font-size: var(--t-3);
+  font-weight: 400;
+  color: var(--c-ink-2);
+}
+
+.parts {
+  margin: var(--s-1) 0 0;
+  font-size: var(--t-3);
+  color: var(--c-ink-2);
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+  font-size: var(--t-3);
+  color: var(--c-ink-2);
+}
+
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--s-1);
+}
+
+/* Room for the actions beside the text from tablet width (W17 shows them on the right). */
+@container (min-width: 26rem) {
+  .card {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .actions {
+    grid-column: auto;
+  }
+}
+
+.wrap {
+  container-type: inline-size;
+}
+
+.edit,
+.remove {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 var(--s-3);
+  border-radius: var(--r-pill);
+  font: inherit;
+  font-size: var(--t-4);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--m-press);
+}
+
+.edit {
+  border: thin solid var(--c-ink);
+  background: var(--c-card);
+  color: var(--c-ink);
+  font-weight: 700;
+}
+
+.remove {
+  border: 0;
+  background: none;
+  color: var(--c-ink-2);
+  text-decoration: underline;
+}
+
+.edit:active,
+.remove:active {
+  transform: scale(var(--m-press-scale));
+}
+
+.edit:focus-visible,
+.remove:focus-visible {
+  outline: var(--s-1) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) / 2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edit,
+  .remove {
+    transition: none;
+  }
+}
+
+/* Allergen pills (spec, Allergen tag contrast): neutral pill, dark text, colored dot. */
+.allergens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.allergen {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: var(--tag-min);
+  padding: 0 var(--s-2);
+  border: thin solid var(--c-ink-2);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  color: var(--c-ink);
+  font-size: var(--t-2);
+}
+
+.dot {
+  width: var(--s-2);
+  height: var(--s-2);
+  border-radius: var(--r-pill);
+}
+
+.cup {
+  width: var(--s-6);
+  height: auto;
+  flex: none;
+}
+
+.cupGlass {
+  fill: var(--c-card);
+}
+
+.cupLine {
+  fill: none;
+  stroke: var(--c-ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
