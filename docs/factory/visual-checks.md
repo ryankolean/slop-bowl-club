@@ -36,7 +36,7 @@ One spec iterates over every fixture file at its viewport(s) and asserts:
 - **Stability:**
   - Selecting a card does not change its height: compare bounding boxes before and after a click.
   - The bowl's `data-layer` set matches the bowl state.
-  - The SVG node count is at most 150 on the worst-case fixture.
+  - The rendered SVG node count (nodes outside `<defs>`) is at most 150 on the worst-case fixture.
 - **Grid columns:** 2 at 375, 3 at 600 to 1023 and on desktop, 4 at 1600 and up.
 
 ## Layer 2: AI design review against the wireframe (advisory, on UI PRs)
