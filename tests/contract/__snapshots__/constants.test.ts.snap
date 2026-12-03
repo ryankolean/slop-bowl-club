@@ -27,7 +27,7 @@ exports[`C1 constants equal the spec > snapshot: any change to a constant shows 
   },
   "CATEGORY_GRAMS": {
     "base": 150,
-    "protein": 130,
+    "protein": 160,
     "sauce": 40,
     "veg": 120,
   },

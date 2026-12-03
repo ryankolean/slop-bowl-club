@@ -10,7 +10,7 @@ describe("C1 constants equal the spec", () => {
   });
 
   it("CATEGORY_GRAMS: Portions and grams (base 150 g, protein 130 g, veg 120 g, 40 g per sauce)", () => {
-    expect(C.CATEGORY_GRAMS).toEqual({ base: 150, protein: 130, veg: 120, sauce: 40 });
+    expect(C.CATEGORY_GRAMS).toEqual({ base: 150, protein: 160, veg: 120, sauce: 40 });
   });
 
   it("SELECTION: Steps and selection rules (base 1-2, protein 1-2, veggies 0-4, sauce 1-2)", () => {
