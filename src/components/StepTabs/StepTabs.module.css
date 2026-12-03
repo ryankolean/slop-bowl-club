@@ -1,0 +1,87 @@
+/* F01: four equal tabs, 40 tall with 44 hit areas. Labels shrink to 11 px before truncating. */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: 100%;
+  min-width: 0;
+  container: steps / inline-size;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-1);
+  min-width: 0;
+  height: var(--tap-min);
+  margin-block: calc((var(--z-tabs) - var(--tap-min)) / 2);
+  padding: 0 var(--s-1);
+  border: 0;
+  background: none;
+  color: var(--c-ink-2);
+  font-size: var(--t-4);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tab[aria-selected="true"] {
+  color: var(--c-ink);
+}
+
+.tab[aria-selected="true"]::after {
+  position: absolute;
+  inset: auto var(--s-1) calc((var(--tap-min) - var(--z-tabs)) / 2);
+  height: var(--s-1);
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  content: "";
+}
+
+.tab:focus-visible {
+  outline: var(--s-1) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * -1);
+}
+
+.tab:active {
+  transform: scale(var(--m-press-scale));
+  transition: transform var(--m-press);
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.check {
+  color: var(--c-diet-vegan);
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  position: absolute;
+  width: var(--s-1);
+  height: var(--s-1);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Sized by the list's own width, which also covers the short-phone row it shares with Filters. */
+@container steps (max-width: 359px) {
+  .tab {
+    font-size: var(--t-3);
+  }
+}
+
+@container steps (max-width: 299px) {
+  .tab {
+    font-size: var(--t-1);
+  }
+}

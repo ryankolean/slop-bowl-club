@@ -1,0 +1,277 @@
+/* Builder zones (F01 to F03, T01, spec Layout). Layout snaps between sizes, never tweens.
+   Media query sizes mirror BP in src/styles/tokens.ts (custom properties cannot go there);
+   tests/unit/shell.test.tsx keeps them equal. */
+.builder {
+  --bowl-open: var(--z-bowl-open);
+  --bowl-picked: var(--z-bowl-picked);
+  --bowl-scrolled: var(--z-bowl-scrolled);
+  --cols: 2;
+  --grid-gutter: var(--gutter);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto var(--z-meter) var(--z-tabs) var(--z-steprow) minmax(0, 1fr) auto;
+  grid-template-areas:
+    "bowl"
+    "meter"
+    "tabs"
+    "steprow"
+    "grid"
+    "action";
+  width: 100%;
+  max-width: var(--content-max);
+  height: 100%;
+  margin-inline: auto;
+}
+
+.bowl {
+  grid-area: bowl;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-4);
+  height: var(--bowl-open);
+  min-height: 0;
+  overflow: hidden;
+  padding-inline: var(--grid-gutter);
+}
+
+.bowl[data-zone="picked"] {
+  height: var(--bowl-picked);
+}
+
+.bowl[data-zone="scrolled"] {
+  height: var(--bowl-scrolled);
+  justify-content: flex-start;
+  cursor: pointer;
+}
+
+/* F01: the bowl art is 80% of the zone height, centered. */
+.art {
+  display: grid;
+  place-items: center;
+  height: 80%;
+  aspect-ratio: 1;
+  flex: none;
+}
+
+.art > * {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.summary {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-ink);
+  text-align: start;
+  cursor: pointer;
+}
+
+.summaryTitle {
+  font-size: var(--t-4);
+  font-weight: 700;
+}
+
+.summaryText {
+  overflow: hidden;
+  color: var(--c-ink-2);
+  font-size: var(--t-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meter {
+  grid-area: meter;
+  min-width: 0;
+  padding-inline: var(--grid-gutter);
+}
+
+.tabs {
+  grid-area: tabs;
+  min-width: 0;
+  padding-inline: calc(var(--grid-gutter) - var(--s-1));
+  /* A divider that takes no height, so the tablist keeps the full 40. */
+  box-shadow: inset 0 calc(var(--s-1) / -4) 0 color-mix(in srgb, var(--c-ink) 15%, transparent);
+}
+
+.steprow {
+  grid-area: steprow;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+  padding-inline: var(--grid-gutter);
+}
+
+.heading {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--t-4);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heading:focus-visible {
+  outline: var(--s-1) solid var(--c-focus);
+  outline-offset: var(--s-1);
+  border-radius: var(--s-1);
+}
+
+.tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+/* The only scroll container in the builder (F01): no pull-to-refresh, no scroll chaining. */
+.grid {
+  grid-area: grid;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  align-content: start;
+  gap: calc(var(--s-2) + var(--s-1) / 2);
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--s-1) var(--grid-gutter) var(--s-4);
+}
+
+.actionbar {
+  grid-area: action;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  height: calc(var(--z-actionbar) + env(safe-area-inset-bottom));
+  padding: 0 var(--grid-gutter) env(safe-area-inset-bottom);
+  border-top: thin solid color-mix(in srgb, var(--c-ink) 15%, transparent);
+  background: var(--c-surface);
+}
+
+/* Big phones (430 to 599 wide): caps; the extra height goes to the grid. */
+@media (min-width: 430px) and (max-width: 599px) {
+  .builder {
+    --bowl-open: min(var(--z-bowl-open), var(--z-bowl-open-cap));
+    --bowl-picked: min(var(--z-bowl-picked), var(--z-bowl-picked-cap));
+  }
+}
+
+/* Tablet portrait (T01): same zones, 3 columns, 24 gutters, bowl zone capped at 360. */
+@media (min-width: 600px) {
+  .builder {
+    --bowl-open: min(var(--z-bowl-open), var(--z-bowl-open-cap));
+    --bowl-picked: min(var(--z-bowl-picked), var(--z-bowl-open-cap));
+    --cols: 3;
+    --grid-gutter: var(--s-5);
+  }
+}
+
+/* Short phones (F03): 36% / 24% / 96, and the step row merges into the tabs row. */
+@media (max-height: 699px) {
+  .builder {
+    --bowl-open: var(--z-bowl-open-short);
+    --bowl-picked: var(--z-bowl-picked-short);
+    --bowl-scrolled: var(--z-bowl-scrolled-short);
+
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto var(--z-meter) var(--z-tabs) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "bowl bowl"
+      "meter meter"
+      "tabs steprow"
+      "grid grid"
+      "action action";
+  }
+
+  .steprow {
+    padding-inline: 0 var(--gutter);
+    border-bottom: thin solid color-mix(in srgb, var(--c-ink) 15%, transparent);
+  }
+
+  /* Still the focus target on step change, read by screen readers, but not drawn. */
+  .heading {
+    position: absolute;
+    flex: none;
+    width: var(--s-1);
+    height: var(--s-1);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Desktop (1024 and up) and phone landscape (height under 500): two panes. The bowl and meter
+   stay on the left; tabs, step row, grid and action bar fill the right. */
+@media (min-width: 1024px), (max-height: 499px) and (orientation: landscape) {
+  .builder {
+    grid-template-columns: var(--z-pane-desktop) minmax(0, 1fr);
+    grid-template-rows: var(--z-tabs) var(--z-steprow) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "bowl tabs"
+      "bowl steprow"
+      "bowl grid"
+      "meter action";
+  }
+
+  .bowl,
+  .bowl[data-zone] {
+    height: auto;
+    justify-content: center;
+  }
+
+  .art {
+    height: auto;
+    width: 80%;
+    max-height: 80%;
+  }
+
+  .meter {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .steprow {
+    padding-inline: var(--grid-gutter);
+    border-bottom: 0;
+  }
+
+  .heading {
+    position: static;
+    flex: 1;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+
+  .tabs {
+    padding-inline: calc(var(--grid-gutter) - var(--s-1));
+  }
+}
+
+@media (max-height: 499px) and (orientation: landscape) {
+  .builder {
+    grid-template-columns: 40% minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1280px) {
+  .builder {
+    grid-template-columns: var(--z-pane-wide) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1600px) {
+  .builder {
+    --cols: 4;
+  }
+}
