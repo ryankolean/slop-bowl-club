@@ -1,7 +1,7 @@
 // Global free-tier caps in the quota table (spec, Security and abuse, Global caps).
 import { beforeEach, describe, expect, it } from "vitest";
 import { CAPS } from "../../src/contracts/constants.ts";
-import { chargeQuota, IMAGE_ROWS_STOP, quotaLevel } from "../../worker/quota.ts";
+import { chargeQuota, IMAGE_ROWS_STOP, quotaLevel, refundQuota } from "../../worker/quota.ts";
 import { baseEnv, migrate, testEnv } from "./helpers.ts";
 
 const NOW = Date.UTC(2026, 11, 2, 12);
@@ -55,6 +55,14 @@ describe("chargeQuota", () => {
     await baseEnv.DB.prepare("UPDATE quota SET rows_written = ?1").bind(IMAGE_ROWS_STOP).run();
     expect(await chargeQuota(testEnv(), 3, { bytes: 1 }, NOW)).toBe("drop");
     expect(IMAGE_ROWS_STOP).toBe(80_000);
+  });
+
+  it("refunds a charge on the same day's row, never below zero", async () => {
+    await seed(DAY, 10, 5, 5000);
+    await refundQuota(testEnv(), 3, { bytes: 1000 }, NOW);
+    expect(await row()).toMatchObject({ rows_written: 7, images_count: 4, images_bytes: 4000 });
+    await refundQuota(testEnv(), 100, { bytes: 100_000 }, NOW);
+    expect(await row()).toMatchObject({ rows_written: 0, images_count: 3, images_bytes: 0 });
   });
 
   it("reports full to health once a cap is reached", async () => {

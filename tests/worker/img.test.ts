@@ -42,6 +42,15 @@ async function errorCode(res: Response): Promise<string> {
   return (await res.json<ApiError>()).error.code;
 }
 
+const quotaRows = async () =>
+  (
+    await baseEnv.DB.prepare("SELECT rows_written, images_count, images_bytes FROM quota").all<{
+      rows_written: number;
+      images_count: number;
+      images_bytes: number;
+    }>()
+  ).results;
+
 const imgUrl = (code: string, ver = ART_VERSION) => `http://localhost/img/v${ver}/${code}.jpg`;
 
 beforeEach(async () => {
@@ -256,15 +265,39 @@ describe("PUT /api/img/v:ver/:code upload guards", () => {
     expect(await store().has(imageKey(ART_VERSION, customCode))).toBe(false);
   });
 
-  it("charges the quota for a stored upload", async () => {
+  it("charges the quota exactly once for a stored upload", async () => {
     mockSiteverify(PASS);
-    await call(put(customCode, jpeg(1200, 630, 4321)), undefined, env());
-    const row = await baseEnv.DB.prepare("SELECT * FROM quota").first<{
-      rows_written: number;
-      images_count: number;
-      images_bytes: number;
-    }>();
-    expect(row).toMatchObject({ rows_written: 3, images_count: 1, images_bytes: 4321 });
+    expect((await call(put(customCode, jpeg(1200, 630, 4321)), undefined, env())).status).toBe(201);
+    expect(await quotaRows()).toEqual([{ rows_written: 3, images_count: 1, images_bytes: 4321 }]);
+  });
+
+  it("leaves the quota unchanged when uploads repeat an existing key", async () => {
+    mockSiteverify(PASS);
+    expect((await call(put(customCode, jpeg(1200, 630, 4321)), undefined, env())).status).toBe(201);
+    const before = await quotaRows();
+    for (let i = 0; i < 5; i++) {
+      const res = await call(put(customCode, jpeg(1200, 630, 9000)), undefined, env());
+      expect(res.status).toBe(409);
+      expect(await errorCode(res)).toBe("exists");
+    }
+    expect(await quotaRows()).toEqual(before);
+  });
+
+  it("refunds the charge when another upload wins the race after the existence check", async () => {
+    mockSiteverify(PASS);
+    const images = baseEnv.IMAGES_DB as D1Database;
+    await createD1Store(images).putIfAbsent(imageKey(ART_VERSION, customCode), jpeg());
+    // The existence check misses the row, as if the other upload landed just after it.
+    const racing = {
+      prepare: (sql: string) =>
+        sql.startsWith("SELECT 1 FROM images")
+          ? { bind: () => ({ first: () => Promise.resolve(null) }) }
+          : images.prepare(sql),
+    } as unknown as D1Database;
+    const res = await call(put(customCode), undefined, env({ IMAGES_DB: racing }));
+    expect(res.status).toBe(409);
+    expect(await errorCode(res)).toBe("exists");
+    expect(await quotaRows()).toEqual([{ rows_written: 0, images_count: 0, images_bytes: 0 }]);
   });
 
   it("runs the guards in the C11 order: version before code before size", async () => {

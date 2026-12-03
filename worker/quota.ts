@@ -47,6 +47,24 @@ export async function chargeQuota(
   return res.meta.changes === 1 ? "ok" : "drop";
 }
 
+// Undoes a charge whose write did not happen (an upload that lost the first-write race). Pass the
+// `now` used for the charge, so the same day's row is corrected.
+export async function refundQuota(
+  env: Env,
+  rows: number,
+  image?: { bytes: number },
+  now = Date.now(),
+): Promise<void> {
+  const day = new Date(now).toISOString().slice(0, 10);
+  await env.DB.prepare(
+    `UPDATE quota SET rows_written = MAX(0, rows_written - ?2),
+       images_count = MAX(0, images_count - ?3), images_bytes = MAX(0, images_bytes - ?4)
+     WHERE day = ?1`,
+  )
+    .bind(day, rows, image ? 1 : 0, image?.bytes ?? 0)
+    .run();
+}
+
 type QuotaRow = { day: string; rows_written: number; images_count: number; images_bytes: number };
 
 // One read of the newest row. Image totals are running totals copied forward; row writes count

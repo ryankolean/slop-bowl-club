@@ -9,7 +9,7 @@ import { decode, encode } from "../../src/lib/codec.ts";
 import type { Env } from "../env.ts";
 import { apiError } from "../headers.ts";
 import { checkLimit, ipBucket } from "../limits.ts";
-import { chargeQuota } from "../quota.ts";
+import { chargeQuota, refundQuota } from "../quota.ts";
 import type { Params } from "../router.ts";
 import { imageStore } from "../store/d1.ts";
 import { verifyTurnstile } from "../turnstile.ts";
@@ -169,12 +169,21 @@ export async function putImage(request: Request, env: Env, params: Params): Prom
     return apiError(403, "turnstile_failed", "The bot check failed.");
   }
 
-  if ((await chargeQuota(env, UPLOAD_ROWS, { bytes: bytes.byteLength })) === "drop") {
+  // Only a stored image may count against the caps, or repeat uploads of an existing key could
+  // fill the quota for everyone. The two databases cannot share a batch, so: skip existing keys
+  // before charging, charge (the cap gate), then refund if another upload won the race.
+  const store = imageStore(env);
+  const exists = () => apiError(409, "exists", "That bowl already has a preview.");
+  if (await store.has(key)) return exists();
+  const image = { bytes: bytes.byteLength };
+  const now = Date.now();
+  if ((await chargeQuota(env, UPLOAD_ROWS, image, now)) === "drop") {
     return apiError(507, "quota_exceeded", "Image storage is full for now.");
   }
   // readBounded sizes its buffer exactly, so the whole buffer is the image.
-  if ((await imageStore(env).putIfAbsent(key, bytes.buffer)) === "exists") {
-    return apiError(409, "exists", "That bowl already has a preview.");
+  if ((await store.putIfAbsent(key, bytes.buffer)) === "exists") {
+    await refundQuota(env, UPLOAD_ROWS, image, now);
+    return exists();
   }
   return new Response(null, { status: 201, headers: { "cache-control": "no-store" } });
 }
