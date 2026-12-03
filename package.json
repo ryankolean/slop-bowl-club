@@ -26,7 +26,7 @@
     "pretest:worker": "npm run -s art:manifest",
     "test:e2e": "playwright test --project e2e-chromium --project e2e-webkit",
     "test:visual": "playwright test --project visual --project a11y --pass-with-no-tests",
-    "test:visual:update": "docker run --rm -v $PWD:/w -w /w mcr.microsoft.com/playwright:v1.65.2-noble npx playwright test --project visual --update-snapshots",
+    "test:visual:update": "bash scripts/ci/update-baselines.sh",
     "size": "node scripts/check-size.mjs",
     "verify": "npm run typecheck && npm run lint && npm test && npm run test:worker && npm run build && npm run size",
     "preverify": "npm run -s art:manifest",
