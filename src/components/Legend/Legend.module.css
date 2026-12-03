@@ -1,0 +1,99 @@
+.legend {
+  display: grid;
+  gap: var(--s-3);
+  max-width: calc(var(--s-6) * 14);
+  padding: 0 var(--gutter) var(--s-4);
+  font-family: var(--f-body);
+  color: var(--c-ink);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-4);
+  font-weight: 700;
+}
+
+.close {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 var(--s-2);
+  font: inherit;
+  font-size: var(--t-4);
+  color: var(--c-ink-2);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.list {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+  padding: var(--s-1);
+  border-radius: var(--r-card);
+}
+
+.row[data-highlight="true"] {
+  background: color-mix(in srgb, var(--c-accent) 12%, transparent);
+}
+
+.description {
+  font-size: var(--t-4);
+  color: var(--c-ink-2);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--t-3);
+  color: var(--c-ink-2);
+}
+
+.open {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--c-ink);
+  background: none;
+  border: 0;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* A visible ring inside the 44 px target. */
+.open > span {
+  display: grid;
+  place-items: center;
+  width: var(--tag-min);
+  height: var(--tag-min);
+  border: calc(var(--s-1) * 0.375) solid currentcolor;
+  border-radius: var(--r-pill);
+}
+
+.close:focus-visible,
+.open:focus-visible {
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
+}
