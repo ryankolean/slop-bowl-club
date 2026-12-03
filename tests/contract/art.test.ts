@@ -1,10 +1,8 @@
 /// <reference types="node" />
 // Contract C6 (docs/factory/contracts.md). The manifest tests build a throwaway copy of src/art
 // with `--root`, so they never write into the real tree.
-//
-// Logic tests pick their body from `__STUB__`: the stub branch checks the safe fake, the spec
-// branch checks the spec values. When T24 deletes `__STUB__` from placement.ts, the spec branch
-// runs with no edit here. (contractIt from T11 is not on main yet, and `.fails` is not allowed.)
+// Placement tests use contractIt: expected to fail while placement.ts is the T10 stub, and
+// required to pass once T24 deletes `__STUB__`.
 import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Form, Portion } from "../../src/contracts/domain.ts";
 import * as placement from "../../src/art/placement.ts";
 import { manifest } from "../../src/art/manifest.ts";
+import { contractIt } from "./helpers.ts";
 import { BOWL, PIECE_BASE, SHARED_ART_IDS } from "../../src/art/types.ts";
 import type { Manifest, Wedge } from "../../src/art/types.ts";
 import schema from "../../src/art/kit.schema.json";
@@ -23,7 +22,6 @@ const script = join(repo, "scripts/art/build-manifest.mjs");
 const GENERATED = new Set(["manifest.ts", "credits.json", "version.ts"]);
 const FORMS: Form[] = ["grain", "chunk", "slice", "shred", "round", "floret"];
 const PORTIONS: Portion[] = ["light", "regular", "extra"];
-const isStub = "__STUB__" in placement;
 
 // A copy of src/art as a clean clone has it before any kit lands: no generated files, no kits.
 function cleanArtTree(): string {
@@ -227,107 +225,103 @@ describe("C6 placement", () => {
     expect(a).toBeCloseTo(b, 9);
   };
 
-  it("wedgeLayout: equal angles clockwise from 12 o'clock between radius 150 and 400", () => {
-    if (isStub) {
-      expect(placement.wedgeLayout(3)).toEqual([]);
-      return;
-    }
-    expect(placement.wedgeLayout(0)).toEqual([]);
-    for (let n = 1; n <= 6; n++) {
-      const wedges: Wedge[] = placement.wedgeLayout(n);
-      expect(wedges).toHaveLength(n);
-      wedges.forEach((w, i) => {
-        expect(w.index).toBe(i);
-        close(w.start, (i * TAU) / n);
-        close(w.end, ((i + 1) * TAU) / n);
-        expect(w.r0).toBe(150);
-        expect(w.r1).toBe(400);
-      });
-    }
-  });
-
-  it("floorLayout: one base fills the floor, two bases split it left and right", () => {
-    if (isStub) {
-      expect(placement.floorLayout(1)).toEqual([]);
-      return;
-    }
-    expect(placement.floorLayout(1)).toEqual([{ half: "full" }]);
-    expect(placement.floorLayout(2)).toEqual([{ half: "left" }, { half: "right" }]);
-  });
-
-  it("pieceCount: regular counts per form, x0.5 and x1.5 rounded, clamped to 3..10", () => {
-    if (isStub) {
-      expect(placement.pieceCount("chunk", "regular")).toBe(0);
-      return;
-    }
-    const regular: Record<Form, number> = {
-      grain: 5,
-      chunk: 8,
-      slice: 6,
-      shred: 8,
-      round: 6,
-      floret: 6,
-    };
-    const expected: Record<Form, Record<Portion, number>> = {
-      grain: { light: 3, regular: 5, extra: 8 },
-      chunk: { light: 4, regular: 8, extra: 10 },
-      slice: { light: 3, regular: 6, extra: 9 },
-      shred: { light: 4, regular: 8, extra: 10 },
-      round: { light: 3, regular: 6, extra: 9 },
-      floret: { light: 3, regular: 6, extra: 9 },
-    };
-    for (const form of FORMS) {
-      expect(placement.pieceCount(form, "regular")).toBe(regular[form]);
-      for (const portion of PORTIONS) {
-        expect(placement.pieceCount(form, portion)).toBe(expected[form][portion]);
+  contractIt(
+    placement,
+    "wedgeLayout: equal angles clockwise from 12 o'clock between radius 150 and 400",
+    () => {
+      expect(placement.wedgeLayout(0)).toEqual([]);
+      for (let n = 1; n <= 6; n++) {
+        const wedges: Wedge[] = placement.wedgeLayout(n);
+        expect(wedges).toHaveLength(n);
+        wedges.forEach((w, i) => {
+          expect(w.index).toBe(i);
+          close(w.start, (i * TAU) / n);
+          close(w.end, ((i + 1) * TAU) / n);
+          expect(w.r0).toBe(150);
+          expect(w.r1).toBe(400);
+        });
       }
-    }
-  });
+    },
+  );
 
-  it("pileScale: light 0.7, regular 1, extra 1.15", () => {
-    if (isStub) {
-      expect(placement.pileScale("light")).toBe(1);
-      return;
-    }
+  contractIt(
+    placement,
+    "floorLayout: one base fills the floor, two bases split it left and right",
+    () => {
+      expect(placement.floorLayout(1)).toEqual([{ half: "full" }]);
+      expect(placement.floorLayout(2)).toEqual([{ half: "left" }, { half: "right" }]);
+    },
+  );
+
+  contractIt(
+    placement,
+    "pieceCount: regular counts per form, x0.5 and x1.5 rounded, clamped to 3..10",
+    () => {
+      const regular: Record<Form, number> = {
+        grain: 5,
+        chunk: 8,
+        slice: 6,
+        shred: 8,
+        round: 6,
+        floret: 6,
+      };
+      const expected: Record<Form, Record<Portion, number>> = {
+        grain: { light: 3, regular: 5, extra: 8 },
+        chunk: { light: 4, regular: 8, extra: 10 },
+        slice: { light: 3, regular: 6, extra: 9 },
+        shred: { light: 4, regular: 8, extra: 10 },
+        round: { light: 3, regular: 6, extra: 9 },
+        floret: { light: 3, regular: 6, extra: 9 },
+      };
+      for (const form of FORMS) {
+        expect(placement.pieceCount(form, "regular")).toBe(regular[form]);
+        for (const portion of PORTIONS) {
+          expect(placement.pieceCount(form, portion)).toBe(expected[form][portion]);
+        }
+      }
+    },
+  );
+
+  contractIt(placement, "pileScale: light 0.7, regular 1, extra 1.15", () => {
     expect(placement.pileScale("light")).toBe(0.7);
     expect(placement.pileScale("regular")).toBe(1);
     expect(placement.pileScale("extra")).toBe(1.15);
   });
 
-  it("placePieces: seeded by item and area, inside its area, one per pieceCount", () => {
-    const args = {
-      itemId: "chicken-breast",
-      areaIndex: 0,
-      area: { index: 0, start: 0, end: TAU / 3, r0: 150, r1: 400 },
-      form: "chunk",
-      portion: "regular",
-      frames: 5,
-    } as const;
-    if (isStub) {
-      expect(placement.placePieces(args)).toEqual([]);
-      return;
-    }
-    const pieces = placement.placePieces(args);
-    expect(pieces).toHaveLength(placement.pieceCount("chunk", "regular"));
-    expect(placement.placePieces(args)).toEqual(pieces);
-    expect(placement.placePieces({ ...args, areaIndex: 1 })).not.toEqual(pieces);
-    expect(placement.placePieces({ ...args, itemId: "tofu" })).not.toEqual(pieces);
-    for (const p of pieces) {
-      expect(Number.isInteger(p.frame)).toBe(true);
-      expect(p.frame).toBeGreaterThanOrEqual(0);
-      expect(p.frame).toBeLessThan(5);
-      expect(p.scale).toBeGreaterThan(0);
-      const r = Math.hypot(p.x - 500, p.y - 500);
-      expect(r).toBeLessThanOrEqual(400);
-      // Inside the wedge's angle, measured clockwise from 12 o'clock.
-      const theta = (Math.atan2(p.x - 500, 500 - p.y) + TAU) % TAU;
-      expect(theta).toBeLessThanOrEqual(TAU / 3);
-    }
-    const floor = placement.placePieces({ ...args, area: "floor-left", form: "grain" });
-    expect(floor).toHaveLength(placement.pieceCount("grain", "regular"));
-    for (const p of floor) {
-      expect(p.x).toBeLessThanOrEqual(500);
-      expect(Math.hypot(p.x - 500, p.y - 500)).toBeLessThanOrEqual(400);
-    }
-  });
+  contractIt(
+    placement,
+    "placePieces: seeded by item and area, inside its area, one per pieceCount",
+    () => {
+      const args = {
+        itemId: "chicken-breast",
+        areaIndex: 0,
+        area: { index: 0, start: 0, end: TAU / 3, r0: 150, r1: 400 },
+        form: "chunk",
+        portion: "regular",
+        frames: 5,
+      } as const;
+      const pieces = placement.placePieces(args);
+      expect(pieces).toHaveLength(placement.pieceCount("chunk", "regular"));
+      expect(placement.placePieces(args)).toEqual(pieces);
+      expect(placement.placePieces({ ...args, areaIndex: 1 })).not.toEqual(pieces);
+      expect(placement.placePieces({ ...args, itemId: "tofu" })).not.toEqual(pieces);
+      for (const p of pieces) {
+        expect(Number.isInteger(p.frame)).toBe(true);
+        expect(p.frame).toBeGreaterThanOrEqual(0);
+        expect(p.frame).toBeLessThan(5);
+        expect(p.scale).toBeGreaterThan(0);
+        const r = Math.hypot(p.x - 500, p.y - 500);
+        expect(r).toBeLessThanOrEqual(400);
+        // Inside the wedge's angle, measured clockwise from 12 o'clock.
+        const theta = (Math.atan2(p.x - 500, 500 - p.y) + TAU) % TAU;
+        expect(theta).toBeLessThanOrEqual(TAU / 3);
+      }
+      const floor = placement.placePieces({ ...args, area: "floor-left", form: "grain" });
+      expect(floor).toHaveLength(placement.pieceCount("grain", "regular"));
+      for (const p of floor) {
+        expect(p.x).toBeLessThanOrEqual(500);
+        expect(Math.hypot(p.x - 500, p.y - 500)).toBeLessThanOrEqual(400);
+      }
+    },
+  );
 });
