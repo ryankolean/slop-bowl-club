@@ -31,7 +31,36 @@ const broken = {
   },
 } as unknown as D1Database;
 
+// Reachable, but without the M1 schema: what `wrangler dev` sees before `npm run db:migrate:local`.
+const unmigrated = {
+  prepare(sql: string) {
+    return /\bquota\b/.test(sql)
+      ? { first: () => Promise.reject(new Error("D1_ERROR: no such table: quota")) }
+      : baseEnv.DB.prepare(sql);
+  },
+} as unknown as D1Database;
+
 beforeEach(migrate);
+
+describe("GET /api/health without migrations", () => {
+  it("stays ok locally, so wrangler dev starts on a fresh database", async () => {
+    const res = await call(HEALTH, undefined, testEnv({ DB: unmigrated }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, storage: "ok", quota: "ok" });
+  });
+
+  for (const environment of ["preview", "production"] as const) {
+    it(`fails with 503 in ${environment}, where deploys apply migrations first`, async () => {
+      const res = await call(
+        HEALTH,
+        undefined,
+        testEnv({ ENVIRONMENT: environment, DB: unmigrated }),
+      );
+      expect(res.status).toBe(503);
+      expect(await res.json()).toMatchObject({ ok: false, storage: "error" });
+    });
+  }
+});
 
 describe("GET /api/health", () => {
   it("returns the C11 health shape as uncached JSON from the deployed entry", async () => {

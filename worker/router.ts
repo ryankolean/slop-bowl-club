@@ -10,7 +10,6 @@ import { leaderboard, listBowls } from "./m2/feed.ts";
 import { publishedShell } from "./m2/published-meta.ts";
 import { rateBowl } from "./m2/ratings.ts";
 import { quotaLevel } from "./quota.ts";
-import { imageStore } from "./store/d1.ts";
 import { turnstileMode } from "./turnstile.ts";
 
 export type Params = Record<string, string>;
@@ -25,14 +24,22 @@ type Route = { method: string; pattern: RegExp; handler: Handler };
 
 async function health(_request: Request, env: Env): Promise<Response> {
   const turnstile = turnstileMode(env);
-  let storage: Health["storage"] = "ok";
+  const ping = async (db: D1Database | undefined): Promise<unknown> => {
+    if (!db) throw new Error("No image store bound");
+    return db.prepare("SELECT 1").first();
+  };
+  // Reachability of both databases and the quota row, in parallel (two databases cannot share a
+  // batch).
+  const [reach, level] = await Promise.allSettled([
+    Promise.all([ping(env.DB), ping(env.IMAGES_DB)]),
+    quotaLevel(env),
+  ]);
+  let storage: Health["storage"] = reach.status === "fulfilled" ? "ok" : "error";
   let quota: Health["quota"] = "ok";
-  try {
-    // Two databases, so two calls: they cannot share a batch.
-    [quota] = await Promise.all([quotaLevel(env), imageStore(env).has("health")]);
-  } catch {
-    storage = "error";
-  }
+  if (level.status === "fulfilled") quota = level.value;
+  // Deploys apply migrations before the Worker, so a missing schema is an error there. Locally it
+  // only means `npm run db:migrate:local` has not run, and `wrangler dev` must still come up.
+  else if (env.ENVIRONMENT !== "local") storage = "error";
   const ok = storage === "ok" && !(env.ENVIRONMENT === "production" && turnstile === "test");
   const body: Health = {
     ok,
