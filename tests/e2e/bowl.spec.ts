@@ -1,0 +1,89 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// T24: the bowl fixtures (W18 popover and filtered wedge, F04 portions) at every width: they
+// render, nothing scrolls sideways, the console stays clean, and the wedge popover works by tap and
+// keyboard in a real browser.
+function trackErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  return errors;
+}
+
+async function openFixture(page: Page, id: string) {
+  await page.goto(`/dev/fixture/${id}`);
+  await expect(page.getByTestId("fixture-root")).toHaveAttribute("data-fixture-ready", "true");
+}
+
+const FIXTURES: { id: string; visible: string[] }[] = [
+  { id: "w18", visible: ["bowl-stage", "popover-bowl", "bowl-popover-chicken-thigh"] },
+  { id: "w18-filtered", visible: ["bowl-stage", "bowl-badge-edamame"] },
+  { id: "f04", visible: ["bowl-portion-light", "bowl-portion-regular", "bowl-portion-extra"] },
+];
+
+for (const { id, visible } of FIXTURES) {
+  for (const width of [375, 768, 1280]) {
+    test(`${id} renders at ${width} wide with no sideways scroll or console errors`, async ({
+      page,
+    }) => {
+      const errors = trackErrors(page);
+      await page.setViewportSize({
+        width,
+        height: width === 1280 ? 800 : width === 768 ? 1024 : 812,
+      });
+      await openFixture(page, id);
+      for (const t of visible) await expect(page.getByTestId(t)).toBeVisible();
+      const overflow = await page.evaluate<number>(
+        "document.documentElement.scrollWidth - document.documentElement.clientWidth",
+      );
+      expect(overflow).toBe(0);
+      expect(errors).toEqual([]);
+      // PR evidence only; not a visual baseline.
+      await page.screenshot({ path: test.info().outputPath(`${id}-${String(width)}.png`) });
+    });
+  }
+}
+
+test("w18 popover changes the portion, which rescales the pile", async ({ page }) => {
+  const errors = trackErrors(page);
+  await openFixture(page, "w18");
+  const popover = page.getByTestId("popover-bowl");
+  await expect(popover.getByRole("radio", { name: "Extra" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await popover.getByRole("radio", { name: "Light" }).click();
+  const wedge = page.locator('[data-layer="wedge-0"]');
+  await expect(wedge).toHaveAttribute("data-portion", "light");
+  await expect(wedge.locator('[data-part="pile-scale"]')).toHaveAttribute(
+    "transform",
+    /^matrix\(0\.7 /,
+  );
+  await page.keyboard.press("Escape");
+  await expect(popover).toBeHidden();
+  await expect(wedge).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("a wedge opens its popover by tap and by keyboard, and Esc gives focus back", async ({
+  page,
+}) => {
+  const errors = trackErrors(page);
+  await openFixture(page, "w18-filtered");
+  const wedge = page.getByRole("button", { name: "Edamame, regular, filtered out" });
+  await page.getByTestId("bowl-badge-edamame").click();
+  const popover = page.getByRole("dialog", { name: "Edamame" });
+  await expect(popover).toBeVisible();
+  await expect(page.getByTestId("bowl-popover-filtered")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(popover).toBeHidden();
+  await expect(wedge).toBeFocused();
+
+  await wedge.press("Enter");
+  await expect(popover).toBeVisible();
+  await page.getByTestId("bowl-popover-remove").click();
+  await expect(page.locator('[data-item="edamame"]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

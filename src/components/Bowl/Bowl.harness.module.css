@@ -1,0 +1,25 @@
+/* Gallery only: a phone-sized bowl zone, and the F04 portion row. */
+.zone {
+  width: min(100%, var(--z-bowl-open-cap));
+  aspect-ratio: 1;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+}
+
+.cell {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-2);
+  margin: 0;
+  width: min(100%, var(--z-bowl-picked-cap));
+}
+
+.caption {
+  font-family: var(--f-body);
+  font-size: var(--t-4);
+  color: var(--c-ink-2);
+}
