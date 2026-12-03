@@ -59,7 +59,7 @@ One spec iterates over every fixture file at its viewport(s) and asserts:
 - Every fixture is captured at its widths with `toHaveScreenshot`, using `maxDiffPixelRatio: 0.002`, `animations: "disabled"` and `caret: "hide"`.
 - Baselines live at `tests/visual/__screenshots__/<fixtureId>-<width>.png`.
 - **Determinism:**
-  - Always the pinned `mcr.microsoft.com/playwright:v1.65.2-noble` container, locally through `npm run test:visual:update`.
+  - Always the pinned `mcr.microsoft.com/playwright:v1.65.2-noble` container. Baselines are rendered in CI by the manual `visual-baselines.yml` workflow; `npm run test:visual:update` dispatches it on the pushed branch and downloads the images. No local Docker.
   - Self-hosted fonts, a seeded RNG and a fixed clock (`page.clock.setFixedTime`).
   - Images decoded before capture.
   - Masks only for genuinely dynamic regions; none are expected.

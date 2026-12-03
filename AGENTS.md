@@ -23,10 +23,10 @@ All of these exist once T01 merges. Node 26 LTS (`.nvmrc`), npm.
 | `npm run dev:worker` | `wrangler dev` with local D1 and Turnstile test keys (full app) |
 | `npm run verify` | typecheck, lint, unit, contract and worker tests, build, size budget. Run before every push |
 | `npm run test:e2e` | Playwright flows |
-| `npm run test:visual` | screenshot and layout checks (run inside the pinned Playwright container for baselines) |
-| `npm run test:visual:update` | regenerate baselines (Docker; see `docs/factory/visual-checks.md`) |
+| `npm run test:visual` | screenshot and layout checks (CI runs them in the pinned Playwright image) |
+| `npm run test:visual:update` | regenerate baselines in CI (`visual-baselines.yml`) and download them; push the branch first. No Docker needed |
 | `npm run art:manifest` | regenerate `src/art/manifest.ts` and the credits from the kit sidecars |
-| `npm run art:generate -- <id>` | generate an item's art locally (FLUX.1-schnell, cutout, normalize); local Mac only, never in CI |
+| `npm run art:generate -- <id>` | generate an item's art (FLUX.1-schnell on Workers AI, cutout, normalize); runs in the manual `art-generate.yml` workflow, never in PR CI |
 | `npm run db:migrate:local` | apply D1 migrations locally |
 
 ## How to work a task
