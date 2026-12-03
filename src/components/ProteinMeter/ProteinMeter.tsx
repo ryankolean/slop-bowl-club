@@ -5,6 +5,7 @@
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { useRef } from "react";
+import { createFeedback } from "../../audio/feedback.ts";
 import type { Macros } from "../../contracts/domain.ts";
 import type { ProteinMeterProps } from "../../contracts/ui.ts";
 import { roundMacros } from "../../lib/macros.ts";
@@ -56,7 +57,8 @@ export function ProteinMeter({ macros }: ProteinMeterProps) {
       };
       const scaleX = fillScale(r.protein);
       const crossed = from ? METER_TICKS.filter((t) => from.protein < t && r.protein >= t) : [];
-      if (crossed.length > 0) getPlatform().audio.play("pop");
+      // Through feedback, so the sound toggle mutes it.
+      if (crossed.length > 0) createFeedback(getPlatform()).beat("pop");
 
       if (!from || reducedMotion()) {
         // Finish any running count first, so its last frame cannot overwrite these values.

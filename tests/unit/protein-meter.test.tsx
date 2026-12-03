@@ -158,6 +158,15 @@ describe("protein meter", () => {
     expect(play).toHaveBeenCalledTimes(2);
   });
 
+  it("stays quiet when sound is off", () => {
+    const audio = getPlatform().audio;
+    const play = vi.spyOn(audio, "play");
+    vi.spyOn(audio, "muted").mockReturnValue(true);
+    render(m(10));
+    render(m(35));
+    expect(play).not.toHaveBeenCalled();
+  });
+
   it("styles with tokens only: no raw hex or px values", () => {
     const css = readFileSync("src/components/ProteinMeter/ProteinMeter.module.css", "utf8");
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
