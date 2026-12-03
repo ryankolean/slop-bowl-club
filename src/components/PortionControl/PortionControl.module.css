@@ -1,0 +1,50 @@
+.group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-height: var(--tap-min);
+  overflow: hidden;
+  border: calc(var(--s-1) * 0.375) solid var(--c-ink);
+  border-radius: var(--r-card);
+  background: var(--c-card);
+}
+
+.segment {
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 0 var(--s-1);
+  font: inherit;
+  font-size: var(--t-3);
+  color: var(--c-ink);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--m-press) ease-out;
+}
+
+.segment + .segment {
+  border-left: calc(var(--s-1) * 0.25) solid var(--c-ink);
+}
+
+.segment[aria-checked="true"] {
+  font-weight: 700;
+  color: var(--c-card);
+  background: var(--c-ink);
+}
+
+.segment:active {
+  transform: scale(var(--m-press-scale));
+}
+
+.segment:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * -0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segment {
+    transition: none;
+  }
+}
