@@ -20,9 +20,11 @@ export const PORTION_MULT: Readonly<Record<Portion, number>> = {
   extra: 1.5,
 };
 
+// Protein is 160 g, up from the spec's first 130 g: the spec's Macro sanity remedy (T08). At 130 g
+// Mediterranean and Buffalo fell under 450 kcal; 160 g leaves room for re-sourced macros.
 export const CATEGORY_GRAMS: Readonly<Record<BuilderStep, number>> = {
   base: 150,
-  protein: 130,
+  protein: 160,
   veg: 120,
   sauce: 40,
 };

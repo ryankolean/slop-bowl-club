@@ -1,0 +1,148 @@
+{
+  "archetypes": [
+    {
+      "slug": "chipotle-style",
+      "code": "ARAEQlMcSNH0WKjM4PUJIA",
+      "name": "",
+      "diet": "omni",
+      "allergens": ["dairy"],
+      "mask": 32,
+      "family": "poultry",
+      "macros": { "kcal": 594, "protein": 47, "carbs": 62, "fat": 18, "fiber": 3.8 },
+      "grams": { "base": [150], "protein": [160], "veg": [40, 40, 40] },
+      "sauces": ["Chipotle crema"]
+    },
+    {
+      "slug": "gochujang-beef",
+      "code": "ARAEQtMdRlIUWLjI6PUJHA",
+      "name": "",
+      "diet": "omni",
+      "allergens": ["sesame", "soy", "gluten", "fish", "shellfish"],
+      "mask": 412,
+      "family": "beef",
+      "macros": { "kcal": 664, "protein": 52, "carbs": 59, "fat": 23, "fiber": 2.9 },
+      "grams": { "base": [150], "protein": [160], "veg": [40, 40, 40] },
+      "sauces": ["Gochujang glaze"]
+    },
+    {
+      "slug": "mediterranean",
+      "code": "ARB0QhMZSJIEVKTlCREw",
+      "name": "",
+      "diet": "omni",
+      "allergens": ["gluten", "dairy"],
+      "mask": 48,
+      "family": "poultry",
+      "macros": { "kcal": 488, "protein": 59, "carbs": 44, "fat": 7, "fiber": 3.6 },
+      "grams": { "base": [150], "protein": [160], "veg": [40, 40, 40] },
+      "sauces": ["Tzatziki"]
+    },
+    {
+      "slug": "hot-honey",
+      "code": "ARAEQlIlSBEy82Ow",
+      "name": "",
+      "diet": "omni",
+      "allergens": [],
+      "mask": 0,
+      "family": "poultry",
+      "macros": { "kcal": 628, "protein": 46, "carbs": 79, "fat": 14, "fiber": 4 },
+      "grams": { "base": [150], "protein": [160], "veg": [60, 60] },
+      "sauces": ["Hot honey"]
+    },
+    {
+      "slug": "buffalo",
+      "code": "ARBEQhIdR9FSk1QkRLA",
+      "name": "",
+      "diet": "omni",
+      "allergens": ["dairy"],
+      "mask": 32,
+      "family": "poultry",
+      "macros": { "kcal": 468, "protein": 57, "carbs": 41, "fat": 8, "fiber": 8 },
+      "grams": { "base": [150], "protein": [160], "veg": [60, 60] },
+      "sauces": ["Buffalo ranch"]
+    },
+    {
+      "slug": "teriyaki-salmon",
+      "code": "ARAEQ5IlSRFS49QkNKA",
+      "name": "",
+      "diet": "omni",
+      "allergens": ["soy", "gluten", "fish"],
+      "mask": 152,
+      "family": "seafood",
+      "macros": { "kcal": 687, "protein": 49, "carbs": 66, "fat": 24, "fiber": 5.9 },
+      "grams": { "base": [150], "protein": [160], "veg": [60, 60] },
+      "sauces": ["Teriyaki"]
+    },
+    {
+      "slug": "spicy-tuna",
+      "code": "ARAkRBMZRpJETKDE4A",
+      "name": "",
+      "diet": "omni",
+      "allergens": ["soy", "egg", "fish"],
+      "mask": 200,
+      "family": "seafood",
+      "macros": { "kcal": 621, "protein": 49, "carbs": 55, "fat": 23, "fiber": 5.7 },
+      "grams": { "base": [150], "protein": [160], "veg": [40, 40, 40] },
+      "sauces": ["Spicy mayo"]
+    },
+    {
+      "slug": "orange-chicken",
+      "code": "ARAEQhIlRtFC46QEMA",
+      "name": "",
+      "diet": "omni",
+      "allergens": ["soy", "gluten"],
+      "mask": 24,
+      "family": "poultry",
+      "macros": { "kcal": 522, "protein": 58, "carbs": 54, "fat": 7, "fiber": 4.3 },
+      "grams": { "base": [150], "protein": [160], "veg": [60, 60] },
+      "sauces": ["Orange glaze"]
+    },
+    {
+      "slug": "peanut-tofu",
+      "code": "ARBkRFMeR1GUWLDE4PUJDA",
+      "name": "",
+      "diet": "vegetarian",
+      "allergens": ["peanut", "soy"],
+      "mask": 9,
+      "family": "soy-seitan",
+      "macros": { "kcal": 534, "protein": 35, "carbs": 59, "fat": 21, "fiber": 8.3 },
+      "grams": { "base": [150], "protein": [160], "veg": [40, 40, 40] },
+      "sauces": ["Peanut sauce"]
+    },
+    {
+      "slug": "breakfast-smash",
+      "code": "ARA0hdDURxFCczOEIA",
+      "name": "",
+      "diet": "omni",
+      "allergens": ["egg"],
+      "mask": 64,
+      "family": "eggs-dairy",
+      "macros": { "kcal": 659, "protein": 30, "carbs": 45, "fat": 41, "fiber": 6.5 },
+      "grams": { "base": [150], "protein": [80, 80], "veg": [120] },
+      "sauces": ["Chipotle mayo"]
+    },
+    {
+      "slug": "taco",
+      "code": "ARAEgtFEyNJkfRMwOEU",
+      "name": "",
+      "diet": "omni",
+      "allergens": [],
+      "mask": 0,
+      "family": "beef",
+      "macros": { "kcal": 550, "protein": 37, "carbs": 75, "fat": 11, "fiber": 10.4 },
+      "grams": { "base": [150], "protein": [80, 80], "veg": [40, 40, 40] },
+      "sauces": ["Salsa verde"]
+    },
+    {
+      "slug": "yogurt-ranch",
+      "code": "ARAUQhIlSJFSk8QkRLA",
+      "name": "",
+      "diet": "omni",
+      "allergens": ["dairy"],
+      "mask": 32,
+      "family": "poultry",
+      "macros": { "kcal": 515, "protein": 59, "carbs": 47, "fat": 9, "fiber": 5.2 },
+      "grams": { "base": [150], "protein": [160], "veg": [60, 60] },
+      "sauces": ["Yogurt ranch"]
+    }
+  ]
+}
