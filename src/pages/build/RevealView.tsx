@@ -24,8 +24,15 @@ export function RevealView({ replay, onReplayed, ...reveal }: RevealViewProps) {
     if (!replay) return;
     const svg = host.current?.querySelector<SVGSVGElement>('[data-testid="bowl-stage"] > svg');
     if (!svg) return;
-    tl.current = masterReplay(svg, bowl, { maxSeconds: 4, reduced: prefersReducedMotion() });
+    const t = masterReplay(svg, bowl, { maxSeconds: 4, reduced: prefersReducedMotion() });
+    tl.current = t;
     onReplayed();
+    // Finished, not just stopped: a stopped replay would leave pieces at their from-state.
+    return () => {
+      t.progress(1);
+      t.kill();
+      if (tl.current === t) tl.current = null;
+    };
   }, [replay, bowl, onReplayed]);
 
   return (

@@ -121,9 +121,11 @@ export function BuilderLayout(p: BuilderLayoutProps) {
 
   const zone: BowlZoneState = scrolled ? "scrolled" : hasPick(state.bowl) ? "picked" : "open";
 
+  // The Reveal and the side pane unmount the grid, so its scrolled state cannot outlive it: the
+  // grid comes back at the top, and no scroll event would clear it.
+  if ((p.reveal || p.pane) && scrolledOn !== null) setScrolledOn(null);
+
   if (p.reveal) {
-    // The grid unmounts here, so its scrolled state cannot outlive it into the next build view.
-    if (scrolledOn !== null) setScrolledOn(null);
     return (
       <div className={styles["builder"]} data-testid="builder" data-mode="reveal">
         <div className={styles["content"]}>{p.children}</div>

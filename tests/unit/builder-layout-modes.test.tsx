@@ -1,5 +1,5 @@
 // BuilderLayout's Reveal mode and desktop side pane (T30a edit scope).
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { BuilderLayout } from "../../src/components/Shell/index.ts";
 import { BowlProvider } from "../../src/state/store.tsx";
@@ -59,5 +59,38 @@ describe("BuilderLayout side pane", () => {
     expect(screen.queryByRole("tablist")).toBeNull();
     expect(screen.getByTestId("bowl")).toBeTruthy();
     expect(screen.getByTestId("meter")).toBeTruthy();
+  });
+
+  it("brings the grid back expanded after the pane closes", () => {
+    const ui = (pane?: React.ReactNode) => (
+      <BowlProvider>
+        <BuilderLayout bowl={null} meter={null} actionBar={null} {...(pane ? { pane } : {})}>
+          <p>content</p>
+        </BuilderLayout>
+      </BowlProvider>
+    );
+    const { rerender } = render(ui());
+    const grid = screen.getByTestId("grid");
+    grid.scrollTop = 200;
+    fireEvent.scroll(grid);
+    expect(screen.getByTestId("bowl").getAttribute("data-zone")).toBe("scrolled");
+    rerender(ui(<p>station</p>));
+    rerender(ui());
+    expect(screen.getByTestId("bowl").getAttribute("data-zone")).toBe("open");
+  });
+
+  it("hands the bowl its zone when the bowl is a function", () => {
+    render(
+      <BowlProvider>
+        <BuilderLayout
+          bowl={(zone) => <span data-testid="bowl-zone">{zone}</span>}
+          meter={null}
+          actionBar={null}
+        >
+          <p>content</p>
+        </BuilderLayout>
+      </BowlProvider>,
+    );
+    expect(screen.getByTestId("bowl-zone").textContent).toBe("open");
   });
 });

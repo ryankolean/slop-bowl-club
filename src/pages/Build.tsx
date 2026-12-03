@@ -15,7 +15,7 @@ import { BuilderLayout, useFlags, type BowlZoneState } from "../components/Shell
 import { stepTabId } from "../components/StepTabs/index.ts";
 import { ToastHost, toast, useLimitToast } from "../components/Toast/index.ts";
 import { ROUTES } from "../contracts/constants.ts";
-import type { Step } from "../contracts/domain.ts";
+import type { Bowl as BowlData, Step } from "../contracts/domain.ts";
 import { PRESETS, SAUCE_COMPONENTS } from "../data/index.ts";
 import { encode } from "../lib/codec.ts";
 import { filterConflicts, itemAllowed, presetAllowed } from "../lib/filters.ts";
@@ -35,6 +35,10 @@ import { useMinWidth } from "./build/useMinWidth.ts";
 import { useSharedCode } from "./build/useSharedCode.ts";
 import styles from "./build/Build.module.css";
 
+function isEmptyBowl(b: BowlData): boolean {
+  return !b.base.length && !b.protein.length && !b.veg.length && !b.sauces.length;
+}
+
 function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => void }) {
   const { state, dispatch, derived, live } = useBowl();
   const [filters, setFilters] = useFilters();
@@ -44,6 +48,7 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
   const legendLayout = useLegendLayout();
   // The legend popover points at whichever "?" opened it: the step row's or the Reveal's.
   const legendAnchor = useRef<HTMLElement | null>(null);
+  const stepLegend = useRef<HTMLButtonElement>(null);
   const removeFiltered = useRemoveFiltered();
   const revealed = state.revealed && derived !== null;
   const wasRevealed = useRef(revealed);
@@ -59,6 +64,11 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
   const openLegend = () => {
     legendAnchor.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setOverlay("legend");
+  };
+  // From inside the filters sheet, which closes as the legend opens: point at the step row's "?".
+  const openLegendFromSheet = () => {
+    legendAnchor.current = stepLegend.current;
     setOverlay("legend");
   };
   const openStation = (index: number | null) => {
@@ -132,7 +142,7 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
         meter={<ProteinMeter macros={live.macros} />}
         stepTools={
           <>
-            <LegendButton onOpen={openLegend} />
+            <LegendButton ref={stepLegend} onOpen={openLegend} />
             {!tablet && (
               <FilterBar
                 filters={filters}
@@ -250,7 +260,7 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
         filters={filters}
         onFilters={setFilters}
         onRemove={removeFiltered}
-        onLegend={openLegend}
+        onLegend={openLegendFromSheet}
         onClose={closeOverlay}
       />
       <Legend
@@ -294,7 +304,17 @@ export default function BuildPage() {
         {link === "broken" ? (
           <BowlNotFound
             onBuild={() => {
-              dispatch({ type: "startOver" });
+              // Starts fresh; a bowl already in progress can come back through Undo.
+              if (!isEmptyBowl(state.bowl)) {
+                dispatch({ type: "startOver" });
+                toast({
+                  text: "Started over",
+                  hold: "long",
+                  undo: () => {
+                    dispatch({ type: "undo" });
+                  },
+                });
+              }
               navigate(ROUTES.build);
             }}
           />

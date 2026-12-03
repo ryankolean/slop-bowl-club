@@ -15,6 +15,8 @@ export function useSharedCode(
   const loaded = useRef<string | null>(null);
 
   useLayoutEffect(() => {
+    // Leaving the link forgets it, so coming back to the same code loads it again.
+    if (code === undefined) loaded.current = null;
     if (!result?.ok || code === undefined || loaded.current === code) return;
     loaded.current = code;
     dispatch({ type: "load", bowl: result.bowl, source: "shared", reveal: true });

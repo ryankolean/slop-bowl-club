@@ -77,4 +77,16 @@ describe("Build live region", () => {
     }
     expect(text()).toBe("Bases are full");
   });
+
+  it("announces the same words again in a fresh node", () => {
+    for (const id of ["rice-jasmine", "quinoa", "couscous"]) {
+      go({ type: "toggle", step: "base", id });
+      wait(LIVE_DEBOUNCE_MS);
+    }
+    const first = screen.getByTestId("build-live").firstElementChild;
+    go({ type: "toggle", step: "base", id: "couscous" });
+    wait(LIVE_DEBOUNCE_MS);
+    expect(text()).toBe("Bases are full");
+    expect(screen.getByTestId("build-live").firstElementChild).not.toBe(first);
+  });
 });
