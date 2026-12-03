@@ -24,5 +24,5 @@
 - **Stop and ask the owner:**
   - before any contract change;
   - before any new paid or billable service;
-  - before touching another task's files;
+  - before touching a file your Owns list (with its edit scopes) does not name, unless you amend the list first as the plan's Ownership rules describe;
   - when an open decision in `docs/factory/open-decisions.md` blocks you.

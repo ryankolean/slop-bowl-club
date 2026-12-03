@@ -5,7 +5,7 @@ The checklist for `claude-review.yml` and local `/code-review`. Source: [docs/fa
 Flag, in this order:
 
 1. **Contract breaks:** changes to `src/contracts/**` or `tests/contract/**` without the `contract-change` label; signatures that differ from [docs/factory/contracts.md](docs/factory/contracts.md).
-2. **Ownership:** edits to files outside the task's Owns list in the plan.
+2. **Ownership:** edits to files outside the task's Owns list in the plan, or outside an edit scope's note. A file listed with an edit scope is owned by that task (the plan's Ownership rules); so is an amendment to the Owns list made in the same PR's first commit. Do not flag those.
 3. **Done-when items** with no evidence, or evidence that does not prove the item.
 4. **Correctness against the spec section named in the task:** selection rules, grams rounding, codec canonical form, filter semantics, reduced motion.
 5. **Security:**

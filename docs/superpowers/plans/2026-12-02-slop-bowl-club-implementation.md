@@ -41,35 +41,48 @@
   - No `--no-verify`, no force-push to `main`.
 - Secrets live in 1Password. GitHub and Wrangler get them through `op` pipes. Never commit `.dev.vars`, `.env` or tokens.
 
+## Ownership rules
+
+The CI review (REVIEW.md item 2) flags every edit outside the task's Owns entry, and each flag waits on the owner. These rules keep every task able to finish without one.
+
+1. **Owns is complete.** A task's Owns entry is every existing file it may write. It may also create new files: tests, fixtures under `src/dev/fixtures/`, baselines for its own new fixtures, task plans under `docs/superpowers/plans/tasks/`, and `package.json` plus the lockfile for new dependencies (listed in the PR body).
+2. **Ownership transfers after merge.** Once the original owner has merged, a later task may edit that file if, and only if, the later task's Owns entry lists it. Such entries carry an **edit scope** note that limits the change (for example "add a reveal mode only"). The review treats a listed file as owned by the listing task, within its edit scope.
+3. **Never list an unmerged task's file.** If a running or queued task owns a file you need, depend on that task (so you start after it merges) or split the work. Two tasks that can run at the same time never list the same file.
+4. **Regenerated files count.** A visual baseline that changes because of your code is an edit to that baseline, and a fixture whose `expect` you change is an edit to that fixture. List both.
+5. **A discovered need is a docs PR, not a silent edit.** A task that finds it needs an unlisted file opens a small docs PR first, titled `docs: amend T<NN> owns`, that adds the file and its edit scope to the Owns entry, and links it from the code PR. The code PR may carry that plan edit as its first commit instead, and must say so in its body. If the file belongs to an unmerged task, stop and comment on Jira.
+6. **Size tasks so Owns is complete at start.** Before writing its task plan, an agent reads every file its Done-when items integrate with. If its Owns entry is short of anything, rule 5 comes first. A task that would need more than one lane's files, or more than about 10 edit scopes, is split into lettered tasks (T30a, T30b) with disjoint Owns entries and explicit dependencies.
+7. **Stable test ids.** Page modules keep their stub's `data-testid="page-<id>"`, and the Build page keeps every BuilderLayout zone id, so T21's router and shell tests pass unedited.
+
 ## Review Focus
 
 These five inputs are implied by the spec but no contract test covers them; each line names the task that owns the pinning test:
 
-1. **Rapid or interrupting input during motion.** Picking, unpicking and repicking an item inside one entrance, or tapping Next or a tab mid-replay, must leave one wedge, no orphan piece nodes, and `finishAll()` state. The pinning test is `tests/e2e/rapid-taps.spec.ts` in **T30**.
+1. **Rapid or interrupting input during motion.** Picking, unpicking and repicking an item inside one entrance, or tapping Next or a tab mid-replay, must leave one wedge, no orphan piece nodes, and `finishAll()` state. The pinning test is `tests/e2e/rapid-taps.spec.ts` in **T30d**.
 2. **Storage unavailable or corrupt.** Covers private mode throwing, quota exceeded on `set`, `sbc:v1:myBowls` holding invalid JSON or an old shape, and a My bowls entry whose code no longer decodes. Expected: memory fallback, no crash, and the entry shown greyed with "Can't rebuild this one". Tests: `tests/unit/storage.test.ts` in **T17** and `tests/e2e/my-bowls-corrupt.spec.ts` in **T39**.
 3. **Hostile or odd share codes.** Covers `/s/` codes with percent-encoded slashes, unicode, 97 or more characters, `<script>`, and valid but non-canonical codes. Expected: 200 with the default OG tags, escaped meta, the "This bowl hit the floor" screen, never a 500, and no reflected input. Test: `tests/worker/share-meta.test.ts` in **T32**.
-4. **Filters that empty a step, or conflict with the bowl.** Covers "Free of" sesame plus soy plus gluten combined with Vegan, an item already in the bowl that the new filter excludes, and Surprise me with no archetype fitting. Expected: the "Nothing fits your filters" + Clear state, the conflict warning on the wedge, and a valid random bowl. Tests: `tests/e2e/filters-edge.spec.ts` in **T30** and `tests/unit/surprise.test.ts` in **T16**.
-5. **Slow or failed assets and network.** Covers a photo 404 or slow decode, fonts timing out, going offline mid-upload and Turnstile failing to load. Expected: the dominant-color placeholder after 300 ms, a system font, the upload retrying once back online, silent upload failure, and the build still working. Tests: `tests/e2e/degraded.spec.ts` in **T36**, using Playwright route abort and offline emulation.
+4. **Filters that empty a step, or conflict with the bowl.** Covers "Free of" sesame plus soy plus gluten combined with Vegan, an item already in the bowl that the new filter excludes, and Surprise me with no archetype fitting. Expected: the "Nothing fits your filters" + Clear state, the conflict warning on the wedge, and a valid random bowl. Tests: `tests/e2e/filters-edge.spec.ts` in **T30d** and `tests/unit/surprise.test.ts` in **T16**.
+5. **Slow or failed assets and network.** Covers a photo 404 or slow decode, fonts timing out, going offline mid-upload and Turnstile failing to load. Expected: the dominant-color placeholder after 300 ms, a system font, the upload retrying once back online, silent upload failure, and the build still working. Tests: `tests/e2e/degraded.spec.ts` in **T36**, using Playwright route abort and offline emulation. The bowl half of "slow decode" (a new pick never shows its end state before its entrance) is pinned by **T25b**.
 
 ---
 
 ## How the queue runs (parallel safety)
 
 - **Waves.** A task starts only when every task it depends on is merged to `main`. Tasks in the same wave with no dependency between them run in parallel.
-- **File ownership.** Every file is owned by exactly one task (the Owns column). A task may read anything but may only write its own files, plus new test files it creates. When it needs a change in someone else's file, it stops and comments on the Jira task. The exceptions are `package.json` and the lockfile: adding a dependency is allowed and rebases cleanly, and the PR body lists every dependency added.
+- **File ownership.** Every file is owned by exactly one task at a time (the Owns column), and ownership moves to a later task only as the [Ownership rules](#ownership-rules) describe. A task may read anything but may only write its Owns entry and the new files rule 1 allows. The exceptions are `package.json` and the lockfile: adding a dependency is allowed and rebases cleanly, and the PR body lists every dependency added.
 - **No shared lists.** The art manifest and the per-asset credits are generated at build time from per-item sidecars and are gitignored. Fixtures are collected with `import.meta.glob`. Routes are wired once by T21. A task may add new npm scripts and new files under `scripts/postbuild.d/` (run in order by `build`). It never edits existing ones.
 - **Concurrency.** At most 4 implementer agents at once (Max 5x quota). The critical path takes priority: T01, then T05, then T06, then T07 and T08, then T13 to T16.
-- **Flows before art (owner, 2026-12-03).** Placeholders carry every screen through Wave 5. The builder, sharing and page flows are built, tested and validated first, so the experience is smooth before anything is polished. Real art (T18, T44a to T44d) and the image generator (D-ImageGen) wait for Wave 6. No earlier task waits on real art or tunes its look to it.
+- **Flows before art (owner, 2026-12-03).** Placeholders carry every screen through Wave 5. The builder, sharing and page flows are built, tested and validated first, so the experience is smooth before anything is polished. Real art (T18a, T18, T44a to T44d) and the image generator (D-ImageGen) wait for Wave 6. No earlier task waits on real art or tunes its look to it.
 - **Done means** that every "Done when" item has evidence in the PR, CI is green (including the visual and contract guards), the Claude review has no open blocking comments, and the owner has merged.
 
 ```
 Wave 0  T01 -> T02 -> T03 -> T04                                   (serial, infra)
 Wave 1  T05 -> {T06, T09, T10, T12} ; T06 -> {T07, T08} ; T09 -> T11 (contracts)
 Wave 2  T13 T14 T15 T16 T17 | T19 T20 | T21a T46                  (logic, spikes, primitives, harness)
-Wave 3  T21 T22 T23 T24 T26 T27 T28 T29 T40 ; T24 -> T25 ; all -> T30
-Wave 4  T31 -> {T32, T33, T34} ; T25 -> T35 -> {T36, T37}          (worker, sharing)
-Wave 5  T38 T39 T41 T42 T43 T45                                    (pages, video)
-Wave 6  T18 -> {T44a, T44b, T44c, T44d} ; T47 last                 (art polish, launch)
+Wave 3  T21 T22 T23 T24 T26 T27 T28 T29 T40 ; T24 -> T25 -> T25b
+        all + T25 -> T30a -> T30b -> {T30c, T30d (also T25b)}
+Wave 4  T31 -> {T32, T33, T34} ; T25 -> T35 -> {T36, T37}          (worker, sharing; T36 also T30c, T30d)
+Wave 5  T38 T39 T41 T42 T43 T45 ; T38 + T37 -> T41                 (pages, video)
+Wave 6  T18a -> T18 -> {T44a, T44b, T44c, T44d} ; T47 last         (art polish, launch)
 M2      T48 -> {T49, T50} -> {T51, T52}
 ```
 
@@ -94,7 +107,8 @@ M2      T48 -> {T49, T50} -> {T51, T52}
 | T15 | Sauce matcher, color mix, sauce style | 2 | lib | T08 | [SUMMIT-465](https://ryan-kolean.atlassian.net/browse/SUMMIT-465) |
 | T16 | Diet, allergens, filters, rng, names, surprise, derive | 2 | lib | T08, T13 | [SUMMIT-466](https://ryan-kolean.atlassian.net/browse/SUMMIT-466) |
 | T17 | Bowl store, storage wrapper, session mirror | 2 | state | T09, T12, T13 | [SUMMIT-467](https://ryan-kolean.atlassian.net/browse/SUMMIT-467) |
-| T18 | Art pipeline (generate, cut out, normalize) on 3 ingredients | 6 | art | T30, T38, D-ImageGen | [SUMMIT-468](https://ryan-kolean.atlassian.net/browse/SUMMIT-468) |
+| T18a | Fixtures honor `flags.art` (prep for real kits) | 6 | art | T30a to T30d, T38 | [SUMMIT-524](https://ryan-kolean.atlassian.net/browse/SUMMIT-524) |
+| T18 | Art pipeline (generate, cut out, normalize) on 3 ingredients | 6 | art | T18a, D-ImageGen | [SUMMIT-468](https://ryan-kolean.atlassian.net/browse/SUMMIT-468) |
 | T19 | Art and motion spike on emulated phones (throwaway + findings) | 2 | motion | T10 | [SUMMIT-469](https://ryan-kolean.atlassian.net/browse/SUMMIT-469) |
 | T20 | Video export spike (throwaway + findings) | 2 | share | T10 | [SUMMIT-470](https://ryan-kolean.atlassian.net/browse/SUMMIT-470) |
 | T46 | Visual, a11y and Lighthouse harness | 2 | quality | T11 | [SUMMIT-471](https://ryan-kolean.atlassian.net/browse/SUMMIT-471) |
@@ -104,6 +118,7 @@ M2      T48 -> {T49, T50} -> {T51, T52}
 | T23 | Filter bar and filters sheet | 3 | ui-filters | T11, T16, T17, T21a | [SUMMIT-475](https://ryan-kolean.atlassian.net/browse/SUMMIT-475) |
 | T24 | Bowl stage: layers, wedges, placement, sauce drawing, wedge popover | 3 | bowl | T10, T15, T16, T19, T21a, T22 | [SUMMIT-476](https://ryan-kolean.atlassian.net/browse/SUMMIT-476) |
 | T25 | Motion entrances, registry, replay | 3 | motion | T24 | [SUMMIT-477](https://ryan-kolean.atlassian.net/browse/SUMMIT-477) |
+| T25b | No end-state flash before a pick's entrance | 3 | motion | T24, T25 | [SUMMIT-520](https://ryan-kolean.atlassian.net/browse/SUMMIT-520) |
 | T26 | Protein meter | 3 | ui-meter | T11, T14 | [SUMMIT-478](https://ryan-kolean.atlassian.net/browse/SUMMIT-478) |
 | T27 | Sauce station | 3 | ui-sauce | T11, T15, T16, T21a | [SUMMIT-479](https://ryan-kolean.atlassian.net/browse/SUMMIT-479) |
 | T28 | Reveal, macro panel, grocery list, servings | 3 | ui-reveal | T11, T14, T16 | [SUMMIT-480](https://ryan-kolean.atlassian.net/browse/SUMMIT-480) |
@@ -113,21 +128,24 @@ M2      T48 -> {T49, T50} -> {T51, T52}
 | T44b | Art kits: proteins | 6 | art | T18, D-ImageGen | [SUMMIT-484](https://ryan-kolean.atlassian.net/browse/SUMMIT-484) |
 | T44c | Art kits: veggies | 6 | art | T18, D-ImageGen | [SUMMIT-485](https://ryan-kolean.atlassian.net/browse/SUMMIT-485) |
 | T44d | Art kits: sauce components, bowl, linen, cup, bottle | 6 | art | T18, D-ImageGen | [SUMMIT-486](https://ryan-kolean.atlassian.net/browse/SUMMIT-486) |
-| T30 | Builder page integration | 3 | builder | T21 to T29, T40 | [SUMMIT-487](https://ryan-kolean.atlassian.net/browse/SUMMIT-487) |
+| T30a | Build page core: zones, Reveal, `/s/` load, live region | 3 | builder | T21 to T29, T40 | [SUMMIT-487](https://ryan-kolean.atlassian.net/browse/SUMMIT-487) |
+| T30b | Builder interactions: shortcuts, first visit, cross-highlight, Surprise me | 3 | builder | T30a | [SUMMIT-521](https://ryan-kolean.atlassian.net/browse/SUMMIT-521) |
+| T30c | Builder fixtures move into the app, baselines | 3 | builder | T30b | [SUMMIT-522](https://ryan-kolean.atlassian.net/browse/SUMMIT-522) |
+| T30d | Review Focus 1 and 4 e2e (rapid taps, filters edge) | 3 | builder | T30b, T25b | [SUMMIT-523](https://ryan-kolean.atlassian.net/browse/SUMMIT-523) |
 | T31 | Worker core: router, assets, headers, health, cron, image store | 4 | worker | T03, T12, T13 | [SUMMIT-488](https://ryan-kolean.atlassian.net/browse/SUMMIT-488) |
 | T32 | `/s/` share meta (HTMLRewriter) | 4 | worker-meta | T31, T16 | [SUMMIT-489](https://ryan-kolean.atlassian.net/browse/SUMMIT-489) |
 | T33 | Image cache API, Turnstile, limits, quota | 4 | worker-img | T31 | [SUMMIT-490](https://ryan-kolean.atlassian.net/browse/SUMMIT-490) |
 | T34 | Events, stats, client analytics | 4 | worker-events | T31 | [SUMMIT-491](https://ryan-kolean.atlassian.net/browse/SUMMIT-491) |
 | T35 | Export render | 4 | share | T25 | [SUMMIT-492](https://ryan-kolean.atlassian.net/browse/SUMMIT-492) |
-| T36 | Image cards, share actions, preview upload | 4 | share | T35, T33, T30, T21a | [SUMMIT-493](https://ryan-kolean.atlassian.net/browse/SUMMIT-493) |
+| T36 | Image cards, share actions, preview upload | 4 | share | T35, T33, T30c, T30d, T21a | [SUMMIT-493](https://ryan-kolean.atlassian.net/browse/SUMMIT-493) |
 | T37 | Build-time renders, storage seeding | 4 | scripts | T35, T31 | [SUMMIT-494](https://ryan-kolean.atlassian.net/browse/SUMMIT-494) |
-| T38 | Landing and hero self-build | 5 | pages | T30 | [SUMMIT-495](https://ryan-kolean.atlassian.net/browse/SUMMIT-495) |
-| T39 | My bowls, install card, web manifest | 5 | pages | T30 | [SUMMIT-496](https://ryan-kolean.atlassian.net/browse/SUMMIT-496) |
-| T41 | Archetype pages and sitemap | 5 | pages | T37, T30 | [SUMMIT-497](https://ryan-kolean.atlassian.net/browse/SUMMIT-497) |
+| T38 | Landing and hero self-build | 5 | pages | T30a to T30d | [SUMMIT-495](https://ryan-kolean.atlassian.net/browse/SUMMIT-495) |
+| T39 | My bowls, install card, web manifest | 5 | pages | T30a to T30d | [SUMMIT-496](https://ryan-kolean.atlassian.net/browse/SUMMIT-496) |
+| T41 | Archetype pages and sitemap | 5 | pages | T37, T38, T30a to T30d | [SUMMIT-497](https://ryan-kolean.atlassian.net/browse/SUMMIT-497) |
 | T42 | About page and removal issue template | 5 | pages | T21 | [SUMMIT-498](https://ryan-kolean.atlassian.net/browse/SUMMIT-498) |
 | T43 | Site-health workflow and usage alerts | 5 | ops | T31 | [SUMMIT-499](https://ryan-kolean.atlassian.net/browse/SUMMIT-499) |
 | T45 | Video export | 5 | share | T20, T35, T36 | [SUMMIT-500](https://ryan-kolean.atlassian.net/browse/SUMMIT-500) |
-| T47 | M1 launch pass: device perf, Lighthouse, README | 5 | quality | all M1 | [SUMMIT-501](https://ryan-kolean.atlassian.net/browse/SUMMIT-501) |
+| T47 | M1 launch pass: device perf, Lighthouse, README | 6 | quality | all M1 | [SUMMIT-501](https://ryan-kolean.atlassian.net/browse/SUMMIT-501) |
 | T48 | M2 schema and publish API | M2 | m2-api | T47 | [SUMMIT-502](https://ryan-kolean.atlassian.net/browse/SUMMIT-502) |
 | T49 | Ratings API and Bayesian score | M2 | m2-api | T48 | [SUMMIT-503](https://ryan-kolean.atlassian.net/browse/SUMMIT-503) |
 | T50 | Feed and leaderboard API | M2 | m2-api | T48 | [SUMMIT-504](https://ryan-kolean.atlassian.net/browse/SUMMIT-504) |
@@ -146,7 +164,7 @@ M2      T48 -> {T49, T50} -> {T51, T52}
 - `package.json`, `package-lock.json`, `.nvmrc`, `tsconfig*.json`
 - `vite.config.ts`, `vitest.config.ts`, `vitest.workers.config.ts`, `playwright.config.ts`
 - `eslint.config.js`, `.prettierrc`, `src/main.tsx`, `src/App.tsx` (placeholder, then passes to T21)
-- `index.html`, with the default OG tags (`og:title`, `og:description`, `og:image`), `meta[name=robots]` (default `index`) and `<link rel="manifest">`, so T32 and T39 never edit it
+- `index.html`, with the default OG tags (`og:title`, `og:description`, `og:image`), `meta[name=robots]` (default `index`) and `<link rel="manifest">`, so T32 never edits it (T39 later adds the install tags within its edit scope)
 - `scripts/postbuild.d/` (an empty folder that `build` runs in order)
 - `worker/index.ts` (health stub), `wrangler.jsonc` (no resource ids yet)
 - `scripts/check-size.mjs`, `scripts/art/build-manifest.mjs` (stub, passes to T10), `.dev.vars.example`, `.worktreeinclude`, `.gitignore` (adds the generated `src/art/{manifest.ts,credits.json,version.ts}`)
@@ -234,8 +252,13 @@ Stub hand-off rule: when a task creates a stub or placeholder file that a later 
 | `src/share/index.ts`, `src/components/ShareSheet/` | T11 | T36 |
 | `worker/m2/*.ts` | T31 | T48 to T51 |
 | `worker/{limits,quota,turnstile}.ts` | T31 | T33 |
+| `public/manifest.webmanifest` | T01 | T39 |
+| `src/components/Shell/stubs.tsx` (the Build stub only) | T21 | T30a deletes it |
+| `src/pages/Build.tsx` | T30a | T30b, then T30d, T36, T45, T51 within their edit scopes ([Ownership rules](#ownership-rules), rule 2) |
 
 `src/platform/web.ts` (T12) only wires the adapters together and does not change after Wave 1.
+
+Edit scopes after merge (Ownership rules, rule 2) are recorded on the receiving task's row, not here. This table lists only stubs that a later task fills in whole.
 
 | Task | Owns | Done when |
 |---|---|---|
@@ -270,13 +293,17 @@ Stub hand-off rule: when a task creates a stub or placeholder file that a later 
 | T22 | `src/components/{IngredientCard,PortionControl,AllergenTags,Legend}/` | card states per W19; reserved portion row (height unchanged on select); radio arrow keys; legend sheet and popover; fixtures w02, w03, w12, w19 |
 | T23 | `src/components/{FilterBar,FiltersSheet}/` | filters persist; empty-step state; the allergen-row conflict warning (the wedge badge is T24); fixtures w04, w05-filtered |
 | T24 | `src/components/Bowl/`, `src/art/{placement.ts body,sauce.tsx,layers.tsx}` | the layer ids from C6; Light / Regular / Extra tell apart in w18 and f04; at most 150 nodes at the worst case; popover per W18 |
-| T25 | `src/motion/{entrances/*,registry.ts body,replay.ts,steam.ts,gsap.ts}` | each form's entrance per W22; rapid-tap rule; reduced-motion fades; replay at 4 s or less; the steam idle loop (off under reduced motion); `finishAll()` on navigation |
+| T25 | `src/motion/{entrances/*,registry.ts body,replay.ts,steam.ts,gsap.ts,goo.ts,navigation.ts,reduced.ts}`. Edit scope (T24 merged): `src/components/Bowl/useBowlMotion.ts` (one `useGSAP` call that starts the steam loop), `tests/unit/bowl.test.tsx` (the exit test waits on `finishAll()` for the leaving copy) | each form's entrance per W22; rapid-tap rule; reduced-motion fades; replay at 4 s or less; the steam idle loop (off under reduced motion); `finishAll()` on navigation |
+| T25b | `src/components/Bowl/{useBowlMotion.ts,Bowl.tsx,Bowl.module.css}` (the decode wait and a pending-entrance mark on new layers only), `src/motion/entrances/**`, `src/motion/registry.ts`, new `tests/unit/bowl-entrance-hidden.test.tsx` and `tests/e2e/bowl-no-flash.spec.ts`. Edit scope (after T25 merges): `tests/unit/{bowl.test.tsx,motion.test.ts}` (only expectations that assumed a new layer paints at its end state) | the bug: `enter()` in `useBowlMotion.ts` waits up to 300 ms in `decodeArt` before `ENTRANCES[form]` sets the from-state, so a new pick paints at its end state first. Fixed when: a newly added wedge or floor layer is hidden (opacity 0 or its pre-entrance transform) from its first paint until its entrance starts, while layers present on first render are never hidden; under reduced motion the layer is not held for the decode wait and shows (or starts its 150 ms fade) on its first frame; the mark clears on entrance start, `finishAll()` and exit, so no layer can stay invisible; failing tests first: a unit test (fake timers, a decode that never resolves) sees the new layer hidden before the wait ends, and an e2e test with a delayed image route samples every animation frame from the tap to the entrance start and finds no frame at full opacity |
 | T26 | `src/components/ProteinMeter/` | `role="meter"` text; ticks at 20 / 30 / 40 g; count-up is `aria-hidden` |
 | T27 | `src/components/{SauceStation,SauceChip,SauceSummary}/` | slot limits; preset fill; "Named it!"; dialog focus trap; fixtures w06, w17, d01 |
 | T28 | `src/components/{Reveal,MacroPanel,GroceryList,ServingsStepper}/` | action grouping; shared-bowl variant; the 1280x800 two-pane fit; fixtures w07, w08, d02 |
 | T29 | `src/components/{Toast,SystemStates,OfflineBanner}/` | one toast at a time; Undo stays 5 s; pauses on hover and focus; fixture w20 |
 | T40 | `src/audio/*`, `src/platform/{audio,haptics}.ts` | audio starts after the first gesture; mute persists; ambient session where supported; licenses in credits |
-| T30 | `src/pages/Build.tsx` (including `/s/:code` load and the invalid-code screen), `tests/e2e/{build,rapid-taps}.spec.ts` | mounts `ToastHost`, `OfflineBanner` and the polite live region (`liveSummary`, 400 ms debounce); keyboard shortcuts 1 to 4, N, R, Esc, M and ? (off-switch, ignored while typing); first-visit prompt and 4 s wiggle; card and wedge hover cross-highlight; Surprise me with Undo; the full build flow e2e; Review Focus 4 e2e (`tests/e2e/filters-edge.spec.ts`, moved here from T23 because it needs the page); Review Focus 1; fixtures w02 to w06, w14, w17, w18, d04 match |
+| T30a | `src/pages/Build.tsx` (including `/s/:code` load and the invalid-code screen), new `src/pages/build/*` (page-local parts), `tests/e2e/build.spec.ts`. Edit scopes (T21, T11, T46 merged): `src/components/Shell/BuilderLayout.{tsx,module.css}` (a Reveal mode that hides tabs, step row and action bar and lets the content area leave the card-grid layout and `tabpanel` role, plus a desktop side-pane slot for the sauce station; zone ids unchanged); `src/components/Shell/stubs.{tsx,module.css}` (delete the Build stub only); `tests/visual/harness.ts` (apply a fixture's `scroll` to `[data-testid=grid]`, not the window, per the SUMMIT-487 note); `src/dev/fixtures/{f01,f02,f03,t01,w02}.ts` (`expect` only); `tests/visual/__screenshots__/{f01,f02,f03,t01,w02}-*.png` (re-rendered: the real page replaces the stub) | composes BuilderLayout with the Bowl (T24), ProteinMeter (T26), IngredientCards and the legend "?" (T22), FilterBar and FiltersSheet (T23), SaucePad plus SauceStation as a sheet on phones and the side pane at desktop (T27), and the Reveal (T28) with `art`, `onOpenLegend`, `onShareAction` and `onShare` opening the `ShareSheet` stub (T11, filled by T36); mounts `ToastHost`, `OfflineBanner` and the polite live region (`liveSummary`, 400 ms debounce); Save to My bowls wired to the store; `/s/:code` load and the "This bowl hit the floor" screen (fixture w10 is T30c's); keeps `data-testid="page-build"` and every zone id, so T21's tests pass unedited; the full build flow e2e; the f02 baseline shows the collapsed 112 px bowl zone |
+| T30b | new `src/pages/build/{useShortcuts.ts,FirstVisit.tsx,useCrossHighlight.ts,useSurprise.ts}` (and co-located CSS modules), new `tests/e2e/{shortcuts,first-visit}.spec.ts`. Edit scope (T30a merged): `src/pages/Build.tsx` (wire these hooks and the prompt only) | keyboard shortcuts 1 to 4, N, R, Esc, M and ? (off-switch, ignored while typing); first-visit prompt and 4 s wiggle; card and wedge hover cross-highlight (IngredientCard `onHover`, Bowl `highlight` and `onHover`); Surprise me with Undo |
+| T30c | new `src/dev/fixtures/{w05,w10,w14,w20,d04}.ts` and their baselines. Edit scopes (owners merged): `src/dev/fixtures/{w03,w04,w06,w12,w17,w18,d01}.ts` (set `harness: "app"` and update `expect` only); `tests/visual/__screenshots__/{w02,w03,w04,w06,w12,w17,w18,d01}-*.png` (re-rendered, every changed image explained in the PR body); `tests/e2e/{cards,filters,sauce-station,bowl,primitives-gallery}.spec.ts` (selectors and fixture ids only, never a weaker assertion) | fixtures w02 to w06, w10, w12, w14, w17, w18, w20 (T29's missing system-states fixture), d01 and d04 render through the app and match; the gallery-only fixtures (w02-cards, w05-filtered, w12-desktop, w17-empty, w18-filtered, f04, primitives) stay as they are |
+| T30d | new `tests/e2e/{rapid-taps,filters-edge}.spec.ts`. Edit scopes, fixes only, each starting from a failing e2e (T30b and T25b merged): `src/pages/Build.tsx`, `src/motion/registry.ts`, `src/components/Bowl/{useBowlMotion,useLeaving}.ts` | Review Focus 1; Review Focus 4 e2e (`tests/e2e/filters-edge.spec.ts`, moved here from T23 because it needs the page) |
 
 ## Wave 4: Worker and sharing
 
@@ -286,30 +313,33 @@ Stub hand-off rule: when a task creates a stub or placeholder file that a later 
 | T32 | `worker/meta.ts`, `tests/worker/share-meta.test.ts` | the OG tags per spec; `noindex`; Review Focus 3; `/s/` CPU at 10 ms or less in `wrangler dev` profiling |
 | T33 | `worker/api/img.ts`, `worker/{turnstile,limits,quota}.ts` | every guard in the spec's Upload guards section has a worker test; first write wins; archetype deny list |
 | T34 | `worker/api/{events,stats}.ts`, `src/platform/analytics.ts`, `scripts/postbuild.d/30-beacon.mjs` | batch max 20, `sendBeacon` on `pagehide`, allowlist, quota drop order; Cloudflare Web Analytics beacon injected deferred when `VITE_CF_BEACON_TOKEN` is set, and allowed by the CSP |
-| T35 | `src/art/export/*` (including the pure `renderBowlSvg` in `svg.ts`) | the export DOM matches the end state; `renderBowlSvg` runs in Node; data-URI photos; Blob rasterize at 2 s or less for 1080x1920 on desktop CI |
-| T36 | `src/share/*.ts` (not subfolders), `src/share/video/index.ts` stub, `src/components/ShareSheet/` | the share matrix per spec; upload flow (HEAD, render, Turnstile, PUT); Review Focus 5; fixture w09 |
-| T37 | `scripts/render/*` (exports `renderOgImage` for T41), `scripts/seed.mjs` (via `PUT /api/admin/img/:key`), npm script `seed` | 12 archetype previews, 8 fallbacks and OG images rendered in Node and seeded in the deploy job |
+| T35 | `src/art/export/*` (including the pure `renderBowlSvg` in `svg.ts`). Edit scope (T24 merged): `src/art/{layers.tsx,sauce.tsx}` (may move the pure geometry helpers, such as `wedgePath`, `floorPath`, the centroids, `drizzlePath` and `dollopPath`, into a new `src/art/geometry.ts` and re-export them; no output change, T24's tests pass unedited) | the export DOM matches the end state; `renderBowlSvg` runs in Node; data-URI photos; Blob rasterize at 2 s or less for 1080x1920 on desktop CI |
+| T36 | `src/share/*.ts` (not subfolders), `src/share/video/index.ts` stub (exports `exportVideo` and `canExportVideo`, which returns false until T45), `src/components/ShareSheet/`, `src/platform/{share,download}.ts` (stubs handed over by T12), new `tests/e2e/degraded.spec.ts`. Edit scopes (owners merged): `src/pages/Build.tsx` (wire `onShareAction`, the ShareSheet and `onSaveVideo` only); `src/art/layers.tsx` (only if Review Focus 5 needs it: the pile shows its kit's `dominant` color when its photo fails or has not decoded after 300 ms) | the share matrix per spec, including the "no Web Share" sheet of W20; upload flow (HEAD, render, Turnstile, PUT); Review Focus 5; fixture w09 |
+| T37 | `scripts/render/*` (exports `renderOgImage` for T41), `scripts/seed.mjs` (via `PUT /api/admin/img/:key`), npm script `seed`, new `scripts/postbuild.d/15-og-default.mjs` (writes `dist/og-default.png`, which `index.html` already names and nothing produced) | 12 archetype previews, 8 fallbacks and OG images rendered in Node and seeded in the deploy job; `/og-default.png` serves a 1200x630 PNG |
 
 ## Wave 5: Pages, video, launch
 
 | Task | Owns | Done when |
 |---|---|---|
-| T38 | `src/pages/Landing.tsx`, `src/components/Hero/` | the hero is not the LCP element; skip; reduced-motion finished bowl; fixtures w01, d03 |
-| T39 | `src/pages/My.tsx`, `src/components/{MyBowls,InstallCard}/`, `public/manifest.webmanifest`, `public/icons/*` | Review Focus 2 e2e; install card rules; fixtures w11, n01 |
-| T41 | `scripts/postbuild.d/10-prerender.mjs` (writes `dist/bowls/<slug>/og.jpg` with `renderOgImage`), `scripts/postbuild.d/20-sitemap.mjs`, `src/pages/Archetype.tsx` | 12 static pages with recipe HTML and OG; fixture w13 |
+| T38 | `src/pages/Landing.tsx`, `src/components/Hero/` | the hero is not the LCP element; skip; reduced-motion finished bowl; links to the 12 archetype pages (`/bowls/<slug>`, from `ARCHETYPES`) and an About link in the footer, so T41 and T42 never edit the landing; keeps `data-testid="page-landing"`; fixtures w01, d03 |
+| T39 | `src/pages/My.tsx`, `src/components/{MyBowls,InstallCard}/`, `public/manifest.webmanifest` (from T01: name, short_name "Slop Club", `start_url` `/?src=app`, 192, 512 and maskable icons), `public/icons/*`, new `public/sw.js` only if Chrome still needs one for the install prompt, new `src/install/*` (the saved `beforeinstallprompt`). Edit scopes (T01 merged): `index.html` (`<meta name="theme-color">` and `<link rel="apple-touch-icon">` only); `src/main.tsx` (one import that starts `src/install` capture early, and the service worker registration if one ships) | Review Focus 2 e2e; install card rules; About link at the bottom of My bowls; keeps `data-testid="page-my"`; fixtures w11, n01 |
+| T41 | `scripts/postbuild.d/10-prerender.mjs` (writes `dist/bowls/<slug>/og.jpg` with `renderOgImage`), `scripts/postbuild.d/20-sitemap.mjs`, `src/pages/Archetype.tsx`, new `public/robots.txt` (names the sitemap) | 12 static pages with recipe HTML and OG; the landing's links (T38) resolve; keeps `data-testid="page-archetype"`; fixture w13 |
 | T42 | `src/pages/About.tsx`, `.github/ISSUE_TEMPLATE/removal.yml` | the content checklist from the spec's Operations section |
 | T43 | `.github/workflows/site-health.yml` | opens an issue on failure; fails if Turnstile is in test mode in production; Cloudflare usage notifications configured (documented) |
-| T45 | `src/share/video/*` | the spec's Video export section; lazy chunk; feature-detected; cancellable |
-| T47 | `docs/launch.md`, `README.md` | emulated device perf recorded (Pixel 7 and iPhone 13 profiles); Lighthouse at 90 or above on production; PageSpeed report URL saved with date; portfolio README |
+| T45 | `src/share/video/*`, new `src/components/VideoProgress/` (the cancellable progress ring). Edit scopes (owners merged): `src/components/Reveal/Reveal.tsx` (the `reveal-save-video` action only: hidden when `canExportVideo()` is false, labeled "Share video" where files can be shared); `src/components/ShareSheet/` (its Save video row only); `src/pages/Build.tsx` (mount `VideoProgress` only) | the spec's Video export section; lazy chunk; feature-detected; cancellable |
+| T47 | `docs/launch.md`, `README.md`. Edit scope (T46 merged): `lighthouserc.json` (the URL list only) | emulated device perf recorded (Pixel 7 and iPhone 13 profiles); Lighthouse at 90 or above on production; PageSpeed report URL saved with date; portfolio README. A fix that the pass finds is a new lettered task (Ownership rules, rule 5), never an edit inside T47 |
 
 ## Wave 6: Art polish (after the flows)
 
-Starts once T30 and T38 are merged and the flows are validated on placeholders. T47 runs last, after this wave, and re-measures decode time and memory on the real kits.
+Starts once T30a to T30d and T38 are merged and the flows are validated on placeholders. T47 runs last, after this wave, and re-measures decode time and memory on the real kits.
+
+Why T18a comes first: every fixture sets `flags: { art: "placeholder" }`, but nothing reads the flag yet. Without it, each kit would change every baseline that shows its item, and T44a to T44d, running in parallel, would all re-render the same images.
 
 | Task | Owns | Consumes | Done when |
 |---|---|---|---|
-| T18 | `scripts/art/pipeline/*`, `scripts/art/generate/*`, `.github/workflows/art-generate.yml`, `src/art/kits/{rice-jasmine,chicken-thigh,broccoli}/*` | C6 | `npm run art:generate -- <id>` calls the generator chosen in D-ImageGen with a fixed prompt template (top-down 90 degrees, plain neutral background, soft even light) and a recorded seed, then cuts out with BiRefNet (MIT) on the runner and normalizes color; it produces the hero, the pile and 3 to 6 single-piece cutouts per item (the pieces the build animation drops in); Wikimedia Commons photos are used as-is where they pass the checklist; the pipeline reruns from the recorded inputs; `npm run art:lint` passes on the 3 kits; review notes in `docs/spikes/art-pipeline.md` |
-| T44a to T44d | `src/art/kits/<id>/*` and `tests/visual/__screenshots__/kit-<id>-*.png` for their items only | C6, T18 | every item passes the art checklist and `npm run art:lint`; the build regenerates the manifest, credits and `ART_VERSION` (nothing generated is committed) |
+| T18a | Edit scopes (owners merged): `scripts/art/build-manifest.mjs` (also emit the placeholder entry for ids that have a kit), `src/art/placement.ts` (`getArt` honors an art mode), `src/dev/FixtureRoute.tsx` (set the mode from `flags.art`); new `tests/unit/art-mode.test.ts` | C6, C9 | with a temporary kit for one id, a fixture with `art: "placeholder"` renders the placeholder and its baseline is unchanged, and one with `art: "kits"` renders the kit; production (no fixture route) always uses kits where they exist |
+| T18 | `scripts/art/pipeline/*`, `scripts/art/generate/*`, new `scripts/art/lint.mjs` and the npm scripts `art:generate` and `art:lint`, `.github/workflows/art-generate.yml`, `src/art/kits/{rice-jasmine,chicken-thigh,broccoli}/*`, new `src/dev/fixtures/kit-{rice-jasmine,chicken-thigh,broccoli}.ts` (`art: "kits"`) and their baselines | C6 | `npm run art:generate -- <id>` calls the generator chosen in D-ImageGen with a fixed prompt template (top-down 90 degrees, plain neutral background, soft even light) and a recorded seed, then cuts out with BiRefNet (MIT) on the runner and normalizes color; it produces the hero, the pile and 3 to 6 single-piece cutouts per item (the pieces the build animation drops in); Wikimedia Commons photos are used as-is where they pass the checklist; the pipeline reruns from the recorded inputs; `npm run art:lint` passes on the 3 kits; review notes in `docs/spikes/art-pipeline.md` |
+| T44a to T44d | `src/art/kits/<id>/*`, new `src/dev/fixtures/kit-<id>.ts` (`art: "kits"`) and `tests/visual/__screenshots__/kit-<id>-*.png`, for their items only; no other baseline changes (T18a keeps the rest on placeholders) | C6, T18 | every item passes the art checklist and `npm run art:lint`; the build regenerates the manifest, credits and `ART_VERSION` (nothing generated is committed) |
 
 ## M2
 
@@ -318,7 +348,7 @@ Starts once T30 and T38 are merged and the flows are validated on placeholders. 
 | T48 | `migrations/0002_m2.sql` (every M2 table and index from the spec sketch, including `bowls.score`), `worker/m2/bowls.ts` | publish is idempotent on the canonical code; server derives every field |
 | T49 | `worker/m2/ratings.ts`, `src/lib/score.ts` | one D1 batch per rating; Bayesian score per spec; re-rate delta |
 | T50 | `worker/m2/feed.ts` | keyset pagination; filters; 60 s isolate cache; leaderboard |
-| T51 | `src/pages/Published.tsx`, `src/components/Spoons/`, `worker/m2/published-meta.ts` | fixture w16 |
+| T51 | `src/pages/Published.tsx`, `src/components/Spoons/`, `worker/m2/published-meta.ts`. Edit scope (M1 merged): `src/pages/Build.tsx` (pass the Reveal's `onPublish` only; the Reveal already renders "Post to the Slop Feed" when it is set) | fixture w16 |
 | T52 | `src/pages/Feed.tsx`, `src/components/Feed/` | fixture w15 |
 
 Route stubs: T31 registers every route in the spec's API table, M2 included. Each M2 route points at a stub file under `worker/m2/` that returns 501. Ownership of each stub file passes to the M2 task that fills it (T48 `worker/m2/bowls.ts`, T49 `ratings.ts`, T50 `feed.ts`, T51 `published-meta.ts`), so no M2 task edits `worker/router.ts`.
