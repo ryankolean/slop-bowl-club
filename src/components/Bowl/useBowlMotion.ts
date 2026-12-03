@@ -10,7 +10,7 @@ import { wedgeCentroid, floorCentroid } from "../../art/layers.tsx";
 import { pileScale } from "../../art/placement.ts";
 import type { ManifestEntry } from "../../art/types.ts";
 import type { Portion } from "../../contracts/domain.ts";
-import { ENTRANCES, SAUCE_ENTRANCE, play } from "../../motion/registry.ts";
+import { ENTRANCES, SAUCE_ENTRANCE, hold, play, release } from "../../motion/registry.ts";
 import { startSteam } from "../../motion/steam.ts";
 import type { MotionKey } from "../../motion/types.ts";
 import type { LiveBowl, Rejection } from "../../state/types.ts";
@@ -71,23 +71,27 @@ export function useBowlMotion(a: {
     { scope: a.scope },
   );
 
-  const enter = contextSafe((item: BowlItem) => {
-    void decodeArt(item.art).then(
-      contextSafe(() => {
-        const root = a.scope.current;
-        const layer = root ? layerOf(root, item.key) : null;
-        if (!layer) return;
-        const tl = ENTRANCES[item.form]({
-          layer,
-          itemId: item.id,
-          form: item.form,
-          portion: item.portion,
-          placements: item.placements,
-          reduced: reducedMotion(),
-        });
-        play(item.key satisfies MotionKey, tl);
-      }),
-    );
+  // A new layer is held hidden (before paint) until its entrance starts, so it never shows its end
+  // state during the decode wait. Reduced motion has no wait: its fade starts on the first frame.
+  const enter = contextSafe((item: BowlItem, layer: SVGGElement) => {
+    hold(item.key, layer);
+    const start = contextSafe(() => {
+      const now = a.scope.current ? layerOf(a.scope.current, item.key) : null;
+      const reduced = reducedMotion();
+      // Skipped when the hold was cleared meanwhile (removed, finishAll, or a later pick's entrance).
+      if (!now || !release(item.key, now, reduced)) return;
+      const tl = ENTRANCES[item.form]({
+        layer: now,
+        itemId: item.id,
+        form: item.form,
+        portion: item.portion,
+        placements: item.placements,
+        reduced,
+      });
+      play(item.key satisfies MotionKey, tl);
+    });
+    if (reducedMotion()) start();
+    else void decodeArt(item.art).then(start);
   });
 
   useGSAP(
@@ -107,7 +111,8 @@ export function useBowlMotion(a: {
       for (const item of a.items) {
         const old = prev.items.get(item.key);
         if (!old) {
-          enter(item);
+          const layer = layerOf(root, item.key);
+          if (layer) enter(item, layer);
           continue;
         }
         if (!reduced && old.portion !== item.portion) tweenPortion(root, item, old.portion);
