@@ -24,12 +24,6 @@
   white-space: nowrap;
 }
 
-/* The card grid lays the cards out itself; these wrappers only carry the keyboard handling. */
-.cards,
-.cell {
-  display: contents;
-}
-
 /* Action bar. */
 .counter {
   color: var(--c-ink-2);

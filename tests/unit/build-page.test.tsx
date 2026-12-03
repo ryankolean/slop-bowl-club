@@ -103,6 +103,21 @@ describe("Build page", () => {
     expect(bodies.filter((b) => b.getAttribute("tabindex") === "0")).toHaveLength(1);
   });
 
+  it("moves along the cards with the arrow keys and keeps the tab stop on the last one", async () => {
+    mount("/build");
+    await screen.findByTestId("page-build");
+    const bodies = Array.from(document.querySelectorAll<HTMLElement>('[data-testid$="-body"]'));
+    act(() => {
+      bodies[0]?.focus();
+    });
+    fireEvent.keyDown(bodies[0] as HTMLElement, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(bodies[1]);
+    expect(bodies[1]?.getAttribute("tabindex")).toBe("0");
+    expect(bodies[0]?.getAttribute("tabindex")).toBe("-1");
+    fireEvent.keyDown(bodies[1] as HTMLElement, { key: "End" });
+    expect(document.activeElement).toBe(bodies.at(-1));
+  });
+
   it("picks a card and enables Next", async () => {
     mount("/build");
     const next = await screen.findByTestId("actionbar-next");
