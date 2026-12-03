@@ -1,25 +1,25 @@
-// Health stub. T12 defines the full Env contract and T31 the real routing.
-interface Env {
-  ASSETS: Fetcher;
-}
-
-const json = (body: unknown, status = 200): Response =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
-  });
+// Worker entry: routes requests (worker/router.ts) and runs the daily limits cleanup. Every
+// response carries the spec's security headers.
+import { cleanLimits } from "./cron.ts";
+import type { Env } from "./env.ts";
+import { apiError, withSecurityHeaders } from "./headers.ts";
+import { route } from "./router.ts";
 
 export default {
-  fetch(request, env): Promise<Response> | Response {
-    const { pathname } = new URL(request.url);
-    if (pathname === "/api/health") {
-      return request.method === "GET" || request.method === "HEAD"
-        ? json({ ok: true })
-        : json({ error: { code: "bad_request", message: "Use GET." } }, 405);
+  async fetch(request, env, ctx): Promise<Response> {
+    let res: Response;
+    try {
+      res = await route(request, env, ctx);
+    } catch (err) {
+      console.error("worker error", err);
+      res = apiError(500, "internal", "Something went wrong.");
     }
-    if (pathname.startsWith("/api/")) {
-      return json({ error: { code: "bad_request", message: "Unknown endpoint." } }, 404);
-    }
-    return env.ASSETS.fetch(request);
+    return withSecurityHeaders(res);
+  },
+
+  scheduled(controller, env, ctx): Promise<void> {
+    const done = cleanLimits(env.DB, controller.scheduledTime);
+    ctx.waitUntil(done);
+    return done;
   },
 } satisfies ExportedHandler<Env>;
