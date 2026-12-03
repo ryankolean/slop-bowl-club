@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { STORAGE_KEYS } from "../../src/contracts/constants.ts";
 import type { SoundName } from "../../src/contracts/domain.ts";
 import { createAudio, type AudioEnv } from "../../src/platform/audio.ts";
@@ -91,6 +91,10 @@ function fakeEnv(opts: FakeOptions = {}) {
 }
 
 describe("audio adapter", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   it("creates no audio context and plays nothing before the first gesture unlocks it", () => {
     const { env, log } = fakeEnv();
     const audio = createAudio(createStorage(), env);
@@ -173,5 +177,12 @@ describe("audio adapter", () => {
     first.setMuted(false);
     expect(storage.get("local", STORAGE_KEYS.local.sound)).toBe(true);
     expect(createAudio(storage, {}).muted()).toBe(false);
+  });
+
+  it("keeps mute after a reload through the localStorage-backed storage adapter", () => {
+    createAudio(createStorage(), {}).setMuted(true);
+    expect(localStorage.getItem(STORAGE_KEYS.local.sound)).toBe("false");
+    // A reload builds a fresh platform: new storage, new audio adapter.
+    expect(createAudio(createStorage(), {}).muted()).toBe(true);
   });
 });
