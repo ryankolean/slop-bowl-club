@@ -65,3 +65,10 @@ test("w04: removing a filtered item keeps focus in the sheet and Esc closes it",
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("sheet-filters")).toHaveCount(0);
 });
+
+test("w04: the Show button stays on screen on a 375 x 812 phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openFixture(page, "w04");
+  await expect(page.getByTestId("filters-conflict-s-tahini")).toBeVisible();
+  await expect(page.getByTestId("filters-show")).toBeInViewport({ ratio: 1 });
+});
