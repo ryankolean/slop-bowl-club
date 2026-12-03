@@ -1,0 +1,10 @@
+.banner {
+  margin: 0;
+  padding: var(--s-2) var(--gutter);
+  background: var(--c-card);
+  border-bottom: var(--s-1) solid var(--c-accent);
+  color: var(--c-ink);
+  font-family: var(--f-body);
+  font-size: var(--t-3);
+  line-height: 1.4;
+}
