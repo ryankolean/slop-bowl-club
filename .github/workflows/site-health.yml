@@ -1,0 +1,125 @@
+name: Site health
+
+# Production uptime check (T43). Free on a public repo. GitHub pauses scheduled
+# workflows after 60 days without repo activity, so this is one signal of two;
+# see the Notifications section of docs/factory/runbook-secrets.md.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-health
+  cancel-in-progress: false
+
+jobs:
+  site-health:
+    name: site-health
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      SITE_ORIGIN: ${{ vars.SITE_ORIGIN_PRODUCTION }}
+      # A canonical code from tests/contract/codec-vectors.json (archetype chipotle-style).
+      SHARE_CODE: ARAEQlMcSNH0WKjM4PUJIA
+      ATTEMPTS: "3"
+      RETRY_DELAY: "20"
+    steps:
+      - name: Check production
+        id: check
+        run: |
+          set -uo pipefail
+          problems="$RUNNER_TEMP/problems.txt"
+          health="$RUNNER_TEMP/health.json"
+          : > "$problems"
+          if [ -z "${SITE_ORIGIN:-}" ]; then
+            echo "SITE_ORIGIN_PRODUCTION repo variable is not set" >> "$problems"
+          else
+            origin="${SITE_ORIGIN%/}"
+
+            # Runs every check once and lists what failed; an empty list is healthy.
+            check_once() {
+              local out="$1" code
+              : > "$out"
+              for path in / "/s/$SHARE_CODE"; do
+                code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$origin$path" 2>/dev/null) || code="000"
+                [ "$code" = "200" ] || echo "GET $path returned HTTP $code" >> "$out"
+              done
+              code=$(curl -sS -o "$health" -w '%{http_code}' --max-time 20 "$origin/api/health" 2>/dev/null) || code="000"
+              [ "$code" = "200" ] || echo "GET /api/health returned HTTP $code" >> "$out"
+              if ! jq -e 'type == "object"' "$health" > /dev/null 2>&1; then
+                echo "/api/health did not return a JSON object" >> "$out"
+                return
+              fi
+              jq -r '
+                (if .ok != true then "health ok is \(.ok)" else empty end),
+                (if .storage != "ok" then "storage is \(.storage)" else empty end),
+                (if .turnstile != "production" then "turnstile is \(.turnstile), expected production" else empty end),
+                (if .env != "production" then "env is \(.env), expected production" else empty end),
+                (if .quota == "near" then "quota is near: over 80% of a free-tier cap"
+                 elif .quota == "full" then "quota is full: a free-tier cap is reached"
+                 elif .quota != "ok" then "quota is \(.quota)" else empty end)
+              ' "$health" >> "$out"
+            }
+
+            # Retries ride out a cold start or a deploy in progress.
+            for i in $(seq 1 "$ATTEMPTS"); do
+              check_once "$problems"
+              [ -s "$problems" ] || break
+              echo "Attempt $i of $ATTEMPTS failed:"; cat "$problems"
+              [ "$i" -lt "$ATTEMPTS" ] && sleep "$RETRY_DELAY"
+            done
+          fi
+
+          {
+            echo "## site-health"
+            echo
+            echo "Origin: ${SITE_ORIGIN:-unset}"
+            echo
+            if [ -s "$health" ]; then echo '```json'; cat "$health"; echo; echo '```'; fi
+            if [ -s "$problems" ]; then sed 's/^/- /' "$problems"; else echo "All checks pass."; fi
+          } | tee -a "$GITHUB_STEP_SUMMARY" > "$RUNNER_TEMP/summary.md"
+
+          if [ -s "$problems" ]; then echo "healthy=false" >> "$GITHUB_OUTPUT"; else echo "healthy=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Open, update or close the site-down issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEALTHY: ${{ steps.check.outputs.healthy }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          # One open site-down issue at most: later failures edit it instead of opening another.
+          issue=$(gh issue list --label site-down --state open --limit 1 --json number --jq '.[0].number // empty')
+          now=$(date -u +%Y-%m-%dT%H:%MZ)
+          if [ "$HEALTHY" = "true" ]; then
+            if [ -n "$issue" ]; then
+              gh issue close "$issue" --comment "Recovered at $now. All checks pass: $RUN_URL"
+            fi
+            exit 0
+          fi
+          body="$RUNNER_TEMP/issue.md"
+          {
+            echo "Production failed its health check. Last checked $now: $RUN_URL"
+            echo
+            cat "$RUNNER_TEMP/summary.md"
+            echo
+            echo "This issue updates on every failing run and closes itself when the checks pass again."
+          } > "$body"
+          if [ -n "$issue" ]; then
+            gh issue edit "$issue" --body-file "$body"
+          else
+            gh issue create --title "Site down: production health check failing" --label site-down --body-file "$body"
+          fi
+
+      - name: Fail when unhealthy
+        if: steps.check.outputs.healthy != 'true'
+        run: |
+          echo "::error::Production health check failed; see the site-down issue."
+          exit 1

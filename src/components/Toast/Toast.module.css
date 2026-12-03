@@ -1,0 +1,81 @@
+/* Spec Mobile layout: toasts sit 12 px above the sticky action bar. */
+.region {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(var(--z-actionbar) + var(--s-3) + env(safe-area-inset-bottom));
+  z-index: var(--zi-toast);
+  display: flex;
+  justify-content: center;
+  padding-inline: var(--gutter);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-1) var(--s-2);
+  max-width: min(100%, var(--content-max));
+  min-height: var(--tap-min);
+  padding: var(--s-2) var(--s-5);
+  border-radius: var(--r-pill);
+  background: var(--c-ink);
+  color: var(--c-surface);
+  box-shadow: var(--shadow-table);
+  font-family: var(--f-body);
+  font-size: var(--t-4);
+  font-weight: 700;
+  text-align: center;
+  pointer-events: auto;
+}
+
+.action {
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: 0 var(--s-1);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: var(--s-1);
+  cursor: pointer;
+}
+
+.action:focus-visible {
+  outline: var(--s-1) solid var(--c-focus);
+  outline-offset: var(--s-1);
+  border-radius: var(--r-card);
+}
+
+/* Toast.harness.tsx only: the W20 copy as a static stack. */
+.harness {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.harness > .toast {
+  pointer-events: none;
+}
+
+.harness > .toast > .action {
+  display: inline-flex;
+  align-items: center;
+}
+
+.harnessButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.harnessButtons > button {
+  min-height: var(--tap-min);
+  padding: 0 var(--s-4);
+  border: thin solid var(--c-ink);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  color: var(--c-ink);
+  font: inherit;
+}

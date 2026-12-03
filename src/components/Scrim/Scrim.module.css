@@ -1,0 +1,16 @@
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--zi-scrim);
+  opacity: 0;
+  background: color-mix(in srgb, var(--c-ink) 45%, transparent);
+  touch-action: manipulation;
+}
+
+.scrim[data-tone="clear"] {
+  background: transparent;
+}
+
+.scrim[data-visible="false"] {
+  pointer-events: none;
+}
