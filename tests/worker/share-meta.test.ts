@@ -183,11 +183,14 @@ describe("escaping", () => {
 
   it("writes escaped values once into the attributes, never raw markup", async () => {
     const hostile = `Slop "&" <script>alert(3)</script>`;
-    const res = rewriteShareMeta(new Response(SHELL, { headers: { "content-type": "text/html" } }), {
-      title: hostile,
-      description: hostile,
-      image: `${ORIGIN}/img/v1/x.jpg?"><b>`,
-    });
+    const res = rewriteShareMeta(
+      new Response(SHELL, { headers: { "content-type": "text/html" } }),
+      {
+        title: hostile,
+        description: hostile,
+        image: `${ORIGIN}/img/v1/x.jpg?"><b>`,
+      },
+    );
     const html = await res.text();
     expect(html).not.toContain("<script>alert(3)");
     expect(html).not.toContain('"><b>');
