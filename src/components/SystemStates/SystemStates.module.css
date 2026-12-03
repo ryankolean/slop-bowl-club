@@ -1,0 +1,96 @@
+/* Static blocks, no shimmer: loading lasts under a second and nothing here needs to move. */
+.skeleton {
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-family: var(--f-body);
+}
+
+.hidden {
+  position: absolute;
+  width: var(--s-1);
+  height: var(--s-1);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  height: var(--z-header);
+  padding-inline: var(--gutter);
+  border-bottom: thin solid var(--c-ink-2);
+  font-family: var(--f-display);
+  font-size: var(--t-3);
+  font-weight: 800;
+}
+
+.bowl {
+  display: grid;
+  place-items: center;
+  height: min(var(--z-bowl-open), var(--z-bowl-open-cap));
+  border-bottom: thin solid var(--c-ink-2);
+}
+
+.disc {
+  height: 80%;
+  max-width: 80%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--c-card);
+}
+
+.steps {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--gutter);
+}
+
+.row {
+  height: var(--z-tabs);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+
+.card {
+  aspect-ratio: 4 / 5;
+  border-radius: var(--r-card);
+  background: var(--c-card);
+}
+
+/* BP.desktop (tokens.ts): the bowl pane sits left of the steps from 1024 wide. */
+@media (min-width: 1024px) {
+  .body {
+    display: grid;
+    grid-template-columns: var(--z-pane-desktop) minmax(0, 1fr);
+  }
+
+  .bowl {
+    height: calc(100dvh - var(--z-header));
+    border-bottom: 0;
+  }
+
+  .disc {
+    height: auto;
+    width: 70%;
+  }
+
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .body {
+    grid-template-columns: var(--z-pane-wide) minmax(0, 1fr);
+  }
+}

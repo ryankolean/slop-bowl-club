@@ -1,0 +1,31 @@
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--zi-scrim);
+  pointer-events: none;
+}
+
+.root > * {
+  pointer-events: auto;
+}
+
+/* top and left are set from the anchor before paint. */
+.panel {
+  position: fixed;
+  top: 0;
+  left: var(--gutter);
+  z-index: var(--zi-popover);
+  max-width: calc(100vw - 2 * var(--gutter));
+  max-height: calc(100dvh - 2 * var(--gutter));
+  overflow-y: auto;
+  padding: var(--s-3) var(--s-4);
+  color: var(--c-ink);
+  background: var(--c-card);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-table);
+  outline: none;
+}
+
+.panel:focus-visible {
+  outline: var(--s-1) solid var(--c-focus);
+}
