@@ -1,0 +1,42 @@
+// The Reveal inside the Build page. On a shared link it first plays the master replay on its bowl
+// (spec, Sharing: "Opening a link plays the replay, then shows the Reveal"); a tap anywhere on the
+// Reveal finishes it, and under reduced motion it jumps to the end.
+import { useLayoutEffect, useRef, type ComponentProps } from "react";
+import { Reveal } from "../../components/Reveal/index.ts";
+import { prefersReducedMotion } from "../../motion/reduced.ts";
+import { masterReplay } from "../../motion/registry.ts";
+import type { Timeline } from "../../motion/types.ts";
+import styles from "./Build.module.css";
+
+export type RevealViewProps = ComponentProps<typeof Reveal> & {
+  /** Play the master replay on the bowl once, on mount. */
+  replay: boolean;
+  onReplayed: () => void;
+};
+
+export function RevealView({ replay, onReplayed, ...reveal }: RevealViewProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const tl = useRef<Timeline | null>(null);
+  const { bowl } = reveal;
+
+  // Before paint, so the bowl never shows its finished state first.
+  useLayoutEffect(() => {
+    if (!replay) return;
+    const svg = host.current?.querySelector<SVGSVGElement>('[data-testid="bowl-stage"] > svg');
+    if (!svg) return;
+    tl.current = masterReplay(svg, bowl, { maxSeconds: 4, reduced: prefersReducedMotion() });
+    onReplayed();
+  }, [replay, bowl, onReplayed]);
+
+  return (
+    <div
+      ref={host}
+      className={styles["reveal"]}
+      onPointerDownCapture={() => {
+        tl.current?.progress(1);
+      }}
+    >
+      <Reveal {...reveal} />
+    </div>
+  );
+}

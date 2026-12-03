@@ -158,6 +158,28 @@
   background: var(--c-surface);
 }
 
+/* Reveal mode (T30a): the Reveal fills the builder and lays out its own panes. */
+.builder[data-mode="reveal"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: none;
+}
+
+.content {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The desktop sauce station (T30a): it takes every zone right of (or below) the bowl and meter. */
+.pane {
+  grid-column: 1 / -1;
+  grid-row: 3 / -1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 /* Big phones (430 to 599 wide): caps; the extra height goes to the grid. */
 @media (min-width: 430px) and (max-width: 599px) {
   .builder {
@@ -255,6 +277,11 @@
 
   .tabs {
     padding-inline: calc(var(--grid-gutter) - var(--s-1));
+  }
+
+  .pane {
+    grid-column: 2;
+    grid-row: 1 / -1;
   }
 }
 

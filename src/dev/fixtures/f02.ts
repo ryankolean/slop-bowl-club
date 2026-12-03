@@ -1,6 +1,5 @@
-// F02 Grid scrolled: the bowl zone collapses to 112 once the grid scrolls past 24 px.
-// FixtureRoute does not apply `scroll` yet, so the collapsed state needs the harness to scroll
-// [data-testid=grid]; unscrolled it shows the picked state.
+// F02 Grid scrolled: the bowl zone collapses to 112 once the grid scrolls past 24 px. The visual
+// harness applies `scroll` to [data-testid=grid], the builder's only scroll container.
 import type { Fixture } from "../../contracts/ui.ts";
 import { initialState } from "../../state/reducer.ts";
 
@@ -21,9 +20,9 @@ export default {
   scroll: 200,
   flags: { art: "placeholder" },
   expect: {
-    visible: ["header", "bowl", "meter", "tab-veg", "steprow", "grid", "actionbar"],
+    visible: ["header", "bowl", "bowl-summary", "meter", "tab-veg", "steprow", "grid", "actionbar"],
     order: ["header", "bowl", "meter", "tabs", "steprow", "grid", "actionbar"],
-    zones: { header: 44, meter: 40, tabs: 40, steprow: 40, actionbar: 60 },
+    zones: { header: 44, bowl: 112, meter: 40, tabs: 40, steprow: 40, actionbar: 60 },
   },
   wireframe: "f02",
   spec: "Interaction details > Mobile layout (375)",
