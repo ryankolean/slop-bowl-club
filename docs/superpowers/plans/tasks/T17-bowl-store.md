@@ -30,7 +30,7 @@ Jira: SUMMIT-467. Contracts: `docs/factory/contracts.md` sections C5 and C10 (st
 - `reveal` is a no-op until `canReveal`. `canReveal` is `validateBowl(bowl)` being empty, so it matches `derived` being non-null.
 - `toggle` ignores ids that are unknown, from another step or retired (when adding). `draftToggle` ignores unknown and retired components. `draftOpen(i)` for a missing sauce is a no-op.
 - `reason: "filtered"` is never produced here: `BowlState` has no filters (T09 note). Consumers that know the filters show it.
-- `liveSummary` computes grams with the C4 formula (category grams split across picks, times `PORTION_MULT`, rounded) inline, because `pickGrams` is still a T14 stub; swap to `pickGrams` once T14 lands.
+- `liveSummary` takes grams from C4 `pickGrams` (T14), so it says what the card and wedge show.
 - Storage: when Web Storage throws on `set` (private mode, quota), the value is kept in memory for this page and `set` answers false, so the UI can toast "storage full" while the session keeps working.
 - `useFilters` and `useOverlay` are shared module stores (`useSyncExternalStore`), so every caller sees one value.
 - `useOverlay`: opening the first overlay pushes one `"sheet"` history entry; switching overlays reuses it; closing from the UI calls `history.pop()`; Back (the entry's `onPop`) closes the overlay.

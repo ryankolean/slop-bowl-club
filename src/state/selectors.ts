@@ -1,7 +1,8 @@
 // Bowl selectors (C5). Pure functions of BowlState.
-import { CATEGORY_GRAMS, PORTION_MULT, SELECTION } from "../contracts/constants.ts";
+import { SELECTION } from "../contracts/constants.ts";
 import type { Bowl, BuilderStep, Pick, Step } from "../contracts/domain.ts";
 import { ingredientById } from "../data/index.ts";
+import { pickGrams } from "../lib/grams.ts";
 import { validateBowl, validateSauce } from "../lib/rules.ts";
 import type { BowlState, Rejection } from "./types.ts";
 
@@ -21,11 +22,9 @@ export function canCommitDraft(s: BowlState): boolean {
   return s.draft !== null && validateSauce(s.draft.components).length === 0;
 }
 
-// The C4 grams rule (category total split across the step's picks, times the portion, rounded).
-// Inline because pickGrams (src/lib/grams.ts) is a T14 stub when this lands; swap to it after.
+// Grams per pick as the cards and wedges show them (C4 pickGrams), by pick order.
 function grams(bowl: Bowl, step: Step, pick: Pick): number {
-  const n = bowl[step].length;
-  return n ? Math.round((CATEGORY_GRAMS[step] / n) * PORTION_MULT[pick.portion]) : 0;
+  return pickGrams(bowl)[step][bowl[step].indexOf(pick)] ?? 0;
 }
 
 function nameOf(id: string): string {
