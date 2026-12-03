@@ -1,6 +1,6 @@
 // Gallery entry for the primitives harness (dev only). On its own fixture paths (w07, w07-shared,
 // w08, d02) it covers the gallery with a full-screen Reveal in that fixture's state, since the
-// shell mounts the Reveal only from T30. Elsewhere it shows a boxed demo.
+// shell mounts the Reveal only from T30. Elsewhere it offers a boxed demo behind a button.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Fixture } from "../../contracts/ui.ts";
 import { matchDevRoute } from "../../dev/routes.ts";
@@ -83,6 +83,27 @@ export default function RevealHarness() {
       >
         <DemoReveal start={fixture.state} {...(fixture.scroll ? { scroll: fixture.scroll } : {})} />
       </div>
+    );
+  }
+  return <BoxedDemo />;
+}
+
+// The Reveal focuses its name on mount, which scrolls the page to it. The gallery renders every
+// entry at once, so mounting it on load would drag the page away from whichever fixture is under
+// test (the w12-desktop legend popover ended up off screen). It mounts on request instead.
+function BoxedDemo() {
+  const [shown, setShown] = useState(false);
+  if (!shown) {
+    return (
+      <button
+        type="button"
+        data-testid="reveal-demo-open"
+        onClick={() => {
+          setShown(true);
+        }}
+      >
+        Show the reveal
+      </button>
     );
   }
   return (
