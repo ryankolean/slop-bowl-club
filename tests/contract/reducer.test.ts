@@ -405,7 +405,8 @@ describe("C5 selectors", () => {
   contractIt(Sel, 'liveSummary announces a portion change ("Chicken breast, extra, 195 g")', () => {
     const prev = stateOf({ protein: [reg("chicken-breast")] });
     const next = stateOf({ protein: [{ id: "chicken-breast", portion: "extra" }] });
-    expect(Sel.liveSummary(prev, next)).toBe("Chicken breast, extra, 195 g");
+    // 240 g since T08 raised the protein total to 160 g (extra x1.5); the title predates that.
+    expect(Sel.liveSummary(prev, next)).toBe("Chicken breast, extra, 240 g");
   });
 
   it("liveSummary is null when nothing changed", () => {
