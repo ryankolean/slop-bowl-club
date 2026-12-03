@@ -1,0 +1,632 @@
+<!doctype html>
+<!-- T19 motion spike scene (throwaway). Driven by spikes/motion/run.mjs; see docs/spikes/motion.md. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>T19 motion spike</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #f4efe6;
+      }
+      svg {
+        display: block;
+        width: 100vw;
+        height: 100vw;
+      }
+    </style>
+    <script src="/gsap.js"></script>
+    <script src="/Flip.js"></script>
+    <script src="/DrawSVGPlugin.js"></script>
+  </head>
+  <body>
+    <svg id="bowl" viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg"></svg>
+    <script>
+      "use strict";
+      /* global gsap, Flip, DrawSVGPlugin */
+      const NS = "http://www.w3.org/2000/svg";
+      const BASES = ["rice-jasmine", "quinoa"];
+      const WEDGE_ITEMS = ["chicken-breast", "salmon", "tofu", "avocado", "broccoli", "carrot"];
+      const ALL = ["linen", "bowl", ...BASES, ...WEDGE_ITEMS];
+      // C6 geometry. A 640x640 placeholder stands in for each atlas, cut into 4 frames of 320.
+      const C = { cx: 500, cy: 500, rim: 470, floor: 400, r0: 150, r1: 400 };
+      const PIECE_BASE = 90;
+      const PIECES_EXTRA = 10;
+      const FRAMES = 4;
+      const ATLAS = 640;
+      const svg = document.getElementById("bowl");
+      const urls = {};
+      let SLOW = 1;
+      let pieceMode = "use";
+
+      gsap.registerPlugin(Flip, DrawSVGPlugin);
+      gsap.ticker.lagSmoothing(0);
+
+      // GSAP's per-frame work is timed by wrapping its root update. The WebKit stand-in for a
+      // 4x slower CPU busy-waits for (SLOW - 1) times that cost, as the T20 video spike did.
+      let rec = null;
+      gsap.ticker.remove(gsap.updateRoot);
+      gsap.ticker.add(
+        (time) => {
+          const t0 = performance.now();
+          gsap.updateRoot(time);
+          const dt = performance.now() - t0;
+          if (SLOW > 1) burn(dt * (SLOW - 1));
+          if (rec) rec.ticks.push(dt * SLOW);
+        },
+        false,
+        true,
+      );
+      let lastFrame = 0;
+      (function frame(t) {
+        if (rec && lastFrame) rec.deltas.push(t - lastFrame);
+        lastFrame = t;
+        requestAnimationFrame(frame);
+      })(0);
+
+      let longTasks = [];
+      try {
+        new PerformanceObserver((l) => {
+          for (const e of l.getEntries()) longTasks.push(e.duration);
+        }).observe({ type: "longtask", buffered: false });
+      } catch {
+        longTasks = null;
+      }
+
+      function burn(ms) {
+        const end = performance.now() + ms;
+        while (performance.now() < end) {
+          /* busy-wait */
+        }
+      }
+      const raf = () => new Promise((r) => requestAnimationFrame(() => r(undefined)));
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      async function painted() {
+        await raf();
+        await raf();
+      }
+
+      function el(tag, attrs, parent) {
+        const e = document.createElementNS(NS, tag);
+        for (const k in attrs) e.setAttribute(k, String(attrs[k]));
+        if (parent) parent.appendChild(e);
+        return e;
+      }
+      function rng(seed) {
+        return () => {
+          seed = (seed + 0x6d2b79f5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function hash(s) {
+        let h = 2166136261;
+        for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+        return h >>> 0;
+      }
+      const pt = (r, a) => [C.cx + r * Math.sin(a), C.cy - r * Math.cos(a)];
+      const wedgeLayout = (n) =>
+        Array.from({ length: n }, (_, i) => ({
+          index: i,
+          start: (i * 2 * Math.PI) / n,
+          end: ((i + 1) * 2 * Math.PI) / n,
+          r0: C.r0,
+          r1: C.r1,
+        }));
+      function sectorPath(w) {
+        const [x0, y0] = pt(w.r1, w.start);
+        const [x1, y1] = pt(w.r1, w.end);
+        const [x2, y2] = pt(w.r0, w.end);
+        const [x3, y3] = pt(w.r0, w.start);
+        const large = w.end - w.start > Math.PI ? 1 : 0;
+        return `M${x0} ${y0}A${w.r1} ${w.r1} 0 ${large} 1 ${x1} ${y1}L${x2} ${y2}A${w.r0} ${w.r0} 0 ${large} 0 ${x3} ${y3}Z`;
+      }
+      // Stand-in for C6 placePieces: seeded by item and area index, inside the wedge.
+      function placePieces(item, idx, w, count) {
+        const r = rng(hash(`${item}\0${idx}`));
+        return Array.from({ length: count }, (_, i) => {
+          const a = w.start + 0.12 + (w.end - w.start - 0.24) * r();
+          const rad = w.r0 + 45 + (w.r1 - w.r0 - 90) * r();
+          const [x, y] = pt(rad, a);
+          return { frame: i % FRAMES, x, y, rot: r() * 360, scale: 0.85 + 0.3 * r() };
+        });
+      }
+      const wedgeCenter = (w) => pt((w.r0 + w.r1) / 2, (w.start + w.end) / 2);
+
+      function stats(list) {
+        if (!list || list.length === 0) return null;
+        const s = [...list].sort((a, b) => a - b);
+        const q = (p) => s[Math.min(s.length - 1, Math.floor(p * s.length))];
+        const sum = s.reduce((a, b) => a + b, 0);
+        return {
+          n: s.length,
+          mean: sum / s.length,
+          p50: q(0.5),
+          p95: q(0.95),
+          max: s[s.length - 1],
+          sum,
+        };
+      }
+      // Frame budget: a frame over 25 ms (1.5 vsyncs at 60 Hz) counts as a long frame; dropped
+      // frames are the vsyncs missed beyond the first.
+      async function measure(label, fn) {
+        longTasks && (longTasks.length = 0);
+        performance.mark(`case:${label}:start`);
+        rec = { deltas: [], ticks: [] };
+        const t0 = performance.now();
+        const setup = await fn();
+        const r = rec;
+        rec = null;
+        performance.mark(`case:${label}:end`);
+        const d = stats(r.deltas);
+        return {
+          setupMs: typeof setup === "number" ? setup : undefined,
+          wallMs: performance.now() - t0,
+          frames: d,
+          longFrames: r.deltas.filter((x) => x > 25).length,
+          dropped: r.deltas.reduce((a, x) => a + Math.max(0, Math.round(x / (1000 / 60)) - 1), 0),
+          gsapTick: stats(r.ticks),
+          longTasks: longTasks ? stats(longTasks) : "unsupported",
+        };
+      }
+
+      // ---------- decode ----------
+      const blobs = {};
+      async function phaseDecode() {
+        for (const id of ALL) blobs[id] = await (await fetch(`/art/${id}.webp`)).blob();
+        const seq = {};
+        for (const id of ALL) {
+          const img = new Image();
+          img.src = URL.createObjectURL(blobs[id]);
+          const t0 = performance.now();
+          await img.decode();
+          seq[id] = performance.now() - t0;
+          if (SLOW > 1) burn(seq[id] * (SLOW - 1));
+          urls[id] = img.src;
+        }
+        // Parallel: fresh object URLs, so no decoded copy is reused.
+        const t0 = performance.now();
+        const par = await Promise.all(
+          ALL.map(async (id) => {
+            const img = new Image();
+            img.src = URL.createObjectURL(blobs[id]);
+            const s = performance.now();
+            await img.decode();
+            return performance.now() - s;
+          }),
+        );
+        let parallelMs = performance.now() - t0;
+        if (SLOW > 1) {
+          burn(parallelMs * (SLOW - 1));
+          parallelMs *= SLOW;
+        }
+        const bytes = Object.fromEntries(ALL.map((id) => [id, blobs[id].size]));
+        return {
+          images: ALL.length,
+          sequential: Object.fromEntries(Object.entries(seq).map(([k, v]) => [k, v * SLOW])),
+          sequentialStats: stats(Object.values(seq).map((v) => v * SLOW)),
+          parallelMs,
+          parallelEach: stats(par),
+          fileBytes: bytes,
+          decodedBytesEstimate: ALL.length * ATLAS * ATLAS * 4,
+        };
+      }
+
+      // ---------- scene ----------
+      let defs;
+      let state;
+      function clear() {
+        gsap.globalTimeline.clear();
+        svg.replaceChildren();
+        defs = el("defs", {}, svg);
+        el(
+          "filter",
+          { id: "goo", x: "-10%", y: "-10%", width: "120%", height: "120%" },
+          defs,
+        ).innerHTML =
+          '<feGaussianBlur in="SourceGraphic" stdDeviation="8" result="b"/>' +
+          '<feColorMatrix in="b" mode="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 18 -7" result="g"/>' +
+          '<feComposite in="SourceGraphic" in2="g" operator="atop"/>';
+        state = { wedges: [], frameSymbols: new Set() };
+      }
+      function symbolFor(item, frame) {
+        const id = `f-${item}-${frame}`;
+        if (!state.frameSymbols.has(id)) {
+          state.frameSymbols.add(id);
+          const fx = (frame % 2) * (ATLAS / 2);
+          const fy = Math.floor(frame / 2) * (ATLAS / 2);
+          const s = el("symbol", { id, viewBox: `${fx} ${fy} ${ATLAS / 2} ${ATLAS / 2}` }, defs);
+          el("image", { href: urls[item], width: ATLAS, height: ATLAS }, s);
+        }
+        return `#${id}`;
+      }
+      function makePiece(item, p, parent) {
+        const size = PIECE_BASE * p.scale;
+        let node;
+        if (pieceMode === "use") {
+          node = el(
+            "use",
+            {
+              href: symbolFor(item, p.frame),
+              x: -size / 2,
+              y: -size / 2,
+              width: size,
+              height: size,
+            },
+            parent,
+          );
+        } else {
+          node = el("g", {}, parent);
+          const fx = (p.frame % 2) * (ATLAS / 2);
+          const fy = Math.floor(p.frame / 2) * (ATLAS / 2);
+          const inner = el(
+            "svg",
+            {
+              x: -size / 2,
+              y: -size / 2,
+              width: size,
+              height: size,
+              viewBox: `${fx} ${fy} ${ATLAS / 2} ${ATLAS / 2}`,
+            },
+            node,
+          );
+          el("image", { href: urls[item], width: ATLAS, height: ATLAS }, inner);
+        }
+        gsap.set(node, { x: p.x, y: p.y, rotation: p.rot, transformOrigin: "50% 50%" });
+        return node;
+      }
+      function addWedge(item, w) {
+        const clip = el("clipPath", { id: `clip-${item}` }, defs);
+        const clipPath = el("path", { d: sectorPath(w) }, clip);
+        const g = el(
+          "g",
+          { "data-layer": `wedge-${w.index}`, "data-item": item },
+          svg.querySelector("#wedges"),
+        );
+        const pileG = el("g", { "clip-path": `url(#clip-${item})` }, g);
+        const [cx, cy] = wedgeCenter(w);
+        const pile = el(
+          "image",
+          { href: urls[item], x: -170, y: -170, width: 340, height: 340 },
+          pileG,
+        );
+        gsap.set(pile, { x: cx, y: cy, scale: 1.15 });
+        const piecesG = el("g", {}, g);
+        const pieces = placePieces(item, w.index, w, PIECES_EXTRA).map((p) =>
+          makePiece(item, p, piecesG),
+        );
+        const rec = { item, w, g, clipPath, pile, piecesG, pieces };
+        state.wedges.push(rec);
+        return rec;
+      }
+      function sauceD(i) {
+        return i === 0
+          ? "M230 260C330 330 380 280 470 400S620 560 770 740"
+          : "M770 260C690 360 640 330 560 450S380 610 230 740";
+      }
+      function addSauce(i, color) {
+        const g = el(
+          "g",
+          {
+            "data-layer": `sauce-${i}`,
+            fill: "none",
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round",
+          },
+          svg,
+        );
+        const d = sauceD(i);
+        el("path", { d, stroke: "#5a2a10", "stroke-width": 30 }, g);
+        el("path", { d, stroke: color, "stroke-width": 24 }, g);
+        el(
+          "path",
+          {
+            d,
+            stroke: "#fff",
+            "stroke-opacity": 0.4,
+            "stroke-width": 6,
+            transform: "translate(-4 -5)",
+          },
+          g,
+        );
+        return g;
+      }
+      // Worst case: 2 bases, `wedgeCount` wedges at Extra, 2 sauces, steam.
+      function build(wedgeCount) {
+        clear();
+        el(
+          "image",
+          {
+            "data-layer": "surface",
+            href: urls.linen,
+            width: 1000,
+            height: 1000,
+            preserveAspectRatio: "xMidYMid slice",
+          },
+          svg,
+        );
+        el(
+          "image",
+          { "data-layer": "bowl", href: urls.bowl, x: 30, y: 30, width: 940, height: 940 },
+          svg,
+        );
+        const left = el("clipPath", { id: "floor-left" }, defs);
+        el("rect", { x: 100, y: 100, width: 400, height: 800 }, left);
+        const right = el("clipPath", { id: "floor-right" }, defs);
+        el("rect", { x: 500, y: 100, width: 400, height: 800 }, right);
+        BASES.forEach((b, i) => {
+          const g = el(
+            "g",
+            { "data-layer": `floor-${i}`, "clip-path": `url(#floor-${i ? "right" : "left"})` },
+            svg,
+          );
+          el("image", { href: urls[b], x: 100, y: 100, width: 800, height: 800 }, g);
+        });
+        el("g", { id: "wedges" }, svg);
+        const layout = wedgeLayout(wedgeCount);
+        WEDGE_ITEMS.slice(0, wedgeCount).forEach((item, i) => addWedge(item, layout[i]));
+        state.sauces = [addSauce(0, "#d9862a"), addSauce(1, "#8fb339")];
+        const steam = el(
+          "g",
+          {
+            "data-layer": "steam",
+            fill: "none",
+            stroke: "#fff",
+            "stroke-opacity": 0.5,
+            "stroke-width": 8,
+          },
+          svg,
+        );
+        for (let i = 0; i < 3; i++)
+          el("path", { d: `M${440 + i * 60} 300c-20-40 20-60 0-100` }, steam);
+      }
+      function countNodes() {
+        const all = svg.querySelectorAll("*").length + 1;
+        const inDefs = svg.querySelectorAll("defs *").length + 1;
+        return {
+          total: all,
+          outsideDefs: all - inDefs,
+          images: svg.querySelectorAll("image").length,
+        };
+      }
+
+      async function phaseBuild() {
+        const out = {};
+        // One untimed build first, so the first timed mode does not pay the first raster of
+        // every decoded image alone.
+        pieceMode = "use";
+        build(6);
+        await painted();
+        for (const mode of ["nested", "use"]) {
+          pieceMode = mode;
+          const t0 = performance.now();
+          build(6);
+          const buildMs = performance.now() - t0;
+          await painted();
+          out[mode] = { nodes: countNodes(), buildMs, buildAndPaintMs: performance.now() - t0 };
+        }
+        return out;
+      }
+
+      // Pick entrance stand-in for a chunk: 10 pieces drop with rotation and a slight bounce,
+      // then the pile fades and scales in under them. About 0.9 s.
+      function entrance(wr) {
+        const tl = gsap.timeline();
+        tl.from(wr.pieces, {
+          y: "-=420",
+          rotation: "-=120",
+          opacity: 0,
+          duration: 0.5,
+          ease: "back.out(1.6)",
+          stagger: 0.035,
+        });
+        tl.from(wr.pile, { opacity: 0, scale: 0.8, duration: 0.3, ease: "power2.out" }, "-=0.2");
+        return tl;
+      }
+
+      // Re-place every wedge for a new count: pile moves to the new center, clip snaps, pieces
+      // get the new placements. This is the layout change that Flip (or a direct tween) covers.
+      function relayout(count) {
+        const layout = wedgeLayout(count);
+        state.wedges.forEach((wr, i) => {
+          const w = layout[i];
+          wr.w = w;
+          wr.clipPath.setAttribute("d", sectorPath(w));
+          const [cx, cy] = wedgeCenter(w);
+          gsap.set(wr.pile, { x: cx, y: cy });
+          placePieces(wr.item, i, w, PIECES_EXTRA).forEach((p, k) =>
+            gsap.set(wr.pieces[k], { x: p.x, y: p.y, rotation: p.rot }),
+          );
+        });
+        return layout;
+      }
+      const centerOf = (n) => {
+        const r = n.getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2];
+      };
+
+      async function flipCase(kind) {
+        pieceMode = "use";
+        build(5);
+        await painted();
+        const probe = state.wedges[1].pieces[0];
+        const from = centerOf(probe);
+        let mid = null;
+        let to = null;
+        const r = await measure(kind, async () => {
+          const t0 = performance.now();
+          let tl;
+          const targets = state.wedges.flatMap((wr) => [wr.pile, ...wr.pieces]);
+          if (kind === "flip") {
+            const st = Flip.getState(targets);
+            const layout = relayout(6);
+            state.wedges.push(addWedge(WEDGE_ITEMS[5], layout[5]));
+            tl = Flip.from(st, { targets, duration: 0.4, ease: "power2.inOut" });
+          } else {
+            const before = targets.map((t) => ({
+              x: gsap.getProperty(t, "x"),
+              y: gsap.getProperty(t, "y"),
+              rotation: gsap.getProperty(t, "rotation"),
+            }));
+            const layout = relayout(6);
+            state.wedges.push(addWedge(WEDGE_ITEMS[5], layout[5]));
+            tl = gsap.timeline();
+            targets.forEach((t, i) =>
+              tl.from(t, { ...before[i], duration: 0.4, ease: "power2.inOut" }, 0),
+            );
+          }
+          let setup = performance.now() - t0;
+          if (SLOW > 1) {
+            burn(setup * (SLOW - 1));
+            setup *= SLOW;
+          }
+          const ent = entrance(state.wedges[5]);
+          tl.add(ent, 0.25);
+          tl.pause(0.2);
+          await raf();
+          mid = centerOf(probe);
+          tl.play();
+          await new Promise((res) => tl.eventCallback("onComplete", res));
+          to = centerOf(probe);
+          return setup;
+        });
+        const between = (a, b, m) => m > Math.min(a, b) - 1 && m < Math.max(a, b) + 1;
+        r.midpointBetween =
+          between(from[0], to[0], mid[0]) &&
+          between(from[1], to[1], mid[1]) &&
+          Math.hypot(to[0] - from[0], to[1] - from[1]) > 2 &&
+          Math.hypot(mid[0] - to[0], mid[1] - to[1]) > 1;
+        r.probe = { from, mid, to };
+        r.nodes = countNodes();
+        return r;
+      }
+
+      async function gooCases() {
+        pieceMode = "use";
+        build(6);
+        await painted();
+        const wr = state.wedges[5];
+        const out = {};
+        out.pickPlain = await measure("pickPlain", async () => {
+          await new Promise((res) => entrance(wr).eventCallback("onComplete", res));
+        });
+        // Apply cost: set the filter on both static sauce layers, then wait for two frames.
+        out.gooApply = await measure("gooApply", async () => {
+          const t0 = performance.now();
+          state.sauces.forEach((s) => s.setAttribute("filter", "url(#goo)"));
+          await painted();
+          return performance.now() - t0;
+        });
+        out.pickWithGoo = await measure("pickWithGoo", async () => {
+          await new Promise((res) => entrance(wr).eventCallback("onComplete", res));
+        });
+        state.sauces.forEach((s) => s.removeAttribute("filter"));
+        await painted();
+        // Spec: goo fades in over the plain sauce after the draw. A filtered copy fades in.
+        out.gooFadeIn = await measure("gooFadeIn", async () => {
+          const copies = state.sauces.map((s) => {
+            const c = s.cloneNode(true);
+            c.setAttribute("filter", "url(#goo)");
+            c.setAttribute("opacity", "0");
+            s.after(c);
+            return c;
+          });
+          await new Promise((res) =>
+            gsap.to(copies, { opacity: 1, duration: 0.3, onComplete: res }),
+          );
+          copies.forEach((c) => c.remove());
+        });
+        // What the spec forbids: drawing the sauce with goo on. Plain draw first for contrast.
+        const paths = state.sauces.flatMap((s) => [...s.children]);
+        out.drawPlain = await measure("drawPlain", async () => {
+          await new Promise((res) =>
+            gsap.fromTo(
+              paths,
+              { drawSVG: "0%" },
+              { drawSVG: "100%", duration: 0.8, ease: "power1.inOut", onComplete: res },
+            ),
+          );
+        });
+        state.sauces.forEach((s) => s.setAttribute("filter", "url(#goo)"));
+        out.drawWithGoo = await measure("drawWithGoo", async () => {
+          await new Promise((res) =>
+            gsap.fromTo(
+              paths,
+              { drawSVG: "0%" },
+              { drawSVG: "100%", duration: 0.8, ease: "power1.inOut", onComplete: res },
+            ),
+          );
+        });
+        return out;
+      }
+
+      // Stand-in for C7 masterReplay at maxSeconds 4: the whole worst-case bowl builds in 4 s.
+      async function replayCase() {
+        pieceMode = "use";
+        build(6);
+        await painted();
+        return measure("replay", async () => {
+          const t0 = performance.now();
+          const tl = gsap.timeline();
+          tl.from(svg.querySelectorAll('[data-layer^="floor-"] image'), {
+            scale: 0.6,
+            opacity: 0,
+            transformOrigin: "50% 50%",
+            duration: 0.5,
+            ease: "back.out(1.4)",
+            stagger: 0.15,
+          });
+          state.wedges.forEach((wr, i) => tl.add(entrance(wr).timeScale(1.4), 0.6 + i * 0.35));
+          const paths = state.sauces.flatMap((s) => [...s.children]);
+          tl.fromTo(
+            paths,
+            { drawSVG: "0%" },
+            { drawSVG: "100%", duration: 0.7, ease: "power1.inOut", stagger: 0.05 },
+            3.0,
+          );
+          tl.from(
+            svg.querySelectorAll('[data-layer="steam"] path'),
+            { opacity: 0, y: 20, duration: 0.4 },
+            3.4,
+          );
+          let setup = performance.now() - t0;
+          if (SLOW > 1) {
+            burn(setup * (SLOW - 1));
+            setup *= SLOW;
+          }
+          await new Promise((res) => tl.eventCallback("onComplete", res));
+          return setup;
+        });
+      }
+
+      async function phaseMotion() {
+        const out = {};
+        out.flip = await flipCase("flip");
+        out.direct = await flipCase("direct");
+        out.goo = await gooCases();
+        out.replay = await replayCase();
+        out.replay.durationS = out.replay.wallMs / 1000;
+        out.nodesAfterReplay = countNodes();
+        return out;
+      }
+
+      Object.assign(globalThis, {
+        setSlow: (s) => (SLOW = s),
+        detect: () => ({
+          hardwareConcurrency: navigator.hardwareConcurrency,
+          dpr: devicePixelRatio,
+          width: innerWidth,
+          ua: navigator.userAgent,
+          gsap: gsap.version,
+        }),
+        phaseDecode,
+        phaseBuild,
+        phaseMotion,
+        spikeLoaded: true,
+      });
+    </script>
+  </body>
+</html>
