@@ -265,7 +265,14 @@ for (const f of inputs)
     .update("\0");
 const artVersion = hash.digest("hex").slice(0, 8);
 
-// 4. Write the generated files.
+// 4. Write the generated files. A file whose content is unchanged is left alone: wrangler dev runs
+// this script as its custom build and watches src/, so rewriting an unchanged file fires its
+// watcher and starts the build again, forever (T01a).
+/** @param {string} path @param {string} content */
+function writeIfChanged(path, content) {
+  if (existsSync(path) && readFileSync(path, "utf8") === content) return;
+  writeFileSync(path, content);
+}
 const ids = [...entries.keys()].sort();
 const body = JSON.stringify(
   Object.fromEntries(ids.map((id) => [id, entries.get(id)])),
@@ -275,11 +282,11 @@ const body = JSON.stringify(
 const importLines = [...imports].map(
   ([rel, name]) => `import ${name} from "./${rel}?url&no-inline";`,
 );
-writeFileSync(
+writeIfChanged(
   join(art, "manifest.ts"),
   `${HEADER}import type { Manifest } from "./types.ts";\n${importLines.join("\n")}\n\nexport const manifest: Manifest = ${body};\n`,
 );
-writeFileSync(
+writeIfChanged(
   join(art, "credits.json"),
   `${JSON.stringify(
     ids.map((id) => credits.get(id)),
@@ -287,7 +294,7 @@ writeFileSync(
     1,
   )}\n`,
 );
-writeFileSync(
+writeIfChanged(
   join(art, "version.ts"),
   `${HEADER}export const ART_VERSION: string = "${artVersion}";\n`,
 );
