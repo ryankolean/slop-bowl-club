@@ -1,7 +1,6 @@
 // W04 Filters sheet: open on the Protein step with Vegetarian, Peanut and Sesame on. The bowl has
-// chicken thigh (a diet conflict) and a tahini sauce (sesame), so both warnings show. Until T30 lands
-// the builder, it renders through the gallery: the FiltersSheet demo opens itself on this path with
-// this state and these filters.
+// chicken thigh (a diet conflict) and a tahini sauce (sesame), so both warnings show. The Build page
+// opens the sheet from the fixture's `filters` overlay.
 import type { Fixture } from "../../contracts/ui.ts";
 import { initialState } from "../../state/reducer.ts";
 
@@ -32,5 +31,5 @@ export default {
   },
   wireframe: "w04",
   spec: "Data model > Diet and allergens; Interaction details > Mobile layout (375)",
-  harness: "primitives",
+  harness: "app",
 } satisfies Fixture;

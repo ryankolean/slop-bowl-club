@@ -1,5 +1,5 @@
 // W17 Sauce step after one sauce: its summary card and "Add a second sauce". The `w17-empty`
-// variant is the launch pad before a sauce. Rendered by the primitives gallery until T30.
+// variant (gallery only) is the launch pad before a sauce. Rendered on the Build page's Sauce step.
 import type { Fixture } from "../../contracts/ui.ts";
 import w06 from "./w06.ts";
 
@@ -16,5 +16,5 @@ export default {
   expect: { visible: ["sauce-summary-0", "sauce-pad-add-second"] },
   wireframe: "w17",
   spec: "Experience > Builder steps (Sauce step panel); Sauce station",
-  harness: "primitives",
+  harness: "app",
 } satisfies Fixture;

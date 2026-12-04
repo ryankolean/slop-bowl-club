@@ -136,6 +136,34 @@ test("a toast too close to the action bar or covering it is caught", async ({ pa
   ]);
 });
 
+test("an open modal sheet may cover the action bar, but a toast still keeps its gap", async ({
+  page,
+}) => {
+  const bar = box("actionbar", "position:fixed;bottom:0;left:0;right:0;height:60px");
+  const sheet = `<div role="dialog" aria-modal="true" data-testid="sheet-filters"
+    style="position:fixed;bottom:0;left:0;right:0;height:400px;z-index:2"></div>`;
+  await mount(page, bar + sheet);
+  expect(await checkActionBar(page)).toEqual([]);
+  await mount(
+    page,
+    bar + sheet + box("toast", "position:fixed;bottom:20px;left:0;height:40px;z-index:3"),
+  );
+  expect(await checkActionBar(page)).toEqual(["toast is -40 px above the action bar, minimum 12"]);
+});
+
+test("something other than the open modal covering the action bar is still caught", async ({
+  page,
+}) => {
+  const bar = box("actionbar", "position:fixed;bottom:0;left:0;right:0;height:60px");
+  const sheet = `<div role="dialog" aria-modal="true" data-testid="sheet-filters"
+    style="position:fixed;top:0;left:0;right:0;height:200px;z-index:2"></div>`;
+  await mount(
+    page,
+    bar + sheet + box("banner", "position:fixed;bottom:0;left:0;right:0;height:80px;z-index:3"),
+  );
+  expect(await checkActionBar(page)).toEqual(["action bar is covered by banner"]);
+});
+
 test("the bowl SVG node budget is 150 rendered nodes", async ({ page }) => {
   const defs = `<defs>${"<symbol><image/></symbol>".repeat(60)}</defs>`;
   const svg = (n: number) => `<svg>${defs}${"<circle r='1'/>".repeat(n - 1)}</svg>`;
@@ -151,10 +179,40 @@ test("grid columns follow the width breakpoints", async ({ page }) => {
     box(
       "grid",
       `display:grid;grid-template-columns:repeat(${String(cols)},1fr)`,
-      "<div>x</div>".repeat(6),
+      `<div style="grid-column:1/-1">filters</div>${'<div data-state="default">x</div>'.repeat(6)}`,
     );
   await mount(page, grid(2));
   expect(await checkGridColumns(page, 375)).toEqual([]);
   await mount(page, grid(3));
   expect(await checkGridColumns(page, 375)).toEqual(["grid has 3 columns at 375, expected 2"]);
+});
+
+test("a grid holding no ingredient cards, such as the Sauce step's pad, has no columns to check", async ({
+  page,
+}) => {
+  await mount(
+    page,
+    box(
+      "grid",
+      "display:grid;grid-template-columns:repeat(2,1fr)",
+      '<div style="grid-column:1/-1">pad</div>',
+    ),
+  );
+  expect(await checkGridColumns(page, 375)).toEqual([]);
+});
+
+test("cards wrapped away from the grid's direct children are caught, not skipped", async ({
+  page,
+}) => {
+  await mount(
+    page,
+    box(
+      "grid",
+      "display:grid;grid-template-columns:repeat(2,1fr)",
+      '<div><div data-state="default">x</div></div>'.repeat(4),
+    ),
+  );
+  expect(await checkGridColumns(page, 375)).toEqual([
+    "grid cards are not its direct children, so its columns cannot be counted",
+  ]);
 });
