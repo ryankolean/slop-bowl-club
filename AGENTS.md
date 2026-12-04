@@ -70,6 +70,7 @@ One task per branch and per worktree. The branch is named `t<NN>-<slug>`. The PR
 - Vitest for pure logic (`tests/unit`, `tests/contract`) and the Worker (`tests/worker`, via `@cloudflare/vitest-pool-workers` with local D1).
 - Playwright for flows (`tests/e2e`) and screens (`tests/visual`), using the dev fixture route `/dev/fixture/:id`.
 - Every bug fix starts with a failing test.
+- Every test and dev run is silent: automation (`navigator.webdriver`) and dev or fixtures builds hard-mute audio (opt in for dev with `VITE_SBC_SOUND=on`), and any local Playwright config must keep `--mute-audio` on Chromium.
 - Visual baselines change only in a PR whose body explains every changed image.
 
 ## Git and PRs
