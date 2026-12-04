@@ -1,6 +1,18 @@
 import { defineConfig, devices } from "@playwright/test";
+import { STORAGE_KEYS } from "./src/contracts/constants.ts";
 
 const isCI = Boolean(process.env["CI"]);
+const baseURL = "http://localhost:8787";
+
+// Playwright's WebKit has no mute switch, so e2e runs start with the app's sound toggle off instead
+// of playing pick sounds through the machine's speakers. Visual and a11y stay unset: they run in
+// headless Chromium, which is already muted, and sound off would change how the header toggle looks.
+const soundOff = {
+  cookies: [],
+  origins: [
+    { origin: baseURL, localStorage: [{ name: STORAGE_KEYS.local.sound, value: "false" }] },
+  ],
+};
 
 export default defineConfig({
   testDir: "./tests",
@@ -8,7 +20,7 @@ export default defineConfig({
   retries: isCI ? 1 : 0,
   ...(isCI ? { workers: 2 } : {}),
   reporter: isCI ? [["github"], ["html", { open: "never" }]] : [["list"]],
-  use: { baseURL: "http://localhost:8787", trace: "retain-on-failure" },
+  use: { baseURL, trace: "retain-on-failure" },
   expect: {
     toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: "disabled", caret: "hide" },
   },
@@ -17,12 +29,16 @@ export default defineConfig({
     {
       name: "e2e-chromium",
       testDir: "./tests/e2e",
-      use: { ...devices["Pixel 7"], viewport: { width: 375, height: 812 } },
+      use: { ...devices["Pixel 7"], viewport: { width: 375, height: 812 }, storageState: soundOff },
     },
     {
       name: "e2e-webkit",
       testDir: "./tests/e2e",
-      use: { ...devices["iPhone 13"], viewport: { width: 375, height: 812 } },
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 375, height: 812 },
+        storageState: soundOff,
+      },
     },
     // Each visual fixture sets its own viewport (375, 768 or 1280); see docs/factory/visual-checks.md.
     {
