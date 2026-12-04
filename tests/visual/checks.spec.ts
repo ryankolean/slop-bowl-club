@@ -151,6 +151,19 @@ test("an open modal sheet may cover the action bar, but a toast still keeps its 
   expect(await checkActionBar(page)).toEqual(["toast is -40 px above the action bar, minimum 12"]);
 });
 
+test("something other than the open modal covering the action bar is still caught", async ({
+  page,
+}) => {
+  const bar = box("actionbar", "position:fixed;bottom:0;left:0;right:0;height:60px");
+  const sheet = `<div role="dialog" aria-modal="true" data-testid="sheet-filters"
+    style="position:fixed;top:0;left:0;right:0;height:200px;z-index:2"></div>`;
+  await mount(
+    page,
+    bar + sheet + box("banner", "position:fixed;bottom:0;left:0;right:0;height:80px;z-index:3"),
+  );
+  expect(await checkActionBar(page)).toEqual(["action bar is covered by banner"]);
+});
+
 test("the bowl SVG node budget is 150 rendered nodes", async ({ page }) => {
   const defs = `<defs>${"<symbol><image/></symbol>".repeat(60)}</defs>`;
   const svg = (n: number) => `<svg>${defs}${"<circle r='1'/>".repeat(n - 1)}</svg>`;
@@ -186,4 +199,20 @@ test("a grid holding no ingredient cards, such as the Sauce step's pad, has no c
     ),
   );
   expect(await checkGridColumns(page, 375)).toEqual([]);
+});
+
+test("cards wrapped away from the grid's direct children are caught, not skipped", async ({
+  page,
+}) => {
+  await mount(
+    page,
+    box(
+      "grid",
+      "display:grid;grid-template-columns:repeat(2,1fr)",
+      '<div><div data-state="default">x</div></div>'.repeat(4),
+    ),
+  );
+  expect(await checkGridColumns(page, 375)).toEqual([
+    "grid cards are not its direct children, so its columns cannot be counted",
+  ]);
 });

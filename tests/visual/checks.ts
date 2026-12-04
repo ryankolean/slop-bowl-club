@@ -142,8 +142,8 @@ export async function checkActionBar(page: Page): Promise<string[]> {
         out.push("toast is " + Math.round(b.top - t.bottom) + " px above the action bar, minimum ${String(TOAST_GAP_PX)}");
     }
     const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-    const modal = document.querySelector('[aria-modal="true"]');
-    if (hit && !modal && !bar.contains(hit)) out.push("action bar is covered by " + (hit.getAttribute("data-testid") || hit.tagName.toLowerCase()));
+    const byModal = hit && hit.closest('[aria-modal="true"], [data-testid="scrim"]');
+    if (hit && !byModal && !bar.contains(hit)) out.push("action bar is covered by " + (hit.getAttribute("data-testid") || hit.tagName.toLowerCase()));
     return out;
   })()`);
 }
@@ -178,12 +178,17 @@ export async function checkGridColumns(page: Page, width: number): Promise<strin
     const g = document.querySelector('[data-testid="grid"]');
     if (!g) return 0;
     const lefts = new Set();
-    for (const c of g.querySelectorAll(":scope > [data-state]")) {
+    const cards = g.querySelectorAll(":scope > [data-state]");
+    // Cards nested deeper would read as "no cards" and skip the check, so say so instead.
+    if (cards.length === 0 && g.querySelector("[data-state]")) return -1;
+    for (const c of cards) {
       const r = c.getBoundingClientRect();
       if (r.width > 0) lefts.add(Math.round(r.left));
     }
     return lefts.size;
   })()`);
+  if (cols === -1)
+    return ["grid cards are not its direct children, so its columns cannot be counted"];
   if (cols === 0) return [];
   const want = gridColumnsFor(width);
   return cols === want
