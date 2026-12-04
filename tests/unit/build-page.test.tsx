@@ -1,8 +1,18 @@
 // The Build page (T30a): the builder composed from the real parts, the shared-link load and the
-// broken-link screen, Save to My bowls, and the mounted toast, offline and live regions.
+// broken-link screen, Save to My bowls, and the mounted toast, offline and live regions. The lazy
+// page loads once before the tests (support/buildPage.ts), so no test races its import.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from "vitest";
 import { App } from "../../src/App.tsx";
 import { clearToast } from "../../src/components/Toast/index.ts";
 import type { Bowl } from "../../src/contracts/domain.ts";
@@ -12,6 +22,7 @@ import { listBowls } from "../../src/state/myBowls.ts";
 import { initialState } from "../../src/state/reducer.ts";
 import type { BowlState } from "../../src/state/types.ts";
 import { useOverlay } from "../../src/state/ui.ts";
+import { BUILD_PAGE_LOAD_MS, loadBuildPage } from "./support/buildPage.ts";
 
 const BOWL: Bowl = {
   base: [{ id: "rice-jasmine", portion: "regular" }],
@@ -35,6 +46,8 @@ function OverlayReset() {
 }
 
 let push: MockInstance;
+
+beforeAll(loadBuildPage, BUILD_PAGE_LOAD_MS);
 
 beforeEach(() => {
   sessionStorage.clear();
