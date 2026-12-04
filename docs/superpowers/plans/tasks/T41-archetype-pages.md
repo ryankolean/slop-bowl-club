@@ -23,4 +23,4 @@ Branch `t41-archetype-pages`. Contracts: C2 (`ARCHETYPES`), C9 (`/bowls/:slug` m
 - [x] **Step 5:** `scripts/postbuild.d/10-prerender.mjs`, `20-sitemap.mjs`, `public/robots.txt`.
 - [x] **Step 6:** fixture `src/dev/fixtures/w13.ts`; e2e `tests/e2e/archetype.spec.ts` (every landing link resolves, Build this bowl, More bowls and Back).
 - [x] **Step 7:** `npm run verify`, `npm run test:e2e`, UI at 375 / 768 / 1280 with no horizontal scroll at 375 and no console errors.
-- [ ] **Step 8:** w13 baseline through `npm run test:visual:update` on the pushed branch, `visual-change` label.
+- [x] **Step 8:** w13 baseline through `npm run test:visual:update` on the pushed branch, `visual-change` label.
