@@ -42,5 +42,5 @@ Jira: SUMMIT-528. Wave 3, lane builder, depends on T30e. Owns: the plan's T30g r
       `SauceStation.harness.tsx`, and the harness-only unit case for d01.
 - [x] Prove: the five target tests `--repeat-each=20` on chromium and webkit with 3 vitest loops
       running (load average 71 to 100): 200 passed.
-- [x] Verify: `npm run verify`; the e2e suite (216 passed; only `export-render.spec.ts:148` fails,
-      red on main and owned by T35a).
+- [x] Verify after merging main: `npm run verify`; the e2e suite on both engines, 254 passed; the
+      five target tests x 20 again under load, 200 passed.
