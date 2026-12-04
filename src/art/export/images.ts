@@ -21,7 +21,10 @@ function toDataUri(blob: Blob): Promise<string> {
 async function load(src: string): Promise<string> {
   const res = await fetch(src);
   if (!res.ok) throw new Error(`inlineImages: ${String(res.status)} for ${src}`);
-  return toDataUri(await res.blob());
+  const blob = await res.blob();
+  // A missing asset can come back as the SPA's index.html with a 200: that would paint a hole.
+  if (!blob.type.startsWith("image/")) throw new Error(`inlineImages: not an image: ${src}`);
+  return toDataUri(blob);
 }
 
 /** Data URIs keyed by `src`, ready for renderBowlSvg's `imageData`. A failed fetch is retried next time. */

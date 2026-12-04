@@ -88,7 +88,8 @@ async function fontsReady(): Promise<void> {
 }
 
 function siteHost(): string {
-  const origin = SITE_ORIGIN ?? location.origin;
+  // `||`: an empty VITE_SITE_ORIGIN must fall back too.
+  const origin = SITE_ORIGIN || location.origin;
   return origin.replace(/^https?:\/\//, "").replace(/\/$/, "");
 }
 
@@ -99,33 +100,56 @@ function ingredientLine(bowl: Bowl, derived: DerivedBowl): string {
   return [...picks, ...derived.sauces.map((s) => s.name)].join(", ");
 }
 
-/** Greedy word wrap; the last allowed line ends in an ellipsis when text is left over. */
-function wrap(ctx: CanvasRenderingContext2D, text: string, width: number, max: number): string[] {
+/** `text`, cut to fit `width` with an ellipsis when it is too wide. */
+function fit(ctx: CanvasRenderingContext2D, text: string, width: number, more = false): string {
+  if (!more && ctx.measureText(text).width <= width) return text;
+  let s = text;
+  while (s && ctx.measureText(`${s}…`).width > width) s = s.slice(0, -1);
+  return `${s.trimEnd()}…`;
+}
+
+/**
+ * Greedy wrap of `units` (words, or whole macro labels) joined by `sep`, breaking only between
+ * units. At most `max` lines; the last one ends in an ellipsis when units are left over.
+ */
+export function wrap(
+  ctx: CanvasRenderingContext2D,
+  units: string[],
+  sep: string,
+  width: number,
+  max: number,
+): string[] {
   const lines: string[] = [];
   let line = "";
-  const words = text.split(/\s+/).filter(Boolean);
-  for (const word of words) {
-    const next = line ? `${line} ${word}` : word;
-    if (ctx.measureText(next).width <= width || !line) {
+  for (const unit of units) {
+    const next = line ? `${line}${sep}${unit}` : unit;
+    if (ctx.measureText(next).width <= width) {
       line = next;
       continue;
     }
-    lines.push(line);
-    line = word;
+    if (line) lines.push(line);
     if (lines.length === max) {
-      // `word` and everything after it did not fit.
-      let last = lines[max - 1] ?? "";
-      while (last && ctx.measureText(`${last}…`).width > width) last = last.slice(0, -1);
-      lines[max - 1] = `${last.trimEnd()}…`;
+      lines[max - 1] = fit(ctx, lines[max - 1] ?? "", width, true);
       return lines;
     }
+    line = fit(ctx, unit, width);
   }
   if (line) lines.push(line);
   return lines;
 }
 
+const words = (text: string): string[] => text.split(/\s+/).filter(Boolean);
+
 function font(weight: number, px: number, family: string): string {
   return `${String(weight)} ${String(px)}px ${family}`;
+}
+
+/** Pill metrics at text size `px`: one source for measuring and drawing. */
+function pillBox(ctx: CanvasRenderingContext2D, label: string, px: number) {
+  const padX = px * 0.6;
+  const dot = px * 0.36;
+  const textX = padX + dot * 2 + px * 0.4;
+  return { padX, dot, textX, w: textX + ctx.measureText(label).width + padX, h: px * 1.6 };
 }
 
 function pill(
@@ -136,47 +160,51 @@ function pill(
   color: string,
   px: number,
 ): number {
-  ctx.font = font(600, px, FONT.body);
-  const padX = px * 0.6;
-  const dot = px * 0.36;
-  const h = px * 1.6;
-  const w = padX + dot * 2 + px * 0.4 + ctx.measureText(label).width + padX;
+  const b = pillBox(ctx, label, px);
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, h / 2);
+  ctx.roundRect(x, y, b.w, b.h, b.h / 2);
   ctx.fillStyle = COLOR.card;
   ctx.fill();
   ctx.lineWidth = Math.max(2, px * 0.1);
   ctx.strokeStyle = color;
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(x + padX + dot, y + h / 2, dot, 0, 2 * Math.PI);
+  ctx.arc(x + b.padX + b.dot, y + b.h / 2, b.dot, 0, 2 * Math.PI);
   ctx.fillStyle = color;
   ctx.fill();
   ctx.fillStyle = COLOR.ink;
   ctx.textBaseline = "middle";
-  ctx.fillText(label, x + padX + dot * 2 + px * 0.4, y + h / 2);
+  ctx.fillText(label, x + b.textX, y + b.h / 2);
   ctx.textBaseline = "alphabetic";
-  return w;
+  return b.w;
 }
 
-/** The bowl's allergen tags, wrapped to the column. Returns the y below them. */
-function tags(ctx: CanvasRenderingContext2D, list: Allergen[], col: Box, y: number, px: number) {
+/** The bowl's allergen tags, wrapped to the column, never past `maxY`. Returns the y below them. */
+function tags(
+  ctx: CanvasRenderingContext2D,
+  list: Allergen[],
+  col: Box,
+  top: number,
+  maxY: number,
+  px: number,
+) {
   const items = list.length
     ? list.map((a) => ({ label: ALLERGEN_LABEL[a], color: COLOR.allergen[a] }))
     : [{ label: "No major allergens", color: COLOR.ink2 }];
-  const h = px * 1.6;
   const gap = px * 0.4;
   let x = col.x;
+  let y = top;
   ctx.font = font(600, px, FONT.body);
   for (const t of items) {
-    const w = px * 2.2 + ctx.measureText(t.label).width;
-    if (x > col.x && x + w > col.x + col.w) {
+    const b = pillBox(ctx, t.label, px);
+    if (x > col.x && x + b.w > col.x + col.w) {
       x = col.x;
-      y += h + gap;
+      y += b.h + gap;
     }
+    if (y + b.h > maxY) return y - gap;
     x += pill(ctx, x, y, t.label, t.color, px) + gap;
   }
-  return y + h;
+  return y + px * 1.6;
 }
 
 /** All nine allergens with their colors, the bowl's at full strength: the key to the tags. */
@@ -184,13 +212,15 @@ function legend(
   ctx: CanvasRenderingContext2D,
   present: Allergen[],
   col: Box,
-  y: number,
+  top: number,
+  maxY: number,
   px: number,
 ) {
   const size = Math.round(px * 0.7);
   ctx.font = font(500, size, FONT.body);
   const gap = size * 0.9;
   let x = col.x;
+  let y = top;
   for (const a of ALLERGENS) {
     const label = ALLERGEN_LABEL[a];
     const w = size * 1.1 + ctx.measureText(label).width;
@@ -198,6 +228,7 @@ function legend(
       x = col.x;
       y += size * 1.6;
     }
+    if (y > maxY) return;
     ctx.globalAlpha = present.includes(a) ? 1 : 0.45;
     ctx.beginPath();
     ctx.arc(x + size * 0.35, y - size * 0.35, size * 0.35, 0, 2 * Math.PI);
@@ -208,23 +239,24 @@ function legend(
     ctx.globalAlpha = 1;
     x += w + gap;
   }
-  return y;
 }
 
 function drawText(ctx: CanvasRenderingContext2D, l: Layout, bowl: Bowl, derived: DerivedBowl) {
   const col = l.text;
   const { size } = l;
+  // Everything above the URL line, with a gap.
+  const maxY = col.y + col.h - size.url * 1.6;
   let y = col.y;
   ctx.fillStyle = COLOR.ink;
   ctx.font = font(800, size.name, FONT.display);
-  for (const line of wrap(ctx, derived.name, col.w, l.lines.name)) {
+  for (const line of wrap(ctx, words(derived.name), " ", col.w, l.lines.name)) {
     y += size.name * 1.1;
     ctx.fillText(line, col.x, y);
   }
   y += size.body * 0.6;
   ctx.font = font(400, size.body, FONT.body);
   ctx.fillStyle = COLOR.ink2;
-  for (const line of wrap(ctx, ingredientLine(bowl, derived), col.w, l.lines.body)) {
+  for (const line of wrap(ctx, words(ingredientLine(bowl, derived)), " ", col.w, l.lines.body)) {
     y += size.body * 1.35;
     ctx.fillText(line, col.x, y);
   }
@@ -238,15 +270,15 @@ function drawText(ctx: CanvasRenderingContext2D, l: Layout, bowl: Bowl, derived:
   ctx.font = font(700, size.macros, FONT.body);
   ctx.fillStyle = COLOR.ink;
   y += size.macros * 0.6;
-  for (const line of wrap(ctx, macros.join("   "), col.w, 2)) {
+  for (const line of wrap(ctx, macros, "   ", col.w, 2)) {
     y += size.macros * 1.25;
     ctx.fillText(line, col.x, y);
   }
-  y = tags(ctx, derived.allergens, col, y + size.tag, size.tag);
-  if (l.legend) legend(ctx, derived.allergens, col, y + size.tag * 1.6, size.tag);
+  y = tags(ctx, derived.allergens, col, y + size.tag, maxY, size.tag);
+  if (l.legend) legend(ctx, derived.allergens, col, y + size.tag * 1.6, maxY, size.tag);
   ctx.font = font(800, size.url, FONT.display);
   ctx.fillStyle = COLOR.accent;
-  ctx.fillText(siteHost(), col.x, col.y + col.h);
+  ctx.fillText(fit(ctx, siteHost(), col.w), col.x, col.y + col.h);
 }
 
 /** Render one card. Throws when an asset cannot load, so the caller can show its Retry toast. */

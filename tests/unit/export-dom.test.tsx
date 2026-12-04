@@ -253,4 +253,38 @@ describe("export copy", () => {
     tl.progress(1);
     expect(snapshot(svg)).toEqual(before);
   });
+
+  it("inlines each piece atlas once, however many frames use it", async () => {
+    const { renderBowlSvg, bowlImageSrcs } = await import("../../src/art/export/svg.ts");
+    const { deriveBowl } = await import("../../src/lib/derive.ts");
+    const bowl = BOWLS["full"] as Bowl;
+    const imageData = Object.fromEntries(
+      bowlImageSrcs(bowl).map((s) => [
+        s,
+        s === "/atlas-test.webp" ? "data:image/webp;base64,ATLAS" : "data:,x",
+      ]),
+    );
+    const svg = renderBowlSvg(bowl, deriveBowl(bowl), {
+      size: 1000,
+      images: "data-uri",
+      imageData,
+    });
+    // Three items share the mocked atlas; each gets its own atlas image, never one per frame.
+    expect(svg.split("base64,ATLAS")).toHaveLength(3 + 1);
+  });
+
+  it("keeps one copy at a time, since the copies share their ids", async () => {
+    const first = await mountExport(BOWLS["full"] as Bowl);
+    const second = await mountExport(BOWLS["one of each"] as Bowl);
+    expect(document.querySelectorAll('[data-export="bowl"]')).toHaveLength(1);
+    expect(first.host.isConnected).toBe(false);
+    expect(second.host.isConnected).toBe(true);
+  });
+
+  it("refuses malformed SVG instead of mounting a broken copy", async () => {
+    const { mountExportBowl } = await import("../../src/art/export/dom.ts");
+    expect(() => mountExportBowl("<svg xmlns='http://www.w3.org/2000/svg'><g></svg>")).toThrow(
+      /malformed/,
+    );
+  });
 });

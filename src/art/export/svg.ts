@@ -220,20 +220,30 @@ function defs(list: Item[], href: (src: string) => string): string {
     el("stop", { offset: "0", "stop-color": COLOR.card, "stop-opacity": 0.55 }) +
       el("stop", { offset: "1", "stop-color": COLOR.card, "stop-opacity": 0 }),
   );
+  // Each atlas is one `<image>` that its frame symbols `<use>`, so a data URI appears once, not
+  // once per frame.
   const symbols = uniqueArt(list)
-    .flatMap((art) =>
-      (art.pieces?.frames ?? []).map(([x, y, w, h], i) =>
-        el(
-          "symbol",
-          { id: frameId(ID, art.id, i), viewBox: `${fmt(x)} ${fmt(y)} ${fmt(w)} ${fmt(h)}` },
-          el("image", {
-            href: href(art.pieces?.atlas.src ?? ""),
-            width: art.pieces?.atlas.w,
-            height: art.pieces?.atlas.h,
-          }),
+    .flatMap((art) => {
+      const pieces = art.pieces;
+      if (!pieces) return [];
+      const atlasId = `${ID}-atlas-${art.id}`;
+      const atlas = el("image", {
+        id: atlasId,
+        href: href(pieces.atlas.src),
+        width: pieces.atlas.w,
+        height: pieces.atlas.h,
+      });
+      return [
+        atlas,
+        ...pieces.frames.map(([x, y, w, h], i) =>
+          el(
+            "symbol",
+            { id: frameId(ID, art.id, i), viewBox: `${fmt(x)} ${fmt(y)} ${fmt(w)} ${fmt(h)}` },
+            el("use", { href: `#${atlasId}` }),
+          ),
         ),
-      ),
-    )
+      ];
+    })
     .join("");
   const clips = list
     .map((i) =>
