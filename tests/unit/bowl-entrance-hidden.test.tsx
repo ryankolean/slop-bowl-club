@@ -1,7 +1,9 @@
 // T25b: a new pick waits up to 300 ms for its art to decode before its C7 entrance starts (spec,
 // Ingredient art). Until then it must not paint at its end state, or it pops in, vanishes and then
 // animates. Here image decoding never resolves and the clock is fake, so only the 300 ms cap ends
-// the wait.
+// the wait. GSAP keeps its own clock: its ticker reads the real Date.now and, unless faked, steps on
+// real animation frames, so a frame landing mid-test (likely on a loaded CI runner) moved the entrance
+// past its start state. Its frames are faked too, so motion only advances when the test says so.
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,11 +12,13 @@ import type { Bowl } from "../../src/contracts/domain.ts";
 type BowlMod = typeof import("../../src/components/Bowl/index.ts");
 type StoreMod = typeof import("../../src/state/store.tsx");
 type RegistryMod = typeof import("../../src/motion/registry.ts");
+type Gsap = (typeof import("../../src/motion/gsap.ts"))["gsap"];
 
 let root: Root | null = null;
 let B: BowlMod;
 let store: StoreMod;
 let registry: RegistryMod;
+let gsap: Gsap;
 let dispatch: ReturnType<StoreMod["useBowl"]>["dispatch"] | null = null;
 let decodes = 0;
 
@@ -108,11 +112,17 @@ async function settle() {
   });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.resetModules();
   decodes = 0;
   vi.stubGlobal("Image", NeverDecodes);
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  ({ gsap } = await import("../../src/motion/gsap.ts"));
+  // The ticker picks up requestAnimationFrame when it wakes, so it sleeps across the swap.
+  gsap.ticker.sleep();
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"],
+  });
+  gsap.ticker.wake();
 });
 
 afterEach(() => {
@@ -123,7 +133,9 @@ afterEach(() => {
   dispatch = null;
   document.body.innerHTML = "";
   sessionStorage.clear();
+  gsap.ticker.sleep();
   vi.useRealTimers();
+  gsap.ticker.wake();
   vi.unstubAllGlobals();
   delete document.documentElement.dataset["reducedMotion"];
 });
