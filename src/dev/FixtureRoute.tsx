@@ -137,11 +137,12 @@ export function FixtureRoute({ id }: { id: string }) {
       data-fixture={fixture.id}
       data-fixture-ready={String(ready)}
     >
-      {/* Keyed by the art mode: memoized art from the other mode never survives a switch. */}
+      {/* Keyed by the fixture and the art mode: a new id mounts a fresh store with its own state,
+          and memoized art from the other mode never survives a switch. */}
       {fixture.harness === "primitives" ? (
         <PrimitivesHarness />
       ) : (
-        <App key={artMode} {...appProps(fixture)} />
+        <App key={`${fixture.id}:${artMode}`} {...appProps(fixture)} />
       )}
     </div>
   );
