@@ -6,7 +6,7 @@
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { manifest } from "../../art/manifest.ts";
+import { findArt } from "../../art/placement.ts";
 import { createFeedback } from "../../audio/feedback.ts";
 import type { Macros } from "../../contracts/domain.ts";
 import type { IngredientCardProps } from "../../contracts/ui.ts";
@@ -63,8 +63,8 @@ export function IngredientCard({
 }: IngredientCardComponentProps) {
   const { id, name, allergens, form } = ingredient;
   const selected = pick !== null;
-  const art = manifest[id];
-  const linen = manifest["linen"]?.hero.src;
+  const art = findArt(id);
+  const linen = findArt("linen")?.hero.src;
   const src = art?.hero.src;
 
   const [artState, setArtState] = useState<ArtState>(src ? "loading" : "failed");

@@ -1,6 +1,8 @@
 // @ts-check
 // Contract C6: writes the gitignored src/art/{manifest.ts,credits.json,version.ts}.
 // Every id starts from its placeholder; a kit sidecar src/art/kits/<id>/kit.json replaces it.
+// The manifest also exports `placeholders`: the placeholder entry of every id a kit replaced, which
+// getArt serves in the fixtures' "placeholder" art mode (T18a), so kits never move UI baselines.
 // ART_VERSION hashes every input to a rendered preview, so any art change gives a new version.
 // Usage: node scripts/art/build-manifest.mjs [--root <repo dir>]  (tests pass a throwaway copy)
 import { createHash } from "node:crypto";
@@ -165,25 +167,30 @@ for (const file of readdirSync(bottles)
   credits.set(id, { id, ...credit, placeholder: true });
 }
 const stubSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320"><circle cx="160" cy="160" r="120" fill="${PLACEHOLDER_DOMINANT}"/></svg>`;
-for (const id of VECTOR_STUB_IDS) {
-  const credit = {
+/** @param {string} id @returns {Entry} */
+const vectorStub = (id) => ({
+  id,
+  hero: { src: `data:image/svg+xml,${encodeURIComponent(stubSvg)}`, w: 320, h: 320 },
+  dominant: PLACEHOLDER_DOMINANT,
+  credit: {
     kind: "generated",
     source: "scripts/art/build-manifest.mjs",
     author: "Slop Bowl Club",
     license: "MIT",
-  };
-  entries.set(id, {
-    id,
-    hero: { src: `data:image/svg+xml,${encodeURIComponent(stubSvg)}`, w: 320, h: 320 },
-    dominant: PLACEHOLDER_DOMINANT,
-    credit,
-    placeholder: true,
-  });
-  credits.set(id, { id, ...credit, placeholder: true });
+  },
+  placeholder: true,
+});
+for (const id of VECTOR_STUB_IDS) {
+  const entry = vectorStub(id);
+  entries.set(id, entry);
+  credits.set(id, { id, ...entry.credit, placeholder: true });
 }
 for (const id of SHARED_ART_IDS) if (!entries.has(id)) fail(`no placeholder for shared id ${id}`);
 
-// 2. Kits replace placeholders (or add new ids).
+// 2. Kits replace placeholders (or add new ids). The replaced placeholder, or the vector stub for
+// a new id, is kept in `placeholders`.
+/** @type {Map<string, Entry>} */
+const replaced = new Map();
 const kitsDir = join(art, "kits");
 const schema = readJson(join(art, "kit.schema.json"));
 const kitIds = existsSync(kitsDir)
@@ -228,6 +235,7 @@ for (const dir of kitIds) {
       frames: kit.pieces.frames,
     };
   if (errors.length > 0) fail(`${where} is invalid:\n  ${errors.join("\n  ")}`);
+  replaced.set(dir, entries.get(dir) ?? vectorStub(dir));
   entries.set(dir, entry);
   credits.set(dir, { id: dir, ...kit.credit, placeholder: kit.placeholder });
 }
@@ -274,17 +282,19 @@ function writeIfChanged(path, content) {
   writeFileSync(path, content);
 }
 const ids = [...entries.keys()].sort();
-const body = JSON.stringify(
-  Object.fromEntries(ids.map((id) => [id, entries.get(id)])),
-  null,
-  2,
-).replace(/"\\u0000(img\d+)\\u0000"/g, "$1");
+/** @param {Map<string, Entry>} map */
+const literal = (map) =>
+  JSON.stringify(
+    Object.fromEntries([...map.keys()].sort().map((id) => [id, map.get(id)])),
+    null,
+    2,
+  ).replace(/"\\u0000(img\d+)\\u0000"/g, "$1");
 const importLines = [...imports].map(
   ([rel, name]) => `import ${name} from "./${rel}?url&no-inline";`,
 );
 writeIfChanged(
   join(art, "manifest.ts"),
-  `${HEADER}import type { Manifest } from "./types.ts";\n${importLines.join("\n")}\n\nexport const manifest: Manifest = ${body};\n`,
+  `${HEADER}import type { Manifest } from "./types.ts";\n${importLines.join("\n")}\n\nexport const manifest: Manifest = ${literal(entries)};\n\nexport const placeholders: Manifest = ${literal(replaced)};\n`,
 );
 writeIfChanged(
   join(art, "credits.json"),

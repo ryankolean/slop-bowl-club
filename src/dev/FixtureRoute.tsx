@@ -3,6 +3,7 @@
 // `data-fixture-ready` turns true once the page is safe to measure or screenshot.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { App } from "../App.tsx";
+import { setArtMode } from "../art/placement.ts";
 import type { AppProps, Fixture } from "../contracts/ui.ts";
 import { finishAll } from "../motion/registry.ts";
 import { matchRoute } from "../router.ts";
@@ -71,6 +72,19 @@ export function FixtureRoute({ id }: { id: string }) {
   }
   const host = useRef<HTMLDivElement>(null);
   const page = fixture && fixture.harness !== "primitives" ? pageRoot(fixture) : null;
+
+  // C9 `flags.art`: set during render, so the app below already reads this fixture's art on its
+  // first render. Baselines force "placeholder", so it is also the default; a kit fixture opts in.
+  const artMode = fixture?.flags?.art ?? "placeholder";
+  setArtMode(artMode);
+  // Set again on (re)mount, since a StrictMode remount runs the cleanup first. Leaving the route
+  // restores kits, so the rest of the app draws what production does.
+  useLayoutEffect(() => {
+    setArtMode(artMode);
+    return () => {
+      setArtMode("kits");
+    };
+  }, [artMode]);
 
   // Before paint, so no frame renders with motion on.
   useLayoutEffect(() => {
