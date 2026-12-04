@@ -1,6 +1,6 @@
 # T26: protein meter
 
-Jira: SUMMIT-478. Contracts: `docs/factory/contracts.md` C8 (tokens), C9 (`ProteinMeterProps = { macros: Macros }`, test id `meter-value`), C12 (test layout). Owns `src/components/ProteinMeter/`, new `tests/unit/*` files and this plan.
+Jira: SUMMIT-478. Contracts: `docs/factory/contracts.md` C8 (tokens), C9 (`ProteinMeterProps = { macros: Macros }`, test id `meter-value`, renamed to `protein-meter-value` in T30a), C12 (test layout). Owns `src/components/ProteinMeter/`, new `tests/unit/*` files and this plan.
 
 ## Steps
 

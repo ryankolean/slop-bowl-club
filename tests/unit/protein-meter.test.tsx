@@ -55,7 +55,7 @@ describe("protein meter", () => {
     expect(meter?.getAttribute("aria-valuemin")).toBe("0");
     expect(meter?.getAttribute("aria-valuemax")).toBe("50");
     expect(meter?.getAttribute("aria-label")).toBe("Protein");
-    expect(meter?.getAttribute("data-testid")).toBe("meter-value");
+    expect(meter?.getAttribute("data-testid")).toBe("protein-meter-value");
   });
 
   it("reads the grams and the last mark passed", () => {
@@ -76,59 +76,64 @@ describe("protein meter", () => {
     const meter = host.querySelector('[role="meter"]');
     expect(meter?.getAttribute("aria-valuenow")).toBe("64");
     expect(meter?.getAttribute("aria-valuemax")).toBe("64");
-    expect(gsap.getProperty(q("meter-fill"), "scaleX")).toBe(1);
+    expect(gsap.getProperty(q("protein-meter-fill"), "scaleX")).toBe(1);
   });
 
   it("draws ticks at 20, 30 and 40 grams and marks the ones reached", () => {
     render(m(32));
-    expect(q("meter-tick-20").style.left).toBe("40%");
-    expect(q("meter-tick-30").style.left).toBe("60%");
-    expect(q("meter-tick-40").style.left).toBe("80%");
-    expect(q("meter-tick-20").dataset["reached"]).toBe("true");
-    expect(q("meter-tick-30").dataset["reached"]).toBe("true");
-    expect(q("meter-tick-40").dataset["reached"]).toBe("false");
-    expect(q("meter-tick-20").closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(q("protein-meter-tick-20").style.left).toBe("40%");
+    expect(q("protein-meter-tick-30").style.left).toBe("60%");
+    expect(q("protein-meter-tick-40").style.left).toBe("80%");
+    expect(q("protein-meter-tick-20").dataset["reached"]).toBe("true");
+    expect(q("protein-meter-tick-30").dataset["reached"]).toBe("true");
+    expect(q("protein-meter-tick-40").dataset["reached"]).toBe("false");
+    expect(q("protein-meter-tick-20").closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
   it("hides the counting numbers and gives screen readers the final values", () => {
     render(m(32, 612, 71, 19));
-    for (const id of ["meter-count", "meter-kcal-count", "meter-carbs-count", "meter-fat-count"]) {
+    for (const id of [
+      "protein-meter-count",
+      "protein-meter-kcal-count",
+      "protein-meter-carbs-count",
+      "protein-meter-fat-count",
+    ]) {
       expect(q(id).getAttribute("aria-hidden")).toBe("true");
     }
-    expect(q("meter-kcal").textContent).toContain("612 kcal");
-    expect(q("meter-carbs").textContent).toContain("71 g carbs");
-    expect(q("meter-fat").textContent).toContain("19 g fat");
+    expect(q("protein-meter-kcal").textContent).toContain("612 kcal");
+    expect(q("protein-meter-carbs").textContent).toContain("71 g carbs");
+    expect(q("protein-meter-fat").textContent).toContain("19 g fat");
   });
 
   it("shows the values at once on first render", () => {
     render(m(32, 612, 71, 19));
-    expect(q("meter-count").textContent).toBe("32");
-    expect(q("meter-kcal-count").textContent).toBe("612");
-    expect(gsap.getProperty(q("meter-fill"), "scaleX")).toBe(0.64);
+    expect(q("protein-meter-count").textContent).toBe("32");
+    expect(q("protein-meter-kcal-count").textContent).toBe("612");
+    expect(gsap.getProperty(q("protein-meter-fill"), "scaleX")).toBe(0.64);
   });
 
   it("counts up to a new value and fills the bar with a transform", () => {
     render(m(10, 300, 40, 10));
     render(m(32, 612, 71, 19));
-    expect(q("meter-count").textContent).not.toBe("32");
+    expect(q("protein-meter-count").textContent).not.toBe("32");
     expect(host.querySelector('[role="meter"]')?.getAttribute("aria-valuenow")).toBe("32");
     act(() => {
       finishAll();
     });
-    expect(q("meter-count").textContent).toBe("32");
-    expect(q("meter-kcal-count").textContent).toBe("612");
-    expect(q("meter-carbs-count").textContent).toBe("71");
-    expect(q("meter-fat-count").textContent).toBe("19");
-    expect(gsap.getProperty(q("meter-fill"), "scaleX")).toBe(0.64);
-    expect(q("meter-fill").style.width).toBe("");
+    expect(q("protein-meter-count").textContent).toBe("32");
+    expect(q("protein-meter-kcal-count").textContent).toBe("612");
+    expect(q("protein-meter-carbs-count").textContent).toBe("71");
+    expect(q("protein-meter-fat-count").textContent).toBe("19");
+    expect(gsap.getProperty(q("protein-meter-fill"), "scaleX")).toBe(0.64);
+    expect(q("protein-meter-fill").style.width).toBe("");
   });
 
   it("jumps to the new value under reduced motion", () => {
     document.documentElement.dataset["reducedMotion"] = "true";
     render(m(10));
     render(m(32));
-    expect(q("meter-count").textContent).toBe("32");
-    expect(gsap.getProperty(q("meter-fill"), "scaleX")).toBe(0.64);
+    expect(q("protein-meter-count").textContent).toBe("32");
+    expect(gsap.getProperty(q("protein-meter-fill"), "scaleX")).toBe(0.64);
   });
 
   it("jumps to the new value when the system asks for reduced motion", () => {
@@ -139,7 +144,7 @@ describe("protein meter", () => {
     try {
       render(m(10));
       render(m(32));
-      expect(q("meter-count").textContent).toBe("32");
+      expect(q("protein-meter-count").textContent).toBe("32");
     } finally {
       vi.unstubAllGlobals();
     }

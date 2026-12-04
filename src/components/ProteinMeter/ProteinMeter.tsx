@@ -103,7 +103,7 @@ export function ProteinMeter({ macros }: ProteinMeterProps) {
     <span
       aria-hidden="true"
       className={styles["num"]}
-      data-testid={k === "protein" ? "meter-count" : `meter-${k}-count`}
+      data-testid={k === "protein" ? "protein-meter-count" : `protein-meter-${k}-count`}
       ref={(el) => {
         counts.current[k] = el;
       }}
@@ -122,18 +122,18 @@ export function ProteinMeter({ macros }: ProteinMeterProps) {
         aria-valuenow={r.protein}
         aria-valuetext={meterText(r.protein)}
         className={styles["main"]}
-        data-testid="meter-value"
+        data-testid="protein-meter-value"
       >
         <div aria-hidden="true" className={styles["bar"]}>
           <div className={styles["track"]}>
-            <div className={styles["fill"]} data-testid="meter-fill" ref={fill} />
+            <div className={styles["fill"]} data-testid="protein-meter-fill" ref={fill} />
           </div>
           {METER_TICKS.map((t) => (
             <span
               key={t}
               className={styles["tick"]}
               data-reached={String(r.protein >= t)}
-              data-testid={`meter-tick-${t}`}
+              data-testid={`protein-meter-tick-${t}`}
               style={{ left: `${(t / METER_MAX) * 100}%` }}
             >
               <span className={styles["mark"]} data-pop={t} />
@@ -148,17 +148,17 @@ export function ProteinMeter({ macros }: ProteinMeterProps) {
         </span>
       </div>
       <p className={styles["side"]}>
-        <span data-testid="meter-kcal">
+        <span data-testid="protein-meter-kcal">
           {counter("kcal")}
           <span aria-hidden="true"> kcal</span>
           <span className={styles["sr"]}>{r.kcal} kcal</span>
         </span>
-        <span data-testid="meter-carbs">
+        <span data-testid="protein-meter-carbs">
           <span aria-hidden="true"> / C </span>
           {counter("carbs")}
           <span className={styles["sr"]}>{r.carbs} g carbs</span>
         </span>
-        <span data-testid="meter-fat">
+        <span data-testid="protein-meter-fat">
           <span aria-hidden="true"> / F </span>
           {counter("fat")}
           <span className={styles["sr"]}>{r.fat} g fat</span>
