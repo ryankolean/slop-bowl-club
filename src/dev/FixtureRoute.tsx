@@ -3,6 +3,7 @@
 // `data-fixture-ready` turns true once the page is safe to measure or screenshot.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { App } from "../App.tsx";
+import { setArtMode } from "../art/placement.ts";
 import type { AppProps, Fixture } from "../contracts/ui.ts";
 import { finishAll } from "../motion/registry.ts";
 import { matchRoute } from "../router.ts";
@@ -72,6 +73,26 @@ export function FixtureRoute({ id }: { id: string }) {
   const host = useRef<HTMLDivElement>(null);
   const page = fixture && fixture.harness !== "primitives" ? pageRoot(fixture) : null;
 
+  // C9 `flags.art`: set during render, so the app below already reads this fixture's art on its
+  // first render. Baselines force "placeholder", so it is also the default; a kit fixture opts in.
+  const artMode = fixture?.flags?.art ?? "placeholder";
+  setArtMode(artMode);
+  // Leaving the route restores kits, so the rest of the app draws what production does. The reset
+  // waits a microtask and skips if the route is mounted again by then: a StrictMode remount runs
+  // this cleanup and then the children's layout effects before ours, and those must still read the
+  // fixture's art.
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    setArtMode(artMode);
+    return () => {
+      mounted.current = false;
+      queueMicrotask(() => {
+        if (!mounted.current) setArtMode("kits");
+      });
+    };
+  }, [artMode]);
+
   // Before paint, so no frame renders with motion on.
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -116,7 +137,12 @@ export function FixtureRoute({ id }: { id: string }) {
       data-fixture={fixture.id}
       data-fixture-ready={String(ready)}
     >
-      {fixture.harness === "primitives" ? <PrimitivesHarness /> : <App {...appProps(fixture)} />}
+      {/* Keyed by the art mode: memoized art from the other mode never survives a switch. */}
+      {fixture.harness === "primitives" ? (
+        <PrimitivesHarness />
+      ) : (
+        <App key={artMode} {...appProps(fixture)} />
+      )}
     </div>
   );
 }
