@@ -63,6 +63,26 @@ describe("image cards", () => {
     expect(render).toHaveBeenCalledTimes(2);
   });
 
+  it("stops warming an older bowl once a newer one is being shown", async () => {
+    let release: () => void = () => undefined;
+    render.mockImplementationOnce(
+      () =>
+        new Promise<Blob>((resolve) => {
+          release = () => {
+            resolve(new Blob(["old"]));
+          };
+        }),
+    );
+    const older = warmCards("older", BOWL, DERIVED);
+    await warmCards(CODE, BOWL, DERIVED);
+    release();
+    await older;
+    // The older bowl never rendered its square, and the current bowl's cards are still held.
+    expect(render).toHaveBeenCalledTimes(3);
+    expect(readyCard(CODE, "story")).not.toBeNull();
+    expect(readyCard(CODE, "square")).not.toBeNull();
+  });
+
   it("forgets a failed render so the next ask tries again", async () => {
     render.mockRejectedValueOnce(new Error("no canvas"));
     await warmCards(CODE, BOWL, DERIVED);

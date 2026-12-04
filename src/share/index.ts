@@ -66,6 +66,8 @@ export function browserUploadDeps(): UploadDeps {
   };
 }
 
+let latest: string | null = null;
+
 function whenIdle(run: () => void): void {
   setTimeout(() => {
     // Safari has no requestIdleCallback.
@@ -77,7 +79,10 @@ function whenIdle(run: () => void): void {
 /** Called by the Reveal on mount: renders the cards and uploads the 1200x630 preview once, in idle time. */
 export function schedulePreviewUpload(code: string, bowl: Bowl, derived: DerivedBowl): void {
   if (typeof window === "undefined") return;
+  latest = code;
   whenIdle(() => {
+    // A Reveal that was replaced before its idle turn came: the newer one does the work.
+    if (latest !== code) return;
     void warmCards(code, bowl, derived).then(() => {
       if (!TURNSTILE_SITE_KEY) return;
       return uploadPreview(code, bowl, derived, browserUploadDeps());

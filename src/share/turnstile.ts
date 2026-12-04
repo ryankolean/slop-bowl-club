@@ -44,15 +44,21 @@ export function createTurnstile(env: TurnstileEnv): TurnstileClient {
     if (env.win.turnstile) return Promise.resolve(env.win.turnstile);
     loading ??= new Promise<TurnstileApi | null>((resolve) => {
       const s = env.document.createElement("script");
-      s.src = TURNSTILE_SCRIPT;
-      s.async = true;
-      s.onload = () => {
-        resolve(env.win.turnstile ?? null);
-      };
-      s.onerror = () => {
+      const fail = () => {
+        clearTimeout(stalled);
         s.remove();
         resolve(null);
       };
+      // A request that never settles (flaky network, a blocker that holds it) must not hold every
+      // later upload in the session: give up on it after the same timeout as the widget.
+      const stalled = setTimeout(fail, env.timeoutMs ?? TOKEN_TIMEOUT_MS);
+      s.src = TURNSTILE_SCRIPT;
+      s.async = true;
+      s.onload = () => {
+        clearTimeout(stalled);
+        resolve(env.win.turnstile ?? null);
+      };
+      s.onerror = fail;
       env.document.head.append(s);
     }).then((api) => {
       // A blocked script may load next time (back online, extension off): let it try again.

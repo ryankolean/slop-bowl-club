@@ -184,10 +184,11 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
   const code = derived ? encode(state.bowl) : "";
 
   // The desktop share popover points at whichever share button opened it. Safari does not focus a
-  // clicked button, so the body there means "use the sheet's default anchor".
+  // clicked button (focus stays on the body or the Reveal's name), so anything but a focused
+  // button means "use the sheet's default anchor", Share image.
   const openShare = () => {
     const el = document.activeElement;
-    shareAnchor.current = el instanceof HTMLElement && el !== document.body ? el : null;
+    shareAnchor.current = el instanceof HTMLButtonElement ? el : null;
     setOverlay("share");
   };
   // Video export (T45) is offered only where the browser can do it.

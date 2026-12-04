@@ -83,6 +83,22 @@ describe("turnstile client", () => {
     expect(api.remove).toHaveBeenCalled();
   });
 
+  it("gives up on a script that never loads, and tries a fresh one next time", async () => {
+    vi.useFakeTimers();
+    const win: { turnstile?: TurnstileApi } = {};
+    const t = createTurnstile({ document, win, siteKey: "k", timeoutMs: 50 });
+    const first = t.token("img", "c");
+    await vi.advanceTimersByTimeAsync(60);
+    expect(await first).toBe(null);
+    expect(document.head.querySelector("script")).toBeNull();
+    const second = t.token("img", "c");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(document.head.querySelectorAll("script")).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(60);
+    expect(await second).toBe(null);
+    vi.useRealTimers();
+  });
+
   it("loads the script on first use and answers null when it is blocked, then tries again", async () => {
     const win: { turnstile?: TurnstileApi } = {};
     const t = createTurnstile({ document, win, siteKey: "k" });

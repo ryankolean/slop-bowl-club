@@ -111,6 +111,8 @@ function watchPile(src: string, color: string) {
   return (el: SVGImageElement | null) => {
     if (!el || el.dataset["watched"] === src || typeof el.getBBox !== "function") return;
     el.dataset["watched"] = src;
+    // A new photo on the same element starts clean: the old one's color no longer applies.
+    delete el.dataset["fallback"];
     const current = () => el.dataset["watched"] === src;
     let loaded = false;
     let waiting = false;

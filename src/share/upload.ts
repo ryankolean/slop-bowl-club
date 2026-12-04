@@ -47,6 +47,9 @@ function remember(storage: StorageAdapter, key: string): void {
 
 class Offline extends Error {}
 
+/** Art versions the server called stale in this session (an old tab after a deploy). */
+const staleVersions = new Set<string>();
+
 async function attempt(code: string, bowl: Bowl, derived: DerivedBowl, d: UploadDeps) {
   const key = imageKey(d.artVersion, code);
   if (!d.online()) throw new Offline();
@@ -81,9 +84,12 @@ async function attempt(code: string, bowl: Bowl, derived: DerivedBowl, d: Upload
   }
   if (put.status === 201) return "stored";
   if (put.status === 409) {
-    // stale_version means this bundle is old: nothing to remember, a reload fixes it.
+    // stale_version means this bundle is old: nothing to remember, a reload fixes it, and until
+    // then no upload from it can succeed.
     const body = (await put.json().catch(() => null)) as { error?: { code?: string } } | null;
-    return body?.error?.code === "exists" ? "exists" : "failed";
+    if (body?.error?.code === "exists") return "exists";
+    if (body?.error?.code === "stale_version") staleVersions.add(d.artVersion);
+    return "failed";
   }
   if (put.status === 403) {
     const body = (await put.json().catch(() => null)) as { error?: { code?: string } } | null;
@@ -100,11 +106,14 @@ export async function uploadPreview(
   d: UploadDeps,
 ): Promise<UploadResult> {
   const key = imageKey(d.artVersion, code);
-  if (uploadedList(d.storage).includes(key)) return "skipped";
+  if (staleVersions.has(d.artVersion) || uploadedList(d.storage).includes(key)) return "skipped";
   for (let tries = 0; ; tries++) {
     try {
       const r = await attempt(code, bowl, derived, d);
-      if (r === "stored" || r === "exists" || r === "denied") remember(d.storage, key);
+      // A too-large preview stays too large for this art version, so it is never redone.
+      if (r === "stored" || r === "exists" || r === "denied" || r === "too-large") {
+        remember(d.storage, key);
+      }
       if (r !== "stored" && r !== "exists") console.warn(`share: preview upload ${r}`);
       return r;
     } catch (err) {

@@ -104,6 +104,8 @@ describe("download adapter", () => {
     expect(urls.createObjectURL).toHaveBeenCalledWith(blob);
     expect(clicks).toEqual([{ href: "blob:1", download: "bowl-story.png" }]);
     expect(document.querySelector("a")).toBeNull();
+    // Safari reads the Blob URL after the click returns, so it stays alive well past the next task.
+    vi.advanceTimersByTime(1000);
     expect(urls.revokeObjectURL).not.toHaveBeenCalled();
     vi.runAllTimers();
     expect(urls.revokeObjectURL).toHaveBeenCalledWith("blob:1");

@@ -52,9 +52,13 @@ export function readyCard(code: string, kind: ImageCard): Blob | null {
   return held.slots.get(kind)?.blob ?? null;
 }
 
-/** Renders both cards one after the other, so the page never decodes two at once. */
+/**
+ * Renders both cards one after the other, so the page never decodes two at once. A warm-up for a
+ * bowl that is no longer the one held stops, so it never evicts the current bowl's cards.
+ */
 export async function warmCards(code: string, bowl: Bowl, derived: DerivedBowl): Promise<void> {
   for (const kind of ["story", "square"] as const) {
+    if (kind !== "story" && held?.code !== code) return;
     try {
       await card(code, bowl, derived, kind);
     } catch (err) {

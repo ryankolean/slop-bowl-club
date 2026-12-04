@@ -133,6 +133,9 @@ describe("preview upload", () => {
     expect(await uploadPreview(CODE, BOWL, DERIVED, d)).toBe("too-large");
     expect(calls).toHaveLength(1);
     expect(d.token).not.toHaveBeenCalled();
+    // The same art renders the same bytes: it never tries this bowl again.
+    expect(await uploadPreview(CODE, BOWL, DERIVED, d)).toBe("skipped");
+    expect(d.render).toHaveBeenCalledTimes(1);
   });
 
   it("fails silently when Turnstile gives no token, and tries again next time", async () => {
@@ -147,10 +150,16 @@ describe("preview upload", () => {
     expect(await uploadPreview(CODE, BOWL, DERIVED, exists.d)).toBe("exists");
     expect(exists.d.storage.get("local", STORAGE_KEYS.local.uploaded)).toEqual([KEY]);
     const stale = deps({
+      artVersion: "old0001",
       replies: [new Response(null, { status: 404 }), json(409, "stale_version")],
     });
     expect(await uploadPreview(CODE, BOWL, DERIVED, stale.d)).toBe("failed");
     expect(stale.d.storage.get("local", STORAGE_KEYS.local.uploaded)).toBeNull();
+    // This bundle is out of date for the rest of the session: no more renders, tokens or PUTs.
+    const other = encode({ ...BOWL, veg: [] });
+    expect(await uploadPreview(other, BOWL, DERIVED, stale.d)).toBe("skipped");
+    expect(stale.calls).toHaveLength(2);
+    expect(stale.d.render).toHaveBeenCalledTimes(1);
   });
 
   it("remembers a deny-listed archetype (403 forbidden) so it never asks again", async () => {

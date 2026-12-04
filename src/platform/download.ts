@@ -1,7 +1,10 @@
-// Contract C10 download adapter: an object URL and an anchor with `download`. The URL is revoked
-// on the next task, after the browser has started the save. Node (the contract tests) has no
-// document, so it answers "failed" without throwing.
+// Contract C10 download adapter: an object URL and an anchor with `download`. Safari and older
+// Firefox read the URL some time after the click returns, so it is revoked only after
+// REVOKE_AFTER_MS (FileSaver.js waits as long). Node (the contract tests) has no document, so it
+// answers "failed" without throwing.
 import type { DownloadAdapter } from "./types.ts";
+
+export const REVOKE_AFTER_MS = 40_000;
 
 export interface DownloadEnv {
   document?: Document;
@@ -28,7 +31,7 @@ export function createDownload(env: DownloadEnv = globalThis): DownloadAdapter {
         const made = url;
         setTimeout(() => {
           urls.revokeObjectURL(made);
-        }, 0);
+        }, REVOKE_AFTER_MS);
         return Promise.resolve("saved");
       } catch {
         if (url) urls.revokeObjectURL(url);

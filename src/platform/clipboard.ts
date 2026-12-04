@@ -26,6 +26,8 @@ function legacyCopy(doc: Document | undefined, text: string): boolean {
   doc.body.append(area);
   try {
     area.select();
+    // iOS does not select a readonly field's text through select() alone.
+    area.setSelectionRange(0, text.length);
     // eslint-disable-next-line @typescript-eslint/no-deprecated -- the only copy path without the Clipboard API
     return doc.execCommand("copy");
   } catch {

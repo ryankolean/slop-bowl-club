@@ -51,13 +51,16 @@ function Outputs({ fixture }: { fixture: Fixture }) {
     const bowl = fixture.state.bowl;
     const derived = deriveBowl(bowl);
     const made: string[] = [];
-    const run = { live: true };
+    const run: { live: boolean } = { live: true };
     void (async () => {
       try {
         for (const kind of KINDS) {
-          const url = URL.createObjectURL(await renderCard(kind, bowl, derived));
+          const blob = await renderCard(kind, bowl, derived);
+          // StrictMode runs this twice in dev: the first run stops once it is cleaned up.
+          if (!run.live) return;
+          const url = URL.createObjectURL(blob);
           made.push(url);
-          if (run.live) setUrls((u) => ({ ...u, [kind]: url }));
+          setUrls((u) => ({ ...u, [kind]: url }));
         }
       } catch (err) {
         console.warn("w09: card render failed", err);
