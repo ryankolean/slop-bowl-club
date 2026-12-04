@@ -143,11 +143,10 @@ test("Share link uses Web Share where it exists, and a dismissed share does noth
   await expect(page.getByTestId("sheet-share")).toHaveCount(0);
 });
 
-test("Download opens the sheet, and Save video says it is not ready yet", async ({ page }) => {
-  await page.addInitScript(NO_WEB_SHARE);
+test("Download opens the sheet, and Save video is hidden without WebCodecs", async ({ page }) => {
+  await page.addInitScript(NO_WEB_SHARE + "delete window.VideoEncoder;");
   await openReveal(page);
-  await page.getByTestId("reveal-save-video").click();
-  await expect(page.getByTestId("toast")).toContainText("Video isn't ready");
+  await expect(page.getByTestId("reveal-save-video")).toHaveCount(0);
   await page.getByTestId("reveal-download").click();
   await expect(page.getByTestId("sheet-share")).toBeVisible();
   await expect(page.getByTestId("share-sheet-video")).toHaveCount(0);
