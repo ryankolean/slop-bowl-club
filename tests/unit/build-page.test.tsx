@@ -72,8 +72,7 @@ describe("Build page", () => {
     for (const zone of ["bowl", "tabs", "steprow", "grid", "actionbar"]) {
       expect(screen.getByTestId(zone)).toBeTruthy();
     }
-    // The zone and the ProteinMeter inside it share the "meter" test id; the zone comes first.
-    expect(screen.getAllByTestId("meter")[0]?.querySelector('[role="meter"]')).toBeTruthy();
+    expect(screen.getByTestId("meter").querySelector('[data-testid="protein-meter"]')).toBeTruthy();
     expect(screen.getByTestId("bowl").querySelector('[data-layer="floor-0"]')).toBeTruthy();
     expect(screen.getByTestId("card-chicken-thigh")).toBeTruthy();
     expect(screen.queryByTestId("card-rice-jasmine")).toBeNull();

@@ -113,7 +113,7 @@ export function ProteinMeter({ macros }: ProteinMeterProps) {
   // Layout follows W03: the bar spans the width, with protein below it on the left and the
   // kcal / C / F counters on the right.
   return (
-    <div className={styles["meter"]} data-testid="meter" ref={scope}>
+    <div className={styles["meter"]} data-testid="protein-meter" ref={scope}>
       <div
         role="meter"
         aria-label="Protein"
