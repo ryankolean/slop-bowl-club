@@ -4,6 +4,7 @@ import { INGREDIENTS, componentById, ingredientById } from "../../src/data/index
 import { itemAllowed } from "../../src/lib/filters.ts";
 import { validateBowl } from "../../src/lib/rules.ts";
 import { surpriseBowl } from "../../src/lib/surprise.ts";
+import { tapCard } from "./support/cards.ts";
 
 // T30d, Review Focus 4: filters that empty a step or conflict with the bowl, on the real `/build`
 // page (spec, Diet and allergens). The strictest filters ("Free of" sesame, soy and gluten with
@@ -31,9 +32,8 @@ async function goStep(page: Page, step: string): Promise<void> {
 }
 
 async function pick(page: Page, id: string): Promise<void> {
-  const body = page.getByTestId(`card-${id}-body`);
-  await body.click();
-  await expect(body).toHaveAttribute("aria-pressed", "true");
+  await tapCard(page, id);
+  await expect(page.getByTestId(`card-${id}-body`)).toHaveAttribute("aria-pressed", "true");
 }
 
 /** Sets the filters the way a phone user does: the step row's Filters button, then the sheet. */
