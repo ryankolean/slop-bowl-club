@@ -4,6 +4,7 @@ import { useId, useMemo } from "react";
 import type { GrocerySection } from "../../contracts/domain.ts";
 import type { GroceryListProps } from "../../contracts/ui.ts";
 import { groceryList, type GroceryLine } from "../../lib/grocery.ts";
+import { getClipboard } from "../../platform/clipboard.ts";
 import { servingsText } from "../ServingsStepper/index.ts";
 import { toast } from "../Toast/index.ts";
 import styles from "./GroceryList.module.css";
@@ -24,26 +25,16 @@ export function groceryText(name: string, servings: number, lines: GroceryLine[]
   return out.join("\n");
 }
 
-// The C10 adapters cover share and download but not plain-text copy, so the Clipboard API is
-// used directly; a missing API counts as a denial.
-async function copyText(text: string): Promise<boolean> {
-  try {
-    if (typeof navigator === "undefined" || !("clipboard" in navigator)) return false;
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function GroceryList({ bowl, derived, servings }: GroceryListProps) {
   const lines = useMemo(() => groceryList(bowl, servings), [bowl, servings]);
   const titleId = useId();
 
   const onCopy = () => {
-    void copyText(groceryText(derived.name, servings, lines)).then((ok) => {
-      toast({ text: ok ? "Grocery list copied" : "Couldn't copy the list. Try again?" });
-    });
+    void getClipboard()
+      .copyText(groceryText(derived.name, servings, lines))
+      .then((ok) => {
+        toast({ text: ok ? "Grocery list copied" : "Couldn't copy the list. Try again?" });
+      });
   };
 
   return (
