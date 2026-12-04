@@ -1,0 +1,56 @@
+/* W01 / D03: the bowl, square and centered, with Skip under its right edge. */
+.hero {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-1);
+  width: 100%;
+}
+
+.bowl {
+  width: min(100%, calc(var(--s-6) * 9));
+  aspect-ratio: 1;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.skip {
+  justify-self: end;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 var(--s-4);
+  border: calc(var(--s-1) * 0.5) dashed var(--c-ink-2);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--t-4);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--m-press);
+}
+
+.skip:active {
+  transform: scale(var(--m-press-scale));
+}
+
+.skip:focus-visible {
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
+}
+
+/* Done: the space stays, so nothing below it moves when Skip goes. */
+.skip[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+@media (min-width: 1024px) {
+  .bowl {
+    width: min(100%, calc(var(--s-6) * 14));
+  }
+}

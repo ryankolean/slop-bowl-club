@@ -31,7 +31,8 @@
     "verify": "npm run typecheck && npm run lint && npm test && npm run test:worker && npm run build && npm run size",
     "preverify": "npm run -s art:manifest",
     "art:manifest": "node scripts/art/build-manifest.mjs",
-    "db:migrate:local": "wrangler d1 migrations apply DB --local && wrangler d1 migrations apply IMAGES_DB --local"
+    "db:migrate:local": "wrangler d1 migrations apply DB --local && wrangler d1 migrations apply IMAGES_DB --local",
+    "seed": "node scripts/seed.mjs"
   },
   "dependencies": {
     "@gsap/react": "2.1.2",
@@ -44,8 +45,11 @@
     "@cloudflare/vitest-plugin": "1.10.2",
     "@cloudflare/workers-types": "5.20261201.1",
     "@eslint/js": "10.0.1",
+    "@jsquash/jpeg": "1.6.0",
+    "@jsquash/webp": "1.5.0",
     "@lhci/cli": "0.16.1",
     "@playwright/test": "1.65.2",
+    "@resvg/resvg-js": "2.6.2",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "26.6.11",

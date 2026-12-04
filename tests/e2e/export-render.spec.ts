@@ -150,6 +150,10 @@ test("the export copy matches the live w18 bowl's end state", async ({ page }) =
   await page.addInitScript({ content: GEOMETRY });
   await page.goto("/dev/fixture/w18");
   await expect(page.getByTestId("fixture-root")).toHaveAttribute("data-fixture-ready", "true");
+  // w18 renders through the app (T30e), whose Build page is lazy: the fixture turns ready before the
+  // bowl mounts, and page.evaluate does not wait. Measure once the bowl and its seeded popover show.
+  await expect(page.getByTestId("bowl-svg")).toBeVisible();
+  await expect(page.getByTestId("bowl-popover-chicken-thigh")).toBeVisible();
   const live = await page.evaluate<Geometry>(
     `window.__exportGeometry(document.querySelector('[data-testid="bowl-svg"]'))`,
   );
