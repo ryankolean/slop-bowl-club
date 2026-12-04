@@ -1,5 +1,4 @@
-// W03 Protein picked, portion set: chicken thigh at Extra. Rendered through the primitives gallery
-// until the Build page lands (T30 moves it to `harness: "app"` and fills in zones).
+// W03 Protein picked, portion set: chicken thigh at Extra, on the Build page's Protein step.
 import type { Fixture } from "../../contracts/ui.ts";
 import { initialState } from "../../state/reducer.ts";
 
@@ -19,8 +18,8 @@ export default {
   },
   viewport: { w: 375, h: 812 },
   flags: { art: "placeholder" },
-  expect: { visible: ["cards-demo", "card-chicken-thigh", "card-chicken-thigh-check"] },
+  expect: { visible: ["tab-protein", "card-chicken-thigh", "card-chicken-thigh-check"] },
   wireframe: "w03",
   spec: "Interaction details > Cards and portions",
-  harness: "primitives",
+  harness: "app",
 } satisfies Fixture;
