@@ -47,4 +47,26 @@ describe("fixture ready flag on an id change", () => {
     await untilReady(host);
     expect(wrapper(host)?.getAttribute("data-fixture-ready")).toBe("true");
   });
+
+  it("does not carry an earlier settle over when it switches back before the other id settles", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => {
+      root?.render(<FixtureRoute id="w11" />);
+    });
+    await untilReady(host);
+
+    act(() => {
+      root?.render(<FixtureRoute id="primitives" />);
+    });
+    act(() => {
+      root?.render(<FixtureRoute id="w11" />);
+    });
+    expect(wrapper(host)?.getAttribute("data-fixture")).toBe("w11");
+    expect(wrapper(host)?.getAttribute("data-fixture-ready")).toBe("false");
+
+    await untilReady(host);
+    expect(wrapper(host)?.getAttribute("data-fixture-ready")).toBe("true");
+  });
 });

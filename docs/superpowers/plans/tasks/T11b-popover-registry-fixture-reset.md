@@ -12,9 +12,10 @@ end values and the close fade are unchanged.
 
 ## 2. Fixture ready reset (`src/dev/FixtureRoute.tsx`)
 
-`ready` was a boolean that stayed true when the fixture id changed without a reload. The state now
-holds the id that last settled, and `ready` is `readyId === id`, so the first render of a new id
-already reads false (no extra commit with a stale true), and it turns true once that id settles.
+`ready` was a boolean that stayed true when the fixture id changed without a reload. The route now
+remembers the id it shows and, when the id prop differs, drops `ready` during render (React's
+"adjust state on a prop change" pattern), so no commit shows the old id's settle. An id switched
+away from and back before the other settled has to settle again (found by the local review).
 
 ## 3. Harness `networkidle` (`tests/visual/harness.ts`)
 
@@ -25,7 +26,7 @@ CI visual stays green with no baseline change; the PR records the outcome.
 
 - [x] Failing tests first: `tests/unit/popover-motion.test.tsx` (`finishAll()` leaves the panel at
       opacity 1) and `tests/unit/fixture-ready-reset.test.tsx` (the flag reads false right after an
-      id switch, then true). Both fail on main.
+      id switch, then true; and after A to B to A before B settles). Both fail on main.
 - [x] Register the open fade; reset the flag per id.
 - [x] Remove `networkidle`, push, read CI visual.
 - [x] No visual baseline changes.

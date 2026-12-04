@@ -61,9 +61,14 @@ function onPageMounted(host: HTMLElement, selector: string, then: () => void): (
 
 export function FixtureRoute({ id }: { id: string }) {
   const fixture = FIXTURES.get(id);
-  // The id that last settled: a new id without a reload reads not ready in its very first render.
-  const [readyId, setReadyId] = useState<string | null>(null);
-  const ready = readyId === id;
+  const [ready, setReady] = useState(false);
+  // A new id without a reload drops the flag during render, so no commit shows the old id's
+  // settle, and an id switched away from and back has to settle again.
+  const [shownId, setShownId] = useState(id);
+  if (shownId !== id) {
+    setShownId(id);
+    setReady(false);
+  }
   const host = useRef<HTMLDivElement>(null);
   const page = fixture && fixture.harness !== "primitives" ? pageRoot(fixture) : null;
 
@@ -83,7 +88,7 @@ export function FixtureRoute({ id }: { id: string }) {
     const settle = () => {
       finishAll();
       void fontsReady().then(() => {
-        if (live) setReadyId(id);
+        if (live) setReady(true);
       });
     };
     const el = host.current;
