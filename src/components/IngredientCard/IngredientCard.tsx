@@ -29,8 +29,14 @@ const SHAKE_PX = SPACE[0];
 
 export type ArtState = "loading" | "ready" | "failed";
 
-/** C9 props plus the grid's roving tab stop (T30 sets 0 on one card and -1 on the rest). */
-export type IngredientCardComponentProps = IngredientCardProps & { tabIndex?: number };
+/**
+ * C9 props plus the grid's roving tab stop (T30 sets 0 on one card and -1 on the rest) and the
+ * hover cross-highlight (T30b: true while this card's wedge is hovered).
+ */
+export type IngredientCardComponentProps = IngredientCardProps & {
+  tabIndex?: number;
+  highlighted?: boolean;
+};
 
 function scaled(per100g: Macros, grams: number): Macros {
   const f = grams / 100;
@@ -53,6 +59,7 @@ export function IngredientCard({
   onPortion,
   onHover,
   tabIndex,
+  highlighted = false,
 }: IngredientCardComponentProps) {
   const { id, name, allergens, form } = ingredient;
   const selected = pick !== null;
@@ -167,6 +174,7 @@ export function IngredientCard({
       data-testid={`card-${id}`}
       data-state={state}
       data-art={artState}
+      data-highlight={String(highlighted)}
       onMouseEnter={() => onHover?.(id)}
       onMouseLeave={() => onHover?.(null)}
     >

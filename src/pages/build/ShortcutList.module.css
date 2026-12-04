@@ -1,0 +1,93 @@
+/* The step row's "Shortcuts" text button: a 44 px target that only keyboard users ever see. */
+.open {
+  min-height: var(--tap-min);
+  padding: 0 var(--s-2);
+  font: inherit;
+  font-size: var(--t-3);
+  color: var(--c-ink-2);
+  text-decoration: underline;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.open:focus-visible,
+.close:focus-visible {
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
+}
+
+.panel {
+  display: grid;
+  gap: var(--s-3);
+  max-width: calc(var(--s-6) * 10);
+  font-family: var(--f-body);
+  color: var(--c-ink);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-4);
+  font-weight: 700;
+}
+
+.close {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 var(--s-2);
+  font: inherit;
+  font-size: var(--t-4);
+  color: var(--c-ink-2);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.list {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: calc(var(--s-6) * 2) 1fr;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.row dt,
+.label {
+  margin: 0;
+}
+
+.key {
+  padding: 0 var(--s-1);
+  font-family: inherit;
+  font-size: var(--t-3);
+  font-weight: 700;
+  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
+  border-radius: var(--s-1);
+}
+
+.label {
+  font-size: var(--t-4);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--tap-min);
+  font-size: var(--t-4);
+}
