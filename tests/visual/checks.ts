@@ -125,7 +125,10 @@ export async function checkTargets(page: Page): Promise<string[]> {
   })()`);
 }
 
-/** A toast sits at least 12 px above the action bar, and nothing covers the action bar. */
+/**
+ * A toast sits at least 12 px above the action bar, and nothing covers the action bar. An open
+ * modal sheet or popover owns the screen until it closes, so covering the bar is its job then.
+ */
 export async function checkActionBar(page: Page): Promise<string[]> {
   return page.evaluate<string[]>(`(() => {
     const bar = document.querySelector('[data-testid="actionbar"]');
@@ -139,7 +142,8 @@ export async function checkActionBar(page: Page): Promise<string[]> {
         out.push("toast is " + Math.round(b.top - t.bottom) + " px above the action bar, minimum ${String(TOAST_GAP_PX)}");
     }
     const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-    if (hit && !bar.contains(hit)) out.push("action bar is covered by " + (hit.getAttribute("data-testid") || hit.tagName.toLowerCase()));
+    const byModal = hit && hit.closest('[aria-modal="true"], [data-testid="scrim"]');
+    if (hit && !byModal && !bar.contains(hit)) out.push("action bar is covered by " + (hit.getAttribute("data-testid") || hit.tagName.toLowerCase()));
     return out;
   })()`);
 }
@@ -164,17 +168,27 @@ export function gridColumnsFor(width: number): number {
   return 2;
 }
 
+/**
+ * Counts the columns the ingredient cards (`data-state`) fill. Full-row parts (the desktop filter
+ * chips, an empty-step note, the Sauce step's pad) are not columns, and a grid with no cards has
+ * nothing to check.
+ */
 export async function checkGridColumns(page: Page, width: number): Promise<string[]> {
   const cols = await page.evaluate<number>(`(() => {
     const g = document.querySelector('[data-testid="grid"]');
     if (!g) return 0;
     const lefts = new Set();
-    for (const c of g.children) {
+    const cards = g.querySelectorAll(":scope > [data-state]");
+    // Cards nested deeper would read as "no cards" and skip the check, so say so instead.
+    if (cards.length === 0 && g.querySelector("[data-state]")) return -1;
+    for (const c of cards) {
       const r = c.getBoundingClientRect();
       if (r.width > 0) lefts.add(Math.round(r.left));
     }
     return lefts.size;
   })()`);
+  if (cols === -1)
+    return ["grid cards are not its direct children, so its columns cannot be counted"];
   if (cols === 0) return [];
   const want = gridColumnsFor(width);
   return cols === want

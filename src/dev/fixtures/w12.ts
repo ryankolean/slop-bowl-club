@@ -1,5 +1,4 @@
-// W12 Allergen legend as a bottom sheet (phones). The Legend gallery entry opens itself on this
-// path; T30 moves it to the app once the step row's "?" exists.
+// W12 Allergen legend as a bottom sheet (phones), opened on the Build page from the `legend` overlay.
 import type { Fixture } from "../../contracts/ui.ts";
 import { initialState } from "../../state/reducer.ts";
 
@@ -13,5 +12,5 @@ export default {
   expect: { visible: ["sheet-legend", "legend"] },
   wireframe: "w12",
   spec: "Diet and allergens > Legend; Mobile layout (375)",
-  harness: "primitives",
+  harness: "app",
 } satisfies Fixture;

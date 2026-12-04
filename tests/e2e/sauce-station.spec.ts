@@ -17,7 +17,7 @@ async function openFixture(page: Page, id: string) {
 }
 
 const FIXTURES: { id: string; visible: string[] }[] = [
-  { id: "w06", visible: ["sheet-sauce", "sauce-stamp", "sauce-commit"] },
+  { id: "w06", visible: ["sauce-station", "sauce-stamp", "sauce-commit"] },
   { id: "w17", visible: ["sauce-summary-0", "sauce-pad-add-second"] },
   { id: "w17-empty", visible: ["sauce-pad-open", "sauce-pad-quick-spicy-mayo"] },
   { id: "d01", visible: ["sauce-station", "sauce-slot-aromatic", "sauce-presets-more"] },

@@ -1,5 +1,5 @@
-// T23 fixtures w04 and w05-filtered render through the gallery with their state and filters, and
-// every test id their `expect.visible` lists is on the page.
+// T23 fixtures render with their state and filters (w04 on the Build page, w05-filtered in the
+// gallery), and every test id their `expect.visible` lists is on the page.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -44,6 +44,10 @@ afterEach(() => {
 describe("filter fixtures", () => {
   it("w04 opens the filters sheet with both warnings and the live count", async () => {
     await mount("w04");
+    // w04 renders on the Build page, a lazy chunk, so the sheet arrives after the first render.
+    await vi.waitFor(() => {
+      expect(byId("sheet-filters")).not.toBeNull();
+    });
     for (const id of w04.expect.visible) expect(byId(id), id).not.toBeNull();
     expect(byId("filters-diet-vegetarian")?.getAttribute("aria-pressed")).toBe("true");
     expect(byId("filters-free-peanut")?.getAttribute("aria-pressed")).toBe("true");

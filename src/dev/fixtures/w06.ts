@@ -1,6 +1,6 @@
 // W06 Sauce station sheet: the first sauce mid-build, matched to Spicy mayo with garlic as the one
-// extra, so the "Named it!" stamp and the highlighted extra show. Rendered by the primitives
-// gallery (SauceStation.harness.tsx opens the sheet on this fixture's path) until T30 mounts it.
+// extra, so the "Named it!" stamp and the highlighted extra show. The Build page opens the station
+// as a sheet on phones from the fixture's `sauce` overlay.
 import type { Fixture } from "../../contracts/ui.ts";
 import { initialState } from "../../state/reducer.ts";
 
@@ -27,5 +27,5 @@ export default {
   expect: { visible: ["sheet-sauce", "sauce-stamp", "sauce-commit"] },
   wireframe: "w06",
   spec: "Experience > Sauce station; Interaction details > Mobile layout (375), Focus management",
-  harness: "primitives",
+  harness: "app",
 } satisfies Fixture;
