@@ -1,5 +1,8 @@
 /* Sauce station (W06 sheet, D01 pane). Tokens only; layout snaps, only transform and opacity move. */
+/* Positioned, so its visually hidden text (.sr) is laid out inside the station's own scroll box.
+   Otherwise the page is their containing block and, in the desktop pane, they overflow the page. */
 .station {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--s-3);

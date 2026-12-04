@@ -1,8 +1,8 @@
 // Gallery entry (dev only): the bowl wired like the page will wire it, on the real store. On the
-// w18 paths it starts in that fixture's state (w18 opens the chicken thigh popover); on f04 it shows
-// the same bowl at Light, Regular and Extra side by side. The plain gallery shows a sample bowl. On
-// other fixtures it renders nothing, so it never moves their layout (sorted first, a bowl here would
-// push their anchors and popovers down the page).
+// w18-filtered path it starts in that fixture's state; on f04 it shows the same bowl at Light,
+// Regular and Extra side by side. The plain gallery shows a sample bowl. On other fixtures it renders
+// nothing, so it never moves their layout (sorted first, a bowl here would push their anchors and
+// popovers down the page). w18 itself renders through the app (T30e).
 import { useState } from "react";
 import type { Bowl as BowlData, Filters, Portion } from "../../contracts/domain.ts";
 import type { Fixture } from "../../contracts/ui.ts";
@@ -19,7 +19,7 @@ import { Bowl } from "./Bowl.tsx";
 import styles from "./Bowl.harness.module.css";
 
 const BY_PATH = new Map<string, Fixture>(
-  [w18, w18Filtered, f04].map((f) => [`${DEV_FIXTURE_PREFIX}${f.id}`, f]),
+  [w18Filtered, f04].map((f) => [`${DEV_FIXTURE_PREFIX}${f.id}`, f]),
 );
 
 const SAMPLE: BowlData = {
@@ -34,9 +34,9 @@ const SAMPLE: BowlData = {
 
 const NONE: Filters = { diet: "all", freeOf: [] };
 
-function StoreBowl({ filters, initial }: { filters: Filters; initial: string | null }) {
+function StoreBowl({ filters }: { filters: Filters }) {
   const { state, live } = useBowl();
-  const [key, setKey] = useState<string | null>(initial);
+  const [key, setKey] = useState<string | null>(null);
   return (
     <div className={styles["zone"]}>
       <Bowl
@@ -92,10 +92,7 @@ export default function BowlHarness() {
   const state = fixture?.state ?? { ...w18.state, bowl: SAMPLE };
   return (
     <BowlProvider initial={state}>
-      <StoreBowl
-        filters={fixture?.filters ?? NONE}
-        initial={fixture?.id === "w18" ? "protein:chicken-thigh" : null}
-      />
+      <StoreBowl filters={fixture?.filters ?? NONE} />
     </BowlProvider>
   );
 }
