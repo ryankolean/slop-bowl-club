@@ -72,7 +72,8 @@ function pills(items, top, maxY) {
   let y = top;
   let out = "";
   for (const t of items) {
-    const w = textX + measureText(t.label, font) + padX;
+    const label = fit(t.label, font, col.w - textX - padX);
+    const w = textX + measureText(label, font) + padX;
     if (x > col.x && x + w > col.x + col.w) {
       x = col.x;
       y += h + gap;
@@ -81,7 +82,7 @@ function pills(items, top, maxY) {
     out +=
       `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(h / 2)}" fill="${COLOR.card}" stroke="${t.color}" stroke-width="${f(Math.max(2, px * 0.1))}"/>` +
       `<circle cx="${f(x + padX + dot)}" cy="${f(y + h / 2)}" r="${f(dot)}" fill="${t.color}"/>` +
-      text(x + textX, y + h / 2 + px * 0.36, font, COLOR.ink, t.label);
+      text(x + textX, y + h / 2 + px * 0.36, font, COLOR.ink, label);
     x += w + gap;
   }
   return out;

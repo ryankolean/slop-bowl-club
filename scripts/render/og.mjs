@@ -104,10 +104,10 @@ export async function renderFallbackImage(family) {
 
 /** The home page's branded OG image (`/og-default.png`, named by index.html): a 1200x630 PNG. */
 export async function renderDefaultOgImage() {
-  const bowl = ARCHETYPES[0]?.bowl ?? EMPTY;
+  const bowl = ARCHETYPES[0]?.bowl;
   const svg = await cardSvg({
-    bowl,
-    derived: deriveBowl(bowl),
+    bowl: bowl ?? EMPTY,
+    derived: bowl ? deriveBowl(bowl) : null,
     title: BRAND,
     body: TAGLINE,
     host: host(),

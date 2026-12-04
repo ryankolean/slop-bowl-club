@@ -59,14 +59,20 @@ export function fontAttrs(font) {
 /** @type {Map<string, number>} */
 const widths = new Map();
 
-/** Drawn width of `text` in pixels (0 when nothing is drawn). @param {string} text @param {Font} font */
+/**
+ * Drawn width of `text` in pixels. Spaces are preserved, as the cards draw them. Throws when no
+ * font draws a visible string, so a host without usable fonts fails the build instead of
+ * shipping cards with no text.
+ * @param {string} text @param {Font} font
+ */
 export function measureText(text, font) {
   const id = `${String(font.size)}|${String(font.weight)}|${text}`;
   const hit = widths.get(id);
   if (hit !== undefined) return hit;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="4000" height="${String(font.size * 2)}"><text x="0" y="${String(font.size * 1.5)}" ${fontAttrs(font)}>${xml(text)}</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="4000" height="${String(font.size * 2)}"><text x="0" y="${String(font.size * 1.5)}" ${fontAttrs(font)} xml:space="preserve">${xml(text)}</text></svg>`;
   const box = new Resvg(svg, { font: FONT_OPTIONS }).getBBox();
   const w = box ? box.x + box.width : 0;
+  if (w === 0 && text.trim()) throw new Error(`render: no font drew "${text}"`);
   widths.set(id, w);
   return w;
 }

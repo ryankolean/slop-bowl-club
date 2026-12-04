@@ -98,6 +98,13 @@ describe("build-time renders", () => {
     );
   });
 
+  it("measures runs of spaces as drawn, so the macro line wraps before it overflows", () => {
+    const font = { size: 32, weight: 700, family: "body" } as const;
+    expect(measureText("P 47 g   C 62 g", font)).toBeGreaterThan(
+      measureText("P 47 g C 62 g", font) + 10,
+    );
+  });
+
   it("encodes RGBA pixels as a PNG that resvg decodes to the same colors", () => {
     const rgba = new Uint8Array([255, 0, 0, 255, 0, 0, 255, 255]);
     const uri = `data:image/png;base64,${Buffer.from(encodePng(rgba, 2, 1)).toString("base64")}`;

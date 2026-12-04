@@ -5,6 +5,9 @@
 // writes each image. 5xx and network errors are retried; anything else fails the job. The admin
 // key goes only into the request header, never into a log line or an error.
 
+/** A stalled request counts as a network error, so the step fails in minutes, not at the job timeout. */
+const TIMEOUT_MS = 15_000;
+
 /** @param {number} ms */
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -36,6 +39,7 @@ export async function seed(o) {
     try {
       const res = await doFetch(`${origin}/api/health`, {
         headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       /** @type {unknown} */
       const body = await res.json();
@@ -62,6 +66,7 @@ export async function seed(o) {
           method: "PUT",
           headers: { "x-admin-key": o.adminKey, "content-type": "image/jpeg" },
           body: img.body,
+          signal: AbortSignal.timeout(TIMEOUT_MS),
         });
         status = res.status;
         problem = `HTTP ${String(status)}`;

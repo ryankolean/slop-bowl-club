@@ -3,11 +3,14 @@
 // this writes it into dist/ as a 1200x630 PNG rendered in Node from the art module.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { loadRenders } from "../render/load.mjs";
 
 const { values } = parseArgs({
-  options: { dist: { type: "string", default: new URL("../../dist/", import.meta.url).pathname } },
+  options: {
+    dist: { type: "string", default: fileURLToPath(new URL("../../dist/", import.meta.url)) },
+  },
 });
 const dist = String(values.dist);
 
