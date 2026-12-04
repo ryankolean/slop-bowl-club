@@ -71,13 +71,14 @@ export function Popover({ id, open, label, anchor, onClose, children }: PopoverP
         play(`popover-${id}`, tl);
         return;
       }
-      gsap.to(el, {
-        opacity: 0,
-        duration: FADE_SECONDS,
+      // The close fade too, so `finishAll()` ends it and the popover unmounts.
+      const tl = gsap.timeline({
         onComplete: () => {
           setShown(false);
         },
       });
+      tl.to(el, { opacity: 0, duration: FADE_SECONDS });
+      play(`popover-${id}`, tl);
     },
     { scope: root, dependencies: [open, shown] },
   );

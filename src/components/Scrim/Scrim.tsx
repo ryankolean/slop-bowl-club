@@ -2,7 +2,8 @@
 // onClose as Esc and the swipe, so every close pops the history entry (spec, Gestures).
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
-import { useRef } from "react";
+import { useId, useRef } from "react";
+import { play } from "../../motion/registry.ts";
 import { FADE_SECONDS, SLIDE_SECONDS, reducedMotion } from "./overlayMotion.ts";
 import styles from "./Scrim.module.css";
 
@@ -16,14 +17,18 @@ export type ScrimProps = {
 
 export function Scrim({ visible, onClose, tone = "dim" }: ScrimProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const key = `scrim-${useId()}`;
 
   useGSAP(
     () => {
-      gsap.to(ref.current, {
+      // Through the C7 registry, so `finishAll()` (fixtures, navigation) lands the fade at its end.
+      const tl = gsap.timeline();
+      tl.to(ref.current, {
         opacity: visible ? 1 : 0,
         duration: reducedMotion() ? FADE_SECONDS : SLIDE_SECONDS,
         ease: "power2.out",
       });
+      play(key, tl);
     },
     { scope: ref, dependencies: [visible] },
   );
