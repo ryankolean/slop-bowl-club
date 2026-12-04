@@ -84,6 +84,9 @@ function expectFinished(s: Layer[], picks: string[]): void {
  */
 async function reference(page: Page): Promise<Layer[]> {
   const picks = (await snapshot(page)).filter((l) => l.item && !l.leaving).map((l) => l.item);
+  await expect
+    .poll(() => page.evaluate<number>("window.__fetching"), { message: "fetches finished" })
+    .toBe(0);
   await page.goto("/build");
   await settleLoad(page);
   const s = await snapshot(page);
@@ -157,9 +160,56 @@ const FAKE_DECODE = `
 
 const CLOCK_START = Date.UTC(2026, 11, 4);
 
+// The page loads over the real network while the fake clock moves only when a test says, so two
+// races are closed here by waiting on the page instead of on time:
+// - A pile photo's dominant-color fallback (Review Focus 5, PILE_FALLBACK_MS in src/art/layers.tsx)
+//   is a 300 ms timer on the fake clock. Jumping past it before the photo's load event arrives
+//   swaps that pile's shadow for its fallback color with no offset, so the pile's box no longer
+//   matches the reference bowl. Time moves only once every pile photo has loaded or failed.
+// - The Reveal warms the image cards in idle time after its intro (src/share/index.ts), fetching
+//   each photo once. Leaving the page while one of those fetches runs makes WebKit log a console
+//   error ("... due to access control checks."), so the reference waits for the page's fetches to finish.
+const TRACK_LOADS = `
+  window.__photos = new WeakMap();
+  const settled = (e) => {
+    if (e.target instanceof SVGImageElement) window.__photos.set(e.target, e.target.getAttribute("href"));
+  };
+  document.addEventListener("load", settled, true);
+  document.addEventListener("error", settled, true);
+  window.__fetching = 0;
+  const fetch = window.fetch;
+  window.fetch = function (...args) {
+    window.__fetching += 1;
+    const res = fetch.apply(this, args);
+    // Done once the whole body is in, not just the headers.
+    res
+      .then((r) => r.clone().arrayBuffer())
+      .catch(() => undefined)
+      .finally(() => {
+        window.__fetching -= 1;
+      });
+    return res;
+  };
+`;
+
+const PHOTOS_PENDING = `[...document.querySelectorAll('[data-part="pile-image"]')]
+  .filter((el) => window.__photos.get(el) !== el.getAttribute("href")).length`;
+
+/**
+ * Advances the paused fake clock once the pile photos have loaded. Polled from the test, since the
+ * page's own timers and animation frames are the fake ones.
+ */
+async function runFor(page: Page, ms: number): Promise<void> {
+  await expect
+    .poll(() => page.evaluate<number>(PHOTOS_PENDING), { message: "pile photos loaded" })
+    .toBe(0);
+  await page.clock.runFor(ms);
+}
+
 async function open(page: Page, path: string): Promise<void> {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(FAKE_DECODE);
+  await page.addInitScript(TRACK_LOADS);
   // Installed and paused before load, so GSAP's ticker, timers and animation frames all follow it
   // and time moves only by `runFor`: the real time a slow runner spends loading never counts.
   await page.clock.install({ time: CLOCK_START });
@@ -194,7 +244,7 @@ async function tap(page: Page, id: string, pressed: boolean): Promise<void> {
 }
 
 async function frames(page: Page, n: number): Promise<void> {
-  await page.clock.runFor(n * FRAME_MS);
+  await runFor(page, n * FRAME_MS);
 }
 
 test.describe("picks inside one entrance", () => {
@@ -209,7 +259,7 @@ test.describe("picks inside one entrance", () => {
     await tap(page, "rice-jasmine", true);
     await frames(page, 2);
     const again = await snapshot(page);
-    await page.clock.runFor(SETTLE_MS);
+    await runFor(page, SETTLE_MS);
     const s = await snapshot(page);
     expectFinished(s, ["rice-jasmine"]);
     const ref = await reference(page);
@@ -225,10 +275,10 @@ test.describe("picks inside one entrance", () => {
     await tap(page, "rice-jasmine", true);
     await page.getByTestId("actionbar-next").click();
     await expect(page.getByTestId("tab-protein")).toHaveAttribute("aria-selected", "true");
-    await page.clock.runFor(SETTLE_MS);
+    await runFor(page, SETTLE_MS);
 
     await tap(page, "chicken-thigh", true);
-    await page.clock.runFor(ENTRANCE_STARTED_MS);
+    await runFor(page, ENTRANCE_STARTED_MS);
     const entering = await snapshot(page);
     await tap(page, "chicken-thigh", false);
     await frames(page, 3);
@@ -238,7 +288,7 @@ test.describe("picks inside one entrance", () => {
     await tap(page, "chicken-thigh", false);
     await frames(page, 3);
     await tap(page, "chicken-thigh", true);
-    await page.clock.runFor(SETTLE_MS);
+    await runFor(page, SETTLE_MS);
 
     const s = await snapshot(page);
     expectFinished(s, ["rice-jasmine", "chicken-thigh"]);
@@ -260,12 +310,12 @@ test.describe("picks inside one entrance", () => {
       await frames(page, 2);
     }
     // Unpick one mid-entrance while the others are still running.
-    await page.clock.runFor(ENTRANCE_STARTED_MS);
+    await runFor(page, ENTRANCE_STARTED_MS);
     const entering = await snapshot(page);
     await tap(page, "corn", false);
     await frames(page, 2);
     await tap(page, "corn", true);
-    await page.clock.runFor(SETTLE_MS);
+    await runFor(page, SETTLE_MS);
 
     const s = await snapshot(page);
     expectFinished(s, ["rice-jasmine", "broccoli", "corn", "edamame", "kimchi"]);
@@ -283,7 +333,7 @@ test.describe("navigation mid-entrance", () => {
       await open(page, "/build");
       await tap(page, "rice-jasmine", true);
       await tap(page, "quinoa", true);
-      await page.clock.runFor(ENTRANCE_STARTED_MS);
+      await runFor(page, ENTRANCE_STARTED_MS);
       const entering = await snapshot(page);
       if (how === "Next") await page.getByTestId("actionbar-next").click();
       else await page.getByTestId("tab-veg").click();
@@ -296,7 +346,7 @@ test.describe("navigation mid-entrance", () => {
       const now = await snapshot(page);
       expectFinished(now, ["rice-jasmine", "quinoa"]);
       // Nothing is still moving.
-      await page.clock.runFor(SETTLE_MS);
+      await runFor(page, SETTLE_MS);
       expectSameBowl(await snapshot(page), now);
       const ref = await reference(page);
       expectSameBowl(now, ref);
@@ -323,7 +373,7 @@ test.describe("input mid-replay", () => {
   async function midReplay(page: Page): Promise<Layer[]> {
     await open(page, `/s/${encode(SHARED)}`);
     await expect(page.getByTestId("reveal")).toBeVisible();
-    await page.clock.runFor(400);
+    await runFor(page, 400);
     return snapshot(page);
   }
 
@@ -332,7 +382,7 @@ test.describe("input mid-replay", () => {
     await frames(page, 1);
     const now = await snapshot(page);
     expectFinished(now, SHARED_PICKS);
-    await page.clock.runFor(SETTLE_MS);
+    await runFor(page, SETTLE_MS);
     expectSameBowl(await snapshot(page), now);
     const ref = await reference(page);
     expectSameBowl(now, ref);
@@ -378,7 +428,7 @@ test.describe("input mid-replay", () => {
     await frames(page, 1);
     const now = await snapshot(page);
     expectFinished(now, SHARED_PICKS);
-    await page.clock.runFor(SETTLE_MS);
+    await runFor(page, SETTLE_MS);
     expectSameBowl(await snapshot(page), now);
     const ref = await reference(page);
     expectSameBowl(now, ref);
@@ -393,7 +443,7 @@ test.describe("input mid-replay", () => {
     await frames(page, 1);
     const now = await snapshot(page);
     expectFinished(now, SHARED_PICKS);
-    await page.clock.runFor(SETTLE_MS);
+    await runFor(page, SETTLE_MS);
     expectSameBowl(await snapshot(page), now);
     const ref = await reference(page);
     expectSameBowl(now, ref);
