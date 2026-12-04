@@ -1,1 +1,1 @@
-export { __STUB__, ShareSheet } from "./ShareSheet.tsx";
+export { SHARE_TITLE, ShareSheet, type ShareSheetComponentProps } from "./ShareSheet.tsx";
