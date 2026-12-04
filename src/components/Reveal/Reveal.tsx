@@ -15,6 +15,8 @@ import { play } from "../../motion/registry.ts";
 import { REDUCED_FADE_SECONDS, type Timeline } from "../../motion/types.ts";
 import { getPlatform } from "../../platform/index.ts";
 import { schedulePreviewUpload } from "../../share/index.ts";
+import { useCanExportVideo } from "../../share/video/index.ts";
+import { canShareVideo } from "../../share/video/session.ts";
 import { GroceryList } from "../GroceryList/index.ts";
 import { MacroPanel } from "../MacroPanel/index.ts";
 import { ServingsStepper } from "../ServingsStepper/index.ts";
@@ -107,6 +109,9 @@ export function Reveal(p: RevealProps & RevealExtraProps) {
   // Spec, First visit: a shared link reads as someone else's bowl until it is edited or saved.
   const sharedView = p.source === "shared" && !p.edited && !p.saved;
   const r = roundMacros(derived.macros);
+  // Spec, Video export: hidden where the browser cannot encode it; "Share video" where the MP4 can
+  // go to the share sheet (the way to the iPhone camera roll).
+  const canVideo = useCanExportVideo();
   const share = (a: ShareAction) => () => {
     if (p.onShareAction) p.onShareAction(a);
     else p.onShare();
@@ -256,9 +261,11 @@ export function Reveal(p: RevealProps & RevealExtraProps) {
             <Action id="reveal-download" onClick={share("download")}>
               Download
             </Action>
-            <Action id="reveal-save-video" onClick={share("video")}>
-              Save video
-            </Action>
+            {canVideo && (
+              <Action id="reveal-save-video" onClick={share("video")}>
+                {canShareVideo() ? "Share video" : "Save video"}
+              </Action>
+            )}
           </div>
           <div
             role="group"

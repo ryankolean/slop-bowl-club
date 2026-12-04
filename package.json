@@ -37,6 +37,7 @@
   "dependencies": {
     "@gsap/react": "2.1.2",
     "gsap": "3.15.1",
+    "mediabunny": "1.66.5",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -62,7 +63,6 @@
     "fast-check": "4.11.0",
     "globals": "17.15.0",
     "jsdom": "31.0.1",
-    "mediabunny": "1.66.5",
     "prettier": "3.10.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",

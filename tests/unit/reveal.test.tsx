@@ -18,6 +18,14 @@ vi.mock("../../src/share/index.ts", () => ({
   getTurnstileToken: () => Promise.resolve(null),
 }));
 
+// Video export is feature-detected (T45); jsdom has no WebCodecs, so the probe is stubbed.
+const video = vi.hoisted(() => ({ can: true }));
+vi.mock("../../src/share/video/index.ts", () => ({
+  canExportVideo: () => video.can,
+  useCanExportVideo: () => video.can,
+  exportVideo: () => Promise.reject(new Error("not in jsdom")),
+}));
+
 let root: Root | null = null;
 let host: HTMLElement;
 
@@ -72,6 +80,7 @@ describe("reveal", () => {
     document.body.append(host);
     root = createRoot(host);
     upload.mockClear();
+    video.can = true;
   });
 
   afterEach(() => {
@@ -155,6 +164,24 @@ describe("reveal", () => {
     });
     expect(onShareAction.mock.calls).toEqual([["video"], ["link"]]);
     expect(p.onShare).not.toHaveBeenCalled();
+  });
+
+  it("hides Save video where the browser cannot encode one", () => {
+    video.can = false;
+    render(props());
+    expect(ids(q("reveal-row-share"))).toEqual([
+      "reveal-share-image",
+      "reveal-share-link",
+      "reveal-download",
+    ]);
+  });
+
+  it("labels it Share video where video files can go to the share sheet", () => {
+    render(props());
+    expect(q("reveal-save-video").textContent).toBe("Save video");
+    vi.spyOn(getPlatform().share, "canShareFiles").mockReturnValue(true);
+    render(props({ servings: 2 }));
+    expect(q("reveal-save-video").textContent).toBe("Share video");
   });
 
   it("adds Post to the Slop Feed to the keep row only when publishing exists", () => {

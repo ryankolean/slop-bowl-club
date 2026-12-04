@@ -19,6 +19,7 @@ import { ShareSheet } from "../components/ShareSheet/index.ts";
 import { BuilderLayout, useFlags, type BowlZoneState } from "../components/Shell/index.ts";
 import { STEPS, stepTabId } from "../components/StepTabs/index.ts";
 import { ToastHost, toast, useLimitToast } from "../components/Toast/index.ts";
+import { VideoProgress } from "../components/VideoProgress/index.ts";
 import { ROUTES } from "../contracts/constants.ts";
 import type { Bowl as BowlData, Step } from "../contracts/domain.ts";
 import { PRESETS, SAUCE_COMPONENTS } from "../data/index.ts";
@@ -27,8 +28,9 @@ import { filterConflicts, itemAllowed, presetAllowed } from "../lib/filters.ts";
 import { getPlatform } from "../platform/index.ts";
 import { useNavigate, useRoute } from "../router.ts";
 import { useFilters } from "../state/filters.ts";
-import { runShareAction, saveVideo as saveVideoFile } from "../share/actions.ts";
-import { canExportVideo } from "../share/video/index.ts";
+import { runShareAction } from "../share/actions.ts";
+import { useCanExportVideo } from "../share/video/index.ts";
+import { startVideo } from "../share/video/session.ts";
 import { saveBowl } from "../state/myBowls.ts";
 import { useBowl } from "../state/store.tsx";
 import { canNext, canReveal } from "../state/selectors.ts";
@@ -74,6 +76,7 @@ function Builder({
   const stepLegend = useRef<HTMLButtonElement>(null);
   const shareAnchor = useRef<HTMLElement | null>(null);
   const flags = useFlags();
+  const canVideo = useCanExportVideo();
   const removeFiltered = useRemoveFiltered();
   const revealed = state.revealed && derived !== null;
   const wasRevealed = useRef(revealed);
@@ -201,14 +204,18 @@ function Builder({
     shareAnchor.current = el instanceof HTMLButtonElement ? el : null;
     setOverlay("share");
   };
-  // Video export (T45) is offered only where the browser can do it.
+  // Video export (T45) is offered only where the browser can do it. Its progress ring
+  // (VideoProgress) replaces the share sheet while it encodes.
   const saveVideo =
-    canExportVideo() && derived
+    canVideo && derived
       ? () => {
-          void saveVideoFile(
-            { bowl: state.bowl, derived },
-            { onProgress: () => undefined, signal: new AbortController().signal },
-          );
+          if (overlay === "share") closeOverlay();
+          void startVideo({
+            code,
+            bowl: state.bowl,
+            derived,
+            noWebShare: flags.noWebShare === true,
+          });
         }
       : undefined;
 
@@ -460,6 +467,7 @@ export default function BuildPage() {
       </div>
       <LiveRegion state={state} />
       <ToastHost />
+      <VideoProgress />
     </div>
   );
 }

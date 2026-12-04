@@ -6,6 +6,7 @@ import { useId, useMemo, type RefObject } from "react";
 import type { ShareSheetProps } from "../../contracts/ui.ts";
 import { copyLink, downloadCard } from "../../share/actions.ts";
 import { shareUrl } from "../../share/links.ts";
+import { canShareVideo } from "../../share/video/session.ts";
 import { useLegendLayout } from "../Legend/index.ts";
 import { Popover } from "../Popover/index.ts";
 import { Sheet } from "../Sheet/index.ts";
@@ -93,7 +94,7 @@ function ShareBody({ code, bowl, derived, onClose, onSaveVideo }: ShareSheetProp
           data-testid="share-sheet-video"
           onClick={onSaveVideo}
         >
-          Save video
+          {canShareVideo() ? "Share video" : "Save video"}
         </button>
       )}
     </div>
