@@ -6,6 +6,7 @@ import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { play } from "../../motion/registry.ts";
 import { GUTTER, MOTION, SPACE } from "../../styles/tokens.ts";
 import { FADE_SECONDS, Scrim, reducedMotion } from "../Scrim/index.ts";
 import { useModal } from "../Sheet/useModal.ts";
@@ -60,11 +61,14 @@ export function Popover({ id, open, label, anchor, onClose, children }: PopoverP
       const reduced = reducedMotion();
       gsap.killTweensOf(el);
       if (open) {
-        gsap.fromTo(
+        // Through the C7 registry, so `finishAll()` (fixtures, navigation) lands it fully open.
+        const tl = gsap.timeline();
+        tl.fromTo(
           el,
           { opacity: 0, scale: reduced ? 1 : MOTION.press.scale },
           { opacity: 1, scale: 1, duration: FADE_SECONDS, ease: "power2.out" },
         );
+        play(`popover-${id}`, tl);
         return;
       }
       gsap.to(el, {
