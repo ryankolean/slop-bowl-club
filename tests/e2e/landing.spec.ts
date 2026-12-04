@@ -30,6 +30,12 @@ type Lcp = {
   entries: { testid: string | null; inHero: boolean; tag: string | null }[];
 };
 
+/** Opens the landing and waits for its lazy page chunk. */
+async function open(page: Page) {
+  await page.goto("/");
+  await expect(page.getByTestId("page-landing")).toBeVisible(LOADED);
+}
+
 function watch(page: Page): string[] {
   const errors: string[] = [];
   page.on("console", (m) => {
@@ -42,7 +48,7 @@ function watch(page: Page): string[] {
 test("the hero builds itself and is never the LCP element", async ({ page }) => {
   const errors = watch(page);
   await page.addInitScript(RECORD_LCP);
-  await page.goto("/");
+  await open(page);
   await expect(page.getByTestId("landing-title")).toBeVisible();
   const hero = page.getByTestId("hero");
   await expect(hero).toHaveAttribute("data-state", "playing", LOADED);
@@ -63,7 +69,7 @@ test("the hero builds itself and is never the LCP element", async ({ page }) => 
 });
 
 test("Skip and a tap on empty space finish the hero, and buttons never do", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const hero = page.getByTestId("hero");
   await expect(hero).toHaveAttribute("data-state", "playing", LOADED);
   await page.getByTestId("hero-skip").click();
@@ -72,6 +78,7 @@ test("Skip and a tap on empty space finish the hero, and buttons never do", asyn
   await expect(page.getByTestId("landing-build")).toBeFocused();
 
   await page.reload();
+  await expect(page.getByTestId("page-landing")).toBeVisible(LOADED);
   await expect(hero).toHaveAttribute("data-state", "playing", LOADED);
   await page.getByTestId("landing-title").click();
   await expect(hero).toHaveAttribute("data-state", "done");
@@ -79,7 +86,7 @@ test("Skip and a tap on empty space finish the hero, and buttons never do", asyn
 
 test("reduced motion shows the finished bowl with no Skip", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await open(page);
   const hero = page.getByTestId("hero");
   await expect(hero).toHaveAttribute("data-state", "done", LOADED);
   await expect(page.getByTestId("hero-skip")).toBeHidden();
@@ -87,14 +94,14 @@ test("reduced motion shows the finished bowl with no Skip", async ({ page }) => 
 });
 
 test("Surprise me lands on the Reveal", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   await page.getByTestId("landing-surprise").click();
   await expect(page).toHaveURL(/\/build$/);
   await expect(page.getByTestId("reveal-name")).toBeVisible();
 });
 
 test("links the 12 archetype pages and About, with no sideways scroll at 375", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   await expect(page.locator('[data-testid^="landing-bowl-"]')).toHaveCount(12);
   await expect(page.getByTestId("landing-bowl-hot-honey")).toHaveAttribute(
     "href",
