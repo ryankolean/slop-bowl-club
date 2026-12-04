@@ -17,23 +17,26 @@ export type RevealViewProps = ComponentProps<typeof Reveal> & {
 export function RevealView({ replay, onReplayed, ...reveal }: RevealViewProps) {
   const host = useRef<HTMLDivElement>(null);
   const tl = useRef<Timeline | null>(null);
-  const { bowl } = reveal;
+  // Read once, on mount: `onReplayed` flips `replay` off while the replay is still playing, and
+  // reacting to that would finish it on its first frame.
+  const start = useRef({ replay, bowl: reveal.bowl, onReplayed });
 
   // Before paint, so the bowl never shows its finished state first.
   useLayoutEffect(() => {
-    if (!replay) return;
+    const { replay: play, bowl, onReplayed: played } = start.current;
+    if (!play) return;
     const svg = host.current?.querySelector<SVGSVGElement>('[data-testid="bowl-stage"] > svg');
     if (!svg) return;
     const t = masterReplay(svg, bowl, { maxSeconds: 4, reduced: prefersReducedMotion() });
     tl.current = t;
-    onReplayed();
+    played();
     // Finished, not just stopped: a stopped replay would leave pieces at their from-state.
     return () => {
       t.progress(1);
       t.kill();
       if (tl.current === t) tl.current = null;
     };
-  }, [replay, bowl, onReplayed]);
+  }, []);
 
   return (
     <div
