@@ -90,6 +90,62 @@ export function Pieces({
   });
 }
 
+/** How long a pile photo may take before its dominant color stands in (Review Focus 5). */
+export const PILE_FALLBACK_MS = 300;
+
+/** A 1x1 SVG of one color: as the `<image>` href it fills the clipped area like the photo would. */
+export function solidHref(color: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="${color}"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+/**
+ * A ref for the pile `<image>`: when its photo fails (404) or has not loaded within
+ * PILE_FALLBACK_MS, the href shows the kit's dominant color, and the photo comes back once it
+ * arrives. A ref with the element's own load and error events, not state, so the pile adds no node
+ * to the bowl's 150-node budget, the art layer stays free of React hooks, and nothing here calls
+ * `decode()` (T25b counts those). Engines that never load SVG images (jsdom has no `getBBox`) are
+ * left alone.
+ */
+function watchPile(src: string, color: string) {
+  return (el: SVGImageElement | null) => {
+    if (!el || el.dataset["watched"] === src || typeof el.getBBox !== "function") return;
+    el.dataset["watched"] = src;
+    const current = () => el.dataset["watched"] === src;
+    let loaded = false;
+    let waiting = false;
+    // The photo keeps loading off screen while the color shows, then takes its place.
+    const waitForPhoto = () => {
+      if (waiting) return;
+      waiting = true;
+      const probe = new Image();
+      probe.onload = () => {
+        if (!current() || el.dataset["fallback"] !== "true") return;
+        el.setAttribute("href", src);
+        delete el.dataset["fallback"];
+      };
+      probe.src = src;
+    };
+    const fallback = () => {
+      if (!current() || loaded) return;
+      el.setAttribute("href", solidHref(color));
+      el.dataset["fallback"] = "true";
+      waitForPhoto();
+    };
+    const timer = setTimeout(fallback, PILE_FALLBACK_MS);
+    el.addEventListener("load", () => {
+      if (el.getAttribute("href") !== src) return;
+      loaded = true;
+      clearTimeout(timer);
+    });
+    el.addEventListener("error", () => {
+      if (el.getAttribute("href") !== src) return;
+      clearTimeout(timer);
+      fallback();
+    });
+  };
+}
+
 /** The scaled pile: the shared soft shadow, then the photo clipped to the area. */
 function Pile(p: {
   clipId: string;
@@ -100,6 +156,7 @@ function Pile(p: {
   art: ManifestEntry;
 }) {
   const shadow = PILE_SHADOW[p.portion];
+  const src = pileImage(p.art).src;
   return (
     <g data-part="pile-scale" transform={scaleAround(p.center, pileScale(p.portion))}>
       <path
@@ -111,7 +168,8 @@ function Pile(p: {
         data-part="shadow"
       />
       <image
-        href={pileImage(p.art).src}
+        ref={watchPile(src, p.art.dominant)}
+        href={src}
         x={f(p.box.x)}
         y={f(p.box.y)}
         width={f(p.box.w)}
