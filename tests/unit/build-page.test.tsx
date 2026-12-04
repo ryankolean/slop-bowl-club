@@ -186,7 +186,9 @@ describe("Build page", () => {
         <App initialPath="/build" initialState={REVEALED} />
       </>,
     );
-    fireEvent.click(await screen.findByTestId("reveal-share-link"));
+    // jsdom cannot share files, so Share image opens the sheet (T36 share matrix).
+    fireEvent.click(await screen.findByTestId("reveal-share-image"));
+    await act(() => Promise.resolve());
     expect(seen).toBe("share");
   });
 

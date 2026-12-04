@@ -1,0 +1,159 @@
+.sheet {
+  display: grid;
+  gap: var(--s-3);
+  max-width: calc(var(--s-6) * 12);
+  padding: 0 var(--gutter) var(--s-4);
+  font-family: var(--f-body);
+  color: var(--c-ink);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-5);
+  font-weight: 700;
+}
+
+.close {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 var(--s-2);
+  font: inherit;
+  font-size: var(--t-4);
+  color: var(--c-ink-2);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.label {
+  display: block;
+  min-width: 0;
+}
+
+/* Long links stay on one line and scroll inside the field, never the page. */
+.link {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0 var(--s-3);
+  font-family: var(--f-mono);
+  font-size: var(--t-3);
+  color: var(--c-ink);
+  text-overflow: ellipsis;
+  background: var(--c-surface);
+  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
+  border-radius: var(--r-pill);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-2);
+}
+
+.caption {
+  grid-column: 1 / -1;
+  font-size: var(--t-3);
+  color: var(--c-ink-2);
+}
+
+.button {
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: var(--s-2) var(--s-4);
+  font: inherit;
+  font-size: var(--t-4);
+  font-weight: 700;
+  color: var(--c-ink);
+  background: var(--c-card);
+  border: calc(var(--s-1) * 0.5) solid var(--c-ink);
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--m-press);
+}
+
+.button:active {
+  transform: scale(var(--m-press-scale));
+}
+
+.button[data-primary="true"] {
+  color: var(--c-accent-ink);
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+}
+
+.button:focus-visible,
+.close:focus-visible,
+.link:focus-visible {
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
+}
+
+.sr {
+  position: absolute;
+  width: calc(var(--s-1) * 0.25);
+  height: calc(var(--s-1) * 0.25);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}
+
+/* The W09 fixture (dev only): the three share outputs side by side over the gallery. */
+.outputsFixture {
+  position: fixed;
+  inset: 0;
+  z-index: var(--zi-sheet);
+  overflow: hidden;
+  background: var(--c-surface);
+}
+
+.outputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s-5);
+  padding: var(--s-5);
+}
+
+.output {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+}
+
+.output[data-kind="story"] .card {
+  width: calc(var(--s-6) * 9);
+  aspect-ratio: 1080 / 1920;
+}
+
+.output[data-kind="square"] .card {
+  width: calc(var(--s-6) * 10);
+  aspect-ratio: 1;
+}
+
+.output[data-kind="preview"] .card {
+  width: calc(var(--s-6) * 14);
+  aspect-ratio: 1200 / 630;
+}
+
+.card {
+  display: block;
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-table);
+}

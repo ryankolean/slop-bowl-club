@@ -27,6 +27,8 @@ import { filterConflicts, itemAllowed, presetAllowed } from "../lib/filters.ts";
 import { getPlatform } from "../platform/index.ts";
 import { useNavigate, useRoute } from "../router.ts";
 import { useFilters } from "../state/filters.ts";
+import { runShareAction, saveVideo as saveVideoFile } from "../share/actions.ts";
+import { canExportVideo } from "../share/video/index.ts";
 import { saveBowl } from "../state/myBowls.ts";
 import { useBowl } from "../state/store.tsx";
 import { canNext, canReveal } from "../state/selectors.ts";
@@ -60,6 +62,8 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
   // The legend popover points at whichever "?" opened it: the step row's or the Reveal's.
   const legendAnchor = useRef<HTMLElement | null>(null);
   const stepLegend = useRef<HTMLButtonElement>(null);
+  const shareAnchor = useRef<HTMLElement | null>(null);
+  const flags = useFlags();
   const removeFiltered = useRemoveFiltered();
   const revealed = state.revealed && derived !== null;
   const wasRevealed = useRef(revealed);
@@ -179,6 +183,25 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
   // Only a bowl that meets every rule has a code (C3 throws otherwise), and `derived` says it does.
   const code = derived ? encode(state.bowl) : "";
 
+  // The desktop share popover points at whichever share button opened it. Safari does not focus a
+  // clicked button (focus stays on the body or the Reveal's name), so anything but a focused
+  // button means "use the sheet's default anchor", Share image.
+  const openShare = () => {
+    const el = document.activeElement;
+    shareAnchor.current = el instanceof HTMLButtonElement ? el : null;
+    setOverlay("share");
+  };
+  // Video export (T45) is offered only where the browser can do it.
+  const saveVideo =
+    canExportVideo() && derived
+      ? () => {
+          void saveVideoFile(
+            { bowl: state.bowl, derived },
+            { onProgress: () => undefined, signal: new AbortController().signal },
+          );
+        }
+      : undefined;
+
   return (
     <>
       <BuilderLayout
@@ -239,12 +262,17 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
             saved={state.saved}
             art={bowlArt("open")}
             onOpenLegend={openLegend}
-            onShareAction={() => {
-              setOverlay("share");
+            onShareAction={(a) => {
+              void runShareAction(a, {
+                code,
+                bowl: state.bowl,
+                derived,
+                noWebShare: flags.noWebShare === true,
+                openSheet: openShare,
+                saveVideo,
+              });
             }}
-            onShare={() => {
-              setOverlay("share");
-            }}
+            onShare={openShare}
             onServings={(n) => {
               dispatch({ type: "servings", n });
             }}
@@ -356,7 +384,9 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
           code={code}
           bowl={state.bowl}
           derived={derived}
+          anchor={shareAnchor}
           onClose={closeOverlay}
+          {...(saveVideo ? { onSaveVideo: saveVideo } : {})}
         />
       )}
     </>
