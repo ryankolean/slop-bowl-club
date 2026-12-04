@@ -93,55 +93,55 @@ export function Pieces({
 /** How long a pile photo may take before its dominant color stands in (Review Focus 5). */
 export const PILE_FALLBACK_MS = 300;
 
-/** A 1x1 SVG of one color: as the `<image>` href it fills the clipped area like the photo would. */
-export function solidHref(color: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="${color}"/></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}
-
 /**
  * A ref for the pile `<image>`: when its photo fails (404) or has not loaded within
- * PILE_FALLBACK_MS, the href shows the kit's dominant color, and the photo comes back once it
- * arrives. A ref with the element's own load and error events, not state, so the pile adds no node
- * to the bowl's 150-node budget, the art layer stays free of React hooks, and nothing here calls
- * `decode()` (T25b counts those). Engines that never load SVG images (jsdom has no `getBBox`) are
- * left alone.
+ * PILE_FALLBACK_MS, the pile's own shadow path (the same shape, just before it) takes the kit's
+ * dominant color at full strength, and goes back to a soft shadow once the photo loads. Recoloring
+ * a path, not swapping the image's href, adds no node to the 150-node budget, paints no new image
+ * (a hero image must never become the LCP element), and never downloads the photo twice. A ref with
+ * the element's own load and error events keeps the art layer free of React hooks, and nothing here
+ * calls `decode()` (T25b counts those). Engines that never load SVG images (jsdom has no `getBBox`)
+ * are left alone.
  */
+const SHADOW_ATTRS = ["fill", "opacity", "transform"] as const;
+
 function watchPile(src: string, color: string) {
   return (el: SVGImageElement | null) => {
     if (!el || el.dataset["watched"] === src || typeof el.getBBox !== "function") return;
     el.dataset["watched"] = src;
-    // A new photo on the same element starts clean: the old one's color no longer applies.
-    delete el.dataset["fallback"];
+    const shadow = el.previousElementSibling;
     const current = () => el.dataset["watched"] === src;
     let loaded = false;
-    let waiting = false;
-    // The photo keeps loading off screen while the color shows, then takes its place.
-    const waitForPhoto = () => {
-      if (waiting) return;
-      waiting = true;
-      const probe = new Image();
-      probe.onload = () => {
-        if (!current() || el.dataset["fallback"] !== "true") return;
-        el.setAttribute("href", src);
-        delete el.dataset["fallback"];
-      };
-      probe.src = src;
+    const restore = () => {
+      if (el.dataset["fallback"] !== "true") return;
+      delete el.dataset["fallback"];
+      for (const a of SHADOW_ATTRS) {
+        const was = shadow?.getAttribute(`data-shadow-${a}`);
+        if (was != null) shadow?.setAttribute(a, was);
+        shadow?.removeAttribute(`data-shadow-${a}`);
+      }
     };
+    // A new photo on the same element starts clean: the old one's color no longer applies.
+    restore();
     const fallback = () => {
-      if (!current() || loaded) return;
-      el.setAttribute("href", solidHref(color));
+      if (!current() || loaded || !shadow || el.dataset["fallback"] === "true") return;
       el.dataset["fallback"] = "true";
-      waitForPhoto();
+      // The soft shadow's own look, kept on the path so a later photo can put it back.
+      for (const a of SHADOW_ATTRS)
+        shadow.setAttribute(`data-shadow-${a}`, shadow.getAttribute(a) ?? "");
+      shadow.setAttribute("fill", color);
+      shadow.setAttribute("opacity", "1");
+      shadow.removeAttribute("transform");
     };
     const timer = setTimeout(fallback, PILE_FALLBACK_MS);
     el.addEventListener("load", () => {
-      if (el.getAttribute("href") !== src) return;
+      if (!current()) return;
       loaded = true;
       clearTimeout(timer);
+      restore();
     });
     el.addEventListener("error", () => {
-      if (el.getAttribute("href") !== src) return;
+      if (!current()) return;
       clearTimeout(timer);
       fallback();
     });

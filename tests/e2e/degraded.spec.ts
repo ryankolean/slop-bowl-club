@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { ViteDevServer } from "vite";
 import type { Bowl } from "../../src/contracts/domain.ts";
 import { encode } from "../../src/lib/codec.ts";
+import { COLOR } from "../../src/styles/tokens.ts";
 import { fakeImageApi, openHarness, startHarness } from "./share/server.ts";
 
 // T36, Review Focus 5: the app keeps working when the network does not (spec: Empty, loading and
@@ -19,6 +20,7 @@ const BOWL: Bowl = {
 const CODE = encode(BOWL);
 const BROCCOLI = "**/broccoli*.webp";
 const PILE = '[data-item="broccoli"] [data-part="pile-image"]';
+const SHADOW = '[data-item="broccoli"] [data-part="shadow"]';
 
 const NO_WEB_SHARE = `
   delete Navigator.prototype.share;
@@ -48,7 +50,12 @@ test("a photo that 404s shows its color, and the bowl still builds", async ({ pa
   await openReveal(page);
   const pile = page.locator(PILE);
   await expect(pile).toHaveAttribute("data-fallback", "true");
-  await expect(pile).toHaveAttribute("href", /^data:image\/svg\+xml/);
+  // The pile's own shadow path takes the kit's color at full strength; the photo's href is left
+  // alone, so no new image paints (the landing hero's LCP rule) and nothing downloads twice.
+  const shadow = page.locator(SHADOW);
+  await expect(shadow).toHaveAttribute("opacity", "1");
+  await expect(shadow).not.toHaveAttribute("fill", COLOR.ink);
+  await expect(pile).toHaveAttribute("href", /broccoli.*\.webp$/);
 
   // Back in the builder, the broken card shows its color tile and still toggles.
   await page.getByTestId("reveal-edit").click();
@@ -73,8 +80,13 @@ test("a photo slower than 300 ms shows its color first, then the photo", async (
   });
   await openReveal(page);
   const pile = page.locator(PILE);
+  const shadow = page.locator(SHADOW);
   await expect(pile).toHaveAttribute("data-fallback", "true");
+  await expect(shadow).toHaveAttribute("opacity", "1");
   await expect(pile).not.toHaveAttribute("data-fallback", "true", { timeout: 10_000 });
+  // The photo arrived: the shadow is a soft ink shadow again.
+  await expect(shadow).toHaveAttribute("fill", COLOR.ink);
+  await expect(shadow).not.toHaveAttribute("opacity", "1");
   await expect(pile).toHaveAttribute("href", /broccoli.*\.webp$/);
   expect(errors).toEqual([]);
 });
