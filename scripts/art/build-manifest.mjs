@@ -1,6 +1,8 @@
 // @ts-check
 // Contract C6: writes the gitignored src/art/{manifest.ts,credits.json,version.ts}.
 // Every id starts from its placeholder; a kit sidecar src/art/kits/<id>/kit.json replaces it.
+// The manifest also exports `placeholders`: the placeholder entry of every id a kit replaced, which
+// getArt serves in the fixtures' "placeholder" art mode (T18a), so kits never move UI baselines.
 // ART_VERSION hashes every input to a rendered preview, so any art change gives a new version.
 // Usage: node scripts/art/build-manifest.mjs [--root <repo dir>]  (tests pass a throwaway copy)
 import { createHash } from "node:crypto";
@@ -183,7 +185,11 @@ for (const id of VECTOR_STUB_IDS) {
 }
 for (const id of SHARED_ART_IDS) if (!entries.has(id)) fail(`no placeholder for shared id ${id}`);
 
-// 2. Kits replace placeholders (or add new ids).
+// 2. Kits replace placeholders (or add new ids). The replaced placeholder is kept in
+// `placeholders`; `kitIds` lists every kit, so a kit for a new id has no placeholder entry, as
+// before it landed.
+/** @type {Map<string, Entry>} */
+const replaced = new Map();
 const kitsDir = join(art, "kits");
 const schema = readJson(join(art, "kit.schema.json"));
 const kitIds = existsSync(kitsDir)
@@ -228,6 +234,8 @@ for (const dir of kitIds) {
       frames: kit.pieces.frames,
     };
   if (errors.length > 0) fail(`${where} is invalid:\n  ${errors.join("\n  ")}`);
+  const before = entries.get(dir);
+  if (before) replaced.set(dir, before);
   entries.set(dir, entry);
   credits.set(dir, { id: dir, ...kit.credit, placeholder: kit.placeholder });
 }
@@ -274,17 +282,19 @@ function writeIfChanged(path, content) {
   writeFileSync(path, content);
 }
 const ids = [...entries.keys()].sort();
-const body = JSON.stringify(
-  Object.fromEntries(ids.map((id) => [id, entries.get(id)])),
-  null,
-  2,
-).replace(/"\\u0000(img\d+)\\u0000"/g, "$1");
+/** @param {Map<string, Entry>} map */
+const literal = (map) =>
+  JSON.stringify(
+    Object.fromEntries([...map.keys()].sort().map((id) => [id, map.get(id)])),
+    null,
+    2,
+  ).replace(/"\\u0000(img\d+)\\u0000"/g, "$1");
 const importLines = [...imports].map(
   ([rel, name]) => `import ${name} from "./${rel}?url&no-inline";`,
 );
 writeIfChanged(
   join(art, "manifest.ts"),
-  `${HEADER}import type { Manifest } from "./types.ts";\n${importLines.join("\n")}\n\nexport const manifest: Manifest = ${body};\n`,
+  `${HEADER}import type { Manifest } from "./types.ts";\n${importLines.join("\n")}\n\nexport const manifest: Manifest = ${literal(entries)};\n\nexport const placeholders: Manifest = ${literal(replaced)};\n\nexport const kitIds: ReadonlySet<string> = new Set(${JSON.stringify(kitIds)});\n`,
 );
 writeIfChanged(
   join(art, "credits.json"),

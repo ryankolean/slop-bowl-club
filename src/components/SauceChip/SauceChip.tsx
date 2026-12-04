@@ -2,7 +2,7 @@
 // the state, so the dark fill is never the only signal. Components show their photo (a ramekin;
 // placeholder bottles until the kits land); presets are text only.
 import type { Ref } from "react";
-import { manifest } from "../../art/manifest.ts";
+import { findArt } from "../../art/placement.ts";
 import styles from "./SauceChip.module.css";
 
 export type SauceChipProps = {
@@ -16,7 +16,7 @@ export type SauceChipProps = {
 };
 
 export function SauceChip({ label, pressed, onPress, testId, componentId, ref }: SauceChipProps) {
-  const art = componentId ? manifest[componentId] : undefined;
+  const art = componentId ? findArt(componentId) : undefined;
   return (
     <button
       ref={ref}

@@ -3,7 +3,7 @@
 import { PORTION_MULT } from "../contracts/constants.ts";
 import type { Form, Portion } from "../contracts/domain.ts";
 import { mulberry32, seedFrom } from "../lib/rng.ts";
-import { manifest } from "./manifest.ts";
+import { kitIds, manifest, placeholders } from "./manifest.ts";
 import {
   BOWL,
   PIECE_BASE,
@@ -149,9 +149,30 @@ const UNKNOWN_HERO = {
   h: 320,
 };
 
+// Which art the app draws. Screen and export baselines force "placeholder" through the fixture
+// route (C9 `flags.art`), so a kit landing never changes them; kit fixtures and production use
+// "kits". Only the dev fixture route ever changes it.
+export type ArtMode = "placeholder" | "kits";
+let artMode: ArtMode = "kits";
+
+export function setArtMode(mode: ArtMode): void {
+  artMode = mode;
+}
+
+export function getArtMode(): ArtMode {
+  return artMode;
+}
+
+/** The entry for `id` in the current art mode, or undefined for an unknown id. */
+export function findArt(id: string): ManifestEntry | undefined {
+  // A kit for a new id had no entry before it landed, so placeholder mode has none either.
+  if (artMode === "placeholder" && kitIds.has(id)) return placeholders[id];
+  return manifest[id];
+}
+
 export function getArt(id: string): ManifestEntry {
   return (
-    manifest[id] ?? {
+    findArt(id) ?? {
       id,
       hero: UNKNOWN_HERO,
       dominant: "#d9cbb5",
