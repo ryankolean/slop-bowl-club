@@ -32,6 +32,8 @@ jobs:
           VITE_SITE_ORIGIN: ${{ vars.SITE_ORIGIN_PREVIEW }}
           # Cloudflare's always-pass invisible test key (D7).
           VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000BB
+          # Keeps previews out of search indexes (20-sitemap.mjs, SUMMIT-535).
+          SBC_NOINDEX: "1"
       - name: Collect deployable inputs
         run: tar -czf preview-inputs.tgz dist worker src migrations migrations-images
       # preview-deploy.yml (run from main via workflow_run) deploys this.
