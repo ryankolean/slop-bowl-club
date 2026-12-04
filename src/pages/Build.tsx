@@ -4,7 +4,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { unlockOnFirstGesture } from "../audio/unlock.ts";
 import { Bowl } from "../components/Bowl/index.ts";
-import { FilterBar } from "../components/FilterBar/index.ts";
+import {
+  EmptyStep,
+  FilterBar,
+  NO_FILTERS,
+  stepOptionCount,
+} from "../components/FilterBar/index.ts";
 import { FiltersSheet, useRemoveFiltered } from "../components/FiltersSheet/index.ts";
 import { Legend, LegendButton, useLegendLayout } from "../components/Legend/index.ts";
 import { OfflineBanner } from "../components/OfflineBanner/index.ts";
@@ -276,7 +281,19 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
                 />
               </div>
             )}
-            {state.step === "sauce" ? (
+            {/* Like a card step: an empty sauce step keeps a sauce already in the bowl (spec, Diet
+                and allergens: "no sauce base" is the spec's own example of an empty step). */}
+            {state.step === "sauce" &&
+            stepOptionCount("sauce", filters) === 0 &&
+            state.bowl.sauces.length === 0 ? (
+              <div className={styles["span"]}>
+                <EmptyStep
+                  onClear={() => {
+                    setFilters(NO_FILTERS);
+                  }}
+                />
+              </div>
+            ) : state.step === "sauce" ? (
               <div className={styles["pad"]}>
                 <SaucePad
                   sauces={state.bowl.sauces}
