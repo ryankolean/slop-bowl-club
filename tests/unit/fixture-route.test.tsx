@@ -29,6 +29,10 @@ describe("dev fixture route", () => {
   it("mounts the real app for w02 and marks the page ready", async () => {
     const host = await mount("w02");
     const wrapper = host.querySelector('[data-testid="fixture-root"]');
+    // The flag waits for the lazy Build page to mount (T11a), which takes more than one tick here.
+    for (let i = 0; i < 200 && wrapper?.getAttribute("data-fixture-ready") !== "true"; i++) {
+      await act(() => new Promise((r) => setTimeout(r, 10)));
+    }
     expect(wrapper?.getAttribute("data-fixture")).toBe("w02");
     expect(wrapper?.getAttribute("data-fixture-ready")).toBe("true");
     expect(host.querySelector('[data-testid="app-shell"] h1')?.textContent).toBe("Slop Bowl Club");
