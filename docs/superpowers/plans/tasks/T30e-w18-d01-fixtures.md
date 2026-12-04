@@ -18,4 +18,4 @@ Goal: the two builder fixtures T30c left in the gallery (w18, the bowl popover o
 - [x] Fixtures: `harness: "app"`, d01 `overlay: "sauce"`, `expect`, header comments.
 - [x] Fix the outdated header and "gallery" comments in `sauce-station.spec.ts`.
 - [x] `npm run verify`, `npm run test:e2e`, visual layout and a11y locally.
-- [ ] Push, render baselines in `visual-baselines.yml`, commit `w18-375.png` and `d01-1280.png`, label `visual-change`.
+- [x] Push, render baselines in `visual-baselines.yml`, commit `w18-375.png` and `d01-1280.png`, label `visual-change`.
