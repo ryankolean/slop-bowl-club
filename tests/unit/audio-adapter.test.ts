@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { STORAGE_KEYS } from "../../src/contracts/constants.ts";
 import type { SoundName } from "../../src/contracts/domain.ts";
 import { createAudio, type AudioEnv } from "../../src/platform/audio.ts";
+import type { SilenceEnv } from "../../src/platform/silence.ts";
 import { createStorage } from "../../src/platform/storage.ts";
+
+// Vitest is a dev build, which the T40a gate silences. These cases exercise real playback paths, so
+// they run as production would (tests/unit/silence.test.ts covers the gate itself).
+const PRODUCTION: SilenceEnv = { navigator: { webdriver: false }, dev: false };
 
 const SOUNDS: SoundName[] = [
   "plop",
@@ -97,7 +102,7 @@ describe("audio adapter", () => {
 
   it("creates no audio context and plays nothing before the first gesture unlocks it", () => {
     const { env, log } = fakeEnv();
-    const audio = createAudio(createStorage(), env);
+    const audio = createAudio(createStorage(), env, PRODUCTION);
     for (const s of SOUNDS) audio.play(s);
     expect(log.constructed).toBe(0);
     expect(log.started).toBe(0);
@@ -105,7 +110,7 @@ describe("audio adapter", () => {
 
   it("starts and resumes one context on unlock, then plays every sound", async () => {
     const { env, log } = fakeEnv();
-    const audio = createAudio(createStorage(), env);
+    const audio = createAudio(createStorage(), env, PRODUCTION);
     await audio.unlock();
     await audio.unlock();
     expect(log.constructed).toBe(1);
@@ -118,7 +123,7 @@ describe("audio adapter", () => {
 
   it("asks for an ambient audio session so the user's music keeps playing", async () => {
     const { env, session } = fakeEnv();
-    const audio = createAudio(createStorage(), env);
+    const audio = createAudio(createStorage(), env, PRODUCTION);
     expect(session.type).toBe("auto");
     await audio.unlock();
     expect(session.type).toBe("ambient");
@@ -126,17 +131,21 @@ describe("audio adapter", () => {
 
   it("works where there is no audio session API", async () => {
     const { env, log } = fakeEnv();
-    const audio = createAudio(createStorage(), { ...env, navigator: {} });
+    const audio = createAudio(createStorage(), { ...env, navigator: {} }, PRODUCTION);
     await audio.unlock();
     expect(log.constructed).toBe(1);
   });
 
   it("falls back to webkitAudioContext", async () => {
     const { ctor, log } = fakeEnv();
-    const audio = createAudio(createStorage(), {
-      webkitAudioContext: ctor,
-      navigator: {},
-    });
+    const audio = createAudio(
+      createStorage(),
+      {
+        webkitAudioContext: ctor,
+        navigator: {},
+      },
+      PRODUCTION,
+    );
     await audio.unlock();
     expect(log.constructed).toBe(1);
   });
@@ -147,7 +156,7 @@ describe("audio adapter", () => {
       fakeEnv({ failConstruct: true }).env,
       fakeEnv({ failResume: true }).env,
     ]) {
-      const audio = createAudio(createStorage(), env);
+      const audio = createAudio(createStorage(), env, PRODUCTION);
       await expect(audio.unlock()).resolves.toBeUndefined();
       expect(() => {
         for (const s of SOUNDS) audio.play(s);
@@ -157,7 +166,7 @@ describe("audio adapter", () => {
 
   it("plays nothing while muted", async () => {
     const { env, log } = fakeEnv();
-    const audio = createAudio(createStorage(), env);
+    const audio = createAudio(createStorage(), env, PRODUCTION);
     await audio.unlock();
     audio.setMuted(true);
     audio.play("plop");

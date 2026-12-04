@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { tapCard } from "./support/cards.ts";
 
 // T30b: keyboard shortcuts and the hover cross-highlight on the real Build page (spec, Desktop and
 // keyboard). Strings in evaluate, since the e2e tsconfig has no DOM lib.
@@ -30,10 +31,12 @@ test("drives the builder from the keyboard: steps, next, reveal, sound and Esc",
   // N waits for the step minimum, like the Next button.
   await page.keyboard.press("n");
   await expect(tab(page, "base")).toHaveAttribute("aria-selected", "true");
-  await page.getByTestId("card-rice-jasmine-body").click();
+  await tapCard(page, "rice-jasmine");
   await page.keyboard.press("n");
   await expect(tab(page, "protein")).toHaveAttribute("aria-selected", "true");
-  await page.getByTestId("card-tofu-body").click();
+  // Tofu sits below the fold at 375, so the grid scrolls and the bowl zone collapses first.
+  await tapCard(page, "tofu");
+  await expect(page.getByTestId("card-tofu-body")).toHaveAttribute("aria-pressed", "true");
 
   // Esc closes the open panel.
   await page.getByTestId("legend-open").click();
