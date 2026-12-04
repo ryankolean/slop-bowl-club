@@ -60,7 +60,7 @@ One task per branch and per worktree. The branch is named `t<NN>-<slug>`. The PR
 
 - TypeScript `strict`, no `any` (use `unknown` and narrow). Named exports. Small focused files.
 - React function components. Styles live in co-located `*.module.css` and use the tokens in `src/styles/tokens.css`; no raw hex or px values outside the tokens files.
-- Test ids follow `data-testid="<component>-<part>[-<id>]"`.
+- Test ids follow `data-testid="<component>-<part>[-<id>]"`, where `<component>` is the component's own name in kebab case (`protein-meter-value`). Layout zone ids (`bowl`, `meter`, `grid` and the rest) belong to BuilderLayout; a component never reuses a zone id. See `docs/factory/contracts.md` "Test ids".
 - Comments explain why, not what. No commented-out code.
 - No em dashes in code comments, docs or UI copy. Use a colon, a comma or a new sentence.
 - Copy is short, playful and plain; it never shames anyone's food choices.
