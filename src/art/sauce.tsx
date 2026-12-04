@@ -3,79 +3,22 @@
 // pools in the center. Drawn glossy so it sits next to photos: a darker edge stroke, the colored
 // stroke, and a thin offset highlight (white, 40%); a dollop gets a radial highlight instead.
 // Strokes have round caps and joins, since DrawSVG (T25) only animates strokes.
-import { mulberry32, seedFrom } from "../lib/rng.ts";
 import { COLOR } from "../styles/tokens.ts";
-import { BOWL } from "./types.ts";
+import {
+  DOLLOP_R,
+  HIGHLIGHT_SHIFT,
+  SAUCE_STROKE,
+  dollopCenter,
+  dollopPath,
+  drizzlePath,
+  fmt as f,
+  sauceEdge,
+} from "./geometry.ts";
 
 export type SauceStyle = "drizzle" | "dollop";
 
-const f = (n: number): string => String(Math.round(n * 100) / 100);
-
-// Diagonal half-length and wave, in viewBox units: the drizzle stays inside the floor.
-const DRIZZLE = { half: 310, amp: 26, waves: 3.5, points: 36 } as const;
-export const SAUCE_STROKE = { edge: 26, color: 19, highlight: 5 } as const;
-const HIGHLIGHT_SHIFT = { x: -4, y: -5 } as const;
-const DOLLOP_R = 82;
-
-/** A wavy line through the center: sauce 0 runs top-left to bottom-right, sauce 1 the other way. */
-export function drizzlePath(index: number): string {
-  const angle = index % 2 === 0 ? Math.PI / 4 : -Math.PI / 4;
-  const ux = Math.cos(angle);
-  const uy = Math.sin(angle);
-  const pts: string[] = [];
-  for (let i = 0; i <= DRIZZLE.points; i++) {
-    const t = i / DRIZZLE.points;
-    const along = -DRIZZLE.half + 2 * DRIZZLE.half * t;
-    // Tapers to the ends so the line starts and stops inside the bowl.
-    const wave = DRIZZLE.amp * Math.sin(t * DRIZZLE.waves * 2 * Math.PI) * Math.sin(t * Math.PI);
-    const x = BOWL.cx + along * ux - wave * uy;
-    const y = BOWL.cy + along * uy + wave * ux;
-    pts.push(`${i === 0 ? "M" : "L"}${f(x)} ${f(y)}`);
-  }
-  return pts.join("");
-}
-
-/** Where a dollop pools: the center, nudged aside when the other sauce already pools there. */
-export function dollopCenter(index: number, bothDollops: boolean): { x: number; y: number } {
-  if (!bothDollops) return { x: BOWL.cx, y: BOWL.cy };
-  const shift = index === 0 ? -55 : 55;
-  return { x: BOWL.cx + shift, y: BOWL.cy + shift * 0.6 };
-}
-
-/** A soft, seeded blob: a circle with gentle lobes, smoothed through its edge midpoints. */
-export function dollopPath(index: number, bothDollops: boolean): string {
-  const c = dollopCenter(index, bothDollops);
-  const rnd = mulberry32(seedFrom("dollop", String(index)));
-  const n = 9;
-  const pts = Array.from({ length: n }, (_, i) => {
-    const t = (i / n) * 2 * Math.PI;
-    const r = DOLLOP_R * (0.86 + rnd() * 0.28);
-    return { x: c.x + r * Math.sin(t), y: c.y - r * Math.cos(t) };
-  });
-  const mid = (a: { x: number; y: number }, b: { x: number; y: number }) => ({
-    x: (a.x + b.x) / 2,
-    y: (a.y + b.y) / 2,
-  });
-  const first = pts[0] ?? c;
-  const last = pts[n - 1] ?? c;
-  const start = mid(last, first);
-  let d = `M${f(start.x)} ${f(start.y)}`;
-  for (let i = 0; i < n; i++) {
-    const p = pts[i] ?? c;
-    const m = mid(p, pts[(i + 1) % n] ?? c);
-    d += `Q${f(p.x)} ${f(p.y)} ${f(m.x)} ${f(m.y)}`;
-  }
-  return `${d}Z`;
-}
-
-/** The edge stroke's color: the mix darkened, so the sauce reads as a raised, glossy line. */
-export function sauceEdge(hex: string, k = 0.72): string {
-  const m = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (!m?.[1]) return hex;
-  const v = parseInt(m[1], 16);
-  const ch = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map((c) => Math.round(c * k));
-  return `#${ch.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
-}
+// The pure sauce geometry lives in geometry.ts so the export render (T35) can use it without JSX.
+export { SAUCE_STROKE, dollopCenter, dollopPath, drizzlePath, sauceEdge } from "./geometry.ts";
 
 /** Shared radial highlight for dollops. Goes inside `<defs>`. */
 export function DollopGloss({ id }: { id: string }) {
