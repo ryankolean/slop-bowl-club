@@ -3,6 +3,9 @@
 // the home page, the builder, About and every archetype page that 10-prerender wrote, as absolute
 // URLs on the build's SITE_ORIGIN. It also makes the Sitemap line of robots.txt absolute, since
 // the file in public/ cannot know the origin. Shared links (/s/) are noindex and never listed.
+// A preview build (SBC_NOINDEX=1, set only by preview.yml) must stay out of search indexes
+// (SUMMIT-535): robots.txt disallows everything and names no sitemap, and _headers marks every
+// static response noindex. Static assets never run the Worker, so a Worker header would miss them.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -55,6 +58,24 @@ const xml = [
 writeFileSync(join(dist, "sitemap.xml"), xml);
 
 const robotsPath = join(dist, "robots.txt");
+if (process.env["SBC_NOINDEX"] === "1") {
+  writeFileSync(robotsPath, "User-agent: *\nDisallow: /\n");
+  const headersPath = join(dist, "_headers");
+  const NOINDEX_RULE = "/*\n  X-Robots-Tag: noindex\n";
+  let headers = "";
+  try {
+    headers = readFileSync(headersPath, "utf8");
+  } catch {
+    // No _headers in public/: the noindex rule is the whole file.
+  }
+  if (headers !== NOINDEX_RULE && !headers.endsWith(`\n${NOINDEX_RULE}`)) {
+    const sep = headers === "" || headers.endsWith("\n") ? "" : "\n";
+    writeFileSync(headersPath, `${headers}${sep}${NOINDEX_RULE}`);
+  }
+  console.log("sitemap: preview build, robots.txt disallows all and _headers adds noindex");
+  process.exit(0);
+}
+
 let robots;
 try {
   robots = readFileSync(robotsPath, "utf8");
