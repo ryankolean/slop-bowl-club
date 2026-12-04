@@ -81,6 +81,7 @@ Wave 2  T13 T14 T15 T16 T17 | T19 T20 | T21a T46                  (logic, spikes
 Wave 3  T21 T22 T23 T24 T26 T27 T28 T29 T40 ; T24 -> T25 -> T25b -> T25c
         all + T25 -> T30a -> T30b -> {T30c -> T30e, T30d (also T25b)}
 Wave 4  T31 -> {T32, T33, T34} ; T25 -> T35 -> {T36, T37}          (worker, sharing; T36 also T30c, T30d)
+        T35 + T30e -> T35a                                          (export e2e against the app's w18)
 Wave 5  T38 T39 T41 T42 T43 T45 ; T38 + T37 -> T41                 (pages, video)
 Wave 6  T18a -> T18 -> {T44a, T44b, T44c, T44d} ; T47 last         (art polish, launch)
 M2      T48 -> {T49, T50} -> {T51, T52}
@@ -141,6 +142,7 @@ M2      T48 -> {T49, T50} -> {T51, T52}
 | T33 | Image cache API, Turnstile, limits, quota | 4 | worker-img | T31 | [SUMMIT-490](https://ryan-kolean.atlassian.net/browse/SUMMIT-490) |
 | T34 | Events, stats, client analytics | 4 | worker-events | T31 | [SUMMIT-491](https://ryan-kolean.atlassian.net/browse/SUMMIT-491) |
 | T35 | Export render | 4 | share | T25 | [SUMMIT-492](https://ryan-kolean.atlassian.net/browse/SUMMIT-492) |
+| T35a | Export-render e2e against the app-harness w18 | 4 | share | T35, T30e | [SUMMIT-530](https://ryan-kolean.atlassian.net/browse/SUMMIT-530) |
 | T36 | Image cards, share actions, preview upload | 4 | share | T35, T33, T30c, T30d, T21a | [SUMMIT-493](https://ryan-kolean.atlassian.net/browse/SUMMIT-493) |
 | T37 | Build-time renders, storage seeding | 4 | scripts | T35, T31 | [SUMMIT-494](https://ryan-kolean.atlassian.net/browse/SUMMIT-494) |
 | T38 | Landing and hero self-build | 5 | pages | T30a to T30d | [SUMMIT-495](https://ryan-kolean.atlassian.net/browse/SUMMIT-495) |
@@ -322,6 +324,7 @@ Edit scopes after merge (Ownership rules, rule 2) are recorded on the receiving 
 | T33 | `worker/api/img.ts`, `worker/{turnstile,limits,quota}.ts` | every guard in the spec's Upload guards section has a worker test; first write wins; archetype deny list |
 | T34 | `worker/api/{events,stats}.ts`, `src/platform/analytics.ts`, `scripts/postbuild.d/30-beacon.mjs` | batch max 20, `sendBeacon` on `pagehide`, allowlist, quota drop order; Cloudflare Web Analytics beacon injected deferred when `VITE_CF_BEACON_TOKEN` is set, and allowed by the CSP |
 | T35 | `src/art/export/*` (including the pure `renderBowlSvg` in `svg.ts`). Edit scope (T24 merged): `src/art/{layers.tsx,sauce.tsx}` (may move the pure geometry helpers, such as `wedgePath`, `floorPath`, the centroids, `drizzlePath` and `dollopPath`, into a new `src/art/geometry.ts` and re-export them; no output change, T24's tests pass unedited) | the export DOM matches the end state; `renderBowlSvg` runs in Node; data-URI photos; Blob rasterize at 2 s or less for 1080x1920 on desktop CI |
+| T35a | new `docs/superpowers/plans/tasks/T35a-export-render-w18.md`. Edit scope (T35, T30e merged): `tests/e2e/export-render.spec.ts` (the live-w18 test only: wait for the app's lazy Build page to mount the bowl and its seeded popover before measuring, and the comments that describe it; the comparison stays a full `toEqual` of every layer's matrices and opacity, no assertion removed or loosened). `src/art/export/*` is not touched unless the live comparison shows a real divergence, which it does not | the export copy matches the live w18 bowl's end state in chromium and webkit (`--repeat-each=10`); `npm run verify` and `npm run test:e2e` green |
 | T36 | `src/share/*.ts` (not subfolders), `src/share/video/index.ts` stub (exports `exportVideo` and `canExportVideo`, which returns false until T45), `src/components/ShareSheet/`, `src/platform/{share,download}.ts` (stubs handed over by T12), new `tests/e2e/degraded.spec.ts`. Edit scopes (owners merged): `src/pages/Build.tsx` (wire `onShareAction`, the ShareSheet and `onSaveVideo` only); `src/art/layers.tsx` (only if Review Focus 5 needs it: the pile shows its kit's `dominant` color when its photo fails or has not decoded after 300 ms) | the share matrix per spec, including the "no Web Share" sheet of W20; upload flow (HEAD, render, Turnstile, PUT); Review Focus 5; fixture w09 |
 | T37 | `scripts/render/*` (exports `renderOgImage` for T41), `scripts/seed.mjs` (via `PUT /api/admin/img/:key`), npm script `seed`, new `scripts/postbuild.d/15-og-default.mjs` (writes `dist/og-default.png`, which `index.html` already names and nothing produced) | 12 archetype previews, 8 fallbacks and OG images rendered in Node and seeded in the deploy job; `/og-default.png` serves a 1200x630 PNG |
 
@@ -329,7 +332,7 @@ Edit scopes after merge (Ownership rules, rule 2) are recorded on the receiving 
 
 | Task | Owns | Done when |
 |---|---|---|
-| T38 | `src/pages/Landing.tsx`, `src/components/Hero/` | the hero is not the LCP element; skip; reduced-motion finished bowl; links to the 12 archetype pages (`/bowls/<slug>`, from `ARCHETYPES`) and an About link in the footer, so T41 and T42 never edit the landing; keeps `data-testid="page-landing"`; fixtures w01, d03 |
+| T38 | `src/pages/Landing.tsx`, new `src/pages/Landing.module.css` (the page's co-located styles), `src/components/Hero/` | the hero is not the LCP element; skip; reduced-motion finished bowl; links to the 12 archetype pages (`/bowls/<slug>`, from `ARCHETYPES`) and an About link in the footer, so T41 and T42 never edit the landing; keeps `data-testid="page-landing"`; fixtures w01, d03 |
 | T39 | `src/pages/My.tsx`, `src/components/{MyBowls,InstallCard}/`, `public/manifest.webmanifest` (from T01: name, short_name "Slop Club", `start_url` `/?src=app`, 192, 512 and maskable icons), `public/icons/*`, new `public/sw.js` only if Chrome still needs one for the install prompt, new `src/install/*` (the saved `beforeinstallprompt`). Edit scopes (T01 merged): `index.html` (`<meta name="theme-color">` and `<link rel="apple-touch-icon">` only); `src/main.tsx` (one import that starts `src/install` capture early, and the service worker registration if one ships) | Review Focus 2 e2e; install card rules; About link at the bottom of My bowls; keeps `data-testid="page-my"`; fixtures w11, n01 |
 | T41 | `scripts/postbuild.d/10-prerender.mjs` (writes `dist/bowls/<slug>/og.jpg` with `renderOgImage`), `scripts/postbuild.d/20-sitemap.mjs`, `src/pages/Archetype.tsx`, new `public/robots.txt` (names the sitemap) | 12 static pages with recipe HTML and OG; the landing's links (T38) resolve; keeps `data-testid="page-archetype"`; fixture w13 |
 | T42 | `src/pages/About.tsx`, `.github/ISSUE_TEMPLATE/removal.yml` | the content checklist from the spec's Operations section |
