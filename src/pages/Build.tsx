@@ -1,7 +1,7 @@
 // `/build` and `/s/:code` (C9): the builder composed from its parts (spec, Layout; Steps and
 // selection rules; Sauce station; Reveal), the shared-link load and the broken-link screen. It also
 // mounts the toasts, the offline banner and the polite live region for the whole page.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { unlockOnFirstGesture } from "../audio/unlock.ts";
 import { Bowl } from "../components/Bowl/index.ts";
 import {
@@ -39,6 +39,7 @@ import { BowlNotFound } from "./build/BowlNotFound.tsx";
 import { CardGrid } from "./build/CardGrid.tsx";
 import { FirstVisit } from "./build/FirstVisit.tsx";
 import { LiveRegion } from "./build/LiveRegion.tsx";
+import { clearRebuild, rebuildPending } from "./build/rebuildReplay.ts";
 import { RevealView } from "./build/RevealView.tsx";
 import { ShortcutButton, ShortcutList } from "./build/ShortcutList.tsx";
 import { useCrossHighlight } from "./build/useCrossHighlight.ts";
@@ -52,7 +53,16 @@ function isEmptyBowl(b: BowlData): boolean {
   return !b.base.length && !b.protein.length && !b.veg.length && !b.sauces.length;
 }
 
-function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => void }) {
+function Builder({
+  replay,
+  onReplayed,
+  holdReveal,
+}: {
+  replay: boolean;
+  onReplayed: () => void;
+  /** Leave the Reveal unmounted for this commit (a Rebuild's first, see BuildPage). */
+  holdReveal: boolean;
+}) {
   const { state, dispatch, derived, live } = useBowl();
   const [filters, setFilters] = useFilters();
   const [overlay, setOverlay] = useOverlay();
@@ -248,7 +258,7 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
           />
         }
       >
-        {derived && state.revealed ? (
+        {holdReveal ? null : derived && state.revealed ? (
           <RevealView
             key={surprise.revealKey}
             replay={replay || surprise.replay}
@@ -402,9 +412,20 @@ export default function BuildPage() {
   const link = useSharedCode(code, dispatch);
   // The replay plays once per shared code, not every time its Reveal mounts again.
   const [replayed, setReplayed] = useState<string | null>(null);
+  // Rebuild from My bowls (T39a) plays it once per Rebuild too. BuilderLayout's mount effect
+  // replaces the history entry, and that navigation finishes running motion, so the Reveal waits out
+  // the first commit and mounts on the next, before paint, as it does after a shared link's load.
+  const pendingRebuild = state.revealed && rebuildPending(state.bowl);
+  const [armed, setArmed] = useState(false);
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the second commit is the point: the Reveal mounts after BuilderLayout's mount effects
+    if (pendingRebuild) setArmed(true);
+  }, [pendingRebuild]);
+  const bowl = state.bowl;
   const onReplayed = useCallback(() => {
     setReplayed(code ?? null);
-  }, [code]);
+    clearRebuild(bowl);
+  }, [code, bowl]);
 
   useEffect(() => unlockOnFirstGesture(getPlatform().audio), []);
 
@@ -430,7 +451,11 @@ export default function BuildPage() {
             }}
           />
         ) : (
-          <Builder replay={link === "valid" && replayed !== code} onReplayed={onReplayed} />
+          <Builder
+            replay={(link === "valid" && replayed !== code) || (pendingRebuild && armed)}
+            onReplayed={onReplayed}
+            holdReveal={pendingRebuild && !armed}
+          />
         )}
       </div>
       <LiveRegion state={state} />
