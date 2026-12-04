@@ -4,9 +4,12 @@ import { STORAGE_KEYS } from "./src/contracts/constants.ts";
 const isCI = Boolean(process.env["CI"]);
 const baseURL = "http://localhost:8787";
 
-// Playwright's WebKit has no mute switch, so e2e runs start with the app's sound toggle off instead
-// of playing pick sounds through the machine's speakers. Visual and a11y stay unset: they run in
-// headless Chromium, which is already muted, and sound off would change how the header toggle looks.
+// No test run may play sound through the machine's speakers (T40a). The app hard-mutes audio under
+// automation (navigator.webdriver, src/platform/silence.ts). As a second layer, every Chromium
+// project launches with --mute-audio: headless Chromium is not muted by default. WebKit has no mute
+// switch, so e2e runs also start with the app's sound toggle off. Visual and a11y keep the toggle
+// unset, since sound off would change how the header toggle looks in the baselines.
+const muteAudio = { args: ["--mute-audio"] };
 const soundOff = {
   cookies: [],
   origins: [
@@ -29,7 +32,12 @@ export default defineConfig({
     {
       name: "e2e-chromium",
       testDir: "./tests/e2e",
-      use: { ...devices["Pixel 7"], viewport: { width: 375, height: 812 }, storageState: soundOff },
+      use: {
+        ...devices["Pixel 7"],
+        viewport: { width: 375, height: 812 },
+        storageState: soundOff,
+        launchOptions: muteAudio,
+      },
     },
     {
       name: "e2e-webkit",
@@ -50,6 +58,7 @@ export default defineConfig({
         ...devices["Desktop Chrome"],
         viewport: { width: 1280, height: 800 },
         contextOptions: { reducedMotion: "reduce" },
+        launchOptions: muteAudio,
       },
     },
     // axe checks on every fixture (T46); runs in the CI visual job's pinned image.
@@ -60,6 +69,7 @@ export default defineConfig({
         ...devices["Desktop Chrome"],
         viewport: { width: 1280, height: 800 },
         contextOptions: { reducedMotion: "reduce" },
+        launchOptions: muteAudio,
       },
     },
   ],
