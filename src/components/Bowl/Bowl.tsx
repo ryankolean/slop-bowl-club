@@ -71,10 +71,14 @@ function useSelection(
   first: string | null,
 ): BowlSelection & { open: boolean } {
   const [overlay, setOverlay] = useOverlay();
-  // The popover overlay can already be open when the bowl mounts with no part chosen: a fixture
-  // seeds it (C9 `overlay: "popover"`, W18). Start on the first part rather than hold an open
-  // overlay that shows nothing and keeps the builder's shortcuts off.
-  const [key, setKey] = useState<string | null>(() => (overlay === "popover" ? first : null));
+  const [key, setKey] = useState<string | null>(null);
+  // Opening a part sets the key and the overlay together, so the popover overlay with no key means
+  // it was opened from outside: a fixture seeds it (C9 `overlay: "popover"`, W18), and App seeds it
+  // in a layout effect that can run after this bowl's first render. Fall back to the first part
+  // rather than hold an open overlay that shows nothing and keeps the builder's shortcuts off. Set
+  // during render, so React re-renders before paint; the key is then pinned, so removing that part
+  // later does not move the popover to the next one.
+  if (!controlled && overlay === "popover" && key === null && first !== null) setKey(first);
   if (controlled) return { ...controlled, open: controlled.key !== null };
   return {
     key,

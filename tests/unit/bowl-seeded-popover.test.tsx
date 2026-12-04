@@ -114,6 +114,28 @@ describe("a Bowl mounted while the popover overlay is open", () => {
     expect(latest.overlay).toBe("popover");
   });
 
+  it("opens on the first wedge when the overlay is seeded in the same commit, as App does once the Build chunk is loaded", () => {
+    render(
+      <store.BowlProvider initial={{ ...initialState, bowl: W18 }}>
+        <Seed overlay="popover" />
+        <Inner />
+      </store.BowlProvider>,
+    );
+    expect(layer("wedge-0").dataset["selected"]).toBe("true");
+    expect(byTestId("bowl-popover-chicken-thigh")).not.toBeNull();
+    expect(latest.overlay).toBe("popover");
+  });
+
+  it("keeps the part the user chose", () => {
+    mount(W18, null);
+    act(() => {
+      layer("wedge-2").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(layer("wedge-2").dataset["selected"]).toBe("true");
+    expect(layer("wedge-0").dataset["selected"]).toBe("false");
+    expect(byTestId("popover-bowl")?.getAttribute("aria-label")).toBe("Corn");
+  });
+
   it("opens on the base when the bowl has no wedge yet", () => {
     mount(
       { base: [{ id: "rice-jasmine", portion: "regular" }], protein: [], veg: [], sauces: [] },

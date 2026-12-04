@@ -32,6 +32,8 @@ const FIXTURES: { id: string; widths: number[]; visible: string[] }[] = [
   { id: "w06", widths: DESKTOP, visible: ["sauce-station", "sauce-stamp", "sauce-commit"] },
   { id: "w17", widths: ALL, visible: ["sauce-summary-0", "sauce-pad-add-second"] },
   { id: "w17-empty", widths: ALL, visible: ["sauce-pad-open", "sauce-pad-quick-spicy-mayo"] },
+  // toBeVisible checks that each id renders, not that it is in view: the Aromatics row sits below
+  // the pane's fold at 1280 x 800 (see d01.ts), and the pane test below scrolls every row into view.
   {
     id: "d01",
     widths: DESKTOP,
@@ -108,5 +110,17 @@ test("d01 at 1280 shows the station as the side pane, not a sheet or dialog", as
     await expect(row).toBeInViewport();
   }
   expect(await page.evaluate<number>("window.scrollY")).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test("d01 at 1280 enforces the heat limit in the pane too", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.setViewportSize(sizeFor(1280));
+  await openFixture(page, "d01");
+  await expect(page.getByTestId("sauce-station")).toHaveAttribute("data-layout", "pane");
+  await page.getByTestId("sauce-chip-s-gochujang").click();
+  await page.getByTestId("sauce-chip-s-chipotle").click();
+  await expect(page.getByTestId("sauce-hint")).toHaveText("The heat slot is full");
+  await expect(page.getByTestId("sauce-chip-s-chipotle")).toHaveAttribute("aria-pressed", "false");
   expect(errors).toEqual([]);
 });
