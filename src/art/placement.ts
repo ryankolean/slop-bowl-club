@@ -3,7 +3,7 @@
 import { PORTION_MULT } from "../contracts/constants.ts";
 import type { Form, Portion } from "../contracts/domain.ts";
 import { mulberry32, seedFrom } from "../lib/rng.ts";
-import { manifest, placeholders } from "./manifest.ts";
+import { kitIds, manifest, placeholders } from "./manifest.ts";
 import {
   BOWL,
   PIECE_BASE,
@@ -165,7 +165,9 @@ export function getArtMode(): ArtMode {
 
 /** The entry for `id` in the current art mode, or undefined for an unknown id. */
 export function findArt(id: string): ManifestEntry | undefined {
-  return (artMode === "placeholder" ? placeholders[id] : undefined) ?? manifest[id];
+  // A kit for a new id had no entry before it landed, so placeholder mode has none either.
+  if (artMode === "placeholder" && kitIds.has(id)) return placeholders[id];
+  return manifest[id];
 }
 
 export function getArt(id: string): ManifestEntry {

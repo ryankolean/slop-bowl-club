@@ -167,28 +167,27 @@ for (const file of readdirSync(bottles)
   credits.set(id, { id, ...credit, placeholder: true });
 }
 const stubSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320"><circle cx="160" cy="160" r="120" fill="${PLACEHOLDER_DOMINANT}"/></svg>`;
-/** @param {string} id @returns {Entry} */
-const vectorStub = (id) => ({
-  id,
-  hero: { src: `data:image/svg+xml,${encodeURIComponent(stubSvg)}`, w: 320, h: 320 },
-  dominant: PLACEHOLDER_DOMINANT,
-  credit: {
+for (const id of VECTOR_STUB_IDS) {
+  const credit = {
     kind: "generated",
     source: "scripts/art/build-manifest.mjs",
     author: "Slop Bowl Club",
     license: "MIT",
-  },
-  placeholder: true,
-});
-for (const id of VECTOR_STUB_IDS) {
-  const entry = vectorStub(id);
-  entries.set(id, entry);
-  credits.set(id, { id, ...entry.credit, placeholder: true });
+  };
+  entries.set(id, {
+    id,
+    hero: { src: `data:image/svg+xml,${encodeURIComponent(stubSvg)}`, w: 320, h: 320 },
+    dominant: PLACEHOLDER_DOMINANT,
+    credit,
+    placeholder: true,
+  });
+  credits.set(id, { id, ...credit, placeholder: true });
 }
 for (const id of SHARED_ART_IDS) if (!entries.has(id)) fail(`no placeholder for shared id ${id}`);
 
-// 2. Kits replace placeholders (or add new ids). The replaced placeholder, or the vector stub for
-// a new id, is kept in `placeholders`.
+// 2. Kits replace placeholders (or add new ids). The replaced placeholder is kept in
+// `placeholders`; `kitIds` lists every kit, so a kit for a new id has no placeholder entry, as
+// before it landed.
 /** @type {Map<string, Entry>} */
 const replaced = new Map();
 const kitsDir = join(art, "kits");
@@ -235,7 +234,8 @@ for (const dir of kitIds) {
       frames: kit.pieces.frames,
     };
   if (errors.length > 0) fail(`${where} is invalid:\n  ${errors.join("\n  ")}`);
-  replaced.set(dir, entries.get(dir) ?? vectorStub(dir));
+  const before = entries.get(dir);
+  if (before) replaced.set(dir, before);
   entries.set(dir, entry);
   credits.set(dir, { id: dir, ...kit.credit, placeholder: kit.placeholder });
 }
@@ -294,7 +294,7 @@ const importLines = [...imports].map(
 );
 writeIfChanged(
   join(art, "manifest.ts"),
-  `${HEADER}import type { Manifest } from "./types.ts";\n${importLines.join("\n")}\n\nexport const manifest: Manifest = ${literal(entries)};\n\nexport const placeholders: Manifest = ${literal(replaced)};\n`,
+  `${HEADER}import type { Manifest } from "./types.ts";\n${importLines.join("\n")}\n\nexport const manifest: Manifest = ${literal(entries)};\n\nexport const placeholders: Manifest = ${literal(replaced)};\n\nexport const kitIds: ReadonlySet<string> = new Set(${JSON.stringify(kitIds)});\n`,
 );
 writeIfChanged(
   join(art, "credits.json"),

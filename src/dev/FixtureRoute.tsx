@@ -77,12 +77,19 @@ export function FixtureRoute({ id }: { id: string }) {
   // first render. Baselines force "placeholder", so it is also the default; a kit fixture opts in.
   const artMode = fixture?.flags?.art ?? "placeholder";
   setArtMode(artMode);
-  // Set again on (re)mount, since a StrictMode remount runs the cleanup first. Leaving the route
-  // restores kits, so the rest of the app draws what production does.
+  // Leaving the route restores kits, so the rest of the app draws what production does. The reset
+  // waits a microtask and skips if the route is mounted again by then: a StrictMode remount runs
+  // this cleanup and then the children's layout effects before ours, and those must still read the
+  // fixture's art.
+  const mounted = useRef(false);
   useLayoutEffect(() => {
+    mounted.current = true;
     setArtMode(artMode);
     return () => {
-      setArtMode("kits");
+      mounted.current = false;
+      queueMicrotask(() => {
+        if (!mounted.current) setArtMode("kits");
+      });
     };
   }, [artMode]);
 
@@ -130,7 +137,12 @@ export function FixtureRoute({ id }: { id: string }) {
       data-fixture={fixture.id}
       data-fixture-ready={String(ready)}
     >
-      {fixture.harness === "primitives" ? <PrimitivesHarness /> : <App {...appProps(fixture)} />}
+      {/* Keyed by the art mode: memoized art from the other mode never survives a switch. */}
+      {fixture.harness === "primitives" ? (
+        <PrimitivesHarness />
+      ) : (
+        <App key={artMode} {...appProps(fixture)} />
+      )}
     </div>
   );
 }

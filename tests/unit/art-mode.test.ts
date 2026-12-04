@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { act, createElement } from "react";
+import { act, createElement, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Manifest, ManifestEntry } from "../../src/art/types.ts";
@@ -39,10 +39,11 @@ vi.mock("../../src/art/manifest.ts", async (load) => {
   real.manifest = mod.manifest;
   const manifest: Record<string, ManifestEntry> = { ...mod.manifest };
   const placeholders: Record<string, ManifestEntry> = { ...mod.placeholders };
-  for (const id of ["rice-jasmine", "s-soy"]) {
+  // "new-item" is a kit for an id that had no entry before it landed.
+  const kits = ["rice-jasmine", "s-soy", "new-item"];
+  for (const id of kits) {
     const entry = mod.manifest[id];
-    if (!entry) throw new Error(`no manifest entry ${id}`);
-    placeholders[id] = entry;
+    if (entry) placeholders[id] = entry;
     manifest[id] = {
       id,
       hero: { src: `/kits/${id}/hero.webp`, w: 640, h: 640 },
@@ -51,7 +52,7 @@ vi.mock("../../src/art/manifest.ts", async (load) => {
       placeholder: false,
     };
   }
-  return { manifest, placeholders };
+  return { manifest, placeholders, kitIds: new Set(kits) };
 });
 
 let root: Root | null = null;
@@ -110,6 +111,13 @@ describe("getArt honors the art mode", () => {
     expect(getArt("no-such-item").placeholder).toBe(true);
     setArtMode("placeholder");
     expect(findArt("rice-jasmine")).toEqual(real.manifest["rice-jasmine"]);
+  });
+
+  it("a kit for a new id is absent in placeholder mode, as it was before the kit", () => {
+    expect(findArt("new-item")).toEqual(kitEntry("new-item"));
+    setArtMode("placeholder");
+    expect(findArt("new-item")).toBeUndefined();
+    expect(getArt("new-item")).toEqual({ ...getArt("no-such-item"), id: "new-item" });
   });
 });
 
@@ -184,7 +192,16 @@ describe("the fixture route sets the mode from flags.art", () => {
       root?.unmount();
     });
     root = null;
+    // The reset waits a microtask, so a StrictMode remount never sees it.
+    await Promise.resolve();
     expect(getArtMode()).toBe("kits");
+  });
+
+  it("keeps the fixture's mode through a StrictMode remount", async () => {
+    const host = mount(createElement(StrictMode, null, createElement(FixtureRoute, { id: "w02" })));
+    await untilReady(host);
+    await Promise.resolve();
+    expect(getArtMode()).toBe("placeholder");
   });
 });
 
@@ -215,7 +232,7 @@ describe("art:manifest emits the placeholder entry for ids that have a kit", () 
 
   // Builds, then reads both exports from the generated source, with each image import resolved to
   // its path (this jsdom project cannot import a module from outside the repo).
-  function load(dir: string): { manifest: Manifest; placeholders: Manifest } {
+  function load(dir: string): { manifest: Manifest; placeholders: Manifest; kitIds: string[] } {
     execFileSync(process.execPath, [script, "--root", dir]);
     const src = readFileSync(join(dir, "src/art/manifest.ts"), "utf8");
     const paths = new Map(
@@ -235,7 +252,13 @@ describe("art:manifest emits the placeholder entry for ids that have a kit", () 
         }),
       ) as Manifest;
     };
-    return { manifest: read("manifest"), placeholders: read("placeholders") };
+    const ids = /export const kitIds: ReadonlySet<string> = new Set\((\[.*\])\);/.exec(src)?.[1];
+    if (!ids) throw new Error("no kitIds export");
+    return {
+      manifest: read("manifest"),
+      placeholders: read("placeholders"),
+      kitIds: JSON.parse(ids) as string[],
+    };
   }
 
   it("emits no placeholder entries when no kit exists", () => {
@@ -254,16 +277,14 @@ describe("art:manifest emits the placeholder entry for ids that have a kit", () 
     expect(after.placeholders["rice-jasmine"]).toEqual(before.manifest["rice-jasmine"]);
   });
 
-  it("gives a kit for a new id the vector stub as its placeholder", () => {
+  it("lists every kit id, and a kit for a new id gets no placeholder entry", () => {
     const dir = artTree();
+    expect(load(dir).kitIds).toEqual([]);
     writeKit(dir, "new-item");
+    writeKit(dir, "rice-jasmine");
     const built = load(dir);
     expect(built.manifest["new-item"]?.placeholder).toBe(false);
-    expect(built.placeholders["new-item"]).toMatchObject({
-      id: "new-item",
-      placeholder: true,
-      hero: { w: 320, h: 320 },
-    });
-    expect(built.placeholders["new-item"]?.hero.src).toMatch(/^data:image\/svg\+xml,/);
+    expect(Object.keys(built.placeholders)).toEqual(["rice-jasmine"]);
+    expect(built.kitIds).toEqual(["new-item", "rice-jasmine"]);
   });
 });
