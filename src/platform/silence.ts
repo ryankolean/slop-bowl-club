@@ -15,7 +15,7 @@ export function currentSilenceEnv(
   const sound: unknown = import.meta.env.VITE_SBC_SOUND;
   return {
     navigator,
-    dev: import.meta.env.DEV || import.meta.env["VITE_FIXTURES"] === true,
+    dev: import.meta.env.DEV || import.meta.env.VITE_FIXTURES === true,
     sound: typeof sound === "string" ? sound : undefined,
   };
 }
