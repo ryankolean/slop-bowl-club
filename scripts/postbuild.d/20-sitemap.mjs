@@ -15,8 +15,13 @@ const { values } = parseArgs({
 });
 const dist = String(values.dist);
 
-/** The site origin the build used (vite.config.ts falls back to the same local default). */
-const origin = (process.env["VITE_SITE_ORIGIN"] || "http://localhost:8787").replace(/\/$/, "");
+/** The site origin the build used; the same rule as 10-prerender.mjs. */
+const rawOrigin = process.env["VITE_SITE_ORIGIN"] ?? "http://localhost:8787";
+if (!/^https?:\/\/[^/\s]+\/?$/.test(rawOrigin)) {
+  console.error(`sitemap: VITE_SITE_ORIGIN must be an http(s) origin, got "${rawOrigin}"`);
+  process.exit(1);
+}
+const origin = rawOrigin.replace(/\/$/, "");
 const SLUG = /^([a-z0-9]+(?:-[a-z0-9]+)*)\.html$/;
 const STATIC = ["/", "/build", "/about"];
 

@@ -100,10 +100,18 @@ describe("Archetype page", () => {
     expect(screen.getByTestId(`archetype-more-${first}`)).toBeTruthy();
   });
 
-  it("shows a way back for a slug that is not on the menu", async () => {
+  it("shows a way back for a slug that is not on the menu, kept out of search", async () => {
+    const robots = document.createElement("meta");
+    robots.name = "robots";
+    robots.content = "index";
+    document.head.append(robots);
     await open("not-a-bowl");
     expect(screen.getByTestId("archetype-not-found")).toBeTruthy();
     expect(screen.getByTestId("archetype-home").getAttribute("href")).toBe("/");
+    expect(robots.content).toBe("noindex");
+    cleanup();
+    expect(robots.content).toBe("index");
+    robots.remove();
   });
 
   it("resolves every landing link to its recipe", async () => {

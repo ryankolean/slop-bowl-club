@@ -26,8 +26,17 @@ const { values } = parseArgs({
 });
 const dist = String(values.dist);
 
-/** The site origin the build used (vite.config.ts falls back to the same local default). */
-const origin = (process.env["VITE_SITE_ORIGIN"] || "http://localhost:8787").replace(/\/$/, "");
+/**
+ * The site origin the build used. Unset means a local or CI build, which vite.config.ts serves on
+ * the same local default. Set but empty or malformed (a missing repo variable in a deploy job)
+ * fails the build rather than shipping canonical URLs that point nowhere.
+ */
+const rawOrigin = process.env["VITE_SITE_ORIGIN"] ?? "http://localhost:8787";
+if (!/^https?:\/\/[^/\s]+\/?$/.test(rawOrigin)) {
+  console.error(`prerender: VITE_SITE_ORIGIN must be an http(s) origin, got "${rawOrigin}"`);
+  process.exit(1);
+}
+const origin = rawOrigin.replace(/\/$/, "");
 
 /** Same words as the explainer in src/pages/Archetype.tsx; prerender-postbuild.test.ts keeps them equal. */
 const EXPLAINER =
@@ -198,16 +207,35 @@ const REPLACED = [
   /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/,
 ];
 
-/** The lazy page chunk for /bowls, preloaded so the app takes over without a blank moment. */
+/**
+ * The lazy page chunk for /bowls and every chunk it imports, preloaded, so the app's page is ready
+ * soon after the shell replaces the static markup instead of waiting on a chain of imports.
+ */
 function chunkLinks() {
   const assets = join(dist, "assets");
   const files = existsSync(assets) ? readdirSync(assets) : [];
-  const js = files.find((f) => /^Archetype-[\w-]+\.js$/.test(f));
+  const entry = files.find((f) => /^Archetype-[\w-]+\.js$/.test(f));
   const css = files.find((f) => /^Archetype-[\w-]+\.css$/.test(f));
   // Only a speed-up, so a renamed chunk warns rather than failing the build.
-  if (!js) console.warn("prerender: no Archetype chunk in dist/assets, pages load it on demand");
+  if (!entry) console.warn("prerender: no Archetype chunk in dist/assets, pages load it on demand");
+  const index = /<script type="module"[^>]*src="\/assets\/([^"]+)"/.exec(template)?.[1];
+  const already = new Set(
+    [...template.matchAll(/href="\/assets\/([^"]+\.js)"/g)].map((m) => m[1] ?? ""),
+  );
+  if (index) already.add(index);
+  /** @type {string[]} */
+  const js = [];
+  const queue = entry ? [entry] : [];
+  while (queue.length > 0) {
+    const file = /** @type {string} */ (queue.shift());
+    if (js.includes(file) || already.has(file) || !files.includes(file)) continue;
+    js.push(file);
+    // Static imports between chunks are relative: `from"./x-hash.js"` or `import"./x-hash.js"`.
+    const code = readFileSync(join(assets, file), "utf8");
+    for (const m of code.matchAll(/(?:from|import)\s*"\.\/([\w-]+\.js)"/g)) queue.push(m[1] ?? "");
+  }
   return [
-    js ? `<link rel="modulepreload" crossorigin href="/assets/${js}">` : "",
+    ...js.map((f) => `<link rel="modulepreload" crossorigin href="/assets/${f}">`),
     css ? `<link rel="stylesheet" crossorigin href="/assets/${css}">` : "",
   ].join("");
 }
@@ -243,10 +271,13 @@ function pageHtml(template, a) {
   if (!html.includes(root) || !html.includes("</head>")) {
     throw new Error("prerender: index.html has no empty #root or </head>");
   }
-  return html
-    .replace(/\n[ \t]*(?=\n)/g, "")
-    .replace(/[ \t]*<\/head>/, `    ${head}\n  </head>`)
-    .replace(root, `<div id="root">${body(a, r)}</div>`);
+  return (
+    html
+      .replace(/\n[ \t]*(?=\n)/g, "")
+      // Function replacements, so a `$&` or `$'` in recipe text is never read as a pattern.
+      .replace(/[ \t]*<\/head>/, () => `    ${head}\n  </head>`)
+      .replace(root, () => `<div id="root">${body(a, r)}</div>`)
+  );
 }
 
 const template = readFileSync(join(dist, "index.html"), "utf8");

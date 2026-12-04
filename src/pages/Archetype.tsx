@@ -32,6 +32,18 @@ function moreBowls(slug: string): Archetype[] {
 }
 
 function NotFound() {
+  // An unknown slug is served index.html by the SPA fallback, which says `index`; this keeps a
+  // mistyped or retired link out of search results.
+  useEffect(() => {
+    const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!robots) return;
+    const before = robots.content;
+    robots.content = "noindex";
+    return () => {
+      robots.content = before;
+    };
+  }, []);
+
   return (
     <section className={styles["page"]} data-testid="page-archetype">
       <div className={styles["intro"]} data-testid="archetype-not-found">

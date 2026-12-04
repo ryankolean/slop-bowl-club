@@ -46,6 +46,7 @@ const INDEX = `<!doctype html>
     <meta property="og:image" content="/og-default.png" />
     <meta property="og:type" content="website" />
     <script type="module" crossorigin src="/assets/index-abc.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/router-R1.js">
     <link rel="stylesheet" crossorigin href="/assets/index-abc.css">
   </head>
   <body>
@@ -55,8 +56,10 @@ const INDEX = `<!doctype html>
 
 let dist: string;
 
-function run(script: string, args: string[] = []) {
-  const env: NodeJS.ProcessEnv = { ...process.env, VITE_SITE_ORIGIN: ORIGIN };
+function run(script: string, args: string[] = [], origin: string | null = ORIGIN) {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  delete env["VITE_SITE_ORIGIN"];
+  if (origin !== null) env["VITE_SITE_ORIGIN"] = origin;
   return spawnSync(process.execPath, [script, "--dist", dist, ...args], { encoding: "utf8", env });
 }
 
@@ -72,7 +75,17 @@ function meta(html: string, attr: "name" | "property", key: string): string[] {
 beforeEach(() => {
   dist = mkdtempSync(join(tmpdir(), "sbc-prerender-"));
   mkdirSync(join(dist, "assets"));
-  writeFileSync(join(dist, "assets", "Archetype-x1Y_2.js"), "");
+  // The page chunk imports a shared chunk, which imports the entry's router chunk (already in
+  // index.html) and itself again (a cycle).
+  writeFileSync(
+    join(dist, "assets", "Archetype-x1Y_2.js"),
+    'import{a as e}from"./shared-Q9.js";import"./router-R1.js";',
+  );
+  writeFileSync(
+    join(dist, "assets", "shared-Q9.js"),
+    'import{b}from"./router-R1.js";import"./shared-Q9.js";',
+  );
+  writeFileSync(join(dist, "assets", "router-R1.js"), "");
   writeFileSync(join(dist, "assets", "Archetype-z3.css"), "");
   writeFileSync(join(dist, "index.html"), INDEX);
   writeFileSync(join(dist, "robots.txt"), ROBOTS);
@@ -126,11 +139,33 @@ describe("prerender postbuild", { timeout: 60_000 }, () => {
       expect(meta(html, "name", "robots")).toEqual(["index"]);
       expect(html).toContain(`<link rel="canonical" href="${url}" />`);
       expect(html).not.toContain("/og-default.png");
-      expect(html).toContain(
-        '<link rel="modulepreload" crossorigin href="/assets/Archetype-x1Y_2.js">',
-      );
       expect(html).toContain('<link rel="stylesheet" crossorigin href="/assets/Archetype-z3.css">');
     }
+  });
+
+  it("preloads the page chunk and the chunks it imports, once each", () => {
+    expect(run(PRERENDER, ["--no-images"]).status).toBe(0);
+    const preloads = [
+      ...page("taco").matchAll(/<link rel="modulepreload" crossorigin href="\/assets\/([^"]+)">/g),
+    ].map((m) => m[1]);
+    expect(preloads).toEqual(["router-R1.js", "Archetype-x1Y_2.js", "shared-Q9.js"]);
+  });
+
+  it.each([[""], ["slop.example"], ["https://slop.example/path"]])(
+    "fails on a malformed VITE_SITE_ORIGIN %j instead of writing broken canonical URLs",
+    (origin) => {
+      const r = run(PRERENDER, ["--no-images"], origin);
+      expect(r.status).not.toBe(0);
+      expect(r.stderr).toContain("VITE_SITE_ORIGIN");
+      expect(existsSync(join(dist, "bowls"))).toBe(false);
+    },
+  );
+
+  it("uses the local default origin when VITE_SITE_ORIGIN is unset", () => {
+    expect(run(PRERENDER, ["--no-images"], null).status).toBe(0);
+    expect(page("taco")).toContain(
+      '<link rel="canonical" href="http://localhost:8787/bowls/taco" />',
+    );
   });
 
   it("adds Recipe JSON-LD with ingredients and nutrition", () => {
@@ -201,6 +236,14 @@ describe("sitemap postbuild", { timeout: 60_000 }, () => {
     const robots = readFileSync(join(dist, "robots.txt"), "utf8");
     expect(robots).toMatch(/^User-agent: \*$/m);
     expect(robots).toMatch(new RegExp(`^Sitemap: ${ORIGIN}/sitemap\\.xml$`, "m"));
+  });
+
+  it("fails on an empty VITE_SITE_ORIGIN instead of listing broken URLs", () => {
+    expect(run(PRERENDER, ["--no-images"]).status).toBe(0);
+    const r = run(SITEMAP, [], "");
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toContain("VITE_SITE_ORIGIN");
+    expect(existsSync(join(dist, "sitemap.xml"))).toBe(false);
   });
 
   it("fails when no archetype pages were written", () => {
