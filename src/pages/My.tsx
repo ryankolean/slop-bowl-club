@@ -20,10 +20,12 @@ import {
   subscribeInstall,
 } from "../install/index.ts";
 import { decode } from "../lib/codec.ts";
+import { getClipboard } from "../platform/clipboard.ts";
 import { getPlatform } from "../platform/index.ts";
 import { Link, useNavigate } from "../router.ts";
 import { listBowls, removeBowl } from "../state/myBowls.ts";
 import { useBowl } from "../state/store.tsx";
+import { markRebuild } from "./build/rebuildReplay.ts";
 // Page styles live beside MyBowls, inside this task's owned folders.
 import styles from "../components/MyBowls/MyPage.module.css";
 
@@ -83,6 +85,8 @@ export default function MyPage() {
   const rebuild = (code: string) => {
     const result = decode(code);
     if (!result.ok) return;
+    // Lands on the Reveal with the same replay a shared link gets (SUMMIT-529).
+    markRebuild(result.bowl);
     dispatch({ type: "load", bowl: result.bowl, source: "saved", reveal: true });
     // It is already in My bowls, so the Reveal says so instead of offering to save it again.
     dispatch({ type: "saved" });
@@ -90,23 +94,12 @@ export default function MyPage() {
   };
 
   const copy = (code: string) => {
-    const done = (ok: boolean) => {
-      toast({ text: ok ? "Link copied" : "Couldn't copy the link" });
-    };
-    // C10 has no clipboard adapter, and Share (below) goes through the share adapter, which may
-    // open the system sheet instead of copying. Copy link is the one plain clipboard write.
-    try {
-      navigator.clipboard.writeText(shareUrl(code)).then(
-        () => {
-          done(true);
-        },
-        () => {
-          done(false);
-        },
-      );
-    } catch {
-      done(false);
-    }
+    // Always the clipboard, never the share sheet; the adapter falls back when the API is denied.
+    void getClipboard()
+      .copyText(shareUrl(code))
+      .then((ok) => {
+        toast({ text: ok ? "Link copied" : "Couldn't copy the link" });
+      });
   };
 
   const share = (code: string) => {
