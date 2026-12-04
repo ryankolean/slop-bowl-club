@@ -1,0 +1,121 @@
+import { expect, test, type Page } from "@playwright/test";
+import { ARCHETYPES } from "../../src/data/index.ts";
+import { encode } from "../../src/lib/codec.ts";
+
+// T25d (SUMMIT-537): a finished master replay leaves the bowl exactly as the static render draws
+// it. Each case loads a shared link (`/s/`, which replays) with full motion and finishes the replay
+// three ways: a tap on the Reveal (its timeline to progress 1), a navigation (the registry's
+// `finishAll()`), and its natural end. The reference is the same link under reduced motion, where
+// the replay jumps to its end on its first frame (the visual baselines are taken that way).
+// Playwright's fake clock is installed before load, so GSAP's ticker steps only when the test says.
+//
+// The parts compared are the ones motion moves: each pick and sauce layer, each pile photo, piece
+// and sauce stroke, with its computed opacity and its box in units of the bowl's width. The pile's
+// own box is left out: it includes the pile shadow, which the photo fallback (Review Focus 5)
+// recolors and un-offsets when a photo has not loaded within 300 ms, and under a paused clock that
+// depends on how fast the network serves the photo, not on motion.
+const FRAME_MS = 16;
+// Longer than the 4 s replay cap.
+const SETTLE_MS = 6000;
+const CLOCK_START = Date.UTC(2026, 11, 4);
+const BOX_TOLERANCE = 0.002;
+
+const SNAPSHOT = `(() => {
+  const svg = document.querySelector('[data-testid="bowl-stage"] > svg');
+  if (!svg) return [];
+  const box = svg.getBoundingClientRect();
+  const r = (n) => Math.round((n * 1000) / box.width) / 1000;
+  const op = (el) => Number(getComputedStyle(el).opacity);
+  const parts = '[data-part="pile-image"], [data-part="piece"], [data-part="edge"], [data-part="color"], [data-part="highlight"]';
+  return [...svg.querySelectorAll('[data-layer^="floor-"], [data-layer^="wedge-"], [data-layer^="sauce-"]')].flatMap((g) => {
+    const name = g.getAttribute("data-layer");
+    return [{ name, op: op(g), box: [] }, ...[...g.querySelectorAll(parts)].map((p, i) => {
+      const b = p.getBoundingClientRect();
+      return { name: name + " " + p.getAttribute("data-part") + " " + i, op: op(p), box: [r(b.x - box.x), r(b.y - box.y), r(b.width), r(b.height)] };
+    })];
+  });
+})()`;
+
+type Part = { name: string; op: number; box: number[] };
+
+const snapshot = (page: Page) => page.evaluate<Part[]>(SNAPSHOT);
+
+/** Each part whose opacity or box differs from the reference, as "name: got vs want". */
+function differences(got: Part[], want: Part[]): string[] {
+  const out: string[] = [];
+  const byName = new Map(got.map((p) => [p.name, p]));
+  for (const w of want) {
+    const g = byName.get(w.name);
+    const off =
+      !g ||
+      g.op !== w.op ||
+      w.box.some((v, i) => Math.abs((g.box[i] ?? Infinity) - v) > BOX_TOLERANCE);
+    if (off) out.push(`${w.name}: ${JSON.stringify(g ?? null)} vs ${JSON.stringify(w)}`);
+  }
+  if (got.length !== want.length)
+    out.push(`part count ${String(got.length)} vs ${String(want.length)}`);
+  return out;
+}
+
+async function open(page: Page, code: string, reducedMotion: "reduce" | "no-preference") {
+  await page.emulateMedia({ reducedMotion });
+  await page.goto(`/s/${code}`);
+  const deadline = Date.now() + 20_000;
+  while ((await page.getByTestId("bowl-svg").count()) === 0) {
+    expect(Date.now(), "the bowl renders").toBeLessThan(deadline);
+    await page.clock.runFor(FRAME_MS);
+  }
+}
+
+/** The same link under reduced motion, in the same tab; the paused clock carries over to later loads. */
+async function reference(page: Page, code: string): Promise<Part[]> {
+  await page.clock.install({ time: CLOCK_START });
+  await page.clock.pauseAt(CLOCK_START + 60_000);
+  await open(page, code, "reduce");
+  await page.clock.runFor(SETTLE_MS);
+  const s = await snapshot(page);
+  expect(s.length, "the bowl has layers").toBeGreaterThan(0);
+  return s;
+}
+
+/** Full motion, 400 ms into the replay, with the replay really mid-way. */
+async function midReplay(page: Page, code: string, want: Part[]): Promise<void> {
+  await open(page, code, "no-preference");
+  await page.clock.runFor(400);
+  expect(differences(await snapshot(page), want), "the replay is mid-way").not.toEqual([]);
+}
+
+test.describe.configure({ timeout: 60_000 });
+
+// Archetypes with a dollop and with a drizzle, between them every pick form.
+const BOWLS = ARCHETYPES.slice(0, 3).map((a) => ({ slug: a.slug, code: encode(a.bowl) }));
+
+for (const { slug, code } of BOWLS) {
+  test.describe(`the replay of ${slug} ends at the static bowl`, () => {
+    test("after its natural end", async ({ page }) => {
+      const want = await reference(page, code);
+      await midReplay(page, code, want);
+      await page.clock.runFor(SETTLE_MS);
+      expect(differences(await snapshot(page), want)).toEqual([]);
+    });
+
+    test("after a tap finishes it", async ({ page }) => {
+      const want = await reference(page, code);
+      await midReplay(page, code, want);
+      await page.getByTestId("reveal-name").click();
+      await page.clock.runFor(FRAME_MS);
+      expect(differences(await snapshot(page), want)).toEqual([]);
+    });
+
+    test("after finishAll() on a navigation", async ({ page }) => {
+      const want = await reference(page, code);
+      await midReplay(page, code, want);
+      // An overlay's history entry is a push; the Navigation API reports it and the registry
+      // finishes everything. Both engines here have that API.
+      expect(await page.evaluate<boolean>(`"navigation" in window`), "Navigation API").toBe(true);
+      await page.evaluate(`history.pushState(history.state, "")`);
+      await page.clock.runFor(FRAME_MS);
+      expect(differences(await snapshot(page), want)).toEqual([]);
+    });
+  });
+}
