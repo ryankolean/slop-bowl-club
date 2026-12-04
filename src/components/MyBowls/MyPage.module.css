@@ -1,0 +1,45 @@
+.page {
+  display: grid;
+  align-content: start;
+  gap: var(--s-4);
+  max-width: calc(var(--s-6) * 22);
+  margin-inline: auto;
+  padding: var(--s-5) var(--gutter) var(--s-6);
+}
+
+.head {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-6);
+  line-height: 1.15;
+}
+
+.lede {
+  margin: 0;
+  color: var(--c-ink-2);
+  font-size: var(--t-4);
+}
+
+.foot {
+  display: flex;
+  justify-content: center;
+  padding-block-start: var(--s-4);
+}
+
+.about {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--c-ink);
+  font-size: var(--t-4);
+}
+
+.about:focus-visible {
+  outline: var(--s-1) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) / 2);
+}
