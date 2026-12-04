@@ -21,7 +21,7 @@ function saved(slug: string, day: number): SavedBowl[] {
 
 const BOWLS: SavedBowl[] = [
   ...saved("gochujang-beef", 30),
-  ...saved(ARCHETYPES[1]?.slug ?? "", 28),
+  ...saved("hot-honey", 28),
   { code: "AQEB_gone", name: "Tahini Situation", savedAt: Date.UTC(2026, 10, 20, 12) },
 ];
 

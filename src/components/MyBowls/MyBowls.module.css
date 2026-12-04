@@ -44,6 +44,12 @@
   stroke-width: 24;
 }
 
+/* Placeholder art shares one dominant color, so a seam keeps each wedge readable. */
+.thumbWedge {
+  stroke: var(--c-card);
+  stroke-width: 16;
+}
+
 .thumbSauce {
   fill: none;
   stroke-width: 32;

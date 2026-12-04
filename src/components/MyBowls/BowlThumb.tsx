@@ -46,7 +46,12 @@ export function BowlThumb(p: { bowl: Bowl | null; sauces: DerivedBowl["sauces"] 
         </>
       )}
       {wedgeLayout(toppings.length).map((w, i) => (
-        <path key={w.index} d={wedge(w)} fill={getArt(toppings[i]?.id ?? "").dominant} />
+        <path
+          key={w.index}
+          className={styles["thumbWedge"]}
+          d={wedge(w)}
+          fill={getArt(toppings[i]?.id ?? "").dominant}
+        />
       ))}
       {p.sauces.map((s, i) => (
         <path
