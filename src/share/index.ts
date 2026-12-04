@@ -1,14 +1,86 @@
-// Contract C9 share entry points: safe-fake stub. Ownership passes to T36, which renders and uploads
-// the link preview and runs the invisible Turnstile widget, then deletes __STUB__. The Reveal (T28)
-// and the builder (T30) call these from day one; the stub does nothing.
+// Contract C9 share entry points (T36). The Reveal calls schedulePreviewUpload on mount: in idle
+// time after its intro it renders the image cards (held as Blobs for the share actions) and runs
+// the link-preview upload. The upload runs only where a Turnstile site key is configured (preview
+// and production builds, or a local build with VITE_TURNSTILE_SITE_KEY set): without one the PUT
+// could never pass, and the HEAD's expected 404 would only add noise to the console.
+import { renderCard } from "../art/export/card.ts";
+import { canvasBlob } from "../art/export/raster.ts";
+import { ART_VERSION } from "../art/version.ts";
+import { TURNSTILE_SITE_KEY } from "../contracts/constants.ts";
 import type { Bowl, DerivedBowl } from "../contracts/domain.ts";
+import { getPlatform } from "../platform/index.ts";
+import { warmCards } from "./cards.ts";
+import { createTurnstile, type TurnstileClient } from "./turnstile.ts";
+import { uploadPreview, type UploadDeps } from "./upload.ts";
 
-export const __STUB__ = true;
+/** After the Reveal's intro (about 0.75 s), so the export never competes with its first frames. */
+export const AFTER_INTRO_MS = 1200;
 
-/** Called by the Reveal on mount: renders the 1200x630 preview and uploads it once, in idle time. */
-export const schedulePreviewUpload: (code: string, bowl: Bowl, derived: DerivedBowl) => void = () =>
-  undefined;
+/** A JPEG decoded and encoded again at `quality` (the one retry for a preview over the cap). */
+export async function reencodeJpeg(jpeg: Blob, quality: number): Promise<Blob> {
+  const bitmap = await createImageBitmap(jpeg);
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  return canvasBlob(canvas, "image/jpeg", quality);
+}
+
+let turnstile: TurnstileClient | undefined;
+
+function turnstileClient(): TurnstileClient {
+  turnstile ??= createTurnstile({
+    document,
+    win: window as unknown as Parameters<typeof createTurnstile>[0]["win"],
+    siteKey: TURNSTILE_SITE_KEY,
+  });
+  return turnstile;
+}
 
 /** A single-use Turnstile token for `action` bound to `cdata`, or null when unavailable. */
-export const getTurnstileToken: (action: string, cdata: string) => Promise<string | null> = () =>
-  Promise.resolve(null);
+export function getTurnstileToken(action: string, cdata: string): Promise<string | null> {
+  if (typeof document === "undefined") return Promise.resolve(null);
+  return turnstileClient().token(action, cdata);
+}
+
+export function browserUploadDeps(): UploadDeps {
+  return {
+    fetch: (input, init) => fetch(input, init),
+    storage: getPlatform().storage,
+    artVersion: ART_VERSION,
+    render: (bowl, derived) => renderCard("preview", bowl, derived),
+    reencode: reencodeJpeg,
+    token: (action, cdata) => getTurnstileToken(action, cdata),
+    online: () => navigator.onLine,
+    waitOnline: () =>
+      new Promise<void>((resolve) => {
+        window.addEventListener(
+          "online",
+          () => {
+            resolve();
+          },
+          { once: true },
+        );
+      }),
+  };
+}
+
+function whenIdle(run: () => void): void {
+  setTimeout(() => {
+    // Safari has no requestIdleCallback.
+    if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 2000 });
+    else run();
+  }, AFTER_INTRO_MS);
+}
+
+/** Called by the Reveal on mount: renders the cards and uploads the 1200x630 preview once, in idle time. */
+export function schedulePreviewUpload(code: string, bowl: Bowl, derived: DerivedBowl): void {
+  if (typeof window === "undefined") return;
+  whenIdle(() => {
+    void warmCards(code, bowl, derived).then(() => {
+      if (!TURNSTILE_SITE_KEY) return;
+      return uploadPreview(code, bowl, derived, browserUploadDeps());
+    });
+  });
+}
