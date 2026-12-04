@@ -78,9 +78,8 @@ export async function openFixture(page: Page, f: HarnessFixture): Promise<void> 
   await page.clock.resume();
   await page.goto(`/dev/fixture/${f.id}`);
   const root = page.getByTestId("fixture-root");
+  // The flag waits for the lazy page to mount (T11a), so no network wait is needed here.
   await expect(root).toHaveAttribute("data-fixture-ready", "true");
-  // Pages are lazy chunks (C9 routes); readiness flips before a chunk arrives and renders.
-  await page.waitForLoadState("networkidle");
   const subject = f.expect?.visible?.[0];
   if (f.harness === "primitives" && subject) {
     await page.evaluate(`(${SCROLL_TO_SUBJECT})(${JSON.stringify(subject)})`);
