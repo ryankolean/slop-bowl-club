@@ -4,120 +4,50 @@
 // src/components/Bowl, so the export render (T35) can reuse the same geometry.
 import type { Portion } from "../contracts/domain.ts";
 import { COLOR } from "../styles/tokens.ts";
+import {
+  FLOOR_BOX,
+  PILE_SHADOW,
+  STEAM_WISPS,
+  fmt as f,
+  floorCentroid,
+  floorPath,
+  frameId,
+  pieceSize,
+  pieceTransform,
+  pileImage,
+  scaleAround,
+  wedgeBox,
+  wedgeCentroid,
+  wedgePath,
+  type Box,
+  type Point,
+} from "./geometry.ts";
 import { pileScale } from "./placement.ts";
 import {
   BOWL,
-  PIECE_BASE,
   type FloorHalf,
   type ManifestEntry,
   type PiecePlacement,
   type Wedge,
 } from "./types.ts";
 
-const TAU = 2 * Math.PI;
-
-export type Point = { x: number; y: number };
-
-export function polarXY(theta: number, r: number): Point {
-  return { x: BOWL.cx + r * Math.sin(theta), y: BOWL.cy - r * Math.cos(theta) };
-}
-
-const f = (n: number): string => String(Math.round(n * 100) / 100);
-
-function circlePath(r: number, sweep: 0 | 1): string {
-  const { cx, cy } = BOWL;
-  return `M${f(cx)} ${f(cy - r)}A${f(r)} ${f(r)} 0 1 ${sweep} ${f(cx)} ${f(cy + r)}A${f(r)} ${f(r)} 0 1 ${sweep} ${f(cx)} ${f(cy - r)}Z`;
-}
-
-/** The wedge outline; a single wedge is the whole ring (clip and fill it with even-odd). */
-export function wedgePath(w: Wedge): string {
-  const span = w.end - w.start;
-  if (span >= TAU - 1e-9) return `${circlePath(w.r1, 1)}${circlePath(w.r0, 0)}`;
-  const large = span > Math.PI ? 1 : 0;
-  const o0 = polarXY(w.start, w.r1);
-  const o1 = polarXY(w.end, w.r1);
-  const i1 = polarXY(w.end, w.r0);
-  const i0 = polarXY(w.start, w.r0);
-  return [
-    `M${f(o0.x)} ${f(o0.y)}`,
-    `A${f(w.r1)} ${f(w.r1)} 0 ${large} 1 ${f(o1.x)} ${f(o1.y)}`,
-    `L${f(i1.x)} ${f(i1.y)}`,
-    `A${f(w.r0)} ${f(w.r0)} 0 ${large} 0 ${f(i0.x)} ${f(i0.y)}`,
-    "Z",
-  ].join("");
-}
-
-/** The floor area for one base: the whole floor, or the left or right half. */
-export function floorPath(half: FloorHalf): string {
-  const { cx, cy, floor: r } = BOWL;
-  if (half === "full") return circlePath(r, 1);
-  const sweep = half === "right" ? 1 : 0;
-  return `M${f(cx)} ${f(cy - r)}A${f(r)} ${f(r)} 0 0 ${sweep} ${f(cx)} ${f(cy + r)}Z`;
-}
-
-/** The middle of the wedge's angle, in radians. */
-export function wedgeMid(w: Wedge): number {
-  return (w.start + w.end) / 2;
-}
-
-/** The point a pile scales around: the wedge's middle, or the bowl center for a half ring or more. */
-export function wedgeCentroid(w: Wedge): Point {
-  if (w.end - w.start >= Math.PI) return { x: BOWL.cx, y: BOWL.cy };
-  return polarXY(wedgeMid(w), (w.r0 + w.r1) / 2);
-}
-
-export function floorCentroid(half: FloorHalf): Point {
-  const shift = half === "full" ? 0 : (4 * BOWL.floor) / (3 * Math.PI);
-  return { x: BOWL.cx + (half === "left" ? -shift : shift), y: BOWL.cy };
-}
-
-type Box = { x: number; y: number; w: number; h: number };
-
-function wedgeBox(w: Wedge): Box {
-  const pts: Point[] = [];
-  const steps = 24;
-  for (let i = 0; i <= steps; i++) {
-    const t = w.start + ((w.end - w.start) * i) / steps;
-    pts.push(polarXY(t, w.r1), polarXY(t, w.r0));
-  }
-  const xs = pts.map((p) => p.x);
-  const ys = pts.map((p) => p.y);
-  const x = Math.min(...xs);
-  const y = Math.min(...ys);
-  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
-}
-
-const FLOOR_BOX: Box = {
-  x: BOWL.cx - BOWL.floor,
-  y: BOWL.cy - BOWL.floor,
-  w: 2 * BOWL.floor,
-  h: 2 * BOWL.floor,
-};
-
-/** Scale by `s` around `c`, written so it equals GSAP's matrix for `scale` with that svgOrigin. */
-export function scaleAround(c: Point, s: number): string {
-  return `matrix(${f(s)} 0 0 ${f(s)} ${f(c.x * (1 - s))} ${f(c.y * (1 - s))})`;
-}
-
-/**
- * A light pile sits small with the base showing around it; Extra heaps past the wedge edge with a
- * deeper shadow (spec: Light / Regular / Extra must be readable from the bowl alone).
- */
-export const PILE_SHADOW: Readonly<Record<Portion, { dx: number; dy: number; opacity: number }>> = {
-  light: { dx: 4, dy: 7, opacity: 0.16 },
-  regular: { dx: 6, dy: 10, opacity: 0.22 },
-  extra: { dx: 10, dy: 18, opacity: 0.36 },
-};
-
-/** The pile photo: a kit's pile, or the hero while only a placeholder exists. */
-export function pileImage(art: ManifestEntry): { src: string } {
-  return art.pile ?? art.hero;
-}
-
-/** `<symbol>` id for one atlas frame, so every piece is a `<use>` (spike: about 104 rendered nodes). */
-export function frameId(prefix: string, itemId: string, frame: number): string {
-  return `${prefix}-${itemId}-f${String(frame)}`;
-}
+// The pure helpers live in geometry.ts so the export render (T35) can use them without JSX; they
+// stay exported from here for the live bowl and its tests.
+export {
+  PILE_SHADOW,
+  floorCentroid,
+  floorPath,
+  frameId,
+  pieceSize,
+  pieceTransform,
+  pileImage,
+  polarXY,
+  scaleAround,
+  wedgeCentroid,
+  wedgeMid,
+  wedgePath,
+  type Point,
+} from "./geometry.ts";
 
 /** One `<symbol>` with one `<image>` per atlas frame. Goes inside `<defs>`. */
 export function PieceSymbols({ prefix, art }: { prefix: string; art: ManifestEntry }) {
@@ -128,18 +58,6 @@ export function PieceSymbols({ prefix, art }: { prefix: string; art: ManifestEnt
       <image href={pieces.atlas.src} width={pieces.atlas.w} height={pieces.atlas.h} />
     </symbol>
   ));
-}
-
-/** A piece's `<use>` size: PIECE_BASE x scale on the frame's long edge. */
-export function pieceSize(frame: readonly [number, number, number, number], scale: number) {
-  const long = PIECE_BASE * scale;
-  const [, , w, h] = frame;
-  return w >= h ? { w: long, h: (long * h) / w } : { w: (long * w) / h, h: long };
-}
-
-/** Matches GSAP's matrix for x, y and rotation with svgOrigin "0 0", so a reflow can tween it. */
-export function pieceTransform(p: PiecePlacement): string {
-  return `translate(${f(p.x)} ${f(p.y)}) rotate(${f(p.rot)})`;
 }
 
 export function Pieces({
@@ -315,9 +233,9 @@ export function Steam() {
       opacity={0.35}
       aria-hidden="true"
     >
-      <path d="M430 330c-24 -40 24 -70 0 -110s24 -70 0 -100" strokeWidth={10} />
-      <path d="M500 310c-24 -40 24 -70 0 -110s24 -70 0 -100" strokeWidth={12} />
-      <path d="M570 330c-24 -40 24 -70 0 -110s24 -70 0 -100" strokeWidth={10} />
+      {STEAM_WISPS.map((w) => (
+        <path key={w.d} d={w.d} strokeWidth={w.width} />
+      ))}
     </g>
   );
 }
