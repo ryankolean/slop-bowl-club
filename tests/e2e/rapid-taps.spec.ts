@@ -195,15 +195,21 @@ const TRACK_LOADS = `
 const PHOTOS_PENDING = `[...document.querySelectorAll('[data-part="pile-image"]')]
   .filter((el) => window.__photos.get(el) !== el.getAttribute("href")).length`;
 
+// Under the 300 ms fallback, so a photo mounted partway through a long run is waited for too.
+const PHOTO_GATE_MS = 200;
+
 /**
- * Advances the paused fake clock once the pile photos have loaded. Polled from the test, since the
- * page's own timers and animation frames are the fake ones.
+ * Advances the paused fake clock, at most PHOTO_GATE_MS at a time, each step once the pile photos
+ * have loaded. Polled from the test, since the page's own timers and animation frames are the fake
+ * ones.
  */
 async function runFor(page: Page, ms: number): Promise<void> {
-  await expect
-    .poll(() => page.evaluate<number>(PHOTOS_PENDING), { message: "pile photos loaded" })
-    .toBe(0);
-  await page.clock.runFor(ms);
+  for (let left = ms; left > 0; left -= PHOTO_GATE_MS) {
+    await expect
+      .poll(() => page.evaluate<number>(PHOTOS_PENDING), { message: "pile photos loaded" })
+      .toBe(0);
+    await page.clock.runFor(Math.min(left, PHOTO_GATE_MS));
+  }
 }
 
 async function open(page: Page, path: string): Promise<void> {
