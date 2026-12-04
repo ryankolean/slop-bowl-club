@@ -3,6 +3,7 @@
 // from a user gesture (src/audio/unlock.ts), so audio starts only after the first gesture.
 import { STORAGE_KEYS } from "../contracts/constants.ts";
 import type { SoundName } from "../contracts/domain.ts";
+import { currentSilenceEnv, isSilenced, type SilenceEnv } from "./silence.ts";
 import { createStorage } from "./storage.ts";
 import type { AudioAdapter, StorageAdapter } from "./types.ts";
 
@@ -72,7 +73,11 @@ const SILENT = 0.0001;
 export function createAudio(
   storage: StorageAdapter = createStorage(),
   env: AudioEnv = globalThis,
+  silence: SilenceEnv = currentSilenceEnv(env.navigator),
 ): AudioAdapter {
+  // Under automation or in a dev build no AudioContext is ever created (T40a), so nothing can reach
+  // the speakers. The user's mute setting is separate and keeps working as before.
+  const silenced = isSilenced(silence);
   // sbc:v1:sound is true when sound and haptics are on; missing means on (spec, Sound).
   let muted = storage.get<boolean>("local", STORAGE_KEYS.local.sound) === false;
   let ctx: AudioContext | undefined;
@@ -116,6 +121,7 @@ export function createAudio(
 
   return {
     async unlock() {
+      if (silenced) return;
       if (!ctx) {
         const Ctor = env.AudioContext ?? env.webkitAudioContext;
         if (!Ctor) return;
@@ -140,7 +146,7 @@ export function createAudio(
       }
     },
     play(name) {
-      if (muted || !ctx || !master || ctx.state !== "running") return;
+      if (silenced || muted || !ctx || !master || ctx.state !== "running") return;
       try {
         for (const v of RECIPES[name]) voice(ctx, master, v);
       } catch {
