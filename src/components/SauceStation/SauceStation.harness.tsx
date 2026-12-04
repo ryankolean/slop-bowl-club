@@ -1,10 +1,10 @@
 // Gallery entry (dev only): the Sauce step pad and the station, wired like the page will wire them
-// (the real reducer holds the draft, the sheet opens through useOverlay). On the w06, w17,
-// w17-empty and d01 fixture paths it starts in that fixture's state; d01 shows the desktop pane.
-import { useEffect, useReducer, useState } from "react";
+// (the real reducer holds the draft, the sheet opens through useOverlay). On the w06, w17 and
+// w17-empty fixture paths it starts in that fixture's state. The desktop pane (d01) renders through
+// the app since T30e.
+import { useEffect, useReducer } from "react";
 import type { Fixture } from "../../contracts/ui.ts";
 import { PRESETS, SAUCE_COMPONENTS } from "../../data/index.ts";
-import d01 from "../../dev/fixtures/d01.ts";
 import w06 from "../../dev/fixtures/w06.ts";
 import w17Empty from "../../dev/fixtures/w17-empty.ts";
 import w17 from "../../dev/fixtures/w17.ts";
@@ -15,15 +15,13 @@ import { SaucePad } from "./SaucePad.tsx";
 import { SauceStation } from "./SauceStation.tsx";
 
 const BY_PATH = new Map<string, Fixture>(
-  [w06, w17, w17Empty, d01].map((f) => [`${DEV_FIXTURE_PREFIX}${f.id}`, f]),
+  [w06, w17, w17Empty].map((f) => [`${DEV_FIXTURE_PREFIX}${f.id}`, f]),
 );
 
 export default function SauceStationHarness() {
   const fixture = BY_PATH.get(location.pathname);
-  const pane = fixture?.id === "d01";
   const [state, dispatch] = useReducer(reducer, fixture?.state ?? w17Empty.state);
   const [overlay, setOverlay] = useOverlay();
-  const [paneOpen, setPaneOpen] = useState(pane);
 
   useEffect(() => {
     if (fixture?.overlay === "sauce") setOverlay("sauce");
@@ -31,12 +29,10 @@ export default function SauceStationHarness() {
 
   const open = (index: number | null) => {
     dispatch({ type: "draftOpen", index });
-    if (pane) setPaneOpen(true);
-    else setOverlay("sauce");
+    setOverlay("sauce");
   };
   const close = () => {
-    if (pane) setPaneOpen(false);
-    else setOverlay(null);
+    setOverlay(null);
   };
 
   const station = (
@@ -46,7 +42,7 @@ export default function SauceStationHarness() {
       components={[...SAUCE_COMPONENTS]}
       presets={[...PRESETS]}
       rejection={state.rejection}
-      layout={pane ? "pane" : "sheet"}
+      layout="sheet"
       sauceNumber={(state.draft?.editing ?? state.bowl.sauces.length) + 1}
       onToggle={(componentId) => {
         dispatch({ type: "draftToggle", componentId });
@@ -62,8 +58,6 @@ export default function SauceStationHarness() {
     />
   );
 
-  if (pane && paneOpen) return station;
-
   return (
     <>
       <SaucePad
@@ -78,7 +72,7 @@ export default function SauceStationHarness() {
           dispatch({ type: "sauceRemove", index });
         }}
       />
-      {!pane && station}
+      {station}
     </>
   );
 }

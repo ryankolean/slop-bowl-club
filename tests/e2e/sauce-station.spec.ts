@@ -19,6 +19,19 @@ async function openFixture(page: Page, id: string) {
   await expect(page.getByTestId("fixture-root")).toHaveAttribute("data-fixture-ready", "true");
 }
 
+/**
+ * Opens d01 at 1280 and waits for the pane itself. `data-fixture-ready` turns true before the lazy
+ * Build page mounts the pane, so the pane, the fixture's seeded draft (Spicy mayo's sriracha in the
+ * heat row) and the commit bar are the state to wait on before any click.
+ */
+async function openPane(page: Page) {
+  await page.setViewportSize(sizeFor(1280));
+  await openFixture(page, "d01");
+  await expect(page.getByTestId("sauce-station")).toHaveAttribute("data-layout", "pane");
+  await expect(page.getByTestId("sauce-chip-s-sriracha")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("sauce-commit")).toBeVisible();
+}
+
 const ALL = [375, 768, 1280];
 const SHEET = [375, 768];
 const DESKTOP = [1280];
@@ -97,16 +110,25 @@ for (const width of SHEET) {
 
 test("d01 at 1280 shows the station as the side pane, not a sheet or dialog", async ({ page }) => {
   const errors = trackErrors(page);
-  await page.setViewportSize(sizeFor(1280));
-  await openFixture(page, "d01");
-  await expect(page.getByTestId("sauce-station")).toHaveAttribute("data-layout", "pane");
+  await openPane(page);
   await expect(page.getByTestId("sheet-sauce")).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Sauce station" })).toHaveCount(0);
+  // The pane is the only scroller: nothing in it overflows the page, so no scroll into view can
+  // move the page (T30g: the station's visually hidden text once did, by 56 px).
+  expect(
+    await page.evaluate<number>(
+      "document.documentElement.scrollHeight - document.documentElement.clientHeight",
+    ),
+  ).toBe(0);
   // All five slot rows are in the pane; the last ones are reached by scrolling the pane, not the
   // page.
+  // The DOM's own scrollIntoView, as keyboard focus would use: Playwright's scrollIntoViewIfNeeded
+  // waits on the browser for the scroll and twice hung there for 28 s with no frame drawn (T30g).
   for (const slot of ["base", "heat", "acid", "sweet", "aromatic"]) {
     const row = page.getByTestId(`sauce-slot-${slot}`);
-    await row.scrollIntoViewIfNeeded();
+    await page.evaluate(
+      `document.querySelector('[data-testid="sauce-slot-${slot}"]').scrollIntoView({ block: "nearest" })`,
+    );
     await expect(row).toBeInViewport();
   }
   expect(await page.evaluate<number>("window.scrollY")).toBe(0);
@@ -115,10 +137,10 @@ test("d01 at 1280 shows the station as the side pane, not a sheet or dialog", as
 
 test("d01 at 1280 enforces the heat limit in the pane too", async ({ page }) => {
   const errors = trackErrors(page);
-  await page.setViewportSize(sizeFor(1280));
-  await openFixture(page, "d01");
-  await expect(page.getByTestId("sauce-station")).toHaveAttribute("data-layout", "pane");
+  await openPane(page);
+  // The second heat pick fills the slot; checked before the third, so a lost click fails here.
   await page.getByTestId("sauce-chip-s-gochujang").click();
+  await expect(page.getByTestId("sauce-chip-s-gochujang")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("sauce-chip-s-chipotle").click();
   await expect(page.getByTestId("sauce-hint")).toHaveText("The heat slot is full");
   await expect(page.getByTestId("sauce-chip-s-chipotle")).toHaveAttribute("aria-pressed", "false");

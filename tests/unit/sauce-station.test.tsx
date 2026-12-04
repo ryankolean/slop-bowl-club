@@ -452,12 +452,6 @@ describe("sauce station fixtures", () => {
     await harnessAt("w17-empty");
     expect(maybe("sauce-pad-open")).not.toBeNull();
   });
-
-  it("d01 shows the desktop pane", async () => {
-    await harnessAt("d01");
-    expect(byId("sauce-station").dataset["layout"]).toBe("pane");
-    expect(maybe("sheet-sauce")).toBeNull();
-  });
 });
 
 describe("sauce styles", () => {
