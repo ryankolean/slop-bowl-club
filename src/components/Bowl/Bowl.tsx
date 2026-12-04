@@ -66,9 +66,19 @@ function label(bowl: BowlData, names: Map<string, string>, sauces: string[]): st
   return `Bowl: ${parts.length ? parts.join(", ") : "empty"}`;
 }
 
-function useSelection(controlled: BowlSelection | undefined): BowlSelection & { open: boolean } {
+function useSelection(
+  controlled: BowlSelection | undefined,
+  first: string | null,
+): BowlSelection & { open: boolean } {
   const [overlay, setOverlay] = useOverlay();
   const [key, setKey] = useState<string | null>(null);
+  // Opening a part sets the key and the overlay together, so the popover overlay with no key means
+  // it was opened from outside: a fixture seeds it (C9 `overlay: "popover"`, W18), and App seeds it
+  // in a layout effect that can run after this bowl's first render. Fall back to the first part
+  // rather than hold an open overlay that shows nothing and keeps the builder's shortcuts off. Set
+  // during render, so React re-renders before paint; the key is then pinned, so removing that part
+  // later does not move the popover to the next one.
+  if (!controlled && overlay === "popover" && key === null && first !== null) setKey(first);
   if (controlled) return { ...controlled, open: controlled.key !== null };
   return {
     key,
@@ -97,7 +107,8 @@ export function Bowl(p: BowlComponentProps) {
   const filtered = new Set(p.filteredIds);
   const collapsed = p.zone === "scrolled";
 
-  const sel = useSelection(p.selection);
+  // Proteins come first among the wedges, so W18 opens on its protein.
+  const sel = useSelection(p.selection, (wedges[0] ?? floors[0])?.key ?? null);
   const selected = sel.open ? sel.key : null;
 
   useBowlMotion({ scope: svg, items, wedges, live: p.live, rejection: p.rejection });
