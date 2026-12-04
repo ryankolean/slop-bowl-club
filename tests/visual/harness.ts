@@ -85,7 +85,15 @@ export async function openFixture(page: Page, f: HarnessFixture): Promise<void> 
   if (f.harness === "primitives" && subject) {
     await page.evaluate(`(${SCROLL_TO_SUBJECT})(${JSON.stringify(subject)})`);
   } else if (f.scroll) {
-    await page.evaluate(`window.scrollTo(0, ${String(f.scroll)})`);
+    // The builder body never scrolls; its card grid is the only scroll container (spec, Mobile
+    // layout), so a builder fixture's `scroll` moves the grid (SUMMIT-487). Other pages scroll
+    // the window. The scroll event lands a frame later, so wait for the layout to answer it.
+    await page.evaluate(`(async (top) => {
+      const grid = document.querySelector('[data-testid="grid"]');
+      if (grid) grid.scrollTop = top;
+      else window.scrollTo(0, top);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    })(${String(f.scroll)})`);
   }
   // Every image decoded, so a capture never catches one half painted.
   await page.evaluate(

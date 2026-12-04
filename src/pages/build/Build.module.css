@@ -1,0 +1,133 @@
+/* The Build page (T30a): the offline banner over the builder, which fills the rest of `main`. */
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+}
+
+.reveal {
+  height: 100%;
+}
+
+/* Read by screen readers, not drawn. */
+.sr {
+  position: absolute;
+  width: var(--s-1);
+  height: var(--s-1);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Action bar. */
+.counter {
+  color: var(--c-ink-2);
+  font-size: var(--t-3);
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-inline-start: auto;
+}
+
+.next {
+  min-width: calc(var(--tap-min) * 3 + var(--s-2));
+  min-height: var(--tap-min);
+  padding: 0 var(--s-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.next:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.text {
+  min-height: var(--tap-min);
+  padding: 0 var(--s-3);
+  border: 0;
+  background: none;
+  color: var(--c-ink);
+  font-size: var(--t-4);
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.next:focus-visible,
+.text:focus-visible {
+  outline: var(--s-1) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) / 2);
+}
+
+/* Under 360 wide the step counter drops once the Reveal button shows (spec, Mobile layout). */
+@media (max-width: 359px) {
+  .counter[data-crowded="true"] {
+    display: none;
+  }
+}
+
+/* W10, right frame: the broken-link screen. */
+.floor {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--s-3);
+  height: 100%;
+  padding: var(--s-5) var(--gutter);
+  text-align: center;
+}
+
+.emptyBowl {
+  width: min(60vw, var(--z-bowl-picked-cap));
+  aspect-ratio: 1;
+  margin-block-end: var(--s-4);
+  border: calc(var(--s-2) * 1.25) solid var(--c-ink);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--c-ink) 6%, var(--c-card)) 78%,
+    var(--c-card) 79%
+  );
+  box-shadow: var(--shadow-table);
+}
+
+.floorTitle {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-5);
+}
+
+.floorText {
+  margin: 0 0 var(--s-3);
+  color: var(--c-ink-2);
+  font-size: var(--t-4);
+}
+
+/* Full-width rows inside the card grid: the Sauce step pad (which brings its own gutters) and the
+   empty-step state. */
+.span {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.pad {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-inline: calc(var(--grid-gutter, var(--gutter)) * -1);
+}
