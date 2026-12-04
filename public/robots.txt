@@ -1,0 +1,6 @@
+# The build (scripts/postbuild.d/20-sitemap.mjs) rewrites the Sitemap line with the site origin.
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: /sitemap.xml

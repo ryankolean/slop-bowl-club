@@ -1,0 +1,237 @@
+/* W13: one reading column on phones and tablets. At 1024 and up the bowl and its button sit on the
+   left and the recipe reads on the right. */
+.page {
+  display: grid;
+  grid-template-areas:
+    "intro"
+    "art"
+    "build"
+    "macros"
+    "tags"
+    "details";
+  gap: var(--s-4);
+  max-width: calc(var(--s-6) * 20);
+  margin-inline: auto;
+  padding: var(--s-5) var(--gutter) var(--s-6);
+  overflow-wrap: anywhere;
+}
+
+.intro {
+  grid-area: intro;
+  display: grid;
+  gap: var(--s-1);
+}
+
+.kicker {
+  margin: 0;
+  color: var(--c-ink-2);
+  font-size: var(--t-3);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-6);
+  line-height: 1.1;
+}
+
+.blurb,
+.body {
+  margin: 0;
+  color: var(--c-ink-2);
+  font-size: var(--t-4);
+  line-height: 1.4;
+}
+
+.art {
+  grid-area: art;
+  justify-self: center;
+  width: min(100%, calc(var(--s-6) * 9));
+}
+
+/* BowlThumb sizes itself for a My bowls row; here it fills the column. */
+.art > svg {
+  width: 100%;
+  height: auto;
+}
+
+.build {
+  grid-area: build;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--tap-min) + var(--s-2));
+  padding: 0 var(--s-5);
+  border: calc(var(--s-1) * 0.5) solid var(--c-accent);
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+  font: inherit;
+  font-size: var(--t-4);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--m-press);
+}
+
+.build:active {
+  transform: scale(var(--m-press-scale));
+}
+
+.macros {
+  grid-area: macros;
+  margin: 0;
+  font-size: var(--t-4);
+  text-align: center;
+}
+
+.note {
+  color: var(--c-ink-2);
+  font-size: var(--t-3);
+}
+
+.tags {
+  grid-area: tags;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+}
+
+/* The allergen list flows in the same row as the diet tag and the legend link (W13). */
+.tags > ul {
+  display: contents;
+}
+
+.diet {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tag-min);
+  padding: var(--s-1) var(--s-3);
+  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  font-size: var(--t-3);
+}
+
+.legend {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  color: var(--c-ink-2);
+  font-weight: 700;
+}
+
+.section {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.details {
+  grid-area: details;
+  display: grid;
+  gap: var(--s-5);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--t-4);
+  font-weight: 700;
+}
+
+.lines {
+  display: grid;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-block: var(--s-1);
+  border-bottom: calc(var(--s-1) * 0.25) dotted var(--c-ink-2);
+  font-size: var(--t-4);
+}
+
+.qty {
+  flex: none;
+  color: var(--c-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.sauce {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.sauceName {
+  margin: 0;
+  color: var(--c-ink-2);
+  font-size: var(--t-4);
+  font-style: italic;
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 var(--s-4);
+  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  color: var(--c-ink);
+  font-size: var(--t-4);
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: transform var(--m-press);
+}
+
+.pill:active {
+  transform: scale(var(--m-press-scale));
+}
+
+.build:focus-visible,
+.legend:focus-visible,
+.pill:focus-visible {
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .build,
+  .pill {
+    transition: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .page {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas:
+      "intro details"
+      "art details"
+      "build details"
+      "macros details"
+      "tags details";
+    column-gap: calc(var(--s-6) * 2);
+    max-width: calc(var(--s-6) * 34);
+    padding: var(--s-6) calc(var(--s-6) * 2);
+  }
+}
