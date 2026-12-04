@@ -78,7 +78,7 @@ These five inputs are implied by the spec but no contract test covers them; each
 Wave 0  T01 -> T02 -> T03 -> T04                                   (serial, infra)
 Wave 1  T05 -> {T06, T09, T10, T12} ; T06 -> {T07, T08} ; T09 -> T11 (contracts)
 Wave 2  T13 T14 T15 T16 T17 | T19 T20 | T21a T46                  (logic, spikes, primitives, harness)
-Wave 3  T21 T22 T23 T24 T26 T27 T28 T29 T40 ; T24 -> T25 -> T25b
+Wave 3  T21 T22 T23 T24 T26 T27 T28 T29 T40 ; T24 -> T25 -> T25b -> T25c
         all + T25 -> T30a -> T30b -> {T30c, T30d (also T25b)}
 Wave 4  T31 -> {T32, T33, T34} ; T25 -> T35 -> {T36, T37}          (worker, sharing; T36 also T30c, T30d)
 Wave 5  T38 T39 T41 T42 T43 T45 ; T38 + T37 -> T41                 (pages, video)
@@ -119,6 +119,7 @@ M2      T48 -> {T49, T50} -> {T51, T52}
 | T24 | Bowl stage: layers, wedges, placement, sauce drawing, wedge popover | 3 | bowl | T10, T15, T16, T19, T21a, T22 | [SUMMIT-476](https://ryan-kolean.atlassian.net/browse/SUMMIT-476) |
 | T25 | Motion entrances, registry, replay | 3 | motion | T24 | [SUMMIT-477](https://ryan-kolean.atlassian.net/browse/SUMMIT-477) |
 | T25b | No end-state flash before a pick's entrance | 3 | motion | T24, T25 | [SUMMIT-520](https://ryan-kolean.atlassian.net/browse/SUMMIT-520) |
+| T25c | Make the no-flash entrance unit test deterministic | 3 | motion | T25b | [SUMMIT-525](https://ryan-kolean.atlassian.net/browse/SUMMIT-525) |
 | T26 | Protein meter | 3 | ui-meter | T11, T14 | [SUMMIT-478](https://ryan-kolean.atlassian.net/browse/SUMMIT-478) |
 | T27 | Sauce station | 3 | ui-sauce | T11, T15, T16, T21a | [SUMMIT-479](https://ryan-kolean.atlassian.net/browse/SUMMIT-479) |
 | T28 | Reveal, macro panel, grocery list, servings | 3 | ui-reveal | T11, T14, T16 | [SUMMIT-480](https://ryan-kolean.atlassian.net/browse/SUMMIT-480) |
@@ -295,6 +296,7 @@ Edit scopes after merge (Ownership rules, rule 2) are recorded on the receiving 
 | T24 | `src/components/Bowl/`, `src/art/{placement.ts body,sauce.tsx,layers.tsx}` | the layer ids from C6; Light / Regular / Extra tell apart in w18 and f04; at most 150 nodes at the worst case; popover per W18 |
 | T25 | `src/motion/{entrances/*,registry.ts body,replay.ts,steam.ts,gsap.ts,goo.ts,navigation.ts,reduced.ts}`. Edit scope (T24 merged): `src/components/Bowl/useBowlMotion.ts` (one `useGSAP` call that starts the steam loop), `tests/unit/bowl.test.tsx` (the exit test waits on `finishAll()` for the leaving copy) | each form's entrance per W22; rapid-tap rule; reduced-motion fades; replay at 4 s or less; the steam idle loop (off under reduced motion); `finishAll()` on navigation |
 | T25b | `src/components/Bowl/{useBowlMotion.ts,Bowl.tsx,Bowl.module.css}` (the decode wait and a pending-entrance mark on new layers only), `src/motion/entrances/**`, `src/motion/registry.ts`, new `tests/unit/bowl-entrance-hidden.test.tsx` and `tests/e2e/bowl-no-flash.spec.ts`. Edit scope (after T25 merges): `tests/unit/{bowl.test.tsx,motion.test.ts}` (only expectations that assumed a new layer paints at its end state) | the bug: `enter()` in `useBowlMotion.ts` waits up to 300 ms in `decodeArt` before `ENTRANCES[form]` sets the from-state, so a new pick paints at its end state first. Fixed when: a newly added wedge or floor layer is hidden (opacity 0 or its pre-entrance transform) from its first paint until its entrance starts, while layers present on first render are never hidden; under reduced motion the layer is not held for the decode wait and shows (or starts its 150 ms fade) on its first frame; the mark clears on entrance start, `finishAll()` and exit, so no layer can stay invisible; failing tests first: a unit test (fake timers, a decode that never resolves) sees the new layer hidden before the wait ends, and an e2e test with a delayed image route samples every animation frame from the tap to the entrance start and finds no frame at full opacity |
+| T25c | Edit scope (T25b merged): `tests/unit/bowl-entrance-hidden.test.tsx` (make it deterministic without weakening what it proves). `src/components/Bowl/useBowlMotion.ts` and `src/motion/registry.ts` only if the root cause is in app code (fix only) | the case "stays hidden for the whole decode wait, then hands over to its entrance" (flaked once in CI `verify` on PR 62) passes 50 runs in a row with `--sequence.shuffle --pool=forks`, and under parallel load; it still proves a new layer stays hidden through the whole decode wait and the entrance start state applies at its end; the PR names the root cause with evidence |
 | T26 | `src/components/ProteinMeter/` | `role="meter"` text; ticks at 20 / 30 / 40 g; count-up is `aria-hidden` |
 | T27 | `src/components/{SauceStation,SauceChip,SauceSummary}/` | slot limits; preset fill; "Named it!"; dialog focus trap; fixtures w06, w17, d01 |
 | T28 | `src/components/{Reveal,MacroPanel,GroceryList,ServingsStepper}/` | action grouping; shared-bowl variant; the 1280x800 two-pane fit; fixtures w07, w08, d02 |
