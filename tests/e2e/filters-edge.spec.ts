@@ -80,17 +80,25 @@ test("the strictest filters leave every step with only its allowed cards, and Cl
     // The catalog keeps at least one option on every step under these filters, so the step shows
     // its cards and never the empty state.
     expect(want.length, `${step} keeps an option`).toBeGreaterThan(0);
+    // Polled until the step's grid has rendered, so the empty-state check below reads it too.
+    await expect
+      .poll(async () => (await cardIds(page)).toSorted(), { message: `${step} cards` })
+      .toEqual(want.toSorted());
     await expect(page.getByTestId("filters-empty")).toHaveCount(0);
-    expect((await cardIds(page)).toSorted(), `${step} cards`).toEqual(want.toSorted());
   }
 
-  // Clear all in the sheet brings every card back.
+  // Clear all in the sheet brings every card back, on every step.
   await page.getByTestId("filterbar-open").click();
   await page.getByTestId("filters-clear").click();
   await expect(page.getByTestId("filterbar-count")).toHaveText("0");
   await closeFilters(page);
-  const all = INGREDIENTS.filter((i) => i.step === "veg" && !i.retired).map((i) => i.id);
-  expect((await cardIds(page)).toSorted()).toEqual(all.toSorted());
+  for (const step of CARD_STEPS) {
+    await goStep(page, step);
+    const all = INGREDIENTS.filter((i) => i.step === step && !i.retired).map((i) => i.id);
+    await expect
+      .poll(async () => (await cardIds(page)).toSorted(), { message: `${step} cards` })
+      .toEqual(all.toSorted());
+  }
   expect(errors).toEqual([]);
 });
 
@@ -179,17 +187,31 @@ test("Surprise me with no archetype fitting builds a valid bowl from the filtere
   await expect(page.getByTestId("reveal")).toBeVisible();
 
   const seen = new Set<string>();
-  for (let i = 0; i < 5; i++) {
-    const before = await page.evaluate<string>("sessionStorage.getItem('sbc:v1:draft') || ''");
-    await page.getByTestId("reveal-surprise").click();
-    await expect
-      .poll(() => page.evaluate<string>("sessionStorage.getItem('sbc:v1:draft') || ''"))
-      .not.toBe(before);
-    await expect(page.getByTestId("reveal")).toBeVisible();
-    await expect(page.getByTestId("reveal-name")).not.toBeEmpty();
-    const bowl = JSON.parse(
+  // Each surprise remounts the Reveal, so the old one is marked and the next one is the unmarked one;
+  // a surprise that happens to repeat the bowl still counts as a new Reveal.
+  const fresh = page.locator('[data-testid="reveal"]:not([data-old])');
+  const draft = async () =>
+    JSON.parse(
       await page.evaluate<string>("sessionStorage.getItem('sbc:v1:draft') || 'null'"),
-    ) as Bowl;
+    ) as Bowl | null;
+  // The draft is in step with the Reveal on screen when every pick in it has its recipe line there.
+  const inStep = async () => {
+    const b = await draft();
+    if (!b) return false;
+    const ids = [...b.base, ...b.protein, ...b.veg].map((p) => p.id);
+    const counts = await Promise.all(
+      ids.map((id) => fresh.locator(`[data-testid="recipe-line-${id}"]`).count()),
+    );
+    return counts.every((n) => n > 0);
+  };
+  for (let i = 0; i < 5; i++) {
+    await page.evaluate("document.querySelector('[data-testid=\"reveal\"]').dataset.old = '1'");
+    await page.getByTestId("reveal-surprise").click();
+    await expect(fresh).toBeVisible();
+    await expect(fresh.getByTestId("reveal-name")).not.toBeEmpty();
+    await expect.poll(inStep).toBe(true);
+    const bowl = await draft();
+    if (!bowl) throw new Error("no draft after a surprise");
     expect(validateBowl(bowl), "the surprise bowl meets every rule").toEqual([]);
     expect(excluded(bowl, STRICT), "nothing the filters exclude").toEqual([]);
     seen.add(JSON.stringify(bowl));

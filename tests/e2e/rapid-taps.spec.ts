@@ -339,6 +339,9 @@ test.describe("input mid-replay", () => {
     expect(inFlight(mid, ref), "the replay was mid-way").toBe(true);
   }
 
+  // The Remix cases pin the outcome the user sees: leaving the Reveal unmounts it, and its cleanup
+  // finishes the replay, so they hold whichever path does the finishing. The legend case below keeps
+  // the Reveal mounted, so only the navigation `finishAll()` can finish it there.
   test("Remix from the keyboard, then a tab, lands on a finished bowl", async ({ page }) => {
     const errors = watch(page);
     const mid = await midReplay(page);
@@ -359,6 +362,27 @@ test.describe("input mid-replay", () => {
     await page.getByTestId("tab-base").click();
     await page.getByTestId("actionbar-next").click();
     await expectBuilderFinished(page, "protein", mid);
+    expect(errors).toEqual([]);
+  });
+
+  test("opening the legend from the keyboard finishes the replay in place", async ({ page }) => {
+    const errors = watch(page);
+    const mid = await midReplay(page);
+    // No pointer-down and no unmount: the overlay's history entry is the navigation input.
+    await page.getByTestId("reveal-legend").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("reveal")).toBeVisible();
+    await expect(
+      page.getByTestId("popover-legend").or(page.getByTestId("sheet-legend")),
+    ).toBeVisible();
+    await frames(page, 1);
+    const now = await snapshot(page);
+    expectFinished(now, SHARED_PICKS);
+    await page.clock.runFor(SETTLE_MS);
+    expectSameBowl(await snapshot(page), now);
+    const ref = await reference(page);
+    expectSameBowl(now, ref);
+    expect(inFlight(mid, ref), "the replay was mid-way").toBe(true);
     expect(errors).toEqual([]);
   });
 
