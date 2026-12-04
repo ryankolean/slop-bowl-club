@@ -19,8 +19,11 @@ away from and back before the other settled has to settle again (found by the lo
 
 ## 3. Harness `networkidle` (`tests/visual/harness.ts`)
 
-After T11a the flag waits for the lazy page, so the wait should be redundant. It is removed only if
-CI visual stays green with no baseline change; the PR records the outcome.
+After T11a the flag waits for the lazy page, so the wait looked redundant. Kept: with it removed,
+CI visual failed w09 at 1280 ("share-outputs-square is not visible", "share-outputs-preview is not
+visible"). W09 is a primitives-gallery fixture whose share cards T36 renders through the export
+after mount, async work the ready flag does not track, and `networkidle` covers it. The file is
+unchanged from main.
 
 ## Steps
 
@@ -28,6 +31,6 @@ CI visual stays green with no baseline change; the PR records the outcome.
       opacity 1) and `tests/unit/fixture-ready-reset.test.tsx` (the flag reads false right after an
       id switch, then true; and after A to B to A before B settles). Both fail on main.
 - [x] Register the open fade; reset the flag per id.
-- [x] Remove `networkidle`, push, read CI visual.
+- [x] Remove `networkidle`, push, read CI visual: w09 failed, so the wait is restored.
 - [x] No visual baseline changes.
 - [x] `npm run verify`, `npm run test:e2e`, visual.
