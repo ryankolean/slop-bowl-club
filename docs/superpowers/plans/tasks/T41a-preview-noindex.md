@@ -23,4 +23,4 @@ Without the flag nothing changes: robots.txt, sitemap.xml and `_headers` stay by
 - [x] Failing test: `tests/unit/sitemap-postbuild.test.ts` runs the script on a temp dist with and without the flag.
 - [x] Implement the flag in `20-sitemap.mjs`; set it in `preview.yml`.
 - [x] `npm run verify`, `npm run test:e2e`.
-- [ ] Curl the PR's preview `robots.txt` and headers as evidence.
+- [x] Curl the PR's preview `robots.txt` and headers as evidence (PR 83 body).
