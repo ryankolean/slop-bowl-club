@@ -138,7 +138,8 @@ export function MyBowls(p: MyBowlsProps & MyBowlsExtraProps) {
     if (!menu) return;
     const { code } = menu;
     close();
-    fn(code);
+    // The list may have changed under the open menu; act only on a bowl that is still there.
+    if (p.bowls.some((b) => b.code === code)) fn(code);
   };
 
   return (

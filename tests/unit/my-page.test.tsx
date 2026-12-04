@@ -117,7 +117,28 @@ describe("My bowls page", () => {
   });
 });
 
+describe("My bowls undo", () => {
+  it("keeps a bowl saved while the Undo toast was up", async () => {
+    saved([entry(A, 2), entry(B, 1)]);
+    mount();
+    fireEvent.click(await screen.findByTestId(`my-bowls-menu-${A.code}`));
+    fireEvent.click(await screen.findByTestId(`my-bowls-menu-remove-${A.code}`));
+    const C = { code: "fresh", name: "Fresh", savedAt: 3 };
+    saved([C, entry(B, 1)]);
+    fireEvent.click(within(await screen.findByTestId("toast")).getByTestId("toast-undo"));
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "[]")).toEqual([entry(A, 2), C, entry(B, 1)]);
+  });
+});
+
 describe("install card on My bowls", () => {
+  it("does not count bowls that can't be rebuilt", async () => {
+    firePrompt();
+    saved([entry(A, 2), { code: "zzzz", name: "Gone", savedAt: 1 }]);
+    mount();
+    await screen.findByTestId("my-bowls-row-zzzz");
+    expect(screen.queryByTestId("install-card")).toBeNull();
+  });
+
   it("does not show with one saved bowl", async () => {
     firePrompt();
     saved([entry(A, 1)]);

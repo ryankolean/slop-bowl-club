@@ -2,7 +2,7 @@
 // bowl (N01 A) and the About link at the bottom (spec, Layout). Storage may be unavailable or
 // corrupt (Review Focus 2): the store reads only well-formed entries, writes fall back to memory,
 // and a code that no longer decodes shows greyed rather than crashing the list.
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { InstallCard } from "../components/InstallCard/index.ts";
 import { MyBowls } from "../components/MyBowls/index.ts";
 import { useFlags } from "../components/Shell/index.ts";
@@ -46,19 +46,11 @@ export default function MyPage() {
   const standalone = flags.standalone ?? getPlatform().history.standalone();
   const ios = currentDeviceIsIos();
 
-  // Another tab may save or remove a bowl; storage events keep this list honest.
-  useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEYS.local.myBowls) setBowls(listBowls());
-    };
-    window.addEventListener("storage", onStorage);
-    return () => {
-      window.removeEventListener("storage", onStorage);
-    };
-  }, []);
+  const broken = useMemo(() => brokenCodes(bowls), [bowls]);
 
+  // Only bowls that can still be rebuilt count toward "a second saved bowl".
   const showInstall = installCardVisible({
-    saved: bowls.length,
+    saved: bowls.length - broken.length,
     standalone,
     snoozeUntil: snooze,
     now,
@@ -67,16 +59,22 @@ export default function MyPage() {
   });
 
   const remove = (code: string) => {
-    const before = bowls;
-    const name = before.find((b) => b.code === code)?.name ?? "Bowl";
+    const current = listBowls();
+    const index = current.findIndex((b) => b.code === code);
+    const gone = current[index];
     removeBowl(code);
     setBowls(listBowls());
+    if (!gone) return;
     toast({
-      text: `Removed ${name}`,
+      text: `Removed ${gone.name}`,
       hold: "long",
       undo: () => {
-        // Puts the list back exactly, order and dates included; saveBowl would re-date it.
-        getPlatform().storage.set("local", STORAGE_KEYS.local.myBowls, before);
+        // Back in its old place with its old date (saveBowl would re-date it to the top), and
+        // without dropping anything saved since.
+        const latest = listBowls();
+        if (latest.some((b) => b.code === code)) return;
+        latest.splice(Math.min(index, latest.length), 0, gone);
+        getPlatform().storage.set("local", STORAGE_KEYS.local.myBowls, latest);
         setBowls(listBowls());
       },
     });
@@ -95,6 +93,8 @@ export default function MyPage() {
     const done = (ok: boolean) => {
       toast({ text: ok ? "Link copied" : "Couldn't copy the link" });
     };
+    // C10 has no clipboard adapter, and Share (below) goes through the share adapter, which may
+    // open the system sheet instead of copying. Copy link is the one plain clipboard write.
     try {
       navigator.clipboard.writeText(shareUrl(code)).then(
         () => {
@@ -129,7 +129,7 @@ export default function MyPage() {
       </div>
       <MyBowls
         bowls={bowls}
-        brokenCodes={brokenCodes(bowls)}
+        brokenCodes={broken}
         onOpen={rebuild}
         onRemove={remove}
         onCopy={copy}

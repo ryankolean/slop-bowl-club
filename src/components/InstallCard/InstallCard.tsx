@@ -1,7 +1,7 @@
 // N01 A and B: one card on My bowls (never a popup) that keeps the club on the home screen. On
 // Chromium the button opens the saved install prompt; Safari on iPhone has no install API, so it
 // opens the 3 Add to Home Screen steps instead. "Not now" hides it for 30 days (the page decides).
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getPlatform } from "../../platform/index.ts";
 import { Sheet } from "../Sheet/index.ts";
 import styles from "./InstallCard.module.css";
@@ -19,6 +19,17 @@ export function InstallCard({ ios, onInstall, onNotNow }: InstallCardProps) {
   const [steps, setSteps] = useState(false);
   // Our history entry for the open sheet, so Back closes it first (spec, Navigation and history).
   const entry = useRef(false);
+
+  // The card can leave while its sheet is open (Not now elsewhere, a bowl removed); its history
+  // entry goes with it, so the next Back is not swallowed by a sheet nobody sees.
+  useEffect(
+    () => () => {
+      if (!entry.current) return;
+      entry.current = false;
+      getPlatform().history.pop();
+    },
+    [],
+  );
 
   const openSteps = () => {
     entry.current = true;
