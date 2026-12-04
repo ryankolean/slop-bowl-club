@@ -1,3 +1,5 @@
+// First, so Chrome's install prompt is saved even when it fires before the app renders (N01).
+import "./install/capture.ts";
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
