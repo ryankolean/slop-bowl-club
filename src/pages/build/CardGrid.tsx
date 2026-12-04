@@ -17,6 +17,9 @@ export type CardGridProps = {
   rejection: Rejection | null;
   dispatch: (a: BowlAction) => void;
   onFilters: (f: Filters) => void;
+  /** The card whose wedge is hovered (T30b cross-highlight), or null. */
+  highlight?: string | null;
+  onHover?: (step: Step, id: string | null) => void;
 };
 
 const GRID = '[data-testid="grid"]';
@@ -75,7 +78,16 @@ function useRovingCards(setActive: (id: string) => void) {
   }, [setActive]);
 }
 
-export function CardGrid({ step, bowl, filters, rejection, dispatch, onFilters }: CardGridProps) {
+export function CardGrid({
+  step,
+  bowl,
+  filters,
+  rejection,
+  dispatch,
+  onFilters,
+  highlight = null,
+  onHover,
+}: CardGridProps) {
   const [active, setActive] = useState<string | null>(null);
   useRovingCards(setActive);
   const picks = bowl[step];
@@ -111,6 +123,14 @@ export function CardGrid({ step, bowl, filters, rejection, dispatch, onFilters }
       filtered={!itemAllowed(i, filters)}
       rejection={stepRejection}
       tabIndex={i.id === stop ? 0 : -1}
+      highlighted={i.id === highlight}
+      {...(onHover
+        ? {
+            onHover: (id: string | null) => {
+              onHover(step, id);
+            },
+          }
+        : {})}
       onToggle={(id) => {
         dispatch({ type: "toggle", step, id });
       }}

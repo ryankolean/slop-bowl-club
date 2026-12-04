@@ -12,7 +12,7 @@ import { ProteinMeter } from "../components/ProteinMeter/index.ts";
 import { SaucePad, SauceStation } from "../components/SauceStation/index.ts";
 import { ShareSheet } from "../components/ShareSheet/index.ts";
 import { BuilderLayout, useFlags, type BowlZoneState } from "../components/Shell/index.ts";
-import { stepTabId } from "../components/StepTabs/index.ts";
+import { STEPS, stepTabId } from "../components/StepTabs/index.ts";
 import { ToastHost, toast, useLimitToast } from "../components/Toast/index.ts";
 import { ROUTES } from "../contracts/constants.ts";
 import type { Bowl as BowlData, Step } from "../contracts/domain.ts";
@@ -24,15 +24,21 @@ import { useNavigate, useRoute } from "../router.ts";
 import { useFilters } from "../state/filters.ts";
 import { saveBowl } from "../state/myBowls.ts";
 import { useBowl } from "../state/store.tsx";
+import { canNext, canReveal } from "../state/selectors.ts";
 import { useOverlay } from "../state/ui.ts";
 import { BP } from "../styles/tokens.ts";
 import { ActionBar } from "./build/ActionBar.tsx";
 import { BowlNotFound } from "./build/BowlNotFound.tsx";
 import { CardGrid } from "./build/CardGrid.tsx";
+import { FirstVisit } from "./build/FirstVisit.tsx";
 import { LiveRegion } from "./build/LiveRegion.tsx";
 import { RevealView } from "./build/RevealView.tsx";
+import { ShortcutButton, ShortcutList } from "./build/ShortcutList.tsx";
+import { useCrossHighlight } from "./build/useCrossHighlight.ts";
 import { useMinWidth } from "./build/useMinWidth.ts";
 import { useSharedCode } from "./build/useSharedCode.ts";
+import { useShortcuts, type ShortcutCommand } from "./build/useShortcuts.ts";
+import { useSurprise } from "./build/useSurprise.ts";
 import styles from "./build/Build.module.css";
 
 function isEmptyBowl(b: BowlData): boolean {
@@ -54,6 +60,40 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
   const wasRevealed = useRef(revealed);
 
   useLimitToast(state.rejection);
+
+  const cross = useCrossHighlight(state.bowl, state.step);
+  const surprise = useSurprise(dispatch, filters);
+  const [listOpen, setListOpen] = useState(false);
+  const shortcutButton = useRef<HTMLButtonElement>(null);
+  const onShortcut = (c: ShortcutCommand) => {
+    if (c.type === "sound") {
+      // The header owns the sound toggle and its pressed state, so the shortcut presses it.
+      document.querySelector<HTMLButtonElement>('[data-testid="header-sound"]')?.click();
+      return;
+    }
+    if (revealed) return;
+    if (c.type === "list") {
+      setListOpen(true);
+      return;
+    }
+    if (c.type === "step") {
+      const step = STEPS[c.index];
+      if (step) dispatch({ type: "step", step });
+      return;
+    }
+    // N does what the action bar's Next does: the next step, or the Reveal from the Sauce step.
+    const next = STEPS[STEPS.indexOf(state.step) + 1];
+    if (c.type === "next" && next) {
+      if (canNext(state)) dispatch({ type: "step", step: next });
+      return;
+    }
+    if (canReveal(state)) dispatch({ type: "reveal" });
+  };
+  const shortcuts = useShortcuts({
+    // The desktop sauce pane sits beside the builder, so keys still work; sheets and popovers own them.
+    active: (overlay === null || (desktop && overlay === "sauce")) && !listOpen,
+    onCommand: onShortcut,
+  });
 
   // Edit bowl returns focus to the last active tab (spec, Focus management).
   useEffect(() => {
@@ -95,8 +135,9 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
       live={live}
       zone={zone}
       rejection={state.rejection}
-      highlight={null}
+      highlight={revealed ? null : cross.wedge}
       filteredIds={filteredIds}
+      onHover={cross.onWedgeHover}
       onWedge={(step: Step) => {
         // Swap from the Reveal's bowl goes back to the builder on that step.
         if (state.revealed) dispatch({ type: "edit" });
@@ -138,10 +179,22 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
       <BuilderLayout
         reveal={revealed}
         {...(pane ? { pane } : {})}
-        bowl={bowlArt}
+        bowl={(zone) => (
+          <FirstVisit first={state.step === "base"} empty={isEmptyBowl(state.bowl)}>
+            {bowlArt(zone)}
+          </FirstVisit>
+        )}
         meter={<ProteinMeter macros={live.macros} />}
         stepTools={
           <>
+            {shortcuts.pressed && (
+              <ShortcutButton
+                ref={shortcutButton}
+                onOpen={() => {
+                  setListOpen(true);
+                }}
+              />
+            )}
             <LegendButton ref={stepLegend} onOpen={openLegend} />
             {!tablet && (
               <FilterBar
@@ -169,8 +222,9 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
       >
         {derived && state.revealed ? (
           <RevealView
-            replay={replay}
-            onReplayed={onReplayed}
+            key={surprise.revealKey}
+            replay={replay || surprise.replay}
+            onReplayed={surprise.replay ? surprise.onReplayed : onReplayed}
             bowl={state.bowl}
             derived={derived}
             code={code}
@@ -197,8 +251,7 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
             onEdit={() => {
               dispatch({ type: "edit" });
             }}
-            // T30b (SUMMIT-521) wires Surprise me with Undo through useSurprise.
-            onSurprise={() => undefined}
+            onSurprise={surprise.surprise}
             onStartOver={() => {
               dispatch({ type: "startOver" });
               undoToast("Started over");
@@ -247,6 +300,8 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
                 rejection={state.rejection}
                 dispatch={dispatch}
                 onFilters={setFilters}
+                highlight={cross.card}
+                onHover={cross.onCardHover}
               />
             )}
           </>
@@ -262,6 +317,15 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
         onRemove={removeFiltered}
         onLegend={openLegendFromSheet}
         onClose={closeOverlay}
+      />
+      <ShortcutList
+        open={listOpen}
+        anchor={shortcutButton}
+        enabled={shortcuts.enabled}
+        onEnabled={shortcuts.setEnabled}
+        onClose={() => {
+          setListOpen(false);
+        }}
       />
       <Legend
         open={overlay === "legend"}

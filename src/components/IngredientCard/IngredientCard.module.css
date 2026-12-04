@@ -42,6 +42,12 @@
   .surface:hover {
     transform: translateY(calc(var(--s-1) * -0.5));
   }
+
+  /* Its wedge is hovered (T30b cross-highlight): a thicker selected ring. Filtered cards keep
+     their danger ring. */
+  .card[data-state="selected"][data-highlight="true"] .surface {
+    box-shadow: 0 0 0 var(--s-1) var(--c-accent);
+  }
 }
 
 .body {
