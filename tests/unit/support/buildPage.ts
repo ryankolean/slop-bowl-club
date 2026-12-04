@@ -4,9 +4,10 @@
 // synchronously right after `render` (fake timers) passed only when an earlier test had loaded it.
 // Loading it once in `beforeAll` resolves React's lazy wrapper before any test runs, so every later
 // mount renders the page in the same act as `render`.
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { App } from "../../../src/App.tsx";
+import { clearToast } from "../../../src/components/Toast/index.ts";
 
 /** A bound on the one-time module load, for `beforeAll(loadBuildPage, BUILD_PAGE_LOAD_MS)`. */
 export const BUILD_PAGE_LOAD_MS = 60_000;
@@ -14,7 +15,11 @@ export const BUILD_PAGE_LOAD_MS = 60_000;
 export async function loadBuildPage(): Promise<void> {
   await import("../../../src/pages/Build.tsx");
   render(createElement(App, { initialPath: "/build" }));
-  await screen.findByTestId("page-build", undefined, { timeout: BUILD_PAGE_LOAD_MS });
+  // Shorter than the hook, so a page that never renders fails with findBy's DOM dump.
+  await screen.findByTestId("page-build", undefined, { timeout: BUILD_PAGE_LOAD_MS - 5_000 });
+  act(() => {
+    clearToast();
+  });
   cleanup();
   sessionStorage.clear();
   localStorage.clear();
