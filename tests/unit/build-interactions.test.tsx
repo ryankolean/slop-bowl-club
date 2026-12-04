@@ -1,8 +1,9 @@
 // T30b: the builder's keyboard shortcuts, first-visit prompt and wiggle, hover cross-highlight and
-// Surprise me with Undo, on the real Build page.
+// Surprise me with Undo, on the real Build page. The lazy page loads once before the tests
+// (support/buildPage.ts), so no test races its import and the fake-timer tests do not depend on order.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/App.tsx";
 import { clearToast } from "../../src/components/Toast/index.ts";
 import type { Bowl } from "../../src/contracts/domain.ts";
@@ -16,6 +17,7 @@ import { saveBowl } from "../../src/state/myBowls.ts";
 import { initialState } from "../../src/state/reducer.ts";
 import type { BowlState } from "../../src/state/types.ts";
 import { useOverlay } from "../../src/state/ui.ts";
+import { BUILD_PAGE_LOAD_MS, loadBuildPage } from "./support/buildPage.ts";
 
 const BOWL: Bowl = {
   base: [{ id: "rice-jasmine", portion: "regular" }],
@@ -36,6 +38,8 @@ function OverlayReset() {
   }, [set]);
   return null;
 }
+
+beforeAll(loadBuildPage, BUILD_PAGE_LOAD_MS);
 
 beforeEach(() => {
   sessionStorage.clear();
