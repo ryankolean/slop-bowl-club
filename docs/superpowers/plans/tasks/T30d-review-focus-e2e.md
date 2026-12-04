@@ -12,8 +12,8 @@ Owns: see the T30d row in the plan. New `tests/e2e/{rapid-taps,filters-edge}.spe
   - unpick mid-entrance, repick mid-exit, twice;
   - four quick picks on one step, one unpicked and repicked mid-entrance;
   - Next, or a tab, mid-entrance: finished one frame after the tap;
-  - mid-replay on a shared link: Remix from the keyboard (no pointer-down) then a tab; Remix by tap then Next; a tap on the Reveal.
-- [x] Mutation check: with `watchNavigation(finishAll)` removed, the Next and tab cases fail in both browsers.
+  - mid-replay on a shared link: Remix from the keyboard (no pointer-down) then a tab; Remix by tap then Next; the legend opened from the keyboard (the Reveal stays mounted, so only the navigation `finishAll()` can finish it); a tap on the Reveal.
+- [x] Mutation check: with `watchNavigation(finishAll)` removed, the Next, tab and legend cases fail in both browsers. The Remix cases pin the outcome only: leaving the Reveal unmounts it and its cleanup finishes the replay either way.
 - [x] `tests/e2e/filters-edge.spec.ts` on `/build`:
   - Vegan plus "Free of" sesame, soy and gluten through the sheet: each card step shows exactly its allowed cards and no empty state; Clear all brings the cards back;
   - chicken thigh and tofu in the bowl, then the strict filters: both wedges stay, flagged `data-filtered`, "filtered out" in their label and the warning badge; the sheet's allergen row warns with the reason; the one-tap remove takes the wedge and its warning out;
