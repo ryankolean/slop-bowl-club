@@ -66,9 +66,15 @@ function label(bowl: BowlData, names: Map<string, string>, sauces: string[]): st
   return `Bowl: ${parts.length ? parts.join(", ") : "empty"}`;
 }
 
-function useSelection(controlled: BowlSelection | undefined): BowlSelection & { open: boolean } {
+function useSelection(
+  controlled: BowlSelection | undefined,
+  first: string | null,
+): BowlSelection & { open: boolean } {
   const [overlay, setOverlay] = useOverlay();
-  const [key, setKey] = useState<string | null>(null);
+  // The popover overlay can already be open when the bowl mounts with no part chosen: a fixture
+  // seeds it (C9 `overlay: "popover"`, W18). Start on the first part rather than hold an open
+  // overlay that shows nothing and keeps the builder's shortcuts off.
+  const [key, setKey] = useState<string | null>(() => (overlay === "popover" ? first : null));
   if (controlled) return { ...controlled, open: controlled.key !== null };
   return {
     key,
@@ -97,7 +103,8 @@ export function Bowl(p: BowlComponentProps) {
   const filtered = new Set(p.filteredIds);
   const collapsed = p.zone === "scrolled";
 
-  const sel = useSelection(p.selection);
+  // Proteins come first among the wedges, so W18 opens on its protein.
+  const sel = useSelection(p.selection, (wedges[0] ?? floors[0])?.key ?? null);
   const selected = sel.open ? sel.key : null;
 
   useBowlMotion({ scope: svg, items, wedges, live: p.live, rejection: p.rejection });
