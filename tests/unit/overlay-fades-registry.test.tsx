@@ -84,6 +84,12 @@ describe("overlay fades in the motion registry", () => {
     expect(byTestId("scrim")?.style.opacity).toBe("1");
   });
 
+  it("a scrim reversed mid-fade never jumps to the end of the old fade first", () => {
+    render(<Scrim visible onClose={() => undefined} />);
+    render(<Scrim visible={false} onClose={() => undefined} />);
+    expect(byTestId("scrim")?.style.opacity).not.toBe("1");
+  });
+
   it("finishAll() ends the scrim fade out at zero opacity", () => {
     render(<Scrim visible onClose={() => undefined} />);
     act(() => {

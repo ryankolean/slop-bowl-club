@@ -22,6 +22,8 @@ export function Scrim({ visible, onClose, tone = "dim" }: ScrimProps) {
   useGSAP(
     () => {
       // Through the C7 registry, so `finishAll()` (fixtures, navigation) lands the fade at its end.
+      // A reversed fade starts from where the old one stands: killed first, `play` cannot finish it.
+      gsap.killTweensOf(ref.current);
       const tl = gsap.timeline();
       tl.to(ref.current, {
         opacity: visible ? 1 : 0,
