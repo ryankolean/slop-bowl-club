@@ -62,6 +62,13 @@ function onPageMounted(host: HTMLElement, selector: string, then: () => void): (
 export function FixtureRoute({ id }: { id: string }) {
   const fixture = FIXTURES.get(id);
   const [ready, setReady] = useState(false);
+  // A new id without a reload drops the flag during render, so no commit shows the old id's
+  // settle, and an id switched away from and back has to settle again.
+  const [shownId, setShownId] = useState(id);
+  if (shownId !== id) {
+    setShownId(id);
+    setReady(false);
+  }
   const host = useRef<HTMLDivElement>(null);
   const page = fixture && fixture.harness !== "primitives" ? pageRoot(fixture) : null;
 
