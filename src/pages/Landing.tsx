@@ -14,7 +14,8 @@ import { listBowls } from "../state/myBowls.ts";
 import { useBowl } from "../state/store.tsx";
 import styles from "./Landing.module.css";
 
-const INTERACTIVE = "a, button, input, select, textarea, [role=button]";
+const MINUTE_MS = 60_000;
+const INTERACTIVE ="a, button, input, select, textarea, [role=button]";
 
 export default function Landing() {
   const { dispatch } = useBowl();
@@ -22,8 +23,9 @@ export default function Landing() {
   const navigate = useNavigate();
   const hero = useRef<HeroHandle>(null);
   const page = useRef<HTMLElement>(null);
-  // Seeded from the load time: a random archetype per visit, fixed under a fixed test clock.
-  const [archetype] = useState(() => pickHeroArchetype(Date.now()));
+  // Seeded from the load time to the minute: a different archetype from one visit to the next, and
+  // one fixed archetype under the visual harness, whose clock starts at a fixed time and runs on.
+  const [archetype] = useState(() => pickHeroArchetype(Math.floor(Date.now() / MINUTE_MS)));
   const [saved] = useState(() => listBowls().length);
 
   const onPointerDown = (e: PointerEvent<HTMLElement>) => {
