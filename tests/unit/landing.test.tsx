@@ -164,10 +164,40 @@ describe("Hero", () => {
   it("finishes on a tap on empty space, never on a button", async () => {
     await landing();
     await afterPaint();
-    fireEvent.pointerDown(screen.getByTestId("landing-surprise"));
+    // A modified click on a link stays on the page, so the hero can be checked after it.
+    fireEvent.click(screen.getByTestId("landing-bowl-taco"), { ctrlKey: true });
     expect(screen.getByTestId("hero").dataset["state"]).toBe("playing");
-    fireEvent.pointerDown(screen.getByTestId("page-landing"));
+    fireEvent.click(screen.getByTestId("page-landing"));
     expect(screen.getByTestId("hero").dataset["state"]).toBe("done");
+  });
+
+  it("keeps the bowl hidden on a tap while its photos load, then shows it finished", async () => {
+    let loaded: () => void = () => undefined;
+    const photos = new Promise<void>((r) => (loaded = r));
+    vi.stubGlobal(
+      "Image",
+      class {
+        src = "";
+        decode() {
+          return photos;
+        }
+      },
+    );
+    await landing();
+    const art = screen.getByTestId("hero-bowl");
+    fireEvent.click(screen.getByTestId("landing-title"));
+    expect(screen.getByTestId("hero").dataset["state"]).toBe("done");
+    expect(art.style.opacity).toBe("0");
+
+    await act(async () => {
+      loaded();
+      await photos;
+    });
+    expect(art.style.transform).toContain("scale(0.05");
+    await waitFor(() => {
+      expect(art.style.opacity).toBe("1");
+    });
+    expect(art.style.transform).not.toContain("scale(0.05");
   });
 
   it("shows the finished bowl with no Skip under reduced motion", async () => {

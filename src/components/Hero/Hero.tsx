@@ -22,7 +22,7 @@ import type { Archetype } from "../../contracts/domain.ts";
 import { liveBowl } from "../../lib/live.ts";
 import { gsap } from "../../motion/gsap.ts";
 import { prefersReducedMotion } from "../../motion/reduced.ts";
-import { masterReplay, play } from "../../motion/registry.ts";
+import { buildReplay } from "../../motion/replay.ts";
 import { REDUCED_FADE_SECONDS, type Timeline } from "../../motion/types.ts";
 import { floorItems, wedgeItems, type BowlItem } from "../Bowl/index.ts";
 import styles from "./Hero.module.css";
@@ -61,7 +61,7 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
   const root = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
-  const motion = useRef<{ master: Timeline; fade: Timeline } | null>(null);
+  const motion = useRef<{ master: Timeline; fade: Timeline; shown: boolean } | null>(null);
   const [state, setState] = useState<HeroState>("waiting");
   // Read once: under reduced motion Skip never shows, not even for the first frame.
   const [reduced] = useState(prefersReducedMotion);
@@ -74,10 +74,12 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
   const finish = () => {
     const m = motion.current;
     if (!m) return;
-    if (box.current) gsap.set(box.current, { scale: 1 });
-    m.fade.progress(1);
     m.master.progress(1);
     setState("done");
+    // Still loading its photos: the bowl stays hidden and shows, finished, after the seed paint.
+    if (!m.shown) return;
+    if (box.current) gsap.set(box.current, { scale: 1 });
+    m.fade.progress(1);
   };
   useImperativeHandle(ref, () => ({ finish }));
 
@@ -97,18 +99,22 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
           immediateRender: false,
         },
       );
-      const master = masterReplay(layers, bowl, { maxSeconds: 4, reduced });
+      // The replay built directly, not through the registry's masterReplay: the registry keeps one
+      // "replay" for the Build page and finishes the previous one when the next starts, which
+      // would reach into this bowl. The landing unmounts on navigation, so nothing needs
+      // finishAll() to reach it.
+      const master = buildReplay(layers, bowl, { maxSeconds: 4, reduced });
+      let live = true;
       if (!reduced) {
         master.pause(0);
         master.timeScale(Math.max(1, master.duration() / HERO_SECONDS));
         master.add(() => {
-          setState("done");
+          if (live) setState("done");
         }, master.duration());
       }
-      play("hero-fade", fade);
-      motion.current = { master, fade };
+      const m = { master, fade, shown: false };
+      motion.current = m;
 
-      let live = true;
       let frame = 0;
       const afterFrames = (n: number, fn: () => void) => {
         frame = requestAnimationFrame(() => {
@@ -130,6 +136,7 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
         // own <image> elements a few frames after the decode above, hence several frames.
         gsap.set(host, { opacity: SEED_OPACITY, scale: SEED_SCALE });
         afterFrames(SEED_FRAMES, () => {
+          m.shown = true;
           gsap.set(host, { scale: 1 });
           fade.play();
           if (reduced || master.progress() === 1) {

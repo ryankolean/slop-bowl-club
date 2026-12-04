@@ -3,7 +3,7 @@
 // empty space finishes the hero, never a tap on a button or link. Surprise me loads a bowl that
 // respects the saved filters and lands on its Reveal. My bowls shows only once something is saved.
 // The archetype links and the About footer link live here, so T41 and T42 never edit this page.
-import { useRef, useState, type PointerEvent } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 import { Hero, pickHeroArchetype, type HeroHandle } from "../components/Hero/index.ts";
 import { ROUTES } from "../contracts/constants.ts";
 import { ARCHETYPES } from "../data/index.ts";
@@ -15,7 +15,9 @@ import { useBowl } from "../state/store.tsx";
 import styles from "./Landing.module.css";
 
 const MINUTE_MS = 60_000;
-const INTERACTIVE ="a, button, input, select, textarea, [role=button]";
+// Controls a tap on the page must leave alone (spec, Interruptibility: never the buttons).
+const INTERACTIVE =
+  "a, button, input, select, textarea, label, summary, [role=button], [role=link], [tabindex]";
 
 export default function Landing() {
   const { dispatch } = useBowl();
@@ -28,8 +30,10 @@ export default function Landing() {
   const [archetype] = useState(() => pickHeroArchetype(Math.floor(Date.now() / MINUTE_MS)));
   const [saved] = useState(() => listBowls().length);
 
-  const onPointerDown = (e: PointerEvent<HTMLElement>) => {
-    if (e.target instanceof Element && e.target.closest(INTERACTIVE)) return;
+  // A click, not pointerdown: a swipe that scrolls the page is not a tap and lets the build run.
+  const onClick = (e: MouseEvent<HTMLElement>) => {
+    const control = e.target instanceof Element ? e.target.closest(INTERACTIVE) : null;
+    if (control && e.currentTarget.contains(control)) return;
     hero.current?.finish();
   };
 
@@ -40,12 +44,7 @@ export default function Landing() {
   };
 
   return (
-    <section
-      ref={page}
-      className={styles["page"]}
-      data-testid="page-landing"
-      onPointerDown={onPointerDown}
-    >
+    <section ref={page} className={styles["page"]} data-testid="page-landing" onClick={onClick}>
       <div className={styles["intro"]}>
         <h2 className={styles["title"]} data-testid="landing-title">
           Build your slop.
