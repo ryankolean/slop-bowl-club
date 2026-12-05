@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Bowl } from "../../src/contracts/domain.ts";
 import { encode } from "../../src/lib/codec.ts";
+import { tapCard } from "./support/cards.ts";
 
 // T30d, Review Focus 1: rapid or interrupting input during motion. Picking, unpicking and repicking
 // inside one entrance, or tapping Next or a tab mid-entrance or mid-replay, must leave one layer per
@@ -244,8 +245,11 @@ async function settleLoad(page: Page): Promise<void> {
 
 const card = (page: Page, id: string) => page.getByTestId(`card-${id}-body`);
 
+// A card below the grid's fold (quinoa at 375 x 812) scrolls the grid on its click, which collapses
+// the bowl zone and moves the card between the press and the release, so the tap is lost. The T30g
+// helper scrolls first and taps once the zone has settled.
 async function tap(page: Page, id: string, pressed: boolean): Promise<void> {
-  await card(page, id).click();
+  await tapCard(page, id);
   await expect(card(page, id)).toHaveAttribute("aria-pressed", String(pressed));
 }
 
