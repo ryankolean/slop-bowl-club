@@ -54,6 +54,23 @@ function centerOf(el: SVGElement | undefined): { x: number; y: number } {
   return { x: BOWL.cx, y: BOWL.cy };
 }
 
+/**
+ * The shared spread point as each stroke's own `transformOrigin`, in px from its own box (which
+ * ignores its transform). Not `svgOrigin`: GSAP maps that through the stroke's current matrix when
+ * a tween starts, and the drop starts from the dollop's raised, shrunk state, so the origin moved
+ * and the dollop settled 260 units above where the static bowl draws it (T25d, SUMMIT-537).
+ */
+function originAt(c: { x: number; y: number }) {
+  return (_i: number, el: SVGElement): string => {
+    try {
+      const box = (el as SVGGraphicsElement).getBBox();
+      return `${String(c.x - box.x)}px ${String(c.y - box.y)}px`;
+    } catch {
+      return "50% 50%";
+    }
+  };
+}
+
 export const dollop: SauceEntranceFn = (layer, color, reduced) => {
   clearGoo(layer);
   const recipe = { kind: "sauce", style: "dollop", layer, color, reduced } as const;
@@ -62,7 +79,7 @@ export const dollop: SauceEntranceFn = (layer, color, reduced) => {
   const tl: Timeline = gsap.timeline();
   if (blob.length) {
     const c = centerOf(parts(layer, "color")[0]);
-    const origin = { svgOrigin: `${String(c.x)} ${String(c.y)}` };
+    const origin = { transformOrigin: originAt(c) };
     tl.fromTo(
       blob,
       { ...origin, y: -140, scale: 0.35, opacity: 0 },
