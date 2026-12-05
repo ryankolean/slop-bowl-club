@@ -5,11 +5,12 @@
 import { renderCard } from "/src/art/export/card.ts";
 import { mountExportBowl } from "/src/art/export/dom.ts";
 import { inlineImages } from "/src/art/export/images.ts";
-import { decodeSvg } from "/src/art/export/raster.ts";
-import { bowlImageSrcs, renderBowlSvg } from "/src/art/export/svg.ts";
+import { decodeSvg, drawSvgLayers } from "/src/art/export/raster.ts";
+import { bowlImageSrcs, renderBowlSvg, renderBowlSvgLayers } from "/src/art/export/svg.ts";
 import w18 from "/src/dev/fixtures/w18.ts";
 import { deriveBowl } from "/src/lib/derive.ts";
 import { masterReplay } from "/src/motion/registry.ts";
+import { COLOR } from "/src/styles/tokens.ts";
 
 const FIXTURES = { w18: w18.state.bowl };
 
@@ -28,6 +29,37 @@ async function alphas(svg) {
   return [ctx.getImageData(500, 420, 1, 1).data[3], ctx.getImageData(10, 10, 1, 1).data[3]];
 }
 
+// The card layouts' bowl boxes (card.ts), for comparing a card's bowl with the one-shot draw.
+const BOWL_BOX = {
+  story: { w: 1080, h: 1920, x: 72, y: 96, s: 936 },
+  square: { w: 1080, h: 1080, x: 40, y: 200, s: 560 },
+};
+
+function surfaceCanvas(w, h) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = COLOR.surface;
+  ctx.fillRect(0, 0, w, h);
+  return ctx;
+}
+
+// The bowl as cards drew it before T35b: the whole export SVG in one drawImage.
+async function oneShotBowl(kind, bowl, imageData) {
+  const b = BOWL_BOX[kind];
+  const ctx = surfaceCanvas(b.w, b.h);
+  const svg = renderBowlSvg(bowl, deriveBowl(bowl), { size: b.s, images: "data-uri", imageData });
+  ctx.drawImage(await decodeSvg(svg), b.x, b.y, b.s, b.s);
+  return ctx.getImageData(b.x, b.y, b.s, b.s).data;
+}
+
+function countDiff(a, b) {
+  let n = 0;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++;
+  return { length: a.length, differing: n };
+}
+
 window.exportHarness = {
   async card(kind, bowl) {
     const t0 = performance.now();
@@ -35,6 +67,37 @@ window.exportHarness = {
     const ms = performance.now() - t0;
     const bmp = await createImageBitmap(blob);
     return { ms, type: blob.type, w: bmp.width, h: bmp.height, bytes: blob.size };
+  },
+
+  // T35b: a rendered card's bowl region against the one-shot draw of the same bowl. The card goes
+  // first, so its layers decode with nothing cached by the reference.
+  async cardBowlVsOneShot(kind, bowl) {
+    const b = BOWL_BOX[kind];
+    const blob = await renderCard(kind, bowl, deriveBowl(bowl));
+    const ctx = surfaceCanvas(b.w, b.h);
+    ctx.drawImage(await createImageBitmap(blob), 0, 0);
+    const card = ctx.getImageData(b.x, b.y, b.s, b.s).data;
+    const imageData = await inlineImages(bowlImageSrcs(bowl));
+    return countDiff(card, await oneShotBowl(kind, bowl, imageData));
+  },
+
+  // T35b: the bowl drawn layer by layer against the one-shot draw, on canvases that never leave
+  // the page (no PNG round trip).
+  async layersVsOneShot(kind, bowl) {
+    const b = BOWL_BOX[kind];
+    const imageData = await inlineImages(bowlImageSrcs(bowl));
+    const ctx = surfaceCanvas(b.w, b.h);
+    const layers = renderBowlSvgLayers(bowl, deriveBowl(bowl), {
+      size: b.s,
+      images: "data-uri",
+      imageData,
+    });
+    await drawSvgLayers(ctx, layers, { x: b.x, y: b.y, w: b.s, h: b.s });
+    const stepped = ctx.getImageData(b.x, b.y, b.s, b.s).data;
+    return {
+      layers: layers.length,
+      ...countDiff(stepped, await oneShotBowl(kind, bowl, imageData)),
+    };
   },
 
   async paint(bowl) {

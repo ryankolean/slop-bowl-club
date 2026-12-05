@@ -8,7 +8,10 @@ import { createServer, type ViteDevServer } from "vite";
 
 type Geometry = Record<string, { item: string | null; parts: { part: string; m: number[] }[] }>;
 type Card = { ms: number; type: string; w: number; h: number; bytes: number };
+type Diff = { length: number; differing: number };
 type Harness = {
+  cardBowlVsOneShot: (kind: "story" | "square", bowl: unknown) => Promise<Diff>;
+  layersVsOneShot: (kind: "story" | "square", bowl: unknown) => Promise<Diff & { layers: number }>;
   card: (kind: "story" | "square" | "preview", bowl: unknown) => Promise<Card>;
   paint: (bowl: unknown) => Promise<{ allData: boolean; inlined: number[]; linked: number[] }>;
   replay: (bowl: unknown) => { before: Geometry; mid: Geometry; after: Geometry; seconds: number };
@@ -119,6 +122,29 @@ test("renders the square card as PNG and the link preview as a JPEG under the up
   expect(preview).toMatchObject({ type: "image/jpeg", w: 1200, h: 630 });
   expect(preview.bytes).toBeLessThanOrEqual(200 * 1024);
 });
+
+// T35b: cards draw the bowl one layer per task, so no frame rasterizes every photo at once. The
+// pixels must be exactly those of the one-shot draw cards used before, in the same engine.
+for (const kind of ["story", "square"] as const) {
+  test(`draws the ${kind} card's bowl in layers with the one-shot draw's exact pixels`, async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await openHarness(page);
+    const card = await page.evaluate(
+      ([k, b]) => (globalThis as unknown as HarnessWindow).exportHarness.cardBowlVsOneShot(k, b),
+      [kind, FULL] as const,
+    );
+    const stepped = await page.evaluate(
+      ([k, b]) => (globalThis as unknown as HarnessWindow).exportHarness.layersVsOneShot(k, b),
+      [kind, FULL] as const,
+    );
+    const side = kind === "story" ? 936 : 560;
+    expect(card).toEqual({ length: side * side * 4, differing: 0 });
+    expect(stepped).toEqual({ layers: 13, length: side * side * 4, differing: 0 });
+    expect(errors).toEqual([]);
+  });
+}
 
 test("paints its photos from data URIs, where linked photos stay blank", async ({ page }) => {
   await openHarness(page);

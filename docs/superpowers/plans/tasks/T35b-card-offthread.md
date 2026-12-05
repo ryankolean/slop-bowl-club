@@ -29,19 +29,20 @@ bowl (about 90 ms) in a single microtask.
 
 `renderBowlSvgLayers` (svg.ts) returns the export SVG split into its paint-order layers, each a
 standalone SVG. `drawSvgLayers` (raster.ts) decodes and draws them one per task, yielding between
-layers. `renderCard` uses it, then yields again before the text and the encode. `renderBowlSvg`,
+layers. `renderCard` uses it, draws the text, then yields once more before the encode. `renderBowlSvg`,
 `renderCard`'s signature and the card's pixels do not change.
 
 ## Steps
 
-- [ ] First commit: the T35b wave, index and Owns rows, and this plan.
-- [ ] Red: an export-harness e2e test draws a card's bowl one-shot and in layers and expects equal
+- [x] First commit: the T35b wave, index and Owns rows, and this plan.
+- [x] Red: an export-harness e2e test draws a card's bowl one-shot and in layers and expects equal
       pixels, and a unit test expects `renderBowlSvgLayers` to split the SVG into standalone
       layers (both fail: no such exports).
-- [ ] Green: `renderBowlSvgLayers`, `drawSvgLayers`, `renderCard` drawing in steps.
-- [ ] Prove the card output unchanged: the story, square and preview cards' bowl regions from
-      `renderCard` equal the one-shot draw of `renderBowlSvg` in the same engine.
-- [ ] Trace: emulated Pixel 7 (4x CPU) `/s/<code>`, rAF frames and long-animation-frame entries for
+- [x] Green: `renderBowlSvgLayers`, `drawSvgLayers`, `renderCard` drawing in steps.
+- [x] Prove the card output unchanged: the story and square cards' bowl regions from
+      `renderCard` (lossless PNG) equal the one-shot draw of `renderBowlSvg` in the same engine
+      (Chromium and WebKit). The JPEG preview shares the same drawing code.
+- [x] Trace: emulated Pixel 7 (4x CPU) `/s/<code>`, rAF frames and long-animation-frame entries for
       4.5 s after the bowl renders, before and after (method in `docs/launch.md`).
-- [ ] Verify: `npm run verify` (initial JS unchanged), `npm run test:e2e`, visual with no baseline
+- [x] Verify: `npm run verify` (initial JS unchanged), `npm run test:e2e`, visual with no baseline
       change.
