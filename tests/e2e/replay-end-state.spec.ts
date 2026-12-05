@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ARCHETYPES } from "../../src/data/index.ts";
 import { encode } from "../../src/lib/codec.ts";
+import { deriveBowl } from "../../src/lib/derive.ts";
 
 // T25d (SUMMIT-537): a finished master replay leaves the bowl exactly as the static render draws
 // it. Each case loads a shared link (`/s/`, which replays) with full motion and finishes the replay
@@ -87,8 +88,13 @@ async function midReplay(page: Page, code: string, want: Part[]): Promise<void> 
 
 test.describe.configure({ timeout: 60_000 });
 
-// Archetypes with a dollop and with a drizzle, between them every pick form.
-const BOWLS = ARCHETYPES.slice(0, 3).map((a) => ({ slug: a.slug, code: encode(a.bowl) }));
+// The first archetype with a dollop and the first with a drizzle, so both sauce entrances are
+// covered whatever order the data takes.
+const BOWLS = (["dollop", "drizzle"] as const).map((style) => {
+  const a = ARCHETYPES.find((x) => deriveBowl(x.bowl).sauces.some((s) => s.style === style));
+  if (!a) throw new Error(`no archetype with a ${style}`);
+  return { slug: a.slug, code: encode(a.bowl) };
+});
 
 for (const { slug, code } of BOWLS) {
   test.describe(`the replay of ${slug} ends at the static bowl`, () => {
