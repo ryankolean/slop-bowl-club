@@ -91,11 +91,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Required from T46, which adds the lighthouserc config. Until then the job is a no-op.
+      # Runs lhci whenever a lighthouserc config exists (T46 added lighthouserc.json). One `ls` over
+      # both globs exits 2 when either has no match, so each glob expands on its own (T02a).
       - name: Check for Lighthouse config
         id: config
         run: |
-          if ls lighthouserc.* .lighthouserc.* >/dev/null 2>&1; then
+          shopt -s nullglob
+          configs=(lighthouserc.* .lighthouserc.*)
+          if [ "${#configs[@]}" -gt 0 ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::No lighthouserc config yet (T46 adds it). Skipping."

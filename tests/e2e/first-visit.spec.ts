@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { tapCard } from "./support/cards.ts";
 
 // T30b: first visit (spec, First visit; W02) and Surprise me with Undo on the real Build page.
 
@@ -85,7 +86,9 @@ test("Surprise me on the Reveal loads a new bowl, and Undo brings the old one ba
   ] as const) {
     await page.getByTestId(`tab-${step}`).click();
     await expect(page.getByTestId(`tab-${step}`)).toHaveAttribute("aria-selected", "true");
-    await page.getByTestId(`card-${id}-body`).click();
+    // T02a: quinoa and tofu sit below the fold at 375 x 812, so a bare click scrolls the grid and
+    // races the bowl zone's collapse (T30g); tapCard waits for the zone to settle first.
+    await tapCard(page, id);
     await expect(page.getByTestId(`card-${id}-body`)).toHaveAttribute("aria-pressed", "true");
   }
   await page.getByTestId("tab-sauce").click();
