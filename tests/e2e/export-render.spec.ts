@@ -196,7 +196,7 @@ test("the export copy matches the live w18 bowl's end state", async ({ page }) =
 // T35C-DIAG (scratch, removed before merge)
 type DiagWindow = { exportHarness: { diag: (...a: unknown[]) => Promise<unknown> } };
 test.describe("t35c diag", () => {
-  test.describe.configure({ retries: 0 });
+  test.describe.configure({ retries: 0, timeout: 300_000 });
   for (let r = 0; r < 3; r++) {
     test(`t35c diag ${String(r)}`, async ({ page }, info) => {
       const fs = await import("node:fs");
@@ -212,17 +212,20 @@ test.describe("t35c diag", () => {
       }
       await openHarness(page);
       const res: unknown[] = [];
-      for (const kind of ["story", "square"] as const) {
-        for (const order of [
-          ["L", "O"],
-          ["O", "L"],
-        ]) {
-          res.push(
-            await page.evaluate(
-              ([k, b, o]) => (globalThis as unknown as DiagWindow).exportHarness.diag(k, b, o),
-              [kind, FULL, order] as const,
-            ),
-          );
+      for (const mode of ["", "C"]) {
+        for (const kind of ["story", "square"] as const) {
+          for (const order of [
+            ["L", "O"],
+            ["O", "L"],
+          ]) {
+            res.push(
+              await page.evaluate(
+                ([k, b, o, m]) =>
+                  (globalThis as unknown as DiagWindow).exportHarness.diag(k, b, o, m),
+                [kind, FULL, order, mode] as const,
+              ),
+            );
+          }
         }
       }
       console.log(
@@ -230,4 +233,20 @@ test.describe("t35c diag", () => {
       );
     });
   }
+});
+
+// T35C-DIAG (scratch, removed before merge)
+type HashWindow = { exportHarness: { cardHash: (...a: unknown[]) => Promise<string> } };
+test("t35c card hashes", async ({ page }, info) => {
+  await openHarness(page);
+  const out: string[] = [];
+  for (const kind of ["story", "square", "preview", "story", "square", "preview"]) {
+    out.push(
+      await page.evaluate(
+        ([k, b]) => (globalThis as unknown as HashWindow).exportHarness.cardHash(k, b),
+        [kind, FULL] as const,
+      ),
+    );
+  }
+  console.log(`T35CHASH ${info.project.name} ${out.join(" ")}`);
 });

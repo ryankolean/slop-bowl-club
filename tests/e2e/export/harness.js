@@ -158,50 +158,72 @@ function diffInfo(a, b, side) {
   }
   return n ? `${n}/max${max}/box${x0},${y0}-${x1},${y1}` : "0";
 }
-async function layeredBowl(kind, bowl, imageData) {
-  const b = BOWL_BOX[kind];
-  const ctx = surfaceCanvas(b.w, b.h);
-  const layers = renderBowlSvgLayers(bowl, deriveBowl(bowl), {
-    size: b.s,
-    images: "data-uri",
-    imageData,
-  });
-  await drawSvgLayers(ctx, layers, { x: b.x, y: b.y, w: b.s, h: b.s });
-  return ctx.getImageData(b.x, b.y, b.s, b.s).data;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function xf(svg, mode) {
+  return mode === "Q"
+    ? svg.replaceAll("<image ", '<image image-rendering="optimizeQuality" ')
+    : svg;
 }
-window.exportHarness.diag = async (kind, bowl, order) => {
+async function draw(ctx, svg, b, mode) {
+  if (mode === "W") await sleep(700);
+  ctx.drawImage(await decodeSvg(xf(svg, mode)), b.x, b.y, b.s, b.s);
+}
+window.exportHarness.diag = async (kind, bowl, order, mode) => {
   const b = BOWL_BOX[kind];
   const imageData = await inlineImages(bowlImageSrcs(bowl));
+  const derived = deriveBowl(bowl);
+  const opts = { size: b.s, images: "data-uri", imageData };
+  const layers = renderBowlSvgLayers(bowl, derived, opts);
+  const whole = renderBowlSvg(bowl, derived, opts);
   const runs = [];
-  for (let i = 0; i < 4; i++) {
+  const iters = mode === "W" ? 2 : 8;
+  for (let i = 0; i < iters; i++) {
     for (const o of order) {
-      const px =
-        o === "L"
-          ? await layeredBowl(kind, bowl, imageData)
-          : await oneShotBowl(kind, bowl, imageData);
-      runs.push([`${o}${i}`, px]);
+      const c0 = document.createElement("canvas");
+      c0.width = b.w;
+      c0.height = b.h;
+      const ctx = c0.getContext("2d", mode === "C" ? { willReadFrequently: true } : {});
+      ctx.fillStyle = COLOR.surface;
+      ctx.fillRect(0, 0, b.w, b.h);
+      if (o === "L") {
+        for (const l of layers) {
+          await draw(ctx, l, b, mode);
+          await sleep(0);
+        }
+      } else await draw(ctx, whole, b, mode);
+      runs.push([`${o}${i}`, ctx.getImageData(b.x, b.y, b.s, b.s).data]);
     }
   }
   const ref = runs[0][1];
   const out = runs.map(([name, px]) => `${name}:${diffInfo(ref, px, b.s)}`);
-  const layers = renderBowlSvgLayers(bowl, deriveBowl(bowl), {
-    size: b.s,
-    images: "data-uri",
-    imageData,
-  });
   const per = [];
+  const box = { x: 0, y: 0, s: b.s };
   for (let li = 0; li < layers.length; li++) {
     const shots = [];
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < (mode === "W" ? 2 : 10); k++) {
       const c = document.createElement("canvas");
       c.width = b.s;
       c.height = b.s;
-      const x = c.getContext("2d");
-      x.drawImage(await decodeSvg(layers[li]), 0, 0, b.s, b.s);
+      const x = c.getContext("2d", mode === "C" ? { willReadFrequently: true } : {});
+      await draw(x, layers[li], box, mode);
       shots.push(x.getImageData(0, 0, b.s, b.s).data);
     }
-    per.push(`L${li}:${diffInfo(shots[0], shots[1], b.s)}|${diffInfo(shots[0], shots[2], b.s)}`);
+    const ds = shots.slice(1).map((s) => diffInfo(shots[0], s, b.s));
+    if (ds.some((d) => d !== "0")) per.push(`L${li}:${ds.join("|")}`);
   }
-  return { kind, order: order.join(""), runs: out.join(" "), per: per.join(" ") };
+  return { kind, mode, order: order.join(""), runs: out.join(" "), per: per.join(" ") };
+};
+window.exportHarness.cardHash = async (kind, bowl) => {
+  const blob = await renderCard(kind, bowl, deriveBowl(bowl));
+  const bmp = await createImageBitmap(blob);
+  const c = document.createElement("canvas");
+  c.width = bmp.width;
+  c.height = bmp.height;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.drawImage(bmp, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height).data;
+  let h = 2166136261;
+  for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d[i], 16777619);
+  return `${kind}:${(h >>> 0).toString(16)}:${blob.size}`;
 };
 window.exportHarnessReady = true;
