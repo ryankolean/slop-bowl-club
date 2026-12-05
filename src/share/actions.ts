@@ -3,7 +3,7 @@
 //   else (most desktops) the share sheet opens instead.
 // - Share link: Web Share where it exists, else the clipboard with a toast.
 // - Download: the share sheet, which offers the square and the story.
-// - Save video: the video export when it exists (T45); until then a short toast.
+// - Save video: the video export (src/share/video) where the browser can encode it, else a toast.
 // A cancelled share does nothing. Failures get a toast with a short, plain reason.
 import { toast } from "../components/Toast/index.ts";
 import type { Bowl, DerivedBowl } from "../contracts/domain.ts";
@@ -11,7 +11,6 @@ import { getClipboard } from "../platform/clipboard.ts";
 import { getPlatform } from "../platform/index.ts";
 import { card, readyCard, type ImageCard } from "./cards.ts";
 import { cardFilename, shareUrl } from "./links.ts";
-import { exportVideo } from "./video/index.ts";
 
 export type ShareActionKind = "image" | "link" | "download" | "video";
 
@@ -34,7 +33,6 @@ export const COPY = {
   saved: "Image saved",
   saveFailed: "Couldn't save the image. Try again.",
   noVideo: "Video isn't ready on this browser yet. Try Share image.",
-  videoFailed: "Video didn't work here. Try Share image.",
 } as const;
 
 function png(blob: Blob, name: string): File {
@@ -112,32 +110,6 @@ export async function downloadCard(
     getPlatform().analytics.track("image_saved");
     toast({ text: COPY.saved });
   } else toast({ text: COPY.saveFailed });
-}
-
-/**
- * Save video (spec: Video export): where files can be shared the MP4 goes to the share sheet (the
- * way to the iPhone camera roll), else it downloads. T45 adds the progress ring around this.
- */
-export async function saveVideo(
-  ctx: Pick<ShareContext, "bowl" | "derived">,
-  opts: { onProgress(p: number): void; signal: AbortSignal },
-): Promise<void> {
-  let blob: Blob;
-  try {
-    blob = await exportVideo(ctx.bowl, opts);
-  } catch {
-    if (!opts.signal.aborted) toast({ text: COPY.videoFailed });
-    return;
-  }
-  const ext = blob.type.includes("webm") ? "webm" : "mp4";
-  const name = cardFilename(ctx.derived.name, "story").replace(/-story\.png$/, `.${ext}`);
-  const file = new File([blob], name, { type: blob.type });
-  const { share, download, analytics } = getPlatform();
-  const r = share.canShareFiles([file])
-    ? await share.shareFiles({ files: [file], title: ctx.derived.name, text: ctx.derived.name })
-    : await download.save(blob, name);
-  if (r === "shared" || r === "saved") analytics.track("video_saved");
-  else if (r === "failed") toast({ text: COPY.videoFailed });
 }
 
 export async function runShareAction(kind: ShareActionKind, ctx: ShareContext): Promise<void> {

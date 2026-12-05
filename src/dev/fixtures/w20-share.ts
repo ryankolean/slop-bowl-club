@@ -1,6 +1,6 @@
 // W20 frame C: no Web Share with files (most desktop browsers, some Android webviews). Share image
-// opens this sheet: the link, Copy link, and the square and story downloads. Save video is hidden
-// until video export works (T45).
+// opens this sheet: the link, Copy link, and the square and story downloads. Save video shows only
+// where the browser can encode H.264 (T45), so it is left out of `expect`.
 import type { Fixture } from "../../contracts/ui.ts";
 import w07 from "./w07.ts";
 
