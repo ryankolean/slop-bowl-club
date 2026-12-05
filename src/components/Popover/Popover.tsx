@@ -71,13 +71,17 @@ export function Popover({ id, open, label, anchor, onClose, children }: PopoverP
         play(`popover-${id}`, tl);
         return;
       }
-      gsap.to(el, {
+      // The close fade too, so `finishAll()` ends it and the popover unmounts. The unmount rides on
+      // the tween, so finishing the tween alone (not its timeline) also lets it go.
+      const tl = gsap.timeline();
+      tl.to(el, {
         opacity: 0,
         duration: FADE_SECONDS,
         onComplete: () => {
           setShown(false);
         },
       });
+      play(`popover-${id}`, tl);
     },
     { scope: root, dependencies: [open, shown] },
   );
