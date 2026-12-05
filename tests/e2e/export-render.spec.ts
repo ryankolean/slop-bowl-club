@@ -12,6 +12,7 @@ type Diff = { length: number; differing: number };
 type Harness = {
   cardBowlVsOneShot: (kind: "story" | "square", bowl: unknown) => Promise<Diff>;
   layersVsOneShot: (kind: "story" | "square", bowl: unknown) => Promise<Diff & { layers: number }>;
+  layerRepeats: (kind: "story" | "square", bowl: unknown, times: number) => Promise<number[]>;
   card: (kind: "story" | "square" | "preview", bowl: unknown) => Promise<Card>;
   paint: (bowl: unknown) => Promise<{ allData: boolean; inlined: number[]; linked: number[] }>;
   replay: (bowl: unknown) => { before: Geometry; mid: Geometry; after: Geometry; seconds: number };
@@ -143,6 +144,22 @@ for (const kind of ["story", "square"] as const) {
     expect(card).toEqual({ length: side * side * 4, differing: 0 });
     expect(stepped).toEqual({ layers: 13, length: side * side * 4, differing: 0 });
     expect(errors).toEqual([]);
+  });
+}
+
+// T35c: WebKit backed some canvases with the GPU and some not, and rasterized the same layer a few
+// pixels apart on each, so the exact-pixel tests above failed on some runs. Export canvases are
+// kept in memory, so every draw of a layer gives the same pixels, in both engines.
+for (const kind of ["story", "square"] as const) {
+  test(`draws each layer of the ${kind} card's bowl to the same pixels every time`, async ({
+    page,
+  }) => {
+    await openHarness(page);
+    const changed = await page.evaluate(
+      ([k, b]) => (globalThis as unknown as HarnessWindow).exportHarness.layerRepeats(k, b, 8),
+      [kind, FULL] as const,
+    );
+    expect(changed).toEqual(Array.from({ length: 13 }, () => 0));
   });
 }
 

@@ -8,7 +8,7 @@ import { ingredientById } from "../../data/index.ts";
 import { roundMacros } from "../../lib/macros.ts";
 import { COLOR, FONT } from "../../styles/tokens.ts";
 import { inlineImages } from "./images.ts";
-import { canvasBlob, drawSvgLayers, nextTask } from "./raster.ts";
+import { canvasBlob, drawSvgLayers, exportCanvas, nextTask } from "./raster.ts";
 import { bowlImageSrcs, renderBowlSvgLayers } from "./svg.ts";
 
 export type CardKind = "story" | "square" | "preview";
@@ -290,11 +290,7 @@ export async function renderCard(kind: CardKind, bowl: Bowl, derived: DerivedBow
     images: "data-uri",
     imageData,
   });
-  const canvas = document.createElement("canvas");
-  canvas.width = l.w;
-  canvas.height = l.h;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("renderCard: no 2D canvas");
+  const { canvas, ctx } = exportCanvas(l.w, l.h);
   ctx.fillStyle = COLOR.surface;
   ctx.fillRect(0, 0, l.w, l.h);
   // The bowl one layer per task, then the text in a task of its own (T35b): no step is a long frame.
