@@ -17,6 +17,7 @@ import { SPACE } from "../../styles/tokens.ts";
 import { AllergenTags, NO_ALLERGENS, allergenList } from "../AllergenTags/index.ts";
 import { PortionControl } from "../PortionControl/index.ts";
 import { reducedMotion } from "../Scrim/index.ts";
+import { useArtGate } from "./artGate.ts";
 import styles from "./IngredientCard.module.css";
 
 gsap.registerPlugin(useGSAP);
@@ -66,6 +67,8 @@ export function IngredientCard({
   const art = findArt(id);
   const linen = findArt("linen")?.hero.src;
   const src = art?.hero.src;
+  // Hidden until the bowl has painted, so the photo's lazy load does not compete with it.
+  const artOpen = useArtGate();
 
   const [artState, setArtState] = useState<ArtState>(src ? "loading" : "failed");
   const [artFor, setArtFor] = useState(src);
@@ -204,6 +207,7 @@ export function IngredientCard({
                 height={art.hero.h}
                 loading="lazy"
                 decoding="async"
+                hidden={!artOpen}
                 data-testid={`card-${id}-img`}
                 onLoad={() => {
                   setArtState("ready");

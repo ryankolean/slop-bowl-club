@@ -85,8 +85,7 @@ function decode(s: string): string {
   }
 }
 
-// Unknown paths land on the landing rather than a dead end.
-export function matchRoute(path: string): RouteMatch {
+function findRoute(path: string): RouteMatch | null {
   for (const { re, keys, page } of COMPILED) {
     const m = re.exec(path);
     if (!m) continue;
@@ -94,7 +93,21 @@ export function matchRoute(path: string): RouteMatch {
     keys.forEach((k, i) => (params[k] = decode(m[i + 1] ?? "")));
     return { page, path, params };
   }
-  return { page: "landing", path, params: {} };
+  return null;
+}
+
+// Unknown paths land on the landing rather than a dead end.
+export function matchRoute(path: string): RouteMatch {
+  return findRoute(path) ?? { page: "landing", path, params: {} };
+}
+
+// The page the app opens on starts loading with this module, while the shell renders, instead of
+// when React first renders its lazy component: on mobile that gap delayed the bowl on `/build` and
+// `/s/:code` (T21b). `lazy()` later gets the same module, already loaded or in flight. A failed
+// load surfaces there, so this one is not reported twice.
+if (typeof window !== "undefined") {
+  const opening = findRoute(window.location.pathname);
+  if (opening) void modules[`./pages/${MODULE[opening.page]}.tsx`]?.().catch(() => undefined);
 }
 
 type RouterValue = { route: RouteMatch; navigate: (path: string) => void };
