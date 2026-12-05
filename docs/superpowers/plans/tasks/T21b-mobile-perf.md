@@ -34,7 +34,10 @@ by `wrangler dev` on port 8792, three runs each:
       and `.img[hidden]` in its CSS module; the initial-route preload in `src/router.ts`.
 - [x] Measure: three local Lighthouse mobile runs per page on the production build; `npm run size`
       shows the initial JS unchanged.
-- [ ] Verify: `npm run verify`, `npm run test:e2e`, `npm run test:visual` with no baseline change.
+- [x] Red, unit: `tests/unit/video-probe-timing.test.ts`: the encoder probe does not run at module
+      load, only after the first frame and an idle slot (coordinator decision on PR 93).
+- [x] Green: `src/share/video/index.ts` schedules the probe after the first frame, then idle time.
+- [x] Verify: `npm run verify`, `npm run test:e2e`, `npm run test:visual` with no baseline change.
 
 ## Result
 
@@ -45,3 +48,7 @@ timeline's first style read only moved the forced style recalculation to the nex
 (ProteinMeter), with no score change. Patching the built Build chunk to skip the encoder probe gave
 `/s/` 93, 93, 93 on main and 93, 85, 93 with this branch, so the probe (deferred until after first
 paint, in `src/share/video/index.ts`) is the next fix; it was outside this task's Owns.
+
+Coordinator decision on PR 93: the probe deferral landed here, with an edit scope on
+`src/share/video/index.ts` (T45). Same setup, merged with main 6f5ca0d, three runs each: `/` 97, 97,
+96 (median 97); `/build` 94, 94, 95 (median 94); `/s/` 93, 93, 93 (median 93, TBT 26 to 31 ms).
