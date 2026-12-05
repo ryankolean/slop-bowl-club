@@ -8,8 +8,8 @@ import { ingredientById } from "../../data/index.ts";
 import { roundMacros } from "../../lib/macros.ts";
 import { COLOR, FONT } from "../../styles/tokens.ts";
 import { inlineImages } from "./images.ts";
-import { canvasBlob, drawSvg } from "./raster.ts";
-import { bowlImageSrcs, renderBowlSvg } from "./svg.ts";
+import { canvasBlob, drawSvgLayers, nextTask } from "./raster.ts";
+import { bowlImageSrcs, renderBowlSvgLayers } from "./svg.ts";
 
 export type CardKind = "story" | "square" | "preview";
 
@@ -285,7 +285,11 @@ function drawText(ctx: CanvasRenderingContext2D, l: Layout, bowl: Bowl, derived:
 export async function renderCard(kind: CardKind, bowl: Bowl, derived: DerivedBowl): Promise<Blob> {
   const l = LAYOUTS[kind];
   const [imageData] = await Promise.all([inlineImages(bowlImageSrcs(bowl)), fontsReady()]);
-  const svg = renderBowlSvg(bowl, derived, { size: l.bowl.w, images: "data-uri", imageData });
+  const layers = renderBowlSvgLayers(bowl, derived, {
+    size: l.bowl.w,
+    images: "data-uri",
+    imageData,
+  });
   const canvas = document.createElement("canvas");
   canvas.width = l.w;
   canvas.height = l.h;
@@ -293,7 +297,9 @@ export async function renderCard(kind: CardKind, bowl: Bowl, derived: DerivedBow
   if (!ctx) throw new Error("renderCard: no 2D canvas");
   ctx.fillStyle = COLOR.surface;
   ctx.fillRect(0, 0, l.w, l.h);
-  await drawSvg(ctx, svg, l.bowl);
+  // The bowl one layer per task, then the text in a task of its own (T35b): no step is a long frame.
+  await drawSvgLayers(ctx, layers, l.bowl);
   drawText(ctx, l, bowl, derived);
+  await nextTask();
   return canvasBlob(canvas, l.type, l.type === "image/jpeg" ? PREVIEW_QUALITY : undefined);
 }

@@ -1,5 +1,7 @@
 // SVG to pixels (spec: Sharing > Export render): wrap the serialized SVG in a Blob URL, decode it
 // as an image, then draw it onto a canvas. The SVG must be self-contained (data-URI photos).
+// Browsers rasterize SVG images only on the main thread (a worker has no SVG decoder), so a card's
+// bowl is drawn in layers across tasks rather than moved off the thread.
 
 /** Decode an SVG string into an image element, ready for `drawImage`. */
 export async function decodeSvg(svg: string): Promise<HTMLImageElement> {
@@ -14,14 +16,30 @@ export async function decodeSvg(svg: string): Promise<HTMLImageElement> {
   }
 }
 
-/** Draw an SVG string into a box on a canvas. */
-export async function drawSvg(
+/** A macrotask turn, so the browser can paint a frame between two steps of a card. */
+export function nextTask(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
+/**
+ * Draw an SVG split into layers (renderBowlSvgLayers) into a box on a canvas, one layer per task
+ * (T35b). Rasterizing the whole bowl in one `drawImage` decodes every photo in a single long frame;
+ * drawing the standalone layers in stacking order onto the same canvas gives the same pixels, with
+ * the work spread over several short tasks.
+ */
+export async function drawSvgLayers(
   ctx: CanvasRenderingContext2D,
-  svg: string,
+  layers: readonly string[],
   box: { x: number; y: number; w: number; h: number },
+  pause: () => Promise<void> = nextTask,
 ): Promise<void> {
-  const img = await decodeSvg(svg);
-  ctx.drawImage(img, box.x, box.y, box.w, box.h);
+  for (const svg of layers) {
+    const img = await decodeSvg(svg);
+    ctx.drawImage(img, box.x, box.y, box.w, box.h);
+    await pause();
+  }
 }
 
 export function canvasBlob(

@@ -213,48 +213,61 @@ function itemSvg(item: Item, href: (src: string) => string): string {
   );
 }
 
-function defs(list: Item[], href: (src: string) => string): string {
-  const gloss = el(
+function glossDef(): string {
+  return el(
     "radialGradient",
     { id: `${ID}-gloss`, cx: "0.38", cy: "0.32", r: "0.55" },
     el("stop", { offset: "0", "stop-color": COLOR.card, "stop-opacity": 0.55 }) +
       el("stop", { offset: "1", "stop-color": COLOR.card, "stop-opacity": 0 }),
   );
+}
+
+/** An atlas `<image>` and its frame symbols; `used` keeps only those frames. */
+function atlasDefs(art: ManifestEntry, href: (src: string) => string, used?: Set<number>): string {
+  const pieces = art.pieces;
+  if (!pieces) return "";
+  const atlasId = `${ID}-atlas-${art.id}`;
+  const atlas = el("image", {
+    id: atlasId,
+    href: href(pieces.atlas.src),
+    width: pieces.atlas.w,
+    height: pieces.atlas.h,
+  });
+  const symbols = pieces.frames.map(([x, y, w, h], i) =>
+    used && !used.has(i)
+      ? ""
+      : el(
+          "symbol",
+          { id: frameId(ID, art.id, i), viewBox: `${fmt(x)} ${fmt(y)} ${fmt(w)} ${fmt(h)}` },
+          el("use", { href: `#${atlasId}` }),
+        ),
+  );
+  return atlas + symbols.join("");
+}
+
+function clipDef(i: Item): string {
+  return el(
+    "clipPath",
+    { id: `${ID}-clip-${i.layer}`, clipPathUnits: "userSpaceOnUse" },
+    el("path", { d: i.d, "clip-rule": "evenodd" }),
+  );
+}
+
+function defs(list: Item[], href: (src: string) => string): string {
   // Each atlas is one `<image>` that its frame symbols `<use>`, so a data URI appears once, not
   // once per frame.
   const symbols = uniqueArt(list)
-    .flatMap((art) => {
-      const pieces = art.pieces;
-      if (!pieces) return [];
-      const atlasId = `${ID}-atlas-${art.id}`;
-      const atlas = el("image", {
-        id: atlasId,
-        href: href(pieces.atlas.src),
-        width: pieces.atlas.w,
-        height: pieces.atlas.h,
-      });
-      return [
-        atlas,
-        ...pieces.frames.map(([x, y, w, h], i) =>
-          el(
-            "symbol",
-            { id: frameId(ID, art.id, i), viewBox: `${fmt(x)} ${fmt(y)} ${fmt(w)} ${fmt(h)}` },
-            el("use", { href: `#${atlasId}` }),
-          ),
-        ),
-      ];
-    })
+    .map((art) => atlasDefs(art, href))
     .join("");
-  const clips = list
-    .map((i) =>
-      el(
-        "clipPath",
-        { id: `${ID}-clip-${i.layer}`, clipPathUnits: "userSpaceOnUse" },
-        el("path", { d: i.d, "clip-rule": "evenodd" }),
-      ),
-    )
-    .join("");
-  return el("defs", {}, gloss + symbols + clips);
+  return el("defs", {}, glossDef() + symbols + list.map(clipDef).join(""));
+}
+
+/** The defs one item's layer uses: its clip path and the atlas frames its pieces show. */
+function itemDefs(item: Item, href: (src: string) => string): string {
+  const frames = new Set(
+    item.placements.filter((p) => item.art.pieces?.frames[p.frame]).map((p) => p.frame),
+  );
+  return el("defs", {}, (frames.size ? atlasDefs(item.art, href, frames) : "") + clipDef(item));
 }
 
 function surfaceSvg(href: (src: string) => string): string {
@@ -374,17 +387,7 @@ function steamSvg(): string {
   );
 }
 
-/** The end state of the bowl as one standalone SVG string. */
-export function renderBowlSvg(bowl: Bowl, derived: DerivedBowl, opts: BowlSvgOpts): string {
-  const href = resolver(opts);
-  const list = items(bowl);
-  const sauces = derived.sauces.slice(0, 2);
-  const bothDollops = sauces.filter((s) => s.style === "dollop").length === 2;
-  const stage =
-    bowlSvg(href) +
-    list.map((i) => itemSvg(i, href)).join("") +
-    sauces.map((s, i) => sauceSvg(s, i, bothDollops)).join("") +
-    steamSvg();
+function svgRoot(opts: BowlSvgOpts, body: string): string {
   return el(
     "svg",
     {
@@ -393,6 +396,49 @@ export function renderBowlSvg(bowl: Bowl, derived: DerivedBowl, opts: BowlSvgOpt
       height: opts.size,
       viewBox: `0 0 ${String(BOWL.size)} ${String(BOWL.size)}`,
     },
+    body,
+  );
+}
+
+function sauceList(derived: DerivedBowl) {
+  const sauces = derived.sauces.slice(0, 2);
+  return { sauces, bothDollops: sauces.filter((s) => s.style === "dollop").length === 2 };
+}
+
+/** The end state of the bowl as one standalone SVG string. */
+export function renderBowlSvg(bowl: Bowl, derived: DerivedBowl, opts: BowlSvgOpts): string {
+  const href = resolver(opts);
+  const list = items(bowl);
+  const { sauces, bothDollops } = sauceList(derived);
+  const stage =
+    bowlSvg(href) +
+    list.map((i) => itemSvg(i, href)).join("") +
+    sauces.map((s, i) => sauceSvg(s, i, bothDollops)).join("") +
+    steamSvg();
+  return svgRoot(
+    opts,
     defs(list, href) + surfaceSvg(href) + el("g", { "data-part": "stage" }, stage),
   );
+}
+
+/**
+ * The same end state split into its layers in stacking order, each a standalone SVG with only the
+ * defs it uses (T35b). Drawn one after the other onto one canvas they give the same pixels as
+ * `renderBowlSvg`, but each draw decodes and rasterizes only one layer's photos, so a card never
+ * spends one long frame on the whole bowl.
+ */
+export function renderBowlSvgLayers(bowl: Bowl, derived: DerivedBowl, opts: BowlSvgOpts): string[] {
+  const href = resolver(opts);
+  const { sauces, bothDollops } = sauceList(derived);
+  const staged = (layer: string, layerDefs = "") =>
+    svgRoot(opts, layerDefs + el("g", { "data-part": "stage" }, layer));
+  return [
+    svgRoot(opts, surfaceSvg(href)),
+    staged(bowlSvg(href)),
+    ...items(bowl).map((i) => staged(itemSvg(i, href), itemDefs(i, href))),
+    ...sauces.map((s, i) =>
+      staged(sauceSvg(s, i, bothDollops), s.style === "dollop" ? el("defs", {}, glossDef()) : ""),
+    ),
+    staged(steamSvg()),
+  ];
 }
