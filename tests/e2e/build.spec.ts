@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Bowl } from "../../src/contracts/domain.ts";
 import { encode } from "../../src/lib/codec.ts";
+import { tapCard } from "./support/cards.ts";
 
 // T30a: the Build page end to end. Strings in evaluate, since the e2e tsconfig has no DOM lib.
 const overflowX = "document.documentElement.scrollWidth - document.documentElement.clientWidth";
@@ -14,10 +15,11 @@ function watch(page: Page): string[] {
   return errors;
 }
 
+// T30i: cards below the fold at 375 (quinoa, tofu) scroll the grid, which collapses the bowl zone
+// mid-click; tapCard waits for the zone to settle first.
 async function pick(page: Page, id: string) {
-  const body = page.getByTestId(`card-${id}-body`);
-  await body.click();
-  await expect(body).toHaveAttribute("aria-pressed", "true");
+  await tapCard(page, id);
+  await expect(page.getByTestId(`card-${id}-body`)).toHaveAttribute("aria-pressed", "true");
 }
 
 async function next(page: Page, step: string) {
