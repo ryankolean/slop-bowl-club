@@ -192,3 +192,42 @@ test("the export copy matches the live w18 bowl's end state", async ({ page }) =
   expect(copy).toEqual(live);
   expect(errors).toEqual([]);
 });
+
+// T35C-DIAG (scratch, removed before merge)
+type DiagWindow = { exportHarness: { diag: (...a: unknown[]) => Promise<unknown> } };
+test.describe("t35c diag", () => {
+  test.describe.configure({ retries: 0 });
+  for (let r = 0; r < 3; r++) {
+    test(`t35c diag ${String(r)}`, async ({ page }, info) => {
+      const fs = await import("node:fs");
+      let cpu: string;
+      try {
+        const t = fs.readFileSync("/proc/cpuinfo", "utf8");
+        cpu =
+          (/model name\s*:\s*(.*)/.exec(t)?.[1] ?? "?") +
+          (t.includes("avx512f") ? " avx512" : "") +
+          (t.includes(" avx2") ? " avx2" : "");
+      } catch {
+        cpu = "no-proc";
+      }
+      await openHarness(page);
+      const res: unknown[] = [];
+      for (const kind of ["story", "square"] as const) {
+        for (const order of [
+          ["L", "O"],
+          ["O", "L"],
+        ]) {
+          res.push(
+            await page.evaluate(
+              ([k, b, o]) => (globalThis as unknown as DiagWindow).exportHarness.diag(k, b, o),
+              [kind, FULL, order] as const,
+            ),
+          );
+        }
+      }
+      console.log(
+        `T35CDIAG ${info.project.name} r${String(r)} cpu=${cpu}\n${JSON.stringify(res, null, 1)}`,
+      );
+    });
+  }
+});

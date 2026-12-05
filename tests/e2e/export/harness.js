@@ -134,4 +134,74 @@ window.exportHarness = {
     return window.__exportGeometry(root);
   },
 };
+
+// T35C-DIAG (scratch, removed before merge)
+function diffInfo(a, b, side) {
+  let n = 0;
+  let max = 0;
+  let x0 = 1e9;
+  let y0 = 1e9;
+  let x1 = -1;
+  let y1 = -1;
+  for (let i = 0; i < a.length; i++) {
+    const d = Math.abs(a[i] - b[i]);
+    if (!d) continue;
+    n++;
+    if (d > max) max = d;
+    const p = i >> 2;
+    const x = p % side;
+    const y = (p / side) | 0;
+    if (x < x0) x0 = x;
+    if (y < y0) y0 = y;
+    if (x > x1) x1 = x;
+    if (y > y1) y1 = y;
+  }
+  return n ? `${n}/max${max}/box${x0},${y0}-${x1},${y1}` : "0";
+}
+async function layeredBowl(kind, bowl, imageData) {
+  const b = BOWL_BOX[kind];
+  const ctx = surfaceCanvas(b.w, b.h);
+  const layers = renderBowlSvgLayers(bowl, deriveBowl(bowl), {
+    size: b.s,
+    images: "data-uri",
+    imageData,
+  });
+  await drawSvgLayers(ctx, layers, { x: b.x, y: b.y, w: b.s, h: b.s });
+  return ctx.getImageData(b.x, b.y, b.s, b.s).data;
+}
+window.exportHarness.diag = async (kind, bowl, order) => {
+  const b = BOWL_BOX[kind];
+  const imageData = await inlineImages(bowlImageSrcs(bowl));
+  const runs = [];
+  for (let i = 0; i < 4; i++) {
+    for (const o of order) {
+      const px =
+        o === "L"
+          ? await layeredBowl(kind, bowl, imageData)
+          : await oneShotBowl(kind, bowl, imageData);
+      runs.push([`${o}${i}`, px]);
+    }
+  }
+  const ref = runs[0][1];
+  const out = runs.map(([name, px]) => `${name}:${diffInfo(ref, px, b.s)}`);
+  const layers = renderBowlSvgLayers(bowl, deriveBowl(bowl), {
+    size: b.s,
+    images: "data-uri",
+    imageData,
+  });
+  const per = [];
+  for (let li = 0; li < layers.length; li++) {
+    const shots = [];
+    for (let k = 0; k < 3; k++) {
+      const c = document.createElement("canvas");
+      c.width = b.s;
+      c.height = b.s;
+      const x = c.getContext("2d");
+      x.drawImage(await decodeSvg(layers[li]), 0, 0, b.s, b.s);
+      shots.push(x.getImageData(0, 0, b.s, b.s).data);
+    }
+    per.push(`L${li}:${diffInfo(shots[0], shots[1], b.s)}|${diffInfo(shots[0], shots[2], b.s)}`);
+  }
+  return { kind, order: order.join(""), runs: out.join(" "), per: per.join(" ") };
+};
 window.exportHarnessReady = true;
