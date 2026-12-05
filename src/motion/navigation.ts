@@ -7,6 +7,12 @@
 // one again after a reload, and finishing motion there killed motion started in the same commit,
 // such as a Rebuild's replay (T25d, SUMMIT-537). `currententrychange` fires after the entry
 // changes, so the new step is readable and compared with the one before.
+//
+// The app's own Back is not navigation input either. Closing an overlay from inside the app (Esc,
+// a scrim tap, the swipe) pops its entry with `history.back()`, and finishing motion on that
+// traverse snapped the Popover close and Scrim fades to their end (T25e, SUMMIT-538). The history
+// adapter marks those Backs; a user Back or Forward still finishes motion.
+import { isOwnBack } from "../platform/history.ts";
 
 type Entry = { url: string; step: unknown };
 
@@ -25,7 +31,9 @@ function realChange(type: unknown, before: Entry, after: Entry): boolean {
 
 export function watchNavigation(onNavigate: () => void): void {
   if (typeof window === "undefined") return;
-  window.addEventListener("popstate", onNavigate);
+  window.addEventListener("popstate", (e) => {
+    if (!isOwnBack(e)) onNavigate();
+  });
   // Older browsers have no Navigation API.
   const nav: unknown = Reflect.get(window, "navigation");
   if (!(nav instanceof EventTarget)) return;
@@ -33,6 +41,8 @@ export function watchNavigation(onNavigate: () => void): void {
   nav.addEventListener("currententrychange", (e) => {
     const before = last;
     last = current();
-    if (realChange(Reflect.get(e, "navigationType"), before, last)) onNavigate();
+    const type: unknown = Reflect.get(e, "navigationType");
+    if (type === "traverse" && isOwnBack()) return;
+    if (realChange(type, before, last)) onNavigate();
   });
 }

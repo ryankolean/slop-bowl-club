@@ -43,7 +43,9 @@ const scrim = (page: Page) => panel(page).locator("xpath=..").getByTestId("scrim
 /** Computed opacity, or null once the element has unmounted. */
 async function opacity(locator: Locator): Promise<number | null> {
   if ((await locator.count()) === 0) return null;
-  return Number(await locator.evaluate((el) => getComputedStyle(el).opacity));
+  return Number(
+    await locator.evaluate<string, undefined>("(el) => getComputedStyle(el).opacity", undefined),
+  );
 }
 
 /** Loads /build on a paused fake clock, picks a base and opens its popover from the bowl. */
