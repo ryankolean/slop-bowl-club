@@ -20,7 +20,7 @@ export async function decodeSvg(svg: string): Promise<HTMLImageElement> {
  * A canvas for export pixels, with its 2D context. `willReadFrequently` keeps it in memory, not on
  * the GPU (T35c): WebKit backs some canvases with the GPU and some not, depending on what else is
  * alive, and the two rasterize the same SVG a few pixels apart, so a card's pixels changed from one
- * draw to the next. Chromium already draws these canvases in memory, so its pixels do not change.
+ * draw to the next. Chromium's card pixels are the same either way (same pixel hash before and after).
  */
 export function exportCanvas(
   w: number,
