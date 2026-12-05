@@ -5,7 +5,7 @@
 import { renderCard } from "/src/art/export/card.ts";
 import { mountExportBowl } from "/src/art/export/dom.ts";
 import { inlineImages } from "/src/art/export/images.ts";
-import { decodeSvg, drawSvgLayers } from "/src/art/export/raster.ts";
+import { decodeSvg, drawSvgLayers, exportCanvas } from "/src/art/export/raster.ts";
 import { bowlImageSrcs, renderBowlSvg, renderBowlSvgLayers } from "/src/art/export/svg.ts";
 import w18 from "/src/dev/fixtures/w18.ts";
 import { deriveBowl } from "/src/lib/derive.ts";
@@ -35,11 +35,9 @@ const BOWL_BOX = {
   square: { w: 1080, h: 1080, x: 40, y: 200, s: 560 },
 };
 
+// Export canvases (T35c): WebKit rasterizes an SVG a few pixels apart on a GPU-backed canvas.
 function surfaceCanvas(w, h) {
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext("2d");
+  const { ctx } = exportCanvas(w, h);
   ctx.fillStyle = COLOR.surface;
   ctx.fillRect(0, 0, w, h);
   return ctx;
@@ -98,6 +96,32 @@ window.exportHarness = {
       layers: layers.length,
       ...countDiff(stepped, await oneShotBowl(kind, bowl, imageData)),
     };
+  },
+
+  // T35c: each bowl layer drawn alone, several times, each on a new export canvas. Returns, per
+  // layer, how many draws differ from the first anywhere; WebKit used to vary on GPU canvases.
+  async layerRepeats(kind, bowl, times) {
+    const b = BOWL_BOX[kind];
+    const imageData = await inlineImages(bowlImageSrcs(bowl));
+    const layers = renderBowlSvgLayers(bowl, deriveBowl(bowl), {
+      size: b.s,
+      images: "data-uri",
+      imageData,
+    });
+    const changed = [];
+    for (const svg of layers) {
+      let first;
+      let n = 0;
+      for (let i = 0; i < times; i++) {
+        const { ctx } = exportCanvas(b.s, b.s);
+        ctx.drawImage(await decodeSvg(svg), 0, 0, b.s, b.s);
+        const px = ctx.getImageData(0, 0, b.s, b.s).data;
+        if (!first) first = px;
+        else if (countDiff(first, px).differing) n++;
+      }
+      changed.push(n);
+    }
+    return changed;
   },
 
   async paint(bowl) {

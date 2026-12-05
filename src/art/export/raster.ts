@@ -16,6 +16,24 @@ export async function decodeSvg(svg: string): Promise<HTMLImageElement> {
   }
 }
 
+/**
+ * A canvas for export pixels, with its 2D context. `willReadFrequently` keeps it in memory, not on
+ * the GPU (T35c): WebKit backs some canvases with the GPU and some not, depending on what else is
+ * alive, and the two rasterize the same SVG a few pixels apart, so a card's pixels changed from one
+ * draw to the next. Chromium already draws these canvases in memory, so its pixels do not change.
+ */
+export function exportCanvas(
+  w: number,
+  h: number,
+): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("exportCanvas: no 2D canvas");
+  return { canvas, ctx };
+}
+
 /** A macrotask turn, so the browser can paint a frame between two steps of a card. */
 export function nextTask(): Promise<void> {
   return new Promise((resolve) => {
