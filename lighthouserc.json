@@ -7,7 +7,10 @@
       "url": [
         "http://localhost:8787/",
         "http://localhost:8787/build",
-        "http://localhost:8787/s/ARAEQlMcSNH0WKjM4PUJIA"
+        "http://localhost:8787/s/ARAEQlMcSNH0WKjM4PUJIA",
+        "http://localhost:8787/about",
+        "http://localhost:8787/my",
+        "http://localhost:8787/bowls/chipotle-style"
       ],
       "numberOfRuns": 3,
       "settings": {
