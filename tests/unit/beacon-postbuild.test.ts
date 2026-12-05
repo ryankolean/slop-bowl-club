@@ -1,7 +1,7 @@
 // @vitest-environment node
 // scripts/postbuild.d/30-beacon.mjs: the Cloudflare Web Analytics beacon, deferred, only with a token.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -10,8 +10,10 @@ import { SECURITY_HEADERS } from "../../src/contracts/api.ts";
 const script = join(import.meta.dirname, "../../scripts/postbuild.d/30-beacon.mjs");
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const PAGE = "<!doctype html><html><head><title>x</title></head><body><div></div></body></html>";
+// T02a: pages load a first-party loader that adds Cloudflare's beacon (tests/unit/beacon-loader.test.ts).
 const BEACON =
-  /<script defer src="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js" data-cf-beacon='\{"token":"([^"]+)"\}'><\/script>/g;
+  /<script defer src="\/cf-beacon\.js" data-cf-beacon='\{"token":"([^"]+)"\}'><\/script>/g;
+const loaderFile = () => join(dist, "cf-beacon.js");
 
 let dist: string;
 const pages = () => [join(dist, "index.html"), join(dist, "bowls", "green-goddess", "index.html")];
@@ -38,6 +40,7 @@ describe("beacon postbuild", () => {
       const r = run(token);
       expect(r.status).toBe(0);
       for (const p of pages()) expect(readFileSync(p, "utf8")).toBe(PAGE);
+      expect(existsSync(loaderFile())).toBe(false);
     }
   });
 
@@ -48,8 +51,16 @@ describe("beacon postbuild", () => {
       const found = [...html.matchAll(BEACON)];
       expect(found).toHaveLength(1);
       expect(found[0]?.[1]).toBe(TOKEN);
-      expect(html.indexOf("beacon.min.js")).toBeLessThan(html.indexOf("</body>"));
+      expect(html.indexOf("cf-beacon.js")).toBeLessThan(html.indexOf("</body>"));
+      expect(html).not.toContain("static.cloudflareinsights.com");
     }
+  });
+
+  it("writes the loader, which adds the Cloudflare beacon and holds no token", () => {
+    expect(run(TOKEN).status).toBe(0);
+    const loader = readFileSync(loaderFile(), "utf8");
+    expect(loader).toContain("https://static.cloudflareinsights.com/beacon.min.js");
+    expect(loader).not.toContain(TOKEN);
   });
 
   it("is idempotent", () => {
