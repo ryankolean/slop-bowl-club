@@ -40,11 +40,15 @@ async function settle(page: Page, locator: Locator): Promise<void> {
 const panel = (page: Page) => page.getByTestId("popover-bowl");
 const scrim = (page: Page) => panel(page).locator("xpath=..").getByTestId("scrim");
 
-/** Computed opacity, or null once the element has unmounted. */
-async function opacity(locator: Locator): Promise<number | null> {
-  if ((await locator.count()) === 0) return null;
-  return Number(
-    await locator.evaluate<string, undefined>("(el) => getComputedStyle(el).opacity", undefined),
+// The popover panel and the scrim mounted beside it, by computed opacity (null once unmounted).
+// Read in the page, since this project's e2e types have no DOM.
+const PANEL = `document.querySelector('[data-testid="popover-bowl"]')`;
+const SCRIM = `${PANEL}?.parentElement?.querySelector('[data-testid="scrim"]')`;
+
+async function opacity(page: Page, which: "panel" | "scrim"): Promise<number | null> {
+  const el = which === "panel" ? PANEL : SCRIM;
+  return page.evaluate<number | null>(
+    `(() => { const el = ${el}; return el ? Number(getComputedStyle(el).opacity) : null; })()`,
   );
 }
 
@@ -68,7 +72,7 @@ async function openPopover(page: Page): Promise<void> {
   await page.keyboard.press("Enter");
   await expect(panel(page)).toBeVisible();
   await page.clock.runFor(SETTLE_MS);
-  expect(await opacity(panel(page))).toBe(1);
+  expect(await opacity(page, "panel")).toBe(1);
 }
 
 /** Closes from inside the app, waits for its Back to land, then reads both fades mid-way. */
@@ -77,8 +81,8 @@ async function midFade(page: Page, close: () => Promise<void>): Promise<void> {
   await close();
   await expect.poll(() => pops(page), { message: "the app's own Back landed" }).toBe(before + 1);
   await page.clock.runFor(MID_FADE_MS);
-  const p = await opacity(panel(page));
-  const s = await opacity(scrim(page));
+  const p = await opacity(page, "panel");
+  const s = await opacity(page, "scrim");
   expect(p, "popover partway through its close fade").not.toBeNull();
   expect(p).toBeGreaterThan(0);
   expect(p).toBeLessThan(1);
