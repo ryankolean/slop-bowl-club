@@ -210,45 +210,32 @@ test("the export copy matches the live w18 bowl's end state", async ({ page }) =
   expect(errors).toEqual([]);
 });
 
-// T35C-DIAG (scratch, removed before merge)
-type DiagWindow = { exportHarness: { diag: (...a: unknown[]) => Promise<unknown> } };
-test.describe("t35c diag", () => {
-  test.describe.configure({ retries: 0, timeout: 300_000 });
-  for (let r = 0; r < 3; r++) {
-    test(`t35c diag ${String(r)}`, async ({ page }, info) => {
-      const fs = await import("node:fs");
-      let cpu: string;
-      try {
-        const t = fs.readFileSync("/proc/cpuinfo", "utf8");
-        cpu =
-          (/model name\s*:\s*(.*)/.exec(t)?.[1] ?? "?") +
-          (t.includes("avx512f") ? " avx512" : "") +
-          (t.includes(" avx2") ? " avx2" : "");
-      } catch {
-        cpu = "no-proc";
-      }
-      await openHarness(page);
-      const res: unknown[] = [];
-      for (const mode of ["", "C"]) {
-        for (const kind of ["story", "square"] as const) {
-          for (const order of [
-            ["L", "O"],
-            ["O", "L"],
-          ]) {
-            res.push(
-              await page.evaluate(
-                ([k, b, o, m]) =>
-                  (globalThis as unknown as DiagWindow).exportHarness.diag(k, b, o, m),
-                [kind, FULL, order, mode] as const,
-              ),
-            );
-          }
-        }
-      }
-      console.log(
-        `T35CDIAG ${info.project.name} r${String(r)} cpu=${cpu}\n${JSON.stringify(res, null, 1)}`,
-      );
-    });
+// T35C-REPEAT (scratch, removed before merge): 30 repeats with no retries for CI evidence.
+test.describe("t35c repeat", () => {
+  test.describe.configure({ retries: 0 });
+  for (let r = 0; r < 30; r++) {
+    for (const kind of ["story", "square"] as const) {
+      test(`t35c repeat ${String(r)} ${kind}`, async ({ page }) => {
+        await openHarness(page);
+        const card = await page.evaluate(
+          ([k, b]) =>
+            (globalThis as unknown as HarnessWindow).exportHarness.cardBowlVsOneShot(k, b),
+          [kind, FULL] as const,
+        );
+        const stepped = await page.evaluate(
+          ([k, b]) => (globalThis as unknown as HarnessWindow).exportHarness.layersVsOneShot(k, b),
+          [kind, FULL] as const,
+        );
+        const changed = await page.evaluate(
+          ([k, b]) => (globalThis as unknown as HarnessWindow).exportHarness.layerRepeats(k, b, 8),
+          [kind, FULL] as const,
+        );
+        const side = kind === "story" ? 936 : 560;
+        expect(card).toEqual({ length: side * side * 4, differing: 0 });
+        expect(stepped).toEqual({ layers: 13, length: side * side * 4, differing: 0 });
+        expect(changed).toEqual(Array.from({ length: 13 }, () => 0));
+      });
+    }
   }
 });
 
