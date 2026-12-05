@@ -8,7 +8,7 @@ Cause: `if ls lighthouserc.* .lighthouserc.* ...` fails whenever any one glob ha
 
 - [x] Red: the same shell line run locally on this tree prints `present=false`.
 - [x] Fix: collect matches with `nullglob` into an array and test its length.
-- [ ] Green: the line prints `present=true` locally; the CI `lighthouse` job on this PR runs `lhci autorun` and passes (thresholds unchanged).
+- [x] Green: the line prints `present=true` locally; the CI `lighthouse` job on this PR runs `lhci autorun` and passes (thresholds unchanged).
 
 ## 2. Blocked beacon logs console errors (`scripts/postbuild.d/30-beacon.mjs`, T34)
 
@@ -29,4 +29,4 @@ Cause: the test taps `card-quinoa-body` and `card-tofu-body` with a bare `click(
 
 ## Verify
 
-- [ ] `npm run verify`, `npm run test:e2e`, `npm run test:visual` green; CI green including `lighthouse` (or, if it fails only on the Performance scores T21b lifts, reported and rerun after T21b merges).
+- [x] `npm run verify`, `npm run test:e2e`, `npm run test:visual` green; CI green including `lighthouse` (or, if it fails only on the Performance scores T21b lifts, reported and rerun after T21b merges).
