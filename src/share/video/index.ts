@@ -51,7 +51,7 @@ function settle(result: Probe): void {
   for (const l of listeners) l();
 }
 
-if (hasWebCodecs()) {
+function runProbe(): void {
   supportsAvc().then(
     (ok) => {
       settle(ok ? "yes" : "no");
@@ -60,6 +60,22 @@ if (hasWebCodecs()) {
       settle("no");
     },
   );
+}
+
+// The probe waits for the first frame and then an idle slot (T21b). This module loads with the
+// Build chunk, before React renders, and `isConfigSupported` cost about 65 ms of main thread on a
+// mid-range phone there, delaying a shared link's first paint. Save video stays hidden while the
+// probe is pending, exactly as before.
+const IDLE_TIMEOUT_MS = 2000;
+
+if (hasWebCodecs()) {
+  requestAnimationFrame(() => {
+    if (typeof requestIdleCallback === "function") {
+      requestIdleCallback(runProbe, { timeout: IDLE_TIMEOUT_MS });
+    } else {
+      setTimeout(runProbe, 0);
+    }
+  });
 } else {
   probe = "no";
 }
