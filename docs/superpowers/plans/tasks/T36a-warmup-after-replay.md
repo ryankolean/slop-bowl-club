@@ -21,11 +21,11 @@ The scheduler keeps its `AFTER_INTRO_MS` delay, then waits for `afterReplay`, th
 ## Steps
 
 - [x] First commit: the T36a wave, index and Owns rows, and this plan.
-- [ ] Red, unit: `tests/unit/share-schedule.test.ts` plays a `replay` timeline through the registry,
+- [x] Red, unit: `tests/unit/share-schedule.test.ts` plays a `replay` timeline through the registry,
       advances past `AFTER_INTRO_MS` and finds `warmCards` already called while the replay runs.
-- [ ] Green: `afterReplay` in `src/motion/registry.ts`; `schedulePreviewUpload` waits on it.
-- [ ] Cases: natural end, tap to finish (`progress(1)`), `finishAll()`, no replay at all (still after
+- [x] Green: `afterReplay` in `src/motion/registry.ts`; `schedulePreviewUpload` waits on it.
+- [x] Cases: natural end, tap to finish (`progress(1)`), `finishAll()`, no replay at all (still after
       `AFTER_INTRO_MS`), a replaced Reveal still skips its stale work.
-- [ ] Trace: emulated Pixel 7 (4x CPU) replay of a shared link, frames and long-animation-frame
+- [x] Trace: emulated Pixel 7 (4x CPU) replay of a shared link, frames and long-animation-frame
       entries, before and after (method in `docs/launch.md`).
-- [ ] Verify: `npm run verify`, `npm run test:e2e`, visual with no baseline change.
+- [x] Verify: `npm run verify`, `npm run test:e2e`, visual with no baseline change.
