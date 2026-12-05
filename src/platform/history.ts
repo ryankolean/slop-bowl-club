@@ -12,6 +12,16 @@ type Marker = { session: string; id: number; kind: Kind };
 
 const KEY = "sbc";
 
+// Every `history.back()` the app has made to close an overlay from inside (Esc, a scrim tap, the
+// swipe), so `src/motion/navigation.ts` can match each to the traverse it causes and leave motion
+// running there, while a user Back or Forward still finishes it (T25e, SUMMIT-538).
+let ownBacksIssued = 0;
+
+/** How many own Backs this page load has started. Traverses land in the order they start. */
+export function ownBackCount(): number {
+  return ownBacksIssued;
+}
+
 function browser(): Window | null {
   return (globalThis as { window?: Window }).window ?? null;
 }
@@ -67,6 +77,7 @@ export function createHistory(): HistoryAdapter {
       if (!top || !w) return;
       if (ourId(w.history.state, session) !== top.id) return;
       ownBacks++;
+      ownBacksIssued++;
       w.history.back();
     },
     replaceStep(step: BuilderStep) {

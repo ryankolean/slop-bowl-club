@@ -4,7 +4,6 @@ import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Bowl, Step } from "../../src/contracts/domain.ts";
-import { finishAll } from "../../src/motion/registry.ts";
 import { initialState } from "../../src/state/reducer.ts";
 import type { BowlState, Rejection } from "../../src/state/types.ts";
 
@@ -12,12 +11,15 @@ type BowlMod = typeof import("../../src/components/Bowl/index.ts");
 type StoreMod = typeof import("../../src/state/store.tsx");
 type UiMod = typeof import("../../src/state/ui.ts");
 type ToastMod = typeof import("../../src/components/Toast/store.ts");
+type RegistryMod = typeof import("../../src/motion/registry.ts");
 
 let root: Root | null = null;
 let B: BowlMod;
 let store: StoreMod;
 let ui: UiMod;
 let toasts: ToastMod;
+// The registry instance the freshly imported Bowl plays its exits on (modules reset per test).
+let motion: RegistryMod;
 
 const FULL: Bowl = {
   base: [
@@ -132,6 +134,7 @@ beforeEach(async () => {
   store = await import("../../src/state/store.tsx");
   ui = await import("../../src/state/ui.ts");
   toasts = await import("../../src/components/Toast/store.ts");
+  motion = await import("../../src/motion/registry.ts");
 });
 
 afterEach(() => {
@@ -401,7 +404,7 @@ describe("exit", () => {
     // The exit animates (T25): the wedge stays drawn as a leaving copy until it ends.
     expect(document.querySelector('[data-leaving="true"]')).not.toBeNull();
     await act(async () => {
-      finishAll();
+      motion.finishAll();
       await new Promise((r) => setTimeout(r, 0));
     });
     expect(

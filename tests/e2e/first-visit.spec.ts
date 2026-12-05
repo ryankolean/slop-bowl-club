@@ -25,11 +25,35 @@ const RECORD_ROTATIONS = `
 `;
 const rotations = "window.__rotations.length";
 
+const CLOCK_START = Date.UTC(2026, 11, 4);
+const FRAME_MS = 16;
+
+// Resolves after the page's posted-message tasks queued so far, React's scheduler included, so the
+// passive effect that arms the wiggle timer has run. MessageChannel is not on the fake clock.
+const AFTER_EFFECTS = `new Promise((resolve) => {
+  const c = new MessageChannel();
+  c.port1.onmessage = () => resolve(true);
+  c.port2.postMessage(0);
+})`;
+
 test("wiggles the first card once after about 4 s with no input", async ({ page }) => {
   await page.addInitScript(RECORD_ROTATIONS);
-  await page.clock.install();
+  // Installed and paused before load: on a running fake clock the real time a slow load takes
+  // counted toward the 4 s, so the wiggle could fire before the 3.5 s check. Now time moves only
+  // by `runFor`, from the frame the page mounted on.
+  await page.clock.install({ time: CLOCK_START });
+  await page.clock.pauseAt(CLOCK_START + 60_000);
   await page.goto("/build");
-  await expect(page.locator('[data-testid="grid"] > [data-testid^="card-"]').first()).toBeVisible();
+  // React holds a Suspense reveal on a timer, so step frames until the grid is on the page.
+  const first = page.locator('[data-testid="grid"] > [data-testid^="card-"]').first();
+  const deadline = Date.now() + 20_000;
+  while ((await first.count()) === 0) {
+    expect(Date.now(), "the grid renders").toBeLessThan(deadline);
+    await page.clock.runFor(FRAME_MS);
+  }
+  await expect(first).toBeVisible();
+  await expect(page.getByTestId("first-visit-prompt")).toHaveAttribute("data-visible", "true");
+  await page.evaluate(AFTER_EFFECTS);
   await page.clock.runFor(3500);
   expect(await page.evaluate<number>(rotations)).toBe(0);
   await page.clock.runFor(1500);
