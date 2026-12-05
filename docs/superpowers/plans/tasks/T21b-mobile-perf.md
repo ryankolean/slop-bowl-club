@@ -37,6 +37,12 @@ by `wrangler dev` on port 8792, three runs each:
 - [x] Red, unit: `tests/unit/video-probe-timing.test.ts`: the encoder probe does not run at module
       load, only after the first frame and an idle slot (coordinator decision on PR 93).
 - [x] Green: `src/share/video/index.ts` schedules the probe after the first frame, then idle time.
+- [x] Red, unit: `tests/unit/popover-resize.test.tsx`: a popover whose panel grows while open is placed
+      again, anchored and centered on its control; its ResizeObserver stops on close and unmount.
+      CI visual `w20-share-desktop` showed the share popover placed for its size before Save video
+      appeared (the probe now answers after the popover opens at mount).
+- [x] Green: `src/components/Popover/Popover.tsx` re-runs `place()` on panel resize while open
+      (coordinator decision on PR 93, edit scope T21a, T11b, T11c).
 - [x] Verify: `npm run verify`, `npm run test:e2e`, `npm run test:visual` with no baseline change.
 
 ## Result

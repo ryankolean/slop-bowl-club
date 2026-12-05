@@ -48,8 +48,20 @@ export function Popover({ id, open, label, anchor, onClose, children }: PopoverP
   const panel = useRef<HTMLDivElement>(null);
 
   // Layout snaps into place before paint; only opacity and scale animate.
+  // Content can grow while open (Save video appears once the encoder probe answers), so a size
+  // change places it again; the observer lives only while it is open.
   useLayoutEffect(() => {
-    if (open && shown && panel.current && anchor.current) place(panel.current, anchor.current);
+    const el = panel.current;
+    if (!open || !shown || !el || !anchor.current) return;
+    place(el, anchor.current);
+    if (typeof ResizeObserver !== "function") return;
+    const observer = new ResizeObserver(() => {
+      if (anchor.current) place(el, anchor.current);
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+    };
   }, [open, shown, anchor]);
 
   useModal(panel, open && shown, onClose);
