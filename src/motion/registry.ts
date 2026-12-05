@@ -165,6 +165,32 @@ export const masterReplay: MasterReplayFn = (root, bowl, opts) => {
   return tl;
 };
 
+/**
+ * Runs `fn` once the master replay is over: when its timeline completes (its natural end, a tap
+ * that finishes it, `finishAll()`, or a newer replay), or now when none is playing. Work that
+ * decodes images (the share cards) waits on this, so it never lands mid-replay.
+ */
+export function afterReplay(fn: () => void): void {
+  const tl = running.get("replay");
+  if (!tl || tl.paused() || tl.progress() >= 1) {
+    fn();
+    return;
+  }
+  let done = false;
+  const once = () => {
+    if (done) return;
+    done = true;
+    fn();
+  };
+  chain(tl, once);
+  // A replay killed without finishing (an unmount mid-replay) never completes.
+  const prev: unknown = tl.eventCallback("onInterrupt");
+  tl.eventCallback("onInterrupt", () => {
+    if (typeof prev === "function") (prev as () => void)();
+    once();
+  });
+}
+
 export function finishAll(): void {
   for (const tl of [...running.values(), ...exiting]) tl.progress(1);
   // A pick still waiting on its art jumps to its end state too; its entrance is then skipped.
