@@ -24,14 +24,24 @@ by `wrangler dev` on port 8792, three runs each:
 ## Steps
 
 - [x] First commit: the T21b wave, index and Owns rows, and this plan.
-- [ ] Red, unit: `tests/unit/card-art-gate.test.tsx`: a card keeps its photo `hidden` (a hidden lazy
+- [x] Red, unit: `tests/unit/card-art-gate.test.tsx`: a card keeps its photo `hidden` (a hidden lazy
       image never starts loading) until the bowl's art has decoded and two frames have passed, then
       shows it; the cap opens the gate when the bowl art never decodes. `src` stays set throughout,
       so the art-mode tests are untouched.
-- [ ] Red, unit: `tests/unit/router-preload.test.ts`: loading the router module on `/build` starts the
+- [x] Red, unit: `tests/unit/router-preload.test.ts`: loading the router module on `/build` starts the
       Build page chunk before anything renders; on `/` it does not.
-- [ ] Green: `src/components/IngredientCard/artGate.ts`, the `hidden` gate in `IngredientCard.tsx`
+- [x] Green: `src/components/IngredientCard/artGate.ts`, the `hidden` gate in `IngredientCard.tsx`
       and `.img[hidden]` in its CSS module; the initial-route preload in `src/router.ts`.
-- [ ] Measure: three local Lighthouse mobile runs per page on the production build; `npm run size`
+- [x] Measure: three local Lighthouse mobile runs per page on the production build; `npm run size`
       shows the initial JS unchanged.
 - [ ] Verify: `npm run verify`, `npm run test:e2e`, `npm run test:visual` with no baseline change.
+
+## Result
+
+Same setup, rebased on ae03f08, three runs each: `/` 96, 96, 96; `/build` 93, 94, 94 (LCP 3.1 s);
+`/s/` 91, 93, 92 (median 92). `/s/` has no grid, so the art gate does not help it; its remaining
+cost is main-thread time before the Reveal paints. Tried and dropped: deferring the steam
+timeline's first style read only moved the forced style recalculation to the next layout effect
+(ProteinMeter), with no score change. Patching the built Build chunk to skip the encoder probe gave
+`/s/` 93, 93, 93 on main and 93, 85, 93 with this branch, so the probe (deferred until after first
+paint, in `src/share/video/index.ts`) is the next fix; it was outside this task's Owns.
