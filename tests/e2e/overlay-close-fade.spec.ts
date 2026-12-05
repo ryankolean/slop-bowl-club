@@ -113,11 +113,26 @@ test("a scrim tap fades the popover and its scrim out instead of snapping", asyn
 test("a real browser Back still finishes running motion", async ({ page }) => {
   const errors = watch(page);
   await openPopover(page);
+  // Close, then open again with the clock held: the open fades now sit at their start, running.
+  await page.keyboard.press("Escape");
+  await page.clock.runFor(SETTLE_MS);
+  await expect(panel(page)).toHaveCount(0);
+  await page
+    .getByTestId("bowl-svg")
+    .getByRole("button", { name: /jasmine/i })
+    .focus();
+  await page.keyboard.press("Enter");
+  await expect(panel(page)).toBeVisible();
+  expect(await opacity(page, "panel")).toBeLessThan(1);
+
   const before = await pops(page);
   await page.goBack();
   await expect.poll(() => pops(page), { message: "the user's Back landed" }).toBe(before + 1);
-  // The clock stays paused, so the close fade the Back starts can only end through `finishAll()`
-  // on that Back; the popover unmounts when its fade completes.
-  await expect(panel(page)).toHaveCount(0);
+  // No clock time has passed. Without `finishAll()` on the Back, the close fade would take over
+  // from the open fade's start and leave the popover faint; with it the open fade lands at 1
+  // first. Whether the close fade that the Back's own popstate starts is finished too depends on
+  // listener order, so the popover is either fully opaque or already gone.
+  const after = await opacity(page, "panel");
+  expect(after === null || after === 1, `popover opacity ${String(after)}`).toBe(true);
   expect(errors).toEqual([]);
 });

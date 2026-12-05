@@ -12,15 +12,23 @@ import { createHistory } from "../../src/platform/history.ts";
 // all after `back()` has returned (checked in both engines for this task).
 
 let nav: EventTarget | null;
+let entries = 0;
+// Chromium and WebKit order; the other order is checked too, so the fix does not lean on it.
+let popstateFirst = false;
 
 function traverse(state: unknown): void {
-  if (nav) {
-    nav.dispatchEvent(Object.assign(new Event("navigate"), { navigationType: "traverse" }));
-    nav.dispatchEvent(
+  const cec = () => {
+    nav?.dispatchEvent(
       Object.assign(new Event("currententrychange"), { navigationType: "traverse" }),
     );
+  };
+  if (nav) {
+    Reflect.set(nav, "currentEntry", { key: String(++entries) });
+    nav.dispatchEvent(Object.assign(new Event("navigate"), { navigationType: "traverse" }));
+    if (!popstateFirst) cec();
   }
   window.dispatchEvent(new PopStateEvent("popstate", { state }));
+  if (popstateFirst) cec();
 }
 
 /** `history.back()` lands on the state below the top entry, after the call returns. */
@@ -43,6 +51,7 @@ function fakeBack(): () => Promise<void> {
 }
 
 beforeEach(() => {
+  popstateFirst = false;
   window.history.replaceState({ step: "base" }, "", "/build");
   nav = new EventTarget();
   Reflect.set(window, "navigation", nav);
@@ -111,6 +120,38 @@ describe.each([
     h.pop();
     await settled();
     onNavigate.mockClear();
+    traverse(window.history.state);
+    expect(onNavigate).toHaveBeenCalled();
+  });
+  it("leaves motion running when popstate comes before currententrychange", async () => {
+    popstateFirst = true;
+    const settled = fakeBack();
+    const h = createHistory();
+    const onNavigate = vi.fn();
+    watchNavigation(onNavigate);
+    h.push("sheet", () => undefined);
+    onNavigate.mockClear();
+    h.pop();
+    await settled();
+    expect(onNavigate).not.toHaveBeenCalled();
+    traverse(window.history.state);
+    expect(onNavigate).toHaveBeenCalled();
+  });
+
+  it("finishes motion on a user Back that lands while the app's own Back is queued", async () => {
+    const settled = fakeBack();
+    const h = createHistory();
+    const onNavigate = vi.fn();
+    watchNavigation(onNavigate);
+    h.push("sheet", () => undefined);
+    h.push("sheet", () => undefined);
+    onNavigate.mockClear();
+    // Two closes in a row, then a user Back: three traverses in the order they started.
+    h.pop();
+    await settled();
+    h.pop();
+    await settled();
+    expect(onNavigate).not.toHaveBeenCalled();
     traverse(window.history.state);
     expect(onNavigate).toHaveBeenCalled();
   });

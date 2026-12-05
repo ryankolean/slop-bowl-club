@@ -12,19 +12,14 @@ type Marker = { session: string; id: number; kind: Kind };
 
 const KEY = "sbc";
 
-// The app's own Backs, shared with `src/motion/navigation.ts` so a UI close does not finish motion
-// the way a user Back does (T25e). A Back is pending from `history.back()` until its popstate,
-// which the browser fires after `currententrychange`; the popstate itself is remembered, since
-// either popstate listener may run first.
-let pendingOwnBacks = 0;
-const ownPops = new WeakSet<Event>();
+// Every `history.back()` the app has made to close an overlay from inside (Esc, a scrim tap, the
+// swipe), so `src/motion/navigation.ts` can match each to the traverse it causes and leave motion
+// running there, while a user Back or Forward still finishes it (T25e, SUMMIT-538).
+let ownBacksIssued = 0;
 
-/**
- * True for the traverse the app's own `history.back()` caused: while one is pending, or for the
- * popstate it ended with.
- */
-export function isOwnBack(e?: Event): boolean {
-  return pendingOwnBacks > 0 || (e !== undefined && ownPops.has(e));
+/** How many own Backs this page load has started. Traverses land in the order they start. */
+export function ownBackCount(): number {
+  return ownBacksIssued;
 }
 
 function browser(): Window | null {
@@ -55,8 +50,6 @@ export function createHistory(): HistoryAdapter {
   w?.addEventListener("popstate", (e: PopStateEvent) => {
     if (ownBacks > 0) {
       ownBacks--;
-      pendingOwnBacks--;
-      ownPops.add(e);
       return;
     }
     // The browser landed below every entry whose id is higher than the one it now shows.
@@ -84,7 +77,7 @@ export function createHistory(): HistoryAdapter {
       if (!top || !w) return;
       if (ourId(w.history.state, session) !== top.id) return;
       ownBacks++;
-      pendingOwnBacks++;
+      ownBacksIssued++;
       w.history.back();
     },
     replaceStep(step: BuilderStep) {

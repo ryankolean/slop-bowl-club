@@ -11,8 +11,9 @@
 // The app's own Back is not navigation input either. Closing an overlay from inside the app (Esc,
 // a scrim tap, the swipe) pops its entry with `history.back()`, and finishing motion on that
 // traverse snapped the Popover close and Scrim fades to their end (T25e, SUMMIT-538). The history
-// adapter marks those Backs; a user Back or Forward still finishes motion.
-import { isOwnBack } from "../platform/history.ts";
+// adapter counts those Backs, and each traverse claims the oldest one not yet matched: traverses
+// land in the order they start, so a user Back or Forward finds none left and still finishes motion.
+import { ownBackCount } from "../platform/history.ts";
 
 type Entry = { url: string; step: unknown };
 
@@ -29,20 +30,58 @@ function realChange(type: unknown, before: Entry, after: Entry): boolean {
   return before.step !== undefined && after.step !== before.step;
 }
 
+function entryKey(nav: EventTarget): unknown {
+  const entry: unknown = Reflect.get(nav, "currentEntry");
+  return typeof entry === "object" && entry !== null ? Reflect.get(entry, "key") : undefined;
+}
+
 export function watchNavigation(onNavigate: () => void): void {
   if (typeof window === "undefined") return;
-  window.addEventListener("popstate", (e) => {
-    if (!isOwnBack(e)) onNavigate();
+  let matched = ownBackCount();
+  const claim = (): boolean => {
+    if (ownBackCount() <= matched) return false;
+    matched++;
+    return true;
+  };
+  // A page restored from the back/forward cache can have lost a traverse it was waiting for.
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) matched = ownBackCount();
   });
-  // Older browsers have no Navigation API.
+  // Older browsers have no Navigation API: one popstate per traverse.
   const nav: unknown = Reflect.get(window, "navigation");
-  if (!(nav instanceof EventTarget)) return;
+  if (!(nav instanceof EventTarget)) {
+    window.addEventListener("popstate", () => {
+      if (!claim()) onNavigate();
+    });
+    return;
+  }
+  // With it, a traverse fires both `currententrychange` and `popstate` (in that order in Chromium
+  // and WebKit). Whichever comes first claims for the traverse, and the other, landing on the same
+  // entry, reuses that answer, so one traverse never claims twice.
+  let decided: { key: unknown; own: boolean } | null = null;
+  const ownTraverse = (): boolean => {
+    const key = entryKey(nav);
+    if (decided !== null && decided.key === key) {
+      const { own } = decided;
+      decided = null;
+      return own;
+    }
+    decided = { key, own: claim() };
+    return decided.own;
+  };
+  window.addEventListener("popstate", () => {
+    if (!ownTraverse()) onNavigate();
+  });
   let last = current();
   nav.addEventListener("currententrychange", (e) => {
     const before = last;
     last = current();
     const type: unknown = Reflect.get(e, "navigationType");
-    if (type === "traverse" && isOwnBack()) return;
+    if (type === "traverse") {
+      if (!ownTraverse()) onNavigate();
+      return;
+    }
+    decided = null;
     if (realChange(type, before, last)) onNavigate();
   });
 }
