@@ -92,6 +92,11 @@
   opacity: 1;
 }
 
+/* The art gate (artGate.ts) hides the photo until the bowl has painted; hidden lazy images never load. */
+.img[hidden] {
+  display: none;
+}
+
 /* Shimmer while the photo loads; the box already has its final size, so nothing shifts. */
 .card[data-art="loading"] .art::after {
   position: absolute;
