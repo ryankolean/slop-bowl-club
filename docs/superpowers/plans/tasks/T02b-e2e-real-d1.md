@@ -17,14 +17,14 @@ The e2e Worker (`npm run dev:worker`, started by Playwright's `webServer`) runs 
 
 ## Steps
 
-- [ ] Red: a new real-API spec (`tests/e2e/community.spec.ts`) publishes from the Reveal, rates on `/b/<id>`, and looks for the bowl in its family's feed and leaderboard; it fails on main (no tables: the publish never lands on `/b/`).
-- [ ] `playwright.config.ts` `webServer`: `npm run db:migrate:local && npm run dev:worker`.
-- [ ] `.github/workflows/ci.yml` `e2e` job: a "Apply local D1 migrations" step before `npm run test:e2e`.
-- [ ] `tests/e2e/support/community.ts`: unique bowls, the per-test client fixture, API publish and cleanup.
-- [ ] `published.spec.ts` and `feed.spec.ts` move to the real API; the pagination test keeps its stub.
-- [ ] `tests/e2e/share/server.ts`: the header comment no longer says the tables are missing.
-- [ ] Green: the new spec passes `--repeat-each=10` on Chromium and WebKit; `npm run test:e2e` passes twice in a row on the same local database.
+- [x] Red: a new real-API spec (`tests/e2e/community.spec.ts`) publishes from the Reveal, rates on `/b/<id>`, and looks for the bowl in its family's feed and leaderboard; it fails on main (no tables: the publish never lands on `/b/`).
+- [x] `playwright.config.ts` `webServer`: `npm run db:migrate:local && npm run dev:worker`.
+- [x] `.github/workflows/ci.yml` `e2e` job: a "Apply local D1 migrations" step before `npm run test:e2e`.
+- [x] `tests/e2e/support/community.ts`: unique bowls, the per-test client fixture, API publish and cleanup.
+- [x] `published.spec.ts` and `feed.spec.ts` move to the real API; the pagination test keeps its stub.
+- [x] `tests/e2e/share/server.ts`: the header comment no longer says the tables are missing.
+- [x] Green: the new spec passes `--repeat-each=10` on Chromium and WebKit; `npm run test:e2e` passes twice in a row on the same local database.
 
 ## Verify
 
-- [ ] `npm run verify`, `npm run test:e2e` (twice), `npm run test:visual`; CI e2e, visual and contract-guard green, with the migration lines in the e2e log.
+- [x] `npm run verify`, `npm run test:e2e` (twice), `npm run test:visual`; CI e2e, visual and contract-guard green, with the migration lines in the e2e log.
