@@ -48,13 +48,9 @@
   line-height: 1.1;
 }
 
+/* Focused by the page on load (tabindex -1, not a Tab stop), as the Reveal's name is: no ring. */
 .name:focus {
   outline: none;
-}
-
-.name:focus-visible {
-  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
-  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 .meta {
