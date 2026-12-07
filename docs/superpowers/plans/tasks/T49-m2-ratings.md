@@ -10,8 +10,8 @@ Branch `t49-m2-ratings`. Contracts: [C4](../../../factory/contracts.md) (`score.
 
 ## Steps
 
-- [ ] **Step 1:** baseline `npm run verify` on the untouched branch (green).
-- [ ] **Step 2:** failing tests first:
+- [x] **Step 1:** baseline `npm run verify` on the untouched branch (green).
+- [x] **Step 2:** failing tests first:
   - `tests/unit/score.test.ts`: the prior with no votes, the exact formula, many votes converge to their mean, one 5-spoon vote ranks below forty 4.6 votes. The C4 contract test `tests/contract/score.test.ts` turns from expected-fail to pass.
   - `tests/worker/ratings.test.ts`:
     - a first rating answers 200 with `{ id, avg, count, score, mine }`, stores the `ratings` row under the HMAC voter hash, adds stars and one vote to `bowls`, stores `score = bayesScore(sum, count)` and adds to today's `rating_daily` row;
@@ -25,9 +25,9 @@ Branch `t49-m2-ratings`. Contracts: [C4](../../../factory/contracts.md) (`score.
     - a rating counts one `rating` event and its rows in today's `quota`;
     - `GET /api/bowls/:id` then shows the caller's stars.
   - `tests/worker/router.test.ts`: the rating route leaves the 501 list.
-- [ ] **Step 3:** `src/lib/score.ts` (stub flag deleted).
-- [ ] **Step 4:** `worker/m2/ratings.ts` (stub flag deleted).
-- [ ] **Step 5:** `npm run verify`, `npm run test:e2e`, PR with evidence.
+- [x] **Step 3:** `src/lib/score.ts` (stub flag deleted).
+- [x] **Step 4:** `worker/m2/ratings.ts` (stub flag deleted).
+- [x] **Step 5:** `npm run verify`, `npm run test:e2e`, PR with evidence.
 
 ## Decisions
 
