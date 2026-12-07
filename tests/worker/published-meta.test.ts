@@ -68,9 +68,7 @@ describe("GET /b/:id", () => {
     expect(description.startsWith(meta?.description.slice(0, 20) ?? "?")).toBe(true);
     expect(description).toContain("kcal");
     expect(description).toContain("Rated 4.4 of 5 spoons from 38 ratings.");
-    expect(content(html, "property", "og:image")).toBe(
-      `${ORIGIN}/img/v${ART_VERSION}/${CODE}.jpg`,
-    );
+    expect(content(html, "property", "og:image")).toBe(`${ORIGIN}/img/v${ART_VERSION}/${CODE}.jpg`);
     expect(content(html, "name", "robots")).toBe("noindex");
     expect(res.headers.get("x-robots-tag")).toBe("noindex");
     expect(res.headers.get("cache-control")).toBe("no-store");

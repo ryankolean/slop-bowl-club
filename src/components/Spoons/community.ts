@@ -14,6 +14,7 @@ import type { Allergen, Diet, ProteinFamily } from "../../contracts/domain.ts";
 import { getPlatform } from "../../platform/index.ts";
 import type { StorageAdapter } from "../../platform/types.ts";
 import { getTurnstileToken } from "../../share/index.ts";
+import { cachedBowl, primeBowl } from "./cache.ts";
 
 export type Stars = RateBody["stars"];
 /** GET /api/bowls/:id: the feed card plus the caller's own stars (null when not rated). */
@@ -90,7 +91,12 @@ export function parseBowl(v: unknown): BowlRes | null {
     family: family as ProteinFamily,
     diet: diet as Diet,
     allergens: allergens as Allergen[],
-    macros: { kcal: kcal as number, protein: protein as number, carbs: carbs as number, fat: fat as number },
+    macros: {
+      kcal: kcal as number,
+      protein: protein as number,
+      carbs: carbs as number,
+      fat: fat as number,
+    },
     avg: avg as number,
     count: count as number,
     score: score as number,
@@ -123,18 +129,6 @@ async function body(res: Response): Promise<unknown> {
 
 export type GetResult = { ok: true; bowl: BowlRes } | { ok: false; reason: "not_found" | "failed" };
 
-// A bowl read once is kept for this page, so Back to it paints without a second request. The w16
-// fixture primes it too, so the fixture never calls the API.
-const cache = new Map<string, BowlRes>();
-
-export function primeBowl(bowl: BowlRes): void {
-  cache.set(bowl.id, bowl);
-}
-
-export function cachedBowl(id: string): BowlRes | undefined {
-  return cache.get(id);
-}
-
 export async function getBowl(id: string, d: CommunityDeps = browserDeps()): Promise<GetResult> {
   if (!ID.test(id)) return { ok: false, reason: "not_found" };
   let res: Response;
@@ -147,7 +141,7 @@ export async function getBowl(id: string, d: CommunityDeps = browserDeps()): Pro
   if (!res.ok) return { ok: false, reason: "failed" };
   const bowl = parseBowl(await body(res));
   if (!bowl) return { ok: false, reason: "failed" };
-  cache.set(id, bowl);
+  primeBowl(bowl);
   return { ok: true, bowl };
 }
 
@@ -188,8 +182,9 @@ export async function rateBowl(
     if (!res.ok) return null;
     const out = parseRate(await body(res));
     if (!out) return null;
-    const held = cache.get(id);
-    if (held) cache.set(id, { ...held, avg: out.avg, count: out.count, score: out.score, mine: out.mine });
+    const held = cachedBowl(id);
+    if (held)
+      primeBowl({ ...held, avg: out.avg, count: out.count, score: out.score, mine: out.mine });
     return out;
   } catch {
     return null;

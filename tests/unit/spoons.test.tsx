@@ -18,8 +18,9 @@ function pressed(): number[] {
 }
 
 function filled(): string[] {
-  return Array.from(document.querySelectorAll("[data-spoon-fill]"), (el) =>
-    el.getAttribute("data-filled") ?? "",
+  return Array.from(
+    document.querySelectorAll("[data-spoon-fill]"),
+    (el) => el.getAttribute("data-filled") ?? "",
   );
 }
 

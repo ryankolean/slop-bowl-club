@@ -1,9 +1,8 @@
 export { Spoons, SPOONS_COPY, type SpoonsProps } from "./Spoons.tsx";
+export { cachedBowl, primeBowl } from "./cache.ts";
 export {
   anonId,
-  cachedBowl,
   getBowl,
-  primeBowl,
   publishBowl,
   rateBowl,
   type BowlRes,

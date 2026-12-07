@@ -85,7 +85,10 @@ describe("publish", () => {
     expect(tokens).toEqual([["publish", BOWL.code]]);
     expect(calls[0]?.url).toBe("/api/bowls");
     expect(calls[0]?.init?.method).toBe("POST");
-    expect(JSON.parse(calls[0]?.init?.body as string)).toEqual({ code: BOWL.code, turnstile: "tok" });
+    expect(JSON.parse(calls[0]?.init?.body as string)).toEqual({
+      code: BOWL.code,
+      turnstile: "tok",
+    });
     expect(headerOf(calls[0], HEADERS.anonId)).toBe(UUID);
     expect(calls[0]?.url).not.toContain(UUID);
   });

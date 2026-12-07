@@ -242,9 +242,7 @@ function PublishedBowl({ view, onRated }: { view: Loaded; onRated: (s: BowlRes) 
             bowl[step].map((pick, i) => (
               <li key={`${step}-${pick.id}`} className={styles["line"]}>
                 <span>{ingredientById(pick.id)?.name ?? pick.id}</span>
-                <span className={styles["qty"]}>
-                  {(derived.grams[step][i] ?? 0) * servings} g
-                </span>
+                <span className={styles["qty"]}>{(derived.grams[step][i] ?? 0) * servings} g</span>
               </li>
             )),
           )}

@@ -3,7 +3,9 @@
 // the page's bowl cache, and the fixture never calls the API.
 import { BAYES } from "../../contracts/constants.ts";
 import type { Fixture } from "../../contracts/ui.ts";
-import { primeBowl, type BowlRes } from "../../components/Spoons/index.ts";
+// The cache module only, not the Spoons index: the visual harness loads fixtures in Node.
+import { primeBowl } from "../../components/Spoons/cache.ts";
+import type { BowlRes } from "../../components/Spoons/community.ts";
 import { ARCHETYPES } from "../../data/index.ts";
 import { encode } from "../../lib/codec.ts";
 import { deriveBowl } from "../../lib/derive.ts";
