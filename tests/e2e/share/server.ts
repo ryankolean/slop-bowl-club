@@ -1,8 +1,8 @@
 // T36: the share harness page (tests/e2e/share/) on its own Vite dev server, a fake Turnstile
 // script, and a stand-in for the C11 image routes. Shared by preview-upload.spec.ts and
-// degraded.spec.ts. The e2e Worker runs without migrated D1 tables and the real Turnstile check
-// needs Cloudflare's siteverify, so the routes are stubbed here to the C11 contract; the Worker
-// side of C11 is covered in tests/worker/img.test.ts.
+// degraded.spec.ts. The e2e Worker runs on migrated local D1 (T02b), but these tests need to set
+// which keys are stored or deny-listed and to see each upload's bytes, so the routes are stubbed
+// here to the C11 contract; the Worker side of C11 is covered in tests/worker/img.test.ts.
 import type { Page, Route } from "@playwright/test";
 import { createServer, type ViteDevServer } from "vite";
 import { HEADERS, PREVIEW } from "../../../src/contracts/constants.ts";

@@ -73,8 +73,10 @@ export default defineConfig({
       },
     },
   ],
+  // The local D1 needs its tables before the Worker serves the M2 routes (T02b). Applying the
+  // migrations is idempotent, and the database in .wrangler/state is kept between runs.
   webServer: {
-    command: "npm run dev:worker",
+    command: "npm run db:migrate:local && npm run dev:worker",
     url: "http://localhost:8787/api/health",
     reuseExistingServer: !isCI,
     timeout: 120_000,
