@@ -12,7 +12,7 @@
 :root{
   --c-surface:#f6f1e7;--c-card:#fffdf8;--c-ink:#2a2118;--c-ink-2:#5f5346;--c-accent:#b8401a;--c-accent-ink:#fff;
   --c-focus:#1d5fd1;--c-danger:#b3261e;--yolk:#e8a33d;--leaf:#4f7d3a;
-  --c-allergen-peanut:#9a6416;--c-allergen-sesame:#8a7012;--c-allergen-dairy:#2f6fb3;--c-allergen-gluten:#a0670f;
+  --c-allergen-peanut:#9a6416;--c-allergen-egg:#9a7a00;--c-allergen-soy:#55731b;--c-allergen-sesame:#8a7012;--c-allergen-dairy:#2f6fb3;--c-allergen-gluten:#a0670f;
   --f:"M PLUS Rounded 1c",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
   --r-card:12px;--r-pill:999px;--shadow-table:2px 4px 12px rgb(42 33 24 / .18);
 }
@@ -65,7 +65,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 .cards{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 /* Tags */
 .tags{display:flex;gap:6px;flex-wrap:wrap}
-.tag{display:inline-flex;align-items:center;gap:5px;min-height:24px;padding:2px 9px 2px 6px;border-radius:var(--r-pill);background:var(--c-card);border:1.5px solid var(--b);font:700 12px/1 var(--f);color:var(--c-ink)}
+.tag{display:inline-flex;align-items:center;gap:5px;min-height:24px;padding:2px 9px 2px 6px;border-radius:var(--r-pill);background:var(--c-card);border:1.5px solid rgb(95 83 70/.25);border-left:4px solid var(--b);font:700 12px/1 var(--f);color:var(--c-ink)}
 .tag svg{width:16px;height:16px}
 /* Toast */
 .toast{background:var(--c-ink);color:var(--c-surface);border-radius:var(--r-pill);padding:10px 16px;font-weight:700;font-size:14px;display:inline-block}
@@ -92,7 +92,10 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 .share{width:150px;aspect-ratio:9/16;background:var(--c-surface);border-radius:10px;box-shadow:var(--shadow-table);display:flex;flex-direction:column;align-items:center;padding:12px 10px;gap:6px;position:relative}
 .share .nm{font-weight:900;font-size:15px;line-height:1.05;text-align:center}
 .share .nums{font-weight:700;font-size:9px}
-.share .foot{margin-top:auto;display:flex;justify-content:space-between;width:100%;align-items:center;font-size:7px;font-weight:700;color:var(--c-ink-2)}
+.share .foot{margin-top:auto;display:flex;justify-content:space-between;gap:4px;width:100%;align-items:center;font-size:5.5px;font-weight:700;color:var(--c-ink-2);white-space:nowrap}
+.share .ingr{font-size:7px;color:var(--c-ink-2);text-align:center}
+.share .legend{font-size:6px;color:var(--c-ink-2)}
+.tag.mini{font-size:7px;min-height:12px;padding:1px 5px;border-left-width:3px}
 .share .foot img{height:9px}
 .note{background:rgb(232 163 61/.18);border-radius:10px;padding:10px 14px;font-size:13px;margin:12px 0}
 .tbl{width:100%;border-collapse:collapse;font-size:14px;background:var(--c-card);border-radius:var(--r-card);overflow:hidden}
@@ -110,7 +113,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 
 <h1>Brand examples</h1>
 <p class="lede">Companion to <a href="../brand-guidelines.md">brand-guidelines.md</a> and the <a href="../brand-hub/index.html">brand hub</a>. Part one shows what goes on the website and what stays off it. Part two shows each creative element and how it moves. Press Replay on any element. Tick "Show reduced motion" to see what people with reduced motion get.</p>
-<p class="note"><b>Food is drawn as vector stand-ins.</b> The flat shapes with one white highlight show where the art goes and how it moves. The painted art replaces them after the style test. Timings come from the spec's Motion vocabulary and Animation choreography, and the demos run them as written.</p>
+<p class="note"><b>Food is drawn as vector stand-ins.</b> The flat shapes with one white highlight show where the art goes and how it moves. The painted art replaces them after the style test. Every number here matches the Durations and easing table in the guide: the spec sets some, and the guide sets the rest where the spec leaves them to the builder.</p>
 
 <h2><img src="../assets/logos/mark-mono.svg" alt="">Part one: include, leave out</h2>
 <p class="muted">Each pair is one decision. The left frame is what ships. The right frame is a mistake that is easy to make, with the reasons listed under it.</p>
@@ -151,15 +154,15 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
     <div>
       <span class="verdict yes">Include</span>
       <div class="cards">
-        <div class="card sel"><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#hero-chicken"/></svg><span class="check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div class="meta"><div class="nm">Chicken thigh</div><div class="mac">210 kcal · 26 g P</div></div></div>
-        <div class="card"><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#hero-tofu"/></svg><div class="meta"><div class="nm">Crispy tofu</div><div class="mac">180 kcal · 17 g P</div></div></div>
+        <div class="card sel"><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#hero-chicken"/></svg><span class="check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div class="meta"><div class="nm">Chicken thigh</div><div class="mac">160 g · 286 kcal · 40 g P</div></div></div>
+        <div class="card"><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#hero-tofu"/></svg><div class="meta"><div class="nm">Crispy tofu</div><div class="mac">+160 g · 230 kcal</div></div></div>
       </div>
-      <ul class="why"><li>The painted hero fills the top edge to edge.</li><li>Selected means a 2 px terracotta ring and a check, nothing else.</li><li>The name is in 800 and the macros are in ink-2.</li></ul>
+      <ul class="why"><li>The top is the painted food on painted linen, full bleed, so cards and bowl sit on one table.</li><li>Grams and macros are for the selected portion; unselected cards show what they would add.</li><li>Selected means a 2 px terracotta ring and a check, nothing else.</li><li>The name is in 800 and the macros are in ink-2.</li></ul>
     </div>
     <div class="bad">
       <span class="verdict no">Leave out</span>
       <div class="cards">
-        <div class="card" style="background:var(--c-accent);color:#fff;border-radius:2px;box-shadow:0 8px 20px rgb(0 0 0/.35)"><svg class="art" viewBox="0 0 100 100" style="filter:saturate(1.8) contrast(1.3)" aria-hidden="true"><use href="#hero-chicken"/></svg><div class="meta"><div class="nm" style="text-transform:uppercase;font-family:Impact,sans-serif;font-weight:400">CHICKEN THIGH</div><div class="mac" style="color:#ffd9c9">210kcal 26gP</div></div></div>
+        <div class="card" style="background:var(--c-accent);color:#fff;border-radius:2px;box-shadow:0 8px 20px rgb(0 0 0/.35)"><svg class="art" viewBox="0 0 100 100" style="filter:saturate(1.8) contrast(1.3)" aria-hidden="true"><use href="#hero-chicken"/></svg><div class="meta"><div class="nm" style="text-transform:uppercase;font-family:Impact,sans-serif;font-weight:400">CHICKEN THIGH</div><div class="mac" style="color:#ffd9c9">286kcal 40gP</div></div></div>
         <div class="card" style="opacity:.4"><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#hero-tofu"/></svg><div class="meta"><div class="nm">Crispy tofu</div><div class="mac">Unavailable</div></div></div>
       </div>
       <ul class="why"><li>A terracotta-filled card, square corners and a heavy shadow.</li><li>Over-saturated art, and caps in a second typeface.</li><li>A card greyed out silently. The spec says cards never go silently disabled, so give feedback instead.</li></ul>
@@ -179,7 +182,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
         <span class="tag" style="--b:var(--c-allergen-dairy)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M9.5 3v3L7 10v10a1 1 0 001 1h8a1 1 0 001-1V10l-2.5-4V3"/></svg>Dairy</span>
         <span class="tag" style="--b:var(--c-allergen-gluten)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V8M12 8c-2-1-3-3-3-5 2 0 3 2 3 5zm0 0c2-1 3-3 3-5-2 0-3 2-3 5zm0 5c-2-1-3.5-2.5-3.5-4.5 2 0 3.5 1.5 3.5 4.5zm0 0c2-1 3.5-2.5 3.5-4.5-2 0-3.5 1.5-3.5 4.5z"/></svg>Gluten</span>
       </div>
-      <ul class="why"><li>A neutral pill, an ink label and a 2 px rounded line icon.</li><li>The allergen color is only the border, as the spec's 3:1 rule requires.</li></ul>
+      <ul class="why"><li>A neutral pill, an ink label and a 2 px rounded line icon.</li><li>The allergen color is only the left border, as the spec's tag-contrast rule requires.</li></ul>
     </div>
     <div class="bad">
       <span class="verdict no">Leave out</span>
@@ -188,7 +191,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
         <span class="tag" style="--b:transparent;background:var(--yolk);color:#fff">Egg</span>
         <span class="tag" style="--b:transparent;background:radial-gradient(circle at 35% 35%,#f7d9a0,#c98a2e);color:var(--c-ink)">Sesame (painted)</span>
       </div>
-      <ul class="why"><li>Filled color pills with white text fail contrast (white on yolk is 1.9:1).</li><li>Painted icons. Icons stay vector line icons.</li></ul>
+      <ul class="why"><li>Filled color pills with white text fail contrast (white on yolk is 2.2:1).</li><li>Painted icons. Icons stay vector line icons.</li></ul>
     </div>
   </div>
 </section>
@@ -200,12 +203,14 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
     <div><span class="verdict yes">Include</span>
       <p><span class="toast">Bowl's full, chef.</span></p>
       <p><span class="toast">Named it: Spicy mayo.</span></p>
+      <p class="small"><b>This bowl hit the floor.</b> <span class="btn btn-s" style="padding:6px 12px;font-size:12px">Build your own</span></p>
       <p class="small">About 980 kcal. A big bowl.</p>
       <ul class="why"><li>Short, dry and warm. The joke lands on the last word.</li><li>Numbers are approximate and never judged.</li></ul>
     </div>
     <div class="bad"><span class="verdict no">Leave out</span>
       <p><span class="toast" style="background:var(--c-danger)">ERROR: Max 4 vegetables allowed!!!</span></p>
       <p><span class="toast">Congratulations! You've unlocked Spicy Mayo!</span></p>
+      <p class="small">Invalid share code. Please try again.</p>
       <p class="small">Whoa, that's way too many calories.</p>
       <ul class="why"><li>Error-speak, caps and exclamation pile-ups.</li><li>Game-unlock hype.</li><li>Food shaming.</li></ul>
     </div>
@@ -220,11 +225,13 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
       <div style="display:flex;justify-content:center"><div class="share">
         <svg viewBox="0 0 200 200" style="width:100%" aria-hidden="true"><use href="#bowl-full"/></svg>
         <div class="nm">The Gochujang Goblin</div>
-        <div class="nums">880 kcal · 46 P · 92 C · 31 F <span class="muted" style="font-weight:400">approx.</span></div>
-        <div class="tags" style="gap:3px;justify-content:center"><span class="tag" style="--b:var(--c-allergen-sesame);font-size:7px;min-height:12px;padding:1px 5px">Sesame</span><span class="tag" style="--b:var(--c-allergen-gluten);font-size:7px;min-height:12px;padding:1px 5px">Gluten</span></div>
-        <div class="foot"><img src="../assets/logos/logo-horizontal.svg" alt=""><span>/s/x7Qa</span></div>
+        <div class="ingr">jasmine rice · chicken thigh · broccoli · gochujang mayo</div>
+        <div class="nums">775 kcal · 47 P · 52 C · 41 F <span class="muted" style="font-weight:400">approx.</span></div>
+        <div class="tags" style="gap:3px;justify-content:center"><span class="tag mini" style="--b:var(--c-allergen-egg)">Egg</span><span class="tag mini" style="--b:var(--c-allergen-soy)">Soy</span><span class="tag mini" style="--b:var(--c-allergen-gluten)">Gluten</span><span class="tag mini" style="--b:var(--c-allergen-sesame)">Sesame</span></div>
+        <div class="legend">Contains egg, soy, gluten, sesame</div>
+        <div class="foot"><img src="../assets/logos/logo-horizontal.svg" alt=""><span>slop-bowl-club.ryan-kolean.workers.dev/s/x7Qa</span></div>
       </div></div>
-      <ul class="why"><li>Cream ground and the painted bowl with one table shadow.</li><li>The name in Black, macros on one line, allergens as vector tags.</li><li>The lockup bottom-left and the URL bottom-right, so the image works without a caption.</li></ul>
+      <ul class="why"><li>Cream ground and the painted bowl with one table shadow.</li><li>The name in Black, the ingredients, macros on one line, allergen tags with the legend strip.</li><li>The horizontal lockup bottom-left and the full URL bottom-right, so the image works when an app drops the caption.</li></ul>
     </div>
     <div class="bad"><span class="verdict no">Leave out</span>
       <div style="display:flex;justify-content:center"><div class="share tex" style="background:var(--c-accent)">
@@ -247,29 +254,78 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
       <p class="small muted">The wedge mark is the only device. It appears in the favicon, as a section head and as the loading mark. Everything else is type, space and food.</p>
     </div>
     <div class="bad"><span class="verdict no">Leave out</span>
-      <h3 style="font-size:22px;background:repeating-radial-gradient(circle at 10px 10px,#e8a33d 0 2px,transparent 2px 12px);padding:8px;border-radius:8px">About Slop Bowl Club ✦ ✦ ✦</h3>
-      <ul class="why"><li>Confetti, sparkles, dotted patterns and stickers.</li><li>Any motif other than the wedge bowl.</li></ul>
+      <h3 style="font-size:22px;background:repeating-radial-gradient(circle at 10px 10px,#e8a33d 0 2px,transparent 2px 12px);padding:8px;border-radius:8px">About Slop Bowl Club</h3>
+      <ul class="why"><li>Confetti, sparkles, dotted patterns and stickers behind type.</li><li>Any motif other than the wedge bowl.</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 7 Reveal -->
+<section class="pair">
+  <h3>7. Reveal screen</h3>
+  <div class="pair-grid">
+    <div><span class="verdict yes">Include</span>
+      <div class="phone"><div class="ph-in" style="gap:8px">
+        <svg viewBox="0 0 200 200" style="width:62%;margin:0 auto;transform:rotate(4deg)" aria-hidden="true"><use href="#bowl-full"/></svg>
+        <p class="hl" style="font-size:24px;text-align:center">The Gochujang Goblin</p>
+        <div class="small" style="text-align:center;font-weight:700">775 kcal · 47 P · 52 C · 41 F <span class="muted" style="font-weight:400">approx.</span></div>
+        <div class="tags" style="justify-content:center"><span class="tag" style="--b:var(--c-allergen-egg)">Egg</span><span class="tag" style="--b:var(--c-allergen-soy)">Soy</span><span class="tag" style="--b:var(--c-allergen-gluten)">Gluten</span><span class="tag" style="--b:var(--c-allergen-sesame)">Sesame</span></div>
+        <div style="background:var(--c-card);border-radius:12px;padding:10px 12px;font-size:12px;box-shadow:var(--shadow-table)">jasmine rice 150 g · chicken thigh 160 g · broccoli 120 g · gochujang mayo 40 g</div>
+        <div class="btn-row" style="margin-top:auto"><span class="btn btn-p">Share image</span><span class="btn btn-s">Share link</span></div>
+      </div></div>
+      <ul class="why"><li>The bowl is the hero, the name slams in Black, the numbers sit under it.</li><li>One primary action (Share image); the rest are quiet secondaries and links.</li><li>Grams for each pick, as the spec computes them.</li></ul>
+    </div>
+    <div class="bad"><span class="verdict no">Leave out</span>
+      <div class="phone"><div class="ph-in" style="gap:8px;background:#2a2118;color:#fff">
+        <p class="hl grad" style="font-size:26px;text-align:center">LEVEL UP! GOBLIN UNLOCKED</p>
+        <div style="text-align:center;font:900 40px Impact,sans-serif;color:#e8a33d">A+</div>
+        <div class="small" style="text-align:center;color:#e8a33d">Health score: 62/100. Try fewer carbs!</div>
+        <svg viewBox="0 0 200 200" style="width:44%;margin:0 auto" aria-hidden="true"><use href="#bowl-full"/></svg>
+        <div class="btn-row" style="margin-top:auto"><span class="btn btn-p">SHARE</span><span class="btn btn-p">SAVE</span><span class="btn btn-p">POST</span></div>
+      </div></div>
+      <ul class="why"><li>A grade and a health score: the site never judges a bowl.</li><li>Yolk text on ink and gradient caps; game-unlock hype.</li><li>Three equal primaries, so nothing is the next step.</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 8 Feed card -->
+<section class="pair">
+  <h3>8. Feed card and spoon rating (M2)</h3>
+  <div class="pair-grid">
+    <div><span class="verdict yes">Include</span>
+      <div style="display:flex;justify-content:center"><div class="card" style="width:220px;display:flex;gap:10px;padding:10px;align-items:center">
+        <svg viewBox="0 0 200 200" width="72" aria-hidden="true"><use href="#bowl-full"/></svg>
+        <div><div class="nm" style="font-size:15px">Hot Honey Hustle</div><div class="mac">640 kcal · 44 g P</div><div style="display:flex;gap:1px;margin-top:4px" aria-label="4 of 5 spoons"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><ellipse cx="12" cy="7" rx="4.5" ry="5.5" fill="#b8401a" stroke="#2a2118" stroke-width="1.6"/><path d="M12 12.5V21" stroke="#2a2118" stroke-width="2" stroke-linecap="round"/></svg><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><ellipse cx="12" cy="7" rx="4.5" ry="5.5" fill="#b8401a" stroke="#2a2118" stroke-width="1.6"/><path d="M12 12.5V21" stroke="#2a2118" stroke-width="2" stroke-linecap="round"/></svg><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><ellipse cx="12" cy="7" rx="4.5" ry="5.5" fill="#b8401a" stroke="#2a2118" stroke-width="1.6"/><path d="M12 12.5V21" stroke="#2a2118" stroke-width="2" stroke-linecap="round"/></svg><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><ellipse cx="12" cy="7" rx="4.5" ry="5.5" fill="#b8401a" stroke="#2a2118" stroke-width="1.6"/><path d="M12 12.5V21" stroke="#2a2118" stroke-width="2" stroke-linecap="round"/></svg><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><ellipse cx="12" cy="7" rx="4.5" ry="5.5" fill="none" stroke="#2a2118" stroke-width="1.6"/><path d="M12 12.5V21" stroke="#2a2118" stroke-width="2" stroke-linecap="round"/></svg></div><div class="mac">4.2 · 31 ratings</div></div>
+      </div></div>
+      <ul class="why"><li>Spoons, not stars: ink line spoons, filled in gochujang.</li><li>Generated name, macros and the score with its count. No user text, per the spec.</li></ul>
+    </div>
+    <div class="bad"><span class="verdict no">Leave out</span>
+      <div style="display:flex;justify-content:center"><div class="card" style="width:220px;display:flex;gap:10px;padding:10px;align-items:center">
+        <svg viewBox="0 0 200 200" width="72" aria-hidden="true"><use href="#bowl-full"/></svg>
+        <div><div class="nm" style="font-size:15px">@chefmike's bowl</div><div style="color:#e8a33d;font-size:16px;letter-spacing:1px">&#9733;&#9733;&#9733;&#9733;&#9734;</div><div class="mac">"too much rice lol"</div><div class="mac" style="color:#b3261e;font-weight:700">#1 TRENDING</div></div>
+      </div></div>
+      <ul class="why"><li>Yellow stars and trending badges instead of spoons.</li><li>Usernames and comments: there are no accounts and no user-written text.</li></ul>
     </div>
   </div>
 </section>
 
 <h2><img src="../assets/logos/mark-mono.svg" alt="">Part two: creative elements and how they move</h2>
-<p class="muted">The character: food drops, squashes a little and settles, then rests. Only the three signature beats may overshoot. Steam is the only loop. Every demo uses transform and opacity, plus a stroke draw for the sauce.</p>
+<p class="muted">The character: food drops, squashes a little and settles, then rests. Overshoot is kept to the floret pop, the chunk bounce, the grain squash, the check pop and the three signature beats. Steam is the only loop. Every demo uses transform and opacity, plus a stroke draw for the sauce.</p>
 
 <div class="els">
 
 <div class="el" data-demo="mark">
   <h3>Wedge mark, loading</h3>
-  <div class="stage"><svg id="load-mark" viewBox="0 0 64 64" width="120" aria-label="Loading"></svg></div>
+  <div class="stage"><div style="display:flex;align-items:center;gap:12px"><svg id="load-mark" viewBox="0 0 64 64" width="96" aria-hidden="true"></svg><span id="load-label" class="small" style="font-weight:700" hidden>Loading</span></div></div>
   <div class="ctl"><button class="chip" data-play>Replay</button></div>
-  <table class="spec"><tr><th>Trigger</th><td>Art for a step or a share render is still loading after 300 ms</td></tr><tr><th>Motion</th><td>Wedges fill clockwise from the top, 120 ms apart, each a 200 ms fade and scale from 0.6. Then they clear together and the fill repeats while loading lasts.</td></tr><tr><th>Reduced</th><td>A static one-color mark with "Loading" beside it</td></tr></table>
+  <table class="spec"><tr><th>Trigger</th><td>Outside the builder only: a share button whose image is not ready yet, or a route load such as the feed. The builder uses skeletons and dominant-color placeholders instead.</td></tr><tr><th>Motion</th><td>One-color mark. Wedges fill clockwise from the top, 120 ms apart, each a 200 ms fade and scale from 0.6. Then they clear together and the fill repeats while loading lasts.</td></tr><tr><th>Reduced</th><td>A static one-color mark with "Loading" beside it</td></tr></table>
 </div>
 
 <div class="el" data-demo="press">
   <h3>Press and select</h3>
   <div class="stage"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center">
     <button class="btn btn-p" id="press-btn">Add to bowl</button>
-    <button class="card" id="sel-card" style="border:0;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit" aria-pressed="false"><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#hero-broccoli"/></svg><span class="check" style="opacity:0;transform:scale(0)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="meta" style="display:block"><span class="nm" style="display:block">Broccoli</span><span class="mac">35 kcal · 3 g P</span></span></button>
+    <button class="card" id="sel-card" style="border:0;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit" aria-pressed="false"><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#hero-broccoli"/></svg><span class="check" style="opacity:0;transform:scale(0)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="meta" style="display:block"><span class="nm" style="display:block">Broccoli</span><span class="mac">+120 g · 42 kcal</span></span></button>
   </div></div>
   <div class="ctl"><span class="small muted">Press either one.</span></div>
   <table class="spec"><tr><th>Press</th><td>Scale 0.96 over 80 ms on pointer down, then back. Used on every button and card.</td></tr><tr><th>Select</th><td>The ring appears at once. The check pops from 0 to 1.15 and settles at 1 over 200 ms.</td></tr><tr><th>Reduced</th><td>No scaling. The ring and check appear at once.</td></tr></table>
@@ -303,13 +359,13 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
     <button class="chip" data-form="clear">Empty</button>
   </div>
   <table class="spec">
-    <tr><th>Grain</th><td>Grain clusters stagger-fall from above. The base mound then scales up from 0.6 with a squash (scaleY 0.85, then 1) and settles in about 450 ms.</td></tr>
-    <tr><th>Chunk</th><td>6 to 10 pieces drop into the wedge with rotation and a small bounce, staggered 40 ms</td></tr>
-    <tr><th>Slice</th><td>Slices fan out in an arc from the wedge's inner edge</td></tr>
-    <tr><th>Shred</th><td>Strands flutter down with a side-to-side drift and a slow spin</td></tr>
-    <tr><th>Round</th><td>Pieces roll in from the rim, rotating as they travel, and settle</td></tr>
-    <tr><th>Floret</th><td>Pieces pop in with an overshoot scale (back.out), the one food entrance allowed to overshoot</td></tr>
-    <tr><th>All forms</th><td>As the pieces land, the wedge's pile fades and scales in underneath them. Easing is power2.out. Exits are the entrance reversed at 1.5x speed, ending in a fade. A rapid tap jumps the earlier entrance to 90%.</td></tr>
+    <tr><th>Grain</th><td>Five grain clusters fall from above (320 ms, 45 ms stagger). The base mound then scales up from 0.6 through a squash (scaleY 0.85) and settles, 450 ms.</td></tr>
+    <tr><th>Chunk</th><td>6 to 10 pieces drop into the wedge with rotation and a 5 px landing bounce, 420 ms, staggered 40 ms</td></tr>
+    <tr><th>Slice</th><td>Slices fan out in an arc from the wedge's inner edge, 420 ms, staggered 55 ms</td></tr>
+    <tr><th>Shred</th><td>Strands flutter down with a side-to-side drift and a partial turn, 650 ms, staggered 50 ms</td></tr>
+    <tr><th>Round</th><td>Pieces roll in from the rim with one turn and settle, 500 ms, staggered 35 ms</td></tr>
+    <tr><th>Floret</th><td>Pieces pop in from scale 0 with back.out(1.4), 380 ms, 45 ms stagger</td></tr>
+    <tr><th>All forms</th><td>As the pieces land, the wedge's pile fades and scales in underneath them (300 ms). Easing is power2.out unless noted. Exits are the entrance reversed at 1.5x speed, ending in a fade. A rapid tap jumps the earlier entrance to 90%.</td></tr>
     <tr><th>Reduced</th><td>Pile and pieces appear with a 150 ms fade</td></tr>
   </table>
 </div>
@@ -327,13 +383,13 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
     <g id="drizzle" fill="none" stroke-linecap="round" stroke-linejoin="round">
       <path class="d-edge" d="M40 52 C70 40 70 80 100 70 S140 110 165 140" stroke="#7a2a12" stroke-width="9"/>
       <path class="d-body" d="M40 52 C70 40 70 80 100 70 S140 110 165 140" stroke="#d2552a" stroke-width="7"/>
-      <path class="d-hi" d="M41 50 C70 38 70 78 100 68 S140 108 164 138" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
+      <path class="d-hi" d="M41 50 C70 38 70 78 100 68 S140 108 164 138" stroke="#fff" stroke-opacity=".4" stroke-width="2"/>
     </g>
-    <g id="dollop" opacity="0"><ellipse cx="100" cy="100" rx="20" ry="17" fill="#e9dcb8"/><ellipse cx="100" cy="100" rx="20" ry="17" fill="none" stroke="#b7a57a" stroke-width="2"/><ellipse cx="93" cy="94" rx="6" ry="3.5" fill="#fff" opacity=".85"/></g>
+    <g id="dollop" opacity="0"><ellipse cx="100" cy="100" rx="20" ry="17" fill="#e9dcb8"/><ellipse cx="100" cy="100" rx="20" ry="17" fill="none" stroke="#b7a57a" stroke-width="2"/><ellipse cx="100" cy="100" rx="20" ry="17" fill="url(#dollop-hi)"/></g>
     <g id="bottle" opacity="0"><rect x="-8" y="-30" width="16" height="30" rx="5" fill="#fff" fill-opacity=".8" stroke="#2a2118" stroke-width="1.5"/><path d="M-4 0 L0 9 L4 0Z" fill="#b8401a"/></g>
   </svg></div>
   <div class="ctl"><button class="chip" data-play="drizzle">Drizzle</button><button class="chip" data-play="dollop">Dollop</button></div>
-  <table class="spec"><tr><th>Drizzle</th><td>The bottle swoops along the diagonal while the stroke draws, about 700 ms. Three strokes: a dark edge, the live sauce color, and a flat white cel highlight. The goo filter fades in only after the draw finishes.</td></tr><tr><th>Dollop</th><td>The dollop drops from above, squashes (scaleY 0.8) and spreads to size in about 450 ms</td></tr><tr><th>Reduced</th><td>The finished sauce fades in over 150 ms</td></tr></table>
+  <table class="spec"><tr><th>Drizzle</th><td>The bottle swoops along the diagonal while the stroke draws, about 700 ms. Three strokes, as the spec styles them: a dark edge, the live sauce color, and a thin offset white highlight at 40%. The goo filter fades in only after the draw finishes.</td></tr><tr><th>Dollop</th><td>The dollop drops from above, squashes and spreads to size, 450 ms. It has the spec's radial highlight.</td></tr><tr><th>Reduced</th><td>The finished sauce fades in over 150 ms</td></tr></table>
 </div>
 
 <div class="el" data-demo="meter">
@@ -342,8 +398,8 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
     <div class="meter-row"><span><b id="m-val">0</b> g protein</span><span id="m-sub">0 kcal · 0 C · 0 F</span></div>
     <div class="track"><div class="fill" id="m-fill"></div><span class="tick" style="left:40%" data-t="20"></span><span class="tick" style="left:60%" data-t="30"></span><span class="tick" style="left:80%" data-t="40"></span></div>
   </div></div>
-  <div class="ctl"><button class="chip" data-play>Add chicken (+26 g)</button><button class="chip" data-reset>Reset</button></div>
-  <table class="spec"><tr><th>Motion</th><td>The number counts up and the fill grows over 400 ms with power2.out (tabular numbers, so nothing jitters). Crossing 20, 30 or 40 g pops that tick: yolk, scale 1.6, then back, under 600 ms, with the pop sound.</td></tr><tr><th>Reduced</th><td>The value and fill update at once, and the tick turns yolk without scaling</td></tr></table>
+  <div class="ctl"><button class="chip" data-play>Add chicken thigh (+40 g)</button><button class="chip" data-reset>Reset</button></div>
+  <table class="spec"><tr><th>Motion</th><td>The number counts up and the fill grows over 400 ms with power2.out (tabular numbers, so nothing jitters). Crossing 20, 30 or 40 g pops that tick: it turns card-white over the fill and scales to 1.6 and back with back.out, 420 ms, with the pop sound.</td></tr><tr><th>Reduced</th><td>The value and fill update at once, and the crossed tick turns card-white without scaling</td></tr></table>
 </div>
 
 <div class="el" data-demo="stamp">
@@ -359,7 +415,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
     <svg id="rv-bowl" viewBox="0 0 200 200" width="140" aria-hidden="true"><use href="#bowl-full"/></svg>
     <p class="reveal-name" id="rv-name">The Gochujang Goblin</p>
   </div>
-  <div class="recipe" id="rv-card"><b>Recipe</b> · jasmine rice 180 g · chicken thigh 150 g · broccoli 80 g · Spicy mayo 30 g</div></div>
+  <div class="recipe" id="rv-card"><b>Recipe</b> · jasmine rice 150 g · chicken thigh 160 g · broccoli 120 g · gochujang mayo 40 g</div></div>
   <div class="ctl"><button class="chip" data-play>Reveal</button></div>
   <table class="spec"><tr><th>Motion</th><td>The bowl scales to 1.08 and turns 4 degrees (400 ms). The name types in at 35 ms per letter, then slams from 1.25 to 1 (back.out, 300 ms). The recipe card slides up 40 px and fades in (350 ms). Actions work from the first frame, and a tap finishes everything.</td></tr><tr><th>Reduced</th><td>Everything appears in its final state with a 150 ms fade</td></tr></table>
 </div>
@@ -373,7 +429,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 
 <div class="el" data-demo="sharecard">
   <h3>Share card render</h3>
-  <div class="stage tall"><div class="share" id="sc"><svg viewBox="0 0 200 200" style="width:100%" aria-hidden="true"><use href="#bowl-full"/></svg><div class="nm">The Gochujang Goblin</div><div class="nums">880 kcal · 46 P · 92 C · 31 F</div><div class="foot"><img src="../assets/logos/logo-horizontal.svg" alt=""><span>/s/x7Qa</span></div></div></div>
+  <div class="stage tall"><div class="share" id="sc"><svg viewBox="0 0 200 200" style="width:100%" aria-hidden="true"><use href="#bowl-full"/></svg><div class="nm">The Gochujang Goblin</div><div class="ingr">jasmine rice · chicken thigh · broccoli · gochujang mayo</div><div class="nums">775 kcal · 47 P · 52 C · 41 F</div><div class="tags" style="gap:3px;justify-content:center"><span class="tag mini" style="--b:var(--c-allergen-egg)">Egg</span><span class="tag mini" style="--b:var(--c-allergen-soy)">Soy</span><span class="tag mini" style="--b:var(--c-allergen-gluten)">Gluten</span><span class="tag mini" style="--b:var(--c-allergen-sesame)">Sesame</span></div><div class="legend">Contains egg, soy, gluten, sesame</div><div class="foot"><img src="../assets/logos/logo-horizontal.svg" alt=""><span>slop-bowl-club.ryan-kolean.workers.dev/s/x7Qa</span></div></div></div>
   <div class="ctl"><button class="chip" data-play>Share image</button></div>
   <table class="spec"><tr><th>Motion</th><td>The card is rendered before Share is tapped, so sharing is instant. In the sheet the card rises 24 px and fades in over 250 ms. The exported image itself is static.</td></tr><tr><th>Video end card</th><td>The same layout on ink with the reversed stacked lockup. It holds 1.5 s at the end of the 6 s replay.</td></tr><tr><th>Reduced</th><td>The sheet fades in</td></tr></table>
 </div>
@@ -398,6 +454,8 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 <!-- Shared vector stand-ins -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
+    <pattern id="weave" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 2h4M2 0v4" stroke="#d9cdb5" stroke-width=".5" opacity=".6"/></pattern>
+    <radialGradient id="dollop-hi" cx="35%" cy="30%" r="45%"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
     <g id="bowl-empty"><circle cx="100" cy="100" r="94" fill="#efe7d6"/><circle cx="100" cy="100" r="90" fill="#fbf6ec" stroke="#2a2118" stroke-width="4"/><circle cx="100" cy="100" r="82" fill="#f3ead9"/><ellipse cx="78" cy="70" rx="40" ry="18" fill="#fff" opacity=".35" transform="rotate(-35 78 70)"/></g>
     <g id="bowl-full">
       <use href="#bowl-empty"/>
@@ -408,12 +466,12 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
       <path d="M100 100 L29 141 A82 82 0 0 1 29 59 Z" fill="#7d3f8c"/>
       <path d="M100 100 L29 59 A82 82 0 0 1 100 18 Z" fill="#7cb342"/>
       <circle cx="100" cy="100" r="30" fill="#fffdf8"/><ellipse cx="92" cy="92" rx="10" ry="5" fill="#fff"/>
-      <circle cx="122" cy="48" r="5" fill="#fff" opacity=".8"/><circle cx="150" cy="96" r="4" fill="#fff" opacity=".8"/><circle cx="120" cy="150" r="4" fill="#fff" opacity=".7"/><circle cx="66" cy="148" r="4" fill="#fff" opacity=".7"/><circle cx="50" cy="96" r="4" fill="#fff" opacity=".6"/><circle cx="72" cy="52" r="4" fill="#fff" opacity=".7"/>
-      <path d="M44 56 C70 44 72 84 100 74 S140 112 162 138" fill="none" stroke="#7a2a12" stroke-width="9" stroke-linecap="round"/><path d="M44 56 C70 44 72 84 100 74 S140 112 162 138" fill="none" stroke="#d2552a" stroke-width="7" stroke-linecap="round"/><path d="M45 54 C70 42 72 82 100 72 S140 110 161 136" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/>
+      <g id="bowl-full-pieces"></g>
+      <path d="M44 56 C70 44 72 84 100 74 S140 112 162 138" fill="none" stroke="#7a2a12" stroke-width="9" stroke-linecap="round"/><path d="M44 56 C70 44 72 84 100 74 S140 112 162 138" fill="none" stroke="#d2552a" stroke-width="7" stroke-linecap="round"/><path d="M45 54 C70 42 72 82 100 72 S140 110 161 136" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2" stroke-linecap="round"/>
     </g>
-    <g id="hero-chicken"><rect width="100" height="100" fill="#8a5a2b"/><g fill="#c9893b"><rect x="6" y="8" width="30" height="26" rx="8" transform="rotate(-8 21 21)"/><rect x="40" y="4" width="28" height="28" rx="8" transform="rotate(10 54 18)"/><rect x="70" y="12" width="26" height="26" rx="8"/><rect x="10" y="40" width="28" height="26" rx="8" transform="rotate(14 24 53)"/><rect x="42" y="36" width="30" height="28" rx="8" transform="rotate(-6 57 50)"/><rect x="72" y="44" width="26" height="26" rx="8" transform="rotate(8 85 57)"/><rect x="4" y="72" width="30" height="24" rx="8"/><rect x="38" y="68" width="28" height="28" rx="8" transform="rotate(-12 52 82)"/><rect x="70" y="74" width="28" height="24" rx="8"/></g><g fill="#fff" opacity=".75"><ellipse cx="16" cy="16" rx="6" ry="2.5"/><ellipse cx="50" cy="12" rx="6" ry="2.5"/><ellipse cx="80" cy="20" rx="5" ry="2"/><ellipse cx="20" cy="48" rx="6" ry="2.5"/><ellipse cx="54" cy="44" rx="6" ry="2.5"/><ellipse cx="82" cy="52" rx="5" ry="2"/><ellipse cx="14" cy="78" rx="6" ry="2.5"/><ellipse cx="48" cy="76" rx="6" ry="2.5"/><ellipse cx="80" cy="80" rx="5" ry="2"/></g></g>
-    <g id="hero-tofu"><rect width="100" height="100" fill="#d9b46a"/><g fill="#f1d9a2"><rect x="6" y="6" width="26" height="26" rx="5"/><rect x="38" y="8" width="26" height="26" rx="5"/><rect x="70" y="6" width="26" height="26" rx="5"/><rect x="8" y="38" width="26" height="26" rx="5"/><rect x="40" y="40" width="26" height="26" rx="5"/><rect x="72" y="38" width="26" height="26" rx="5"/><rect x="6" y="70" width="26" height="26" rx="5"/><rect x="38" y="72" width="26" height="26" rx="5"/><rect x="70" y="70" width="26" height="26" rx="5"/></g></g>
-    <g id="hero-broccoli"><rect width="100" height="100" fill="#2f6e2c"/><g fill="#4f9a3e"><circle cx="22" cy="22" r="17"/><circle cx="62" cy="20" r="18"/><circle cx="86" cy="50" r="14"/><circle cx="30" cy="62" r="18"/><circle cx="68" cy="72" r="17"/><circle cx="20" cy="92" r="12"/></g><g fill="#fff" opacity=".55"><circle cx="16" cy="15" r="4"/><circle cx="56" cy="13" r="4"/><circle cx="24" cy="55" r="4"/><circle cx="62" cy="65" r="4"/></g></g>
+    <g id="hero-chicken"><rect width="100" height="100" fill="#ebe1cd"/><rect width="100" height="100" fill="url(#weave)"/><ellipse cx="50" cy="52" rx="44" ry="42" fill="#8a5a2b"/><g transform="translate(7 7) scale(.86)"><g fill="#c9893b"><rect x="6" y="8" width="30" height="26" rx="8" transform="rotate(-8 21 21)"/><rect x="40" y="4" width="28" height="28" rx="8" transform="rotate(10 54 18)"/><rect x="70" y="12" width="26" height="26" rx="8"/><rect x="10" y="40" width="28" height="26" rx="8" transform="rotate(14 24 53)"/><rect x="42" y="36" width="30" height="28" rx="8" transform="rotate(-6 57 50)"/><rect x="72" y="44" width="26" height="26" rx="8" transform="rotate(8 85 57)"/><rect x="4" y="72" width="30" height="24" rx="8"/><rect x="38" y="68" width="28" height="28" rx="8" transform="rotate(-12 52 82)"/><rect x="70" y="74" width="28" height="24" rx="8"/></g><g fill="#fff" opacity=".75"><ellipse cx="16" cy="16" rx="6" ry="2.5"/><ellipse cx="50" cy="12" rx="6" ry="2.5"/><ellipse cx="80" cy="20" rx="5" ry="2"/><ellipse cx="20" cy="48" rx="6" ry="2.5"/><ellipse cx="54" cy="44" rx="6" ry="2.5"/><ellipse cx="82" cy="52" rx="5" ry="2"/><ellipse cx="14" cy="78" rx="6" ry="2.5"/><ellipse cx="48" cy="76" rx="6" ry="2.5"/><ellipse cx="80" cy="80" rx="5" ry="2"/></g></g></g>
+    <g id="hero-tofu"><rect width="100" height="100" fill="#ebe1cd"/><rect width="100" height="100" fill="url(#weave)"/><ellipse cx="50" cy="52" rx="44" ry="42" fill="#d9b46a"/><g transform="translate(7 7) scale(.86)"><g fill="#f1d9a2"><rect x="6" y="6" width="26" height="26" rx="5"/><rect x="38" y="8" width="26" height="26" rx="5"/><rect x="70" y="6" width="26" height="26" rx="5"/><rect x="8" y="38" width="26" height="26" rx="5"/><rect x="40" y="40" width="26" height="26" rx="5"/><rect x="72" y="38" width="26" height="26" rx="5"/><rect x="6" y="70" width="26" height="26" rx="5"/><rect x="38" y="72" width="26" height="26" rx="5"/><rect x="70" y="70" width="26" height="26" rx="5"/></g></g></g>
+    <g id="hero-broccoli"><rect width="100" height="100" fill="#ebe1cd"/><rect width="100" height="100" fill="url(#weave)"/><ellipse cx="50" cy="52" rx="44" ry="42" fill="#2f6e2c"/><g transform="translate(7 7) scale(.86)"><g fill="#4f9a3e"><circle cx="22" cy="22" r="17"/><circle cx="62" cy="20" r="18"/><circle cx="86" cy="50" r="14"/><circle cx="30" cy="62" r="18"/><circle cx="68" cy="72" r="17"/><circle cx="20" cy="92" r="12"/></g><g fill="#fff" opacity=".55"><circle cx="16" cy="15" r="4"/><circle cx="56" cy="13" r="4"/><circle cx="24" cy="55" r="4"/><circle cx="62" cy="65" r="4"/></g></g></g>
   </defs>
 </svg>
 
@@ -433,14 +491,15 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 
   /* Loading mark */
   var lm=document.getElementById('load-mark');
-  var cols=['#b8401a','#b8401a','#4f7d3a','#e8a33d','#4f7d3a','#e8a33d'];
-  el('circle',{cx:32,cy:32,r:28,fill:'#fffdf8',stroke:'#2a2118','stroke-width':6},lm);
+  var cols=['#2a2118','#2a2118','#2a2118','#2a2118','#2a2118','#2a2118'];
+  el('circle',{cx:32,cy:32,r:28,fill:'none',stroke:'#2a2118','stroke-width':6},lm);
   var wedges=[];
   function wpath(a0,a1){var rI=10.5,rO=23,g=2.5,dI=g/2/rI,dO=g/2/rO;function p(r,a){return[(32+r*Math.cos(a)).toFixed(2),(32+r*Math.sin(a)).toFixed(2)]}var A=p(rO,a0+dO),B=p(rO,a1-dO),C=p(rI,a1-dI),D=p(rI,a0+dI);return 'M'+A+'A'+rO+' '+rO+' 0 0 1 '+B+'L'+C+'A'+rI+' '+rI+' 0 0 0 '+D+'Z'}
   for(var i=0;i<6;i++){var a0=-Math.PI/2+i*Math.PI/3;wedges.push(el('path',{d:wpath(a0,a0+Math.PI/3),fill:cols[i],style:'transform-box:fill-box;transform-origin:center'},lm))}
   function playMark(){
     wedges.forEach(function(w){w.getAnimations().forEach(function(a){a.cancel()})});
-    if(reduced()){wedges.forEach(function(w){w.setAttribute('fill','#2a2118')});return}
+    var lbl=document.getElementById('load-label');lbl.hidden=!reduced();
+    if(reduced()){wedges.forEach(function(w){w.style.opacity=1});return}
     wedges.forEach(function(w,i){w.setAttribute('fill',cols[i]);w.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1)'}],{duration:200,delay:i*120,easing:P2,fill:'both'})});
     setTimeout(function(){wedges.forEach(function(w){w.animate([{opacity:1},{opacity:0}],{duration:150,fill:'both'})});setTimeout(playMark,250)},6*120+200+500);
   }
@@ -474,13 +533,15 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
   function sector(i){var a0=-Math.PI/2+i*Math.PI*2/6,a1=a0+Math.PI*2/6;return{a0:a0,a1:a1,mid:(a0+a1)/2}}
   function sectorPath(i){var s=sector(i),r=80,ri=33;function p(R,a){return(100+R*Math.cos(a)).toFixed(1)+' '+(100+R*Math.sin(a)).toFixed(1)}return 'M'+p(ri,s.a0)+'L'+p(r,s.a0)+'A'+r+' '+r+' 0 0 1 '+p(r,s.a1)+'L'+p(ri,s.a1)+'A'+ri+' '+ri+' 0 0 0 '+p(ri,s.a0)+'Z'}
   function posIn(i,rand){var s=sector(i),a=s.a0+.18+rand()*(s.a1-s.a0-.36),r=42+rand()*32;return[100+r*Math.cos(a),100+r*Math.sin(a)]}
-  function piece(form,x,y,rand){var g=el('g',{transform:'translate('+x.toFixed(1)+' '+y.toFixed(1)+')'},pieces);var inner=el('g',{style:'transform-box:fill-box;transform-origin:center'},g);var c=formCol[form];
+  function piece(form,x,y,rand,parent,col){var g=el('g',{transform:'translate('+x.toFixed(1)+' '+y.toFixed(1)+')'},parent||pieces);var inner=el('g',{style:'transform-box:fill-box;transform-origin:center'},g);var c=col||formCol[form];
     if(form==='chunk'){el('rect',{x:-6,y:-6,width:12,height:12,rx:3.5,fill:c[0]},inner);el('ellipse',{cx:-2,cy:-3,rx:3,ry:1.3,fill:'#fff',opacity:.75},inner)}
     else if(form==='slice'){el('ellipse',{cx:0,cy:0,rx:11,ry:4.5,fill:c[0]},inner);el('ellipse',{cx:-3,cy:-1.5,rx:4,ry:1.2,fill:'#fff',opacity:.7},inner)}
     else if(form==='shred'){el('path',{d:'M-9 2 C-4 -6 2 6 9 -3',fill:'none',stroke:c[0],'stroke-width':3,'stroke-linecap':'round'},inner)}
     else if(form==='round'){el('circle',{r:4.2,fill:c[0]},inner);el('circle',{cx:-1.3,cy:-1.5,r:1.2,fill:'#fff',opacity:.7},inner)}
     else{el('circle',{cx:-3,cy:0,r:5,fill:c[0]},inner);el('circle',{cx:3,cy:-2,r:5,fill:c[1]},inner);el('circle',{cx:1,cy:3,r:4.5,fill:c[0]},inner);el('circle',{cx:-2,cy:-3,r:1.4,fill:'#fff',opacity:.6},inner)}
     inner.style.transform='rotate('+Math.round(rand()*360)+'deg)';return inner}
+  // Dress the static stand-in bowl with pieces so it reads as food, not a pie chart.
+  (function(){var host=document.getElementById('bowl-full-pieces');var spec=[['chunk',['#e0a85a','#c9893b']],['slice',['#f4d9a8','#e7c48b']],['floret',['#5aa84b','#3f8a3a']],['round',['#f7c548','#e89b2f']],['shred',['#9b5bab','#7d3f8c']],['slice',['#a5d36b','#7cb342']]];var r=rng(11);spec.forEach(function(f,i){for(var n=0;n<7;n++){var xy=posIn(i,r);piece(f[0],xy[0],xy[1],r,host,f[1])}});var rice=rng(5);for(var k=0;k<14;k++){var a=rice()*6.28,d=rice()*24;el('ellipse',{cx:(100+d*Math.cos(a)).toFixed(1),cy:(100+d*Math.sin(a)).toFixed(1),rx:2.2,ry:1.1,fill:'#e9dfca'},host)}})();
   var placed={};
   function clearForm(form){var old=placed[form];if(!old)return;old.nodes.forEach(function(n){n.remove()});delete placed[form]}
   function pick(form){clearForm(form);var nodes=[];var rand=rng(form.length*97+7);
@@ -529,8 +590,8 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 
   /* Meter */
   var mv=document.getElementById('m-val'),mf=document.getElementById('m-fill'),ms=document.getElementById('m-sub'),ticks=[].slice.call(document.querySelectorAll('.tick')),g=0;
-  function setMeter(to){var from=g;g=to;var scale=Math.min(to/50,1);ms.textContent=Math.round(to*8.5)+' kcal · '+Math.round(to*1.4)+' C · '+Math.round(to*.5)+' F';
-    ticks.forEach(function(t){var th=+t.dataset.t;if(from<th&&to>=th){t.style.background='#e8a33d';if(!reduced())t.animate([{transform:'translateX(-50%) scale(1)'},{transform:'translateX(-50%) scale(1.6)'},{transform:'translateX(-50%) scale(1)'}],{duration:420,delay:400*((th-from)/(to-from)),easing:BACK})}if(to<th)t.style.background=''});
+  function setMeter(to){var from=g;g=to;var scale=Math.min(to/50,1);/* 50 g fills the track: ticks sit at 40, 60 and 80% */ms.textContent=Math.round(to*7.15)+' kcal · 0 C · '+Math.round(to*.33)+' F';
+    ticks.forEach(function(t){var th=+t.dataset.t;if(from<th&&to>=th){t.style.background='#fffdf8';if(!reduced())t.animate([{transform:'translateX(-50%) scale(1)'},{transform:'translateX(-50%) scale(1.6)'},{transform:'translateX(-50%) scale(1)'}],{duration:420,delay:400*((th-from)/(to-from)),easing:BACK})}if(to<th)t.style.background=''});
     if(reduced()){mv.textContent=to;mf.style.transform='scaleX('+scale+')';return}
     mf.animate([{transform:'scaleX('+Math.min(from/50,1)+')'},{transform:'scaleX('+scale+')'}],{duration:400,easing:P2,fill:'forwards'});
     var t0=performance.now();(function step(now){var k=Math.min(1,(now-t0)/400);var e=1-(1-k)*(1-k);mv.textContent=Math.round(from+(to-from)*e);if(k<1)requestAnimationFrame(step)})(t0)}
@@ -539,7 +600,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
   var st=document.getElementById('stamp');
   function playStamp(){st.getAnimations().forEach(function(a){a.cancel()});
     if(reduced()){st.animate([{opacity:0},{opacity:1,offset:.1},{opacity:1,offset:.9},{opacity:0}],{duration:1800});return}
-    st.animate([{opacity:0,transform:'rotate(-6deg) scale(1.6)'},{opacity:1,transform:'rotate(-6deg) scale(1)',offset:.12},{transform:'rotate(-6deg) translateX(2px)',offset:.15},{transform:'rotate(-6deg) translateX(-2px)',offset:.17},{transform:'rotate(-6deg)',opacity:1,offset:.85},{opacity:0,transform:'rotate(-6deg)'}],{duration:1900,easing:'linear'})}
+    st.animate([{opacity:0,transform:'rotate(-6deg) scale(1.6)',easing:BACK},{opacity:1,transform:'rotate(-6deg) scale(1)',offset:.12},{transform:'rotate(-6deg) translateX(2px)',offset:.15},{transform:'rotate(-6deg) translateX(-2px)',offset:.17},{transform:'rotate(-6deg)',opacity:1,offset:.85},{opacity:0,transform:'rotate(-6deg)'}],{duration:1900,easing:'linear'})}
 
   /* Reveal */
   var rb=document.getElementById('rv-bowl'),rn=document.getElementById('rv-name'),rc=document.getElementById('rv-card'),full=rn.textContent,typer;
@@ -562,7 +623,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 
   document.addEventListener('click',function(e){var b=e.target.closest('[data-play],[data-reset]');if(!b)return;var demo=b.closest('[data-demo]').dataset.demo;
     if(b.hasAttribute('data-reset')){setMeter(0);return}
-    ({mark:startMark,swap:playSwap,meter:function(){setMeter(Math.min(g+26,52))},stamp:playStamp,reveal:playReveal,toast:playToast,sharecard:playShare,sauce:function(){b.dataset.play==='dollop'?playDollop():playDrizzle()}})[demo]()});
+    ({mark:startMark,swap:playSwap,meter:function(){setMeter(Math.min(g+40,80))},stamp:playStamp,reveal:playReveal,toast:playToast,sharecard:playShare,sauce:function(){b.dataset.play==='dollop'?playDollop():playDrizzle()}})[demo]()});
 
   function boot(){startMark();startSteam();playAll();playDrizzle()}
   rmBox.addEventListener('change',boot);

@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.2",
   "tagline": "Build your slop.",
   "summary": "Slop Bowl Club is a toy for building the one-bowl meal: base, protein, veggies, a sauce you mix yourself, then a name and a card to share. The brand is a quiet kitchen around loud food. Every ingredient is hand-painted in one style, Japanese animated-film food: rich color, soft painted shading, crisp glossy highlights, steam. The interface stays out of the way: warm rice-paper cream, soy-brown ink, one terracotta accent, and one rounded typeface. The mark is the bowl as the builder makes it, seen from above: six wedges around a base mound. The voice is cozy and deadpan; the art carries the charm and the copy never oversells or judges anyone's food.",
   "logos": [
@@ -25,7 +25,7 @@
       "name": "Stacked lockup",
       "file": "assets/logos/logo-stacked.svg",
       "on": "bg",
-      "usage": "Square spaces: story card end frame, social avatar banner, landing on narrow screens."
+      "usage": "Default home OG, social avatars and banners. Share cards use the horizontal lockup."
     },
     {
       "name": "Stacked lockup, reversed",
@@ -43,7 +43,7 @@
       "name": "Mark, one color",
       "file": "assets/logos/mark-mono.svg",
       "on": "card",
-      "usage": "Small single-ink uses and the loading spinner silhouette."
+      "usage": "Section heads, and the loading mark on share buttons and route loads (never inside the builder)."
     },
     {
       "name": "Mark, reversed",
@@ -63,14 +63,12 @@
     "muted": "Secondary text: macros, grams, captions, helper lines. Passes AA on cream and card. C8 token --c-ink-2.",
     "primary": "Gochujang terracotta, the one action color: the primary button, the active step, the selected card ring, links. One primary per screen. C8 token --c-accent.",
     "onPrimary": "Text and icons on a terracotta fill. C8 token --c-accent-ink.",
-    "accent": "Yolk. Art only: the mark's veg wedges, illustration, the meter's tick highlights. Never text, never a fill behind text other than ink.",
-    "leaf": "Scallion green. Art only: the mark's veg wedges and illustration. Not a UI color; the vegan badge keeps its own diet token.",
+    "accent": "Same gochujang as primary, so brand.json's accent matches C8 --c-accent by name. Also the meter fill.",
+    "yolk": "Yolk. Art only: the mark's veg wedges and illustration. Never text, a line, an icon, or a background for text.",
+    "leaf": "Scallion green. Art only: the mark's veg wedges and illustration. Never text. The vegan badge keeps its own diet token.",
     "focus": "Focus rings only, 2 px outside the control. Blue on purpose so it never reads as a food color. C8 token --c-focus.",
     "danger": "Errors and the dashed outline on a filtered-out wedge. C8 token --c-danger."
   },
-  "fontStylesheets": [
-    "https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&display=swap"
-  ],
   "voice": {
     "summary": "Cozy deadpan. A calm friend at the counter who has seen every bowl and judges none. Short, dry, warm. The art is the spectacle; the words hand you the spoon.",
     "traits": [
@@ -112,7 +110,7 @@
       },
       {
         "context": "A share link that cannot be read",
-        "write": "This bowl fell on the floor. Start a fresh one?",
+        "write": "This bowl hit the floor. [Build your own]",
         "avoid": "Invalid share code. Please try again."
       },
       {
@@ -122,7 +120,7 @@
       },
       {
         "context": "Empty My bowls",
-        "write": "No bowls saved yet. They'll wait here.",
+        "write": "Nothing yet. [Build your slop]",
         "avoid": "You haven't created any bowls. Get started now!"
       },
       {
@@ -133,7 +131,7 @@
     ]
   },
   "imagery": {
-    "summary": "One generated style for everything: hand-painted Japanese animated-film food. Straight top-down, soft daylight from the upper left, rich saturated color, painted cel shading with crisp white glossy highlights, clean painted edges, food that looks warm, fresh and a little better than real. Generated locally with FLUX.1-schnell from a fixed style block; every asset records model, prompt, seed and size. No stock photos, no mixing styles, no studio or artist names in prompts. Allergen icons, steam and sauce liquid stay vector and are drawn to sit with the paint. Full prompt template and style tests in brand-guidelines.md, Imagery.",
+    "summary": "One generated style for everything: hand-painted Japanese animated-film food. Straight top-down, soft daylight from the upper left, rich saturated color, painted cel shading with crisp white glossy highlights, clean painted edges, food that looks warm, fresh and a little better than real. Generated locally with FLUX.1-schnell from a fixed style block; every asset records model, prompt, seed and size. No stock photos, no mixing styles, no studio or artist names in prompts. Allergen icons, steam and sauce liquid stay vector and are drawn to sit with the paint. Card heroes are the pile composited on painted linen, so cards and bowl sit on one table. Full prompt template and style tests in brand-guidelines.md, Imagery; motion demos in examples/index.html.",
     "keywords": [
       "hand-painted anime food",
       "straight top-down",
@@ -151,13 +149,13 @@
       "Use one primary terracotta action per screen.",
       "Set bowl names and headlines in M PLUS Rounded 1c Black, solid ink.",
       "Let the painted food be the only big color on screen.",
-      "Use the wedge mark as the only decorative device: favicon, section heads, loading.",
+      "Use the wedge mark as the only decorative device: favicon, section heads, loading outside the builder.",
       "Keep allergen icons as vector line icons on neutral pills, never painted.",
       "Write prompts from the fixed style block and record the seed for every asset.",
       "Respect reduced motion: every entrance becomes a 150 ms fade."
     ],
     "dont": [
-      "Put text on yolk or leaf, or white text on cream.",
+      "Put any text on yolk or scallion, white text on cream, or gochujang text on ink.",
       "Mix stock photos or another illustration style with the painted art.",
       "Name a studio, film or artist in a prompt or in public copy.",
       "Fill letters with food images, add paper or linen textures to the UI, or outline the wordmark.",

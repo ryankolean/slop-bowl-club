@@ -6,8 +6,9 @@
     "muted": "#5f5346",
     "primary": "#b8401a",
     "onPrimary": "#ffffff",
-    "accent": "#e8a33d",
+    "accent": "#b8401a",
     "card": "#fffdf8",
+    "yolk": "#e8a33d",
     "leaf": "#4f7d3a",
     "focus": "#1d5fd1",
     "danger": "#b3261e"
@@ -16,12 +17,19 @@
     "display": {
       "family": "M PLUS Rounded 1c",
       "fallback": "ui-rounded, \"SF Pro Rounded\", system-ui, sans-serif",
-      "weights": [800, 900]
+      "weights": [
+        800,
+        900
+      ]
     },
     "body": {
       "family": "M PLUS Rounded 1c",
       "fallback": "ui-rounded, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
-      "weights": [400, 500, 700]
+      "weights": [
+        400,
+        500,
+        700
+      ]
     }
   },
   "radius": "12px"
