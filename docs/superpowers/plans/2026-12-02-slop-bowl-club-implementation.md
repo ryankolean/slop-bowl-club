@@ -398,7 +398,7 @@ Why T18a comes first: every fixture sets `flags: { art: "placeholder" }`, but no
 
 | Task | Owns | Done when |
 |---|---|---|
-| T48 | `migrations/0002_m2.sql` (every M2 table and index from the spec sketch, including `bowls.score`), `worker/m2/bowls.ts` | publish is idempotent on the canonical code; server derives every field |
+| T48 | `migrations/0002_m2.sql` (every M2 table and index from the spec sketch, including `bowls.score`), `worker/m2/bowls.ts`. Amended in T48's PR (Ownership rules, rule 5; owners merged): `tests/worker/migrations.test.ts` (T12; only the three expected migration-name lists gain `0002_m2.sql`); `tests/worker/router.test.ts` (T31; drop only the three bowls routes, `POST /api/bowls`, `GET` and `DELETE /api/bowls/:id`, from the 501 list) | publish is idempotent on the canonical code; server derives every field |
 | T49 | `worker/m2/ratings.ts`, `src/lib/score.ts` | one D1 batch per rating; Bayesian score per spec; re-rate delta |
 | T50 | `worker/m2/feed.ts` | keyset pagination; filters; 60 s isolate cache; leaderboard |
 | T51 | `src/pages/Published.tsx`, `src/components/Spoons/`, `worker/m2/published-meta.ts`. Edit scope (M1 merged): `src/pages/Build.tsx` (pass the Reveal's `onPublish` only; the Reveal already renders "Post to the Slop Feed" when it is set) | fixture w16 |
