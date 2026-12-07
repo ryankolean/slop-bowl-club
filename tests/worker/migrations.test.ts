@@ -74,7 +74,7 @@ const shape = (cols: Column[]): string[] =>
 
 describe("C11 migration files", () => {
   it("ship 0001_m1.sql and 0001_images.sql with distinct names", () => {
-    expect(M1.map((m) => m.name)).toEqual(["0001_m1.sql"]);
+    expect(M1.map((m) => m.name)).toEqual(["0001_m1.sql", "0002_m2.sql"]);
     expect(IMAGES.map((m) => m.name)).toEqual(["0001_images.sql"]);
   });
 
@@ -157,7 +157,7 @@ describe("C11 migrations on local D1, production layout", () => {
     await applyD1Migrations(DB, M1);
     await applyD1Migrations(DB, M1);
     const { results } = await DB.prepare("SELECT name FROM d1_migrations").all<{ name: string }>();
-    expect(results.map((r) => r.name)).toEqual(["0001_m1.sql"]);
+    expect(results.map((r) => r.name)).toEqual(["0001_m1.sql", "0002_m2.sql"]);
   });
 });
 
@@ -174,6 +174,6 @@ describe("C11 migrations on local D1, preview layout", () => {
     const { results } = await shared
       .prepare("SELECT name FROM d1_migrations ORDER BY name")
       .all<{ name: string }>();
-    expect(results.map((r) => r.name)).toEqual(["0001_images.sql", "0001_m1.sql"]);
+    expect(results.map((r) => r.name)).toEqual(["0001_images.sql", "0001_m1.sql", "0002_m2.sql"]);
   });
 });

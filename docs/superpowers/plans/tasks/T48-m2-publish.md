@@ -9,7 +9,7 @@ Branch `t48-m2-publish`. Contracts: [C11](../../../factory/contracts.md#c11-http
 ## Steps
 
 - [x] **Step 1:** baseline `npm run verify` on the untouched branch (green).
-- [ ] **Step 2:** failing tests first:
+- [x] **Step 2:** failing tests first:
   - `tests/worker/migrations-m2.test.ts`: `0002_m2.sql` is additive only and creates `bowls` (with `score REAL NOT NULL DEFAULT 3.5`), `ratings` and `rating_daily` with every column, key and index from the spec sketch; `code` is unique; `stars` outside 1 to 5 is refused; it applies in the preview layout next to the image migrations.
   - `tests/worker/bowls.test.ts`:
     - publish answers 201 `{ id, existed: false }` and stores name, family, diet, allergen mask and rounded macros from `deriveBowl`, with `score` 3.5 and no ratings;
@@ -20,9 +20,9 @@ Branch `t48-m2-publish`. Contracts: [C11](../../../factory/contracts.md#c11-http
     - a publish counts one `publish` event and its rows in today's `quota`;
     - `GET /api/bowls/:id` answers the bowl with rating stats and the caller's stars, 404 for an unknown id;
     - admin `DELETE /api/bowls/:id`: 503 unset, 401 wrong key, 204 removes the bowl, its ratings and `rating_daily` rows, 404 when absent.
-- [ ] **Step 3:** `migrations/0002_m2.sql`.
-- [ ] **Step 4:** `worker/m2/bowls.ts` (stub flag deleted).
-- [ ] **Step 5:** `npm run verify`, `npm run test:e2e`, PR with evidence.
+- [x] **Step 3:** `migrations/0002_m2.sql`.
+- [x] **Step 4:** `worker/m2/bowls.ts` (stub flag deleted).
+- [x] **Step 5:** `npm run verify`, `npm run test:e2e`, PR with evidence.
 
 ## Decisions
 
