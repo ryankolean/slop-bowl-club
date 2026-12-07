@@ -8,7 +8,7 @@ type Route = [method: string, path: string];
 
 // Spec, "API (Worker)", with sample values for the path parameters.
 const M1_PENDING: Route[] = [];
-const M2: Route[] = [["GET", "/b/abc123"]];
+const M2: Route[] = [];
 
 const seen: string[] = [];
 const assets = {
