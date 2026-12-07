@@ -26,4 +26,11 @@ Branch `t50-m2-feed`. Contracts: [C11](../../../factory/contracts.md#c11-http-ap
 
 ## Decisions
 
-See the PR body; kept in sync there.
+- **Defaults:** `sort=top`, `window=week`. Empty parameters (`family=`) count as absent. Unknown values answer 400 `bad_request`; unknown parameter names are ignored.
+- **Window applies to Top only** (spec, Feed: "Top (this week, all time), New, Most protein"). New and Most protein ignore it, and share one cache entry across windows.
+- **Weekly score:** `(17.5 + sum) / (5 + count)` over `rating_daily` rows with `day` from 6 UTC days ago through today, so a bowl with no rows in the window scores the prior 3.5 and stays in the list. `FeedItem.score` is that weekly score; `avg` and `count` stay all-time.
+- **Keyset keys:** Top `(s, id)`, New `(created_at, id)`, Most protein `(protein_g, s, id)`; all descending with `id` ascending as the tiebreak. The cursor is base64url JSON of the last row's key, tagged with its order, so a cursor from another sort is refused. Doubles round-trip exactly through JSON, so fractional weekly scores page without skips or repeats. Cursors over 200 characters are refused.
+- **One query:** `LIMIT 21` says whether there is a next page without a count. The weekly score is a `LEFT JOIN` on an aggregate of the window's `rating_daily` rows; at this scale that is fine, and like the allergen predicate it is revisited near 50k rows.
+- **Isolate cache:** a module `Map` keyed by the normalized query (order, family, diet, allergen mask, cursor), 60 s TTL, at most 256 entries with the oldest evicted. The HTTP response stays `no-store`. `resetFeedCache()` is exported for tests.
+- **Leaderboard:** `family` optional (absent ranks all families), `window` defaults to `week`; answers `FeedRes` with `cursor: null`, since C11 declares no leaderboard type.
+- **Row mapping:** `worker/m2/bowls.ts` maps its row to `FeedItem` inline and exports nothing for it, so `feed.ts` has its own `toItem` with the score taken from the ranked column.
