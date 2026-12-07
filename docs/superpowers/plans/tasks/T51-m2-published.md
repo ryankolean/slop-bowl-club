@@ -22,7 +22,7 @@ Branch `t51-m2-published`. Contracts: [C9](../../../factory/contracts.md) (`Reve
 - [x] **Step 4:** `src/pages/Published.tsx` and fixtures `src/dev/fixtures/w16.ts` (375), `w16-tablet.ts` (768) and `w16-desktop.ts` (1280).
 - [x] **Step 5:** `worker/m2/published-meta.ts` (stub flag deleted).
 - [x] **Step 6:** `src/pages/Build.tsx`: pass `onPublish`.
-- [ ] **Step 7:** `npm run verify`, e2e, preview at 375 / 768 / 1280, baselines from CI, PR with evidence.
+- [x] **Step 7:** `npm run verify`, e2e, preview at 375 / 768 / 1280, baselines from CI, PR with evidence.
 
 ## Decisions
 
