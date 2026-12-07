@@ -6,17 +6,17 @@ This guide drives two later tasks: restyling the site (font tokens, logo, compon
 
 ## Principle
 
-**A quiet kitchen around loud food.** The food is the spectacle: every ingredient is hand-painted in one style, Japanese animated-film food, rich and glossy and a little better than real. Everything around it is calm: rice-paper cream, soy-brown ink, one terracotta accent, one rounded typeface, a mark taken from the product's own mechanic.
+**A quiet kitchen around loud food.** The food is the spectacle: every ingredient is drawn in one style, hand-drawn Japanese animated-film food, rich and a little better than real, and plated like a ramen bowl: whole portions, each in its own spot. Everything around it is calm: rice-paper cream, soy-brown ink, one terracotta accent, one rounded typeface, a mark taken from the product's own mechanic.
 
 Three anchors carry the brand:
 
 | Anchor | What | Source |
 |---|---|---|
-| **The painted bowl** | One generated art style for all food, the bowl, the table and the sauce gear | Owner, intake Q1 |
-| **The wedge mark** | The bowl seen from above: six poke-style wedges around a base mound | The builder's own layout (spec, Bowl composition) |
+| **The plated bowl** | One generated hand-drawn style for all food, the bowl, the table and the sauce gear; each topping a whole portion in its own spot, like a ramen bowl | Owner, intake Q1; plating direction 2026-12-07 |
+| **The wedge mark** | The bowl seen from above as a glyph: six wedges for the six topping spots around the base | The builder's own layout (spec, Bowl composition) |
 | **Cozy deadpan** | Short, warm, dry copy that never judges food | Owner, intake Q2; repo rule "never shames anyone's food choices" |
 
-Intake answers (owner, 2026-12-07): art style hand-painted Japanese anime food; voice cozy deadpan; type M PLUS Rounded 1c only; color keep warm cream and terracotta; logo top-down wedge bowl.
+Intake answers (owner, 2026-12-07): art style hand-drawn Japanese animated-film food, then plated like a ramen bowl rather than chopped; voice cozy deadpan; type M PLUS Rounded 1c only; color keep warm cream and terracotta; logo top-down wedge bowl.
 
 ## Examples
 
@@ -44,7 +44,7 @@ C8 token names are frozen; values may change. **No color, space, shape or motion
 | `--c-accent` | `#b8401a` | `primary`, `accent` | Gochujang | The one action color: primary button, active step, selected ring, links, meter fill |
 | `--c-accent-ink` | `#ffffff` | `onPrimary` | | Text and icons on gochujang |
 | `--c-focus` | `#1d5fd1` | `focus` | | Focus rings only; blue so it never reads as food |
-| `--c-danger` | `#b3261e` | `danger` | | Errors, the dashed filtered-out wedge outline |
+| `--c-danger` | `#b3261e` | `danger` | | Errors, the dashed outline on a filtered-out portion |
 | `--c-allergen-*`, `--c-diet-*` | unchanged | | | Allergen and diet tags, per the spec's tag-contrast rule |
 | (art only, no token) | `#e8a33d` | `yolk` | Yolk | Mark wedges, illustration |
 | (art only, no token) | `#4f7d3a` | `leaf` | Scallion | Mark wedges, illustration |
@@ -132,7 +132,7 @@ A larger desktop headline is not set here: if the restyle wants one, it adds a t
 
 ## 4. The motif: the wedge bowl
 
-The mark is the bowl the builder makes, seen from above: a soy rim, six wedges with constant-width gaps, the base mound as negative space in the middle. Wedges run clockwise from the top in the builder's own order: two protein wedges in gochujang, then four veg wedges alternating scallion and yolk.
+The mark is the bowl the builder makes, seen from above and reduced to a glyph: a soy rim, six wedges with constant-width gaps for the six topping spots, the base as negative space in the middle. Wedges run clockwise from the top in the builder's own order: two protein wedges in gochujang, then four veg wedges alternating scallion and yolk. The art never uses wedges: in the bowl itself each topping is a whole portion set in its spot (Imagery, Plating). The wedge is the mark's shorthand for that, the way a logo simplifies what it stands for.
 
 It is the only decorative device:
 
@@ -156,11 +156,11 @@ Never add other motifs, patterns or textures to the UI.
 
 ## 6. Motion character
 
-Cozy and weighty: things **drop, squash and settle**, like food landing in a real bowl, then rest. No looping bounce, spin or strobe. The idle steam is the only loop. Single spins inside an entrance (a shred strand, a rolling bean) and the spec's one-off wedge flash on limit feedback are fine.
+Cozy and deliberate: each portion is **set down** in its spot, like a cook plating a bowl by hand, lands with a small settle, then rests. Nothing is thrown or rained in. No looping bounce, spin or strobe. The idle steam is the only loop. A single sway or quarter turn inside an entrance (the cabbage nest, the rolling beans) and the one-off flash of the veg portions on limit feedback are fine.
 
 - The spec sets the vocabulary (press, swap, toast, error, signature beats, reduced motion) and leaves exact easing and durations to the builder (spec, Left to the builder). The table below sets them, and `examples/index.html` runs exactly these numbers.
 - Easing: entrances `power2.out`; exits are the entrance reversed at 1.5x speed, ending in a fade (spec).
-- **Overshoot is allowed only on:** the floret pop, the chunk landing bounce, the grain mound squash and settle, the card check pop, the meter tick pop, the "Named it" stamp and the Reveal name slam. Everything else settles without overshoot. The three signature beats (meter pop, stamp, name slam) stay under 600 ms (spec).
+- **Overshoot is allowed only on:** the floret pop, the chunk landing squash, the base squash and settle, the card check pop, the meter tick pop, the "Named it" stamp and the Reveal name slam. Everything else settles without overshoot. The three signature beats (meter pop, stamp, name slam) stay under 600 ms (spec).
 - Reduced motion: every entrance is a 150 ms fade, no steam, no wobble, no overshoot, the hero shows the finished bowl, the loading mark is static. This is a requirement, not a preference.
 - Transform and opacity only (plus DrawSVG for sauce), per the repo's motion rules.
 
@@ -173,21 +173,22 @@ Cozy and weighty: things **drop, squash and settle**, like food landing in a rea
 | Press | scale 0.96 and back | 80 ms | S |
 | Card check | pop 0 to 1.15, settle at 1 | 200 ms, power2.out | G |
 | Step or filter change | out: fade; in: fade and rise 8 px, 30 ms stagger, max 8 staggered | out 100 ms (S); in 200 ms, power2.out (G) | S, G |
-| Grain base | 5 clusters fall, 45 ms stagger; mound scale 0.6 to 1 via a 0.85 squash | clusters 320 ms ease-in; mound 450 ms | G |
-| Chunk | 6 to 10 pieces drop with rotation, 5 px landing bounce, 40 ms stagger | 420 ms, power2.out | G |
-| Slice | fan out from the wedge's inner edge, 55 ms stagger | 420 ms, power2.out | G |
-| Shred | flutter down with side drift and a partial turn, 50 ms stagger | 650 ms, ease-out | G |
-| Round | roll in from the rim with one turn, 35 ms stagger | 500 ms, power2.out | G |
-| Floret | pop from scale 0, 45 ms stagger | 380 ms, back.out(1.4) | G |
-| Pile under pieces | fade and scale 0.85 to 1 as pieces land | 300 ms, power2.out | G |
-| Portion change | pile scale (Light 0.7, Regular 1, Extra 1.15) | about 250 ms (S), power2.out | S |
+| Base | fills the bowl: fade, scale 0.9 to 1 via a 0.94 squash | 450 ms, power2.out | G |
+| Set down (every topping) | lowered from 24 px above, scale 1.1 to 1, fade in; portion shadow tightens | 380 ms, power2.out | G |
+| Chunk | set down plus a landing squash (scaleY 0.96 at 70%) | 380 ms, power2.out | G |
+| Slice | set down while the fan opens: scaleX 0.7 and -14 degrees to flat | 420 ms, power2.out | G |
+| Shred | set down with a sway: -6, 4, 0 degrees | 520 ms, ease-out | G |
+| Round | rolls in from the rim with a quarter turn | 450 ms, power2.out | G |
+| Floret | pops from scale 0 | 380 ms, back.out(1.4) | G |
+| Reflow | other portions glide to their new spots and sizes (GSAP Flip); the new one is set down as they finish | 300 ms, power2.out | S (Flip), G |
+| Portion change | the portion scales (Light 0.7, Regular 1, Extra 1.15), shadow deepens at Extra | about 250 ms (S), power2.out | S |
 | Drizzle | bottle swoops along the path while the stroke draws | 700 ms, ease-in-out | G |
 | Dollop | drop, squash to 0.8, spread | 450 ms, power2.out | G |
 | Meter | count-up and fill | 400 ms, power2.out | G |
 | Meter tick pop | scale 1.6 and back, tick turns card-white | 420 ms, back.out | G |
 | "Named it" stamp | scale 1.6 to 1 at -6 degrees, 2 px shake, hold, fade | 220 ms in, back.out; 1.5 s hold | G |
 | Reveal | bowl scale 1.08, turn 4 degrees; name types 35 ms per letter, then slams 1.25 to 1; recipe card rises 40 px | 400 ms; slam 300 ms back.out; card 350 ms | G |
-| Limit wobble | rotate -4, 4, -2, 0 degrees; veg wedges flash once | 360 ms | G |
+| Limit wobble | rotate -4, 4, -2, 0 degrees; veg portions flash once | 360 ms | G |
 | Toast | slide up, hold, slide down | 200 ms; 2 s hold, 5 s with Undo | S |
 | Loading mark | wedges fill clockwise, 120 ms apart | 200 ms each, power2.out | G |
 | Steam | 3 wisps, cream, peak 75% opacity, rise 16 px, 1 s apart | 3 s loop | G |
@@ -199,19 +200,44 @@ Cozy and weighty: things **drop, squash and settle**, like food landing in a rea
 
 ### The style
 
-**Hand-painted Japanese animated-film food.** Think of the food scenes in a cozy animated feature: painted, not photographed; rich, warm, saturated color; soft painted cel shading in two or three tones; crisp white glossy highlights on anything wet or oily; visible steam where food is hot; clean painted edges; portions that look generous and fresh. Appetizing first, cute second.
+**Hand-drawn Japanese animated-film food.** Think of the food scenes in a cozy hand-drawn animated feature: drawn and cel-painted, not photographed and not airbrushed. Every piece has a fine warm-brown outline. Color is flat, in two tones: a base and one clearly darker, hard-edged shadow shape to the lower right. Highlights are a few small, crisp white shine marks on anything wet or oily, never a speckle of gloss. Shapes are simple and countable: a pile is many separate pieces, not one lump. Color is rich, warm and natural, never neon. Portions look generous and fresh. Appetizing first, cute second.
 
 Fixed visual rules for every asset:
 
-1. **Straight top-down** (90 degrees), so pieces, piles and the bowl line up. No 3/4 views.
+1. **Straight top-down** (90 degrees), so portions, the base and the bowl line up. No 3/4 views.
 2. **Light from the upper left**, soft daylight, highlights on the upper-left of every form, shade to the lower right.
 3. **No cast shadows** in the art. The app draws `--shadow-table`.
 4. **Only the ingredient.** No hands, utensils, packaging, text, logos, plates (except the bowl asset) or garnish that is not the item.
-5. **Isolated on a flat plain background** for anything that gets cut out (piles, pieces, sauce gear), so background removal is clean.
-6. **Same palette temperature:** warm, slightly golden whites; never cold blue-grey food.
+5. **Isolated on a flat plain background** for anything that gets cut out (portions, the base in its bowl, sauce gear), so background removal is clean.
+6. **Same palette temperature:** warm, slightly golden whites; never cold blue-grey food. The one exception is the shadow tone on white food (rice, tofu faces), which may be a pale cool grey, as in classic cel shading.
 7. **Clean edges:** no halo after cutout, checked on cream, ink and gochujang.
 
+### Plating: composed, not chopped
+
+The bowl is plated, not filled. Owner direction (2026-12-07): the eater mixes the bowl, so the bowl does not need to arrive chopped and mixed. Each ingredient appears as **one whole or neatly cut portion placed with intent**, the way the toppings of a bowl of ramen sit in their own spots on the noodles: a seared thigh sliced into strips and laid in a row, a fan of avocado, a bunch of three florets, a tidy nest of cabbage, a neat heap of beans.
+
+- **The base fills the bowl** to just below the rim, and is generated in the bowl (one image per base).
+- **Each topping has its own spot.** Toppings share a ring evenly around the base: the first spot at the top right, then clockwise, proteins first and veggies after, in pick order. Each portion turns to follow the rim and gets the shared soft portion shadow. Portions may overlap a little at their edges, never stack.
+- **Spacing grows with fewer toppings.** One to six toppings get slightly larger portions and a tighter ring as they are fewer, so a two-topping bowl still looks generous, not empty.
+- **Sauce goes on last,** over everything, as the spec draws it.
+- **Never** chopped bits scattered across the bowl, wedge-shaped piles, toppings hidden under each other, or a garnish that is not one of the picked items.
+
 **Never name a studio, film, director or artist** in a prompt, in kit sidecars or in public copy. The repo is public, and the goal is our own style described by its traits, not a lookalike of someone else's. The style block below describes the look in plain visual terms.
+
+### Calibrated against reference stills
+
+The style block was tuned by direct comparison, not from memory. On 2026-12-07 the first style block (soft painted shading, no line work) was generated and laid side by side with official promotional stills of food scenes from hand-drawn Japanese animated features (a bowl of ramen seen from above, bacon and eggs in a pan, a fish pie, a market feast). The stills were viewed for comparison only: they are not in the repo, not shared and never given to the generator.
+
+| Trait in the reference stills | First style block produced | Fixed in the current block by |
+|---|---|---|
+| Fine warm-brown outline around every piece and its inner details | No line work; soft airbrushed edges | "fine thin warm-brown line art" |
+| Flat cel fills: a base tone and one hard-edged darker shadow shape | Smooth gradients, digital-painting look | "flat cel shading in two tones with a clearly darker warm shadow on the lower right"; "no realism, no texture noise" |
+| A few small, sharp white shine marks | Glossy speckle over the whole surface | "small crisp white shine marks on oily and wet surfaces" |
+| Simple, countable shapes | Shapes blurred into one lump | "simple rounded shapes"; FRAMING names the count and the cut ("sliced into six neat strips"), see Plating |
+| Rich, natural food color with a visible seared side | Pale, flat color (after line work was added) | "rich warm natural food colors"; prep words in `{food}` ("deep golden-brown caramelized edges") |
+| No faces on food | One test drew a face on a chicken piece | "no faces, no text" |
+
+Re-run this comparison whenever the model, quantization or style block changes.
 
 ### Departures from the spec
 
@@ -222,8 +248,8 @@ The spec (2026-12-01 revision) calls for photographic art, stock first. This gui
 | Intent, Goals 2 and 3 | "real-looking food", "food photo", "photographed food" | painted food, painted art |
 | Constraints | "Ingredient art is photographic: free stock photos first" | one generated painted style, no stock |
 | Approaches considered | photographic art as the chosen approach | painted generated art |
-| Bowl composition | "a photographed ceramic bowl", "photo cutout" | painted bowl, painted cutouts |
-| Animation choreography | pieces are "photo cutouts"; sauce drawn glossy "to sit next to photos" | painted cutouts; sauce sits next to paint (sauce styling itself unchanged) |
+| Bowl composition | "a photographed ceramic bowl", "photo cutout"; "each protein and each veg gets its own wedge"; the base "fills the bowl floor as a mound" | painted bowl and cutouts; each topping is one whole portion in its own spot on a ring (Plating), and "wedge" becomes "spot" in the editor rules (tap, outline, popover, the filter badge and Flip reflow are unchanged); the base fills the bowl, generated in the bowl |
+| Animation choreography | per-form entrances drop 4 to 6 piece cutouts per ingredient, then fade the wedge's pile in under them; Portion scales the piece count; node budget counts piece images | each form's entrance sets one portion down in its spot with that form's character (the Set down rows in Motion); Portion scales the one portion; no pieces, so about 8 `<image>` nodes in the bowl; sauce sits next to paint (sauce styling itself unchanged) |
 | Cards and portions | "hero photo, full bleed, on the same linen surface" | painted hero on painted linen (the rule stands, the medium changes) |
 | Empty, loading and error states | "the empty bowl photo" | the empty painted bowl |
 | Catalog: ingredient table | "Photo brief" column | "Art brief" (the briefs stand) |
@@ -233,11 +259,12 @@ The spec (2026-12-01 revision) calls for photographic art, stock first. This gui
 
 | Ingredient art says | This guide says | Why |
 |---|---|---|
-| Photographs of real food, cut out | Hand-painted anime-style food, generated, cut out | Owner wants one generated style that themes the whole site |
+| Photographs of real food, cut out | Hand-drawn, cel-shaded anime-style food, generated, cut out | Owner wants one generated style that themes the whole site |
 | Free stock photos first, generated only where stock fails | Generated only. No stock, no mixing | Stock and paint side by side breaks the style |
 | True color, color normalized across photographers | Painted color, warm and saturated, consistent by prompt; normalization pass still runs | One generator and one style block replace cross-shoot normalization |
-| At least 1,500 px across the subject | Generated at 1024 px (768 for sauce gear); final sizes are 320 to 360 px at 2x | FLUX.1-schnell's native range on 16 GB |
-| Hero: a top-down close crop of a full serving | Hero is composited, not generated: the pile cutout scaled to fill the square on a crop of the painted linen | Keeps card and bowl on one table (spec, Cards) and saves 39 generations |
+| At least 1,500 px across the subject | Generated at 768 px for portions, bases and sauce gear, 1024 px for the empty bowl and linen; final sizes are 320 to 384 px at 2x (640 for the bowl and base) | A portion is about a third of the bowl on screen; 768 px is ample and twice as fast |
+| Asset kit: hero, pile, and 4 to 6 piece cutouts in an atlas | One portion cutout per topping, and one base-in-bowl image per base. No piles, no pieces, no atlas | Plating: the bowl is composed from whole portions |
+| Hero: a top-down close crop of a full serving | Hero is composited, not generated: the portion cutout scaled to fill the square on a crop of the painted linen | Keeps card and bowl on one table (spec, Cards) and saves 39 generations |
 | Bowl: photographed ceramic bowl. Surface: softly textured linen | Painted ceramic bowl and painted linen, same style | One style everywhere |
 | Kit sidecar with source, author, license or generator and prompt | Unchanged, and must include model, quantization, steps, size, seed and the full prompt | Reproducible reruns |
 
@@ -245,7 +272,8 @@ Unchanged from the spec: sauce liquid, steam and allergen icons stay vector; the
 
 ### Generator setup
 
-- **Model:** FLUX.1-schnell (Apache-2.0, commercial use of output allowed), run locally on the owner's M1 Pro 16 GB (owner decision 2026-12-07, replacing Workers AI). An MLX runner with 4-bit or 8-bit quantization fits 16 GB; the style test decides which.
+- **Model:** FLUX.1-schnell (Apache-2.0, commercial use of output allowed), run locally on the owner's M1 Pro 16 GB (owner decision 2026-12-07, replacing Workers AI). Runner: mflux 0.24 with the 4-bit community weights `mflux-community/flux-1-schnell-mflux-q4` (9.6 GB; peak MLX memory 16.8 GB, so close other heavy apps).
+- **Measured speed (2026-12-07):** 110 to 170 s per 1024 px image and about 70 to 145 s per 768 px image, model load included, one process per image.
 - **Settings:** 4 steps, guidance 0 (schnell is distilled and ignores CFG and negative prompts), sizes in multiples of 16.
 - **Exclusions are written as positive statements** ("alone on a plain flat background") because negative prompts do nothing on schnell.
 - **Seeds:** fixed per asset and recorded. Generate 3 seeds per prompt, pick one, record all three.
@@ -253,59 +281,66 @@ Unchanged from the spec: sauce liquid, steam and allergen icons stay vector; the
 
 ### Prompt template
 
-Every prompt is `FRAMING` (with the subject filled in) followed by the fixed `STYLE` block. The subject goes first so CLIP's 77 tokens see the food; STYLE (about 60 words) fits inside T5's 256. Only FRAMING changes per asset.
+Every prompt is `FRAMING` (with the subject filled in) followed by the fixed `STYLE` block. The subject goes first so CLIP's 77 tokens see the food; STYLE (about 70 words) fits inside T5's 256. Only FRAMING changes per asset.
 
 ```text
-STYLE = "Hand-painted Japanese anime food illustration, like a still from a cozy
-animated film. Rich warm saturated colors, soft painted cel shading in two or three
-tones, crisp bright white glossy highlights on wet and oily surfaces, clean painted
-edges, fresh, generous and appetizing. Soft daylight from the upper left. Seen from
-directly above, flat top-down view. No cast shadow."
+STYLE = "Classic hand-drawn anime food illustration from a 1990s Japanese animated
+film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly
+darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm
+natural food colors, small crisp white shine marks on oily and wet surfaces. Flat
+painted look, no texture noise, no realism, no faces, no text. Seen from directly
+above, flat top-down view. No cast shadow."
 ```
 
 | Asset | FRAMING | Size |
 |---|---|---|
-| **Pile** (wedge or floor fill, and the card hero) | "One loose mounded serving of {food}, centered, alone on a plain flat light grey background with empty space around it." | 1024 x 1024 |
-| **Pieces** (drop animation) | "Six separate single {pieces}, spaced apart in a loose two-by-three grid, none touching, each slightly different, alone on a plain flat light grey background." | 1024 x 1024, cut into 4 to 6 cutouts |
-| **Bowl** | "One empty round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, centered, alone on a plain flat light grey background." | 1024 x 1024 |
-| **Linen surface** | "A flat even piece of warm cream linen cloth filling the whole frame, very subtle weave, no folds, no objects, evenly lit." | 1024 x 1024, made seamless in post |
+| **Portion** (one per topping: the bowl spot and the card hero) | "{arranged portion}, alone on a plain flat light grey background." | 768 x 768 |
+| **Base in the bowl** (one per base) | "One round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, filled to just below the rim with {base}, smooth even surface, centered, alone on a plain flat light grey background." | 768 x 768 |
+| **Bowl** (empty states) | "One empty round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, centered, alone on a plain flat light grey background." | 1024 x 1024 |
+| **Linen surface** | "A seamless texture of plain warm cream woven linen fabric seen close up, filling the entire frame edge to edge, very subtle fine weave lines, evenly lit, completely empty, nothing on it." | 1024 x 1024, made seamless in post |
 | **Sauce cup** (station) | "One empty round clear glass mixing cup, centered, alone on a plain flat light grey background." | 768 x 768 |
 | **Sauce ramekin** (one per component, the station chip) | "One small round ceramic ramekin filled with {sauce component}, centered, alone on a plain flat light grey background." | 768 x 768 |
 | **Squeeze bottle** | "One empty clear plastic squeeze bottle with a pointed red cap lying flat, centered, alone on a plain flat light grey background." | 768 x 768 |
 
-Heroes are not generated: the pipeline composites each pile cutout, scaled to fill about 85% of the square, onto a crop of the linen tile. Ramekin chips are composited onto linen the same way.
+Heroes are not generated: the pipeline composites each portion cutout, scaled to fill about 85% of the square, onto a crop of the linen tile. Ramekin chips are composited onto linen the same way. A base's card hero is a crop of its base-in-bowl image.
 
-`{food}` and `{pieces}` come from the catalog's art brief (the spec's "Photo brief: pile / pieces" column), made specific and appetizing with the item's prep: "browned, glossy bite-size pieces of seared chicken thigh" / "seared chicken thigh pieces"; "fanned slices of steak with pink centers" / "slices of seared steak".
+`{arranged portion}` is written per item from the catalog's art brief (the spec's "Photo brief" column) as **one whole or neatly cut serving, arranged the way a careful cook would place it**: name the count, the cut and the arrangement, then the prep that makes it appetizing. "One seared chicken thigh, sliced across into six neat strips laid in a slightly fanned overlapping row, deep golden-brown caramelized edges"; "Seven thin slices of ripe avocado fanned out in a neat overlapping arc like a hand of cards". Never "pieces", "chunks", "a heap of" or "scattered": those produce the chopped look the Plating rules forbid. The forms still matter for motion: chunk items are sliced or cut whole pieces in a row, slice items a fan, shred items a nest, round items a neat heap, florets a small bunch.
 
-Light grey (about `#cfcfcf`, the model's flat studio grey) is the cutout ground because it is far from every catalog color except white rice, which cuts cleanly on it anyway; the style test includes rice and tofu to prove it.
+The prompt asks for a light grey ground, but in this style the model paints a near-white cream ground regardless. That is fine: cutout does not rely on the ground color. It flood-fills from the image border through ground-colored pixels and painted cast shadows (the ground color scaled down evenly), and stops at the fine brown outline that closes every piece, so white rice, pale tofu tops and the bowl glaze stay solid. ML segmentation (rembg, isnet-general-use) was tried first and left pale food half-transparent, so it is not used. `tools/process_examples.py` is the reference implementation.
 
 ### Run plan
 
-The 78 catalog entries in `tests/contract/registry.lock.json` are 39 ingredients and 39 sauce components. Each ingredient needs a pile and a pieces sheet (78 prompts; the hero is composited from the pile); each sauce component needs one ramekin (39); shared assets are the bowl, linen, sauce cup and squeeze bottle (4). That is 121 prompts, times 3 seeds: 363 generations over two nights. Measure seconds per image in the style test; if two nights cannot hold three seeds, drop to two.
+The 78 catalog entries in `tests/contract/registry.lock.json` are 39 ingredients and 39 sauce components. Each ingredient needs one image: a portion for a topping, or a base-in-bowl image for a base (39 prompts; the hero is composited). Each sauce component needs one ramekin (39). Shared assets are the empty bowl, linen, sauce cup and squeeze bottle (4). That is 82 prompts. At the measured 2 to 2.5 minutes each, one seed of everything runs in about 3 hours; generate one seed, review, and reroll only failures with the next seed (in the example set the empty bowl took a second seed, and the linen needed a stronger framing, a crop and color normalization).
 
-1. **Style test** (before anything else): the 11 prompts below, 3 seeds each. The owner approves one sheet. Lock quantization, the style block and the grey value.
-2. **Night 1:** bowl, linen, sauce gear, all 39 piles, all 39 sauce ramekins.
-3. **Review and cull:** pick seeds, flag rerolls.
-4. **Night 2:** all 39 pieces sheets, then rerolls.
-5. **Pipeline** (`scripts/art/`, per spec): cutout, normalize, trim, hero and chip compositing onto linen, WebP 2x and 1x, atlas, manifest.
+1. **Style test** (before anything else): the 11 prompts below. The owner approves the sheet. Lock quantization and the style block.
+2. **Run 1:** every portion, base, ramekin and shared asset, seed 1.
+3. **Review and cull:** check each against the Plating rules and the pass list, flag rerolls.
+4. **Run 2:** rerolls on seed 2, then 3.
+5. **Pipeline** (`scripts/art/`, per spec): cutout, normalize, trim, hero and chip compositing onto linen, WebP 2x and 1x, manifest. No atlas: there are no pieces.
 
 ### Style-test prompts
 
-Each line below is the full FRAMING; append the STYLE block verbatim. Subjects follow the spec's art briefs. Together they cover every form, the hardest cutouts and the shared assets.
+Each line below is the full FRAMING; append the STYLE block verbatim. Subjects follow the spec's art briefs. Together they cover every form, the hardest cutouts (white rice on a white glaze, pale tofu, dark beans) and the shared assets. These are exactly the prompts behind the example art.
 
-1. Pile, grain: "One loose mounded serving of fluffy steamed white jasmine rice, a fluffy white mound with a little steam rising, centered, alone on a plain flat light grey background with empty space around it."
-2. Pile, chunk: "One loose mounded serving of browned, glossy bite-size pieces of seared chicken thigh, centered, alone on a plain flat light grey background with empty space around it."
-3. Pieces, chunk (white on grey): "Six separate single crispy golden tofu cubes, spaced apart in a loose two-by-three grid, none touching, each slightly different, alone on a plain flat light grey background."
-4. Pieces, slice: "Six separate single flakes of roasted salmon fillet, spaced apart in a loose two-by-three grid, none touching, each slightly different, alone on a plain flat light grey background."
-5. Pieces, floret: "Six separate single roasted broccoli florets with charred tips, spaced apart in a loose two-by-three grid, none touching, each slightly different, alone on a plain flat light grey background."
-6. Pile, slice: "One loose mounded serving of fanned ripe avocado slices, bright green and glossy, centered, alone on a plain flat light grey background with empty space around it."
-7. Pieces, shred: "Six separate single small tufts of purple shredded red cabbage, spaced apart in a loose two-by-three grid, none touching, each slightly different, alone on a plain flat light grey background."
-8. Pile, round (dark on grey): "One loose mounded serving of glossy simmered black beans, centered, alone on a plain flat light grey background with empty space around it."
+1. Base, grain (white on cream): "One round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, filled to just below the rim with fluffy steamed white jasmine rice, smooth even surface, centered, alone on a plain flat light grey background."
+2. Chunk, sliced: "One seared chicken thigh, sliced across into six neat strips laid in a slightly fanned overlapping row, deep golden-brown caramelized edges, alone on a plain flat light grey background."
+3. Chunk, light on cream: "Five crispy fried tofu slabs with golden-brown crisp sides and pale cream tops, laid in a neat overlapping row, alone on a plain flat light grey background."
+4. Slice, whole fillet: "One whole roasted salmon fillet portion, pink-orange flesh with pale fat lines and a lightly browned top, alone on a plain flat light grey background."
+5. Floret: "Three whole roasted broccoli florets with charred tips nestled together in a neat small bunch, alone on a plain flat light grey background."
+6. Slice, fan: "Seven thin slices of ripe avocado fanned out in a neat overlapping arc like a hand of cards, bright green outer edge and pale yellow-green flesh, alone on a plain flat light grey background."
+7. Shred: "One neat tidy nest of finely shredded purple red cabbage, alone on a plain flat light grey background."
+8. Round (dark): "One small neat rounded heap of glossy simmered black beans, alone on a plain flat light grey background."
 9. Bowl: as in the table.
 10. Linen surface: as in the table.
 11. Ramekin: "One small round ceramic ramekin filled with glossy red gochujang paste, centered, alone on a plain flat light grey background."
 
-**Pass when:** all eleven read as one artist's work side by side on cream; food looks good enough to want; light comes from the upper left in all eleven; no text, hands or utensils; cutouts on 1, 3, 5, 7 and 8 have clean edges on cream, ink and gochujang; one composited hero (prompt 2 on prompt 10) looks right in a card; every prompt's T5 token count is under 256.
+**Pass when:** all eleven read as one artist's work side by side on cream, and match the reference-stills traits above (outline, two-tone cel fill, small shine marks); each portion reads as one whole, intentionally arranged serving, not chopped bits; food looks good enough to want; light comes from the upper left; no text, hands, utensils or stray props survive the cutout; cutouts on 1, 3 and 8 have clean edges on cream, ink and gochujang; the composited bowl (1 with 2 and 5 set in their spots) looks plated; every prompt's T5 token count is under 256.
+
+### Example art
+
+`examples/index.html` (section "Example art") shows every image this guide uses as an example, generated with the template above and processed into WebP, with the model, quantization, steps, size, seed, seconds and full prompt for each; `examples/art/credits.json` holds the same record. The demos (cards, the plated sample bowl, the placing entrances, portion, sauce, step change) all use this art. It is a sample, not the catalog: the 11 style-test prompts plus the squeeze bottle and sauce cup, and the three composited card heroes.
+
+To rebuild it: `python3 -I tools/generate_examples.py ~/slop-bowl-art/brand-examples` (reads `tools/examples-art.json`, skips images that exist), then `python3 -I tools/process_examples.py ~/slop-bowl-art/brand-examples/raw` (cutout, trim, compose heroes, write the gallery; needs numpy, scipy and Pillow). Seed picks live in `tools/examples-picks.json`. Originals stay outside the repo.
 
 ## 8. Iconography
 
@@ -375,6 +410,7 @@ Files in `assets/logos/`, built by `tools/logos.mjs` (wordmark outlined from M P
 - One gochujang primary action per screen.
 - Bowl names and headlines in Rounded Black, solid ink.
 - Let the painted food be the only big color on screen.
+- Plate the bowl: each topping one whole or neatly cut portion in its own spot, like a ramen bowl.
 - Use the wedge mark as the only decorative device.
 - Keep allergen icons vector, on neutral pills.
 - Build every prompt from the style block and record the seed.
@@ -386,7 +422,8 @@ Files in `assets/logos/`, built by `tools/logos.mjs` (wordmark outlined from M P
 - Stock photos or a second illustration style next to the paint.
 - Studio, film or artist names in prompts, sidecars or copy.
 - Food-filled letters, UI textures (paper, linen behind text, grain overlays), outlined wordmarks.
-- Recolored, rotated or reordered wedges.
+- Recolored, rotated or reordered wedges in the mark.
+- Chopped bits scattered across the bowl, or toppings clipped into wedge-shaped piles.
 - Food shaming, exclamation pile-ups, emoji.
 - A second typeface, or faked italics.
 
@@ -394,7 +431,7 @@ Files in `assets/logos/`, built by `tools/logos.mjs` (wordmark outlined from M P
 
 Every decision in this guide is made. These are the tasks it feeds, in order:
 
-1. **Style test** (Imagery, Style-test prompts): owner approves one sheet before the overnight runs.
+1. **Style test** (Imagery, Style-test prompts): the example art is that sheet, generated from exactly those prompts. The owner's approval of it in this guide's review locks the style block and the plating rules before the full run.
 2. **Site restyle:** self-host the Latin subsets and set `--f-display` and `--f-body` in `tokens.css` and `tokens.ts` (the only token value change; closes D9), swap in `favicon.svg` and the lockup, restyle components per section 5, the share card per section 9. Color, space, shape and motion token values stay. Visual baselines will change; the PR explains each one.
-3. **Art runs** (SUMMIT-468, 483 to 486): amend every spec section in the Departures list, run nights 1 and 2, then the pipeline.
+3. **Art runs** (SUMMIT-468, 483 to 486): amend every spec section in the Departures list (Bowl composition and Animation choreography change the builder's layout and entrances, so the bowl and motion tasks pick up the amended text), run 1, rerolls, then the pipeline.
 4. **Open decisions:** D10 (brand direction) is answered by this guide; D-ImageGen becomes "FLUX.1-schnell, local, owner's Mac" per the 2026-12-07 decision. Update `docs/factory/open-decisions.md` in the restyle task.

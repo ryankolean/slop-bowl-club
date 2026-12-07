@@ -101,6 +101,15 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 .tbl{width:100%;border-collapse:collapse;font-size:14px;background:var(--c-card);border-radius:var(--r-card);overflow:hidden}
 .tbl th,.tbl td{padding:9px 12px;text-align:left;border-bottom:1px solid rgb(42 33 24/.08);vertical-align:top}
 .tbl th{font-weight:800}
+/* Example art gallery */
+.art-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:14px}
+.art-fig{margin:0;background:var(--c-card);border-radius:var(--r-card);padding:12px;display:flex;flex-direction:column;gap:8px}
+.art-imgs{background:var(--c-surface);border-radius:8px;aspect-ratio:1;display:grid;place-items:center;padding:8px}
+.art-imgs img{max-width:100%;max-height:100%;display:block}
+.art-imgs.many{grid-template-columns:repeat(3,1fr);gap:4px}
+.art-fig figcaption{font-size:12px;color:var(--c-ink-2);display:flex;flex-direction:column;gap:2px}
+.art-fig figcaption b{font-size:14px;color:var(--c-ink)}
+.art-fig details p{margin:4px 0 0;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
 @media (max-width:420px){.wrap{padding:16px 14px 60px}h2{font-size:26px}.els{grid-template-columns:1fr}}
 </style>
 </head>
@@ -113,7 +122,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 
 <h1>Brand examples</h1>
 <p class="lede">Companion to <a href="../brand-guidelines.md">brand-guidelines.md</a> and the <a href="../brand-hub/index.html">brand hub</a>. Part one shows what goes on the website and what stays off it. Part two shows each creative element and how it moves. Press Replay on any element. Tick "Show reduced motion" to see what people with reduced motion get.</p>
-<p class="note"><b>Food is drawn as vector stand-ins.</b> The flat shapes with one white highlight show where the art goes and how it moves. The painted art replaces them after the style test. Every number here matches the Durations and easing table in the guide: the spec sets some, and the guide sets the rest where the spec leaves them to the builder.</p>
+<p class="note"><b>Every piece of food here is the real example art,</b> generated with the guide's prompt template and checked against reference stills from hand-drawn animated films (guide, Imagery: "Calibrated against reference stills"). The full set, with model, seed and prompt for each image, is under <a href="#example-art">Example art</a>. Sauce liquid, steam and icons stay vector, as the spec requires. Every number here matches the Durations and easing table in the guide: the spec sets some, and the guide sets the rest where the spec leaves them to the builder.</p>
 
 <h2><img src="../assets/logos/mark-mono.svg" alt="">Part one: include, leave out</h2>
 <p class="muted">Each pair is one decision. The left frame is what ships. The right frame is a mistake that is easy to make, with the reasons listed under it.</p>
@@ -346,35 +355,39 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 </div>
 
 <div class="el" data-demo="forms" style="grid-column:1/-1">
-  <h3>Picks: one entrance per ingredient form</h3>
-  <div class="stage tall"><svg id="bowl" viewBox="0 0 200 200" width="300" aria-label="Bowl"><use href="#bowl-empty"/><g id="layer-piles"></g><g id="layer-pieces"></g></svg></div>
+  <h3>Picks: each portion is set down in its own spot</h3>
+  <div class="stage tall"><svg id="bowl" viewBox="0 0 200 200" width="300" aria-label="Bowl"><image id="bowl-empty-img" href="art/bowl.webp" x="2" y="2" width="196" height="196"/><g id="layer-base"></g><g id="layer-top"></g></svg></div>
   <div class="ctl" id="form-btns">
-    <button class="chip" data-form="grain">Grain (base)</button>
-    <button class="chip" data-form="chunk">Chunk</button>
-    <button class="chip" data-form="slice">Slice</button>
-    <button class="chip" data-form="shred">Shred</button>
-    <button class="chip" data-form="round">Round</button>
-    <button class="chip" data-form="floret">Floret</button>
-    <button class="chip" data-form="all">Replay whole bowl</button>
+    <button class="chip" data-form="grain">Base: jasmine rice</button>
+    <button class="chip" data-form="chicken-thigh">Chunk: chicken thigh</button>
+    <button class="chip" data-form="tofu">Chunk: tofu</button>
+    <button class="chip" data-form="avocado">Slice: avocado</button>
+    <button class="chip" data-form="cabbage-red">Shred: red cabbage</button>
+    <button class="chip" data-form="beans-black">Round: black beans</button>
+    <button class="chip" data-form="broccoli">Floret: broccoli</button>
+    <button class="chip" data-form="all">Replay a full bowl</button>
     <button class="chip" data-form="clear">Empty</button>
   </div>
   <table class="spec">
-    <tr><th>Grain</th><td>Five grain clusters fall from above (320 ms, 45 ms stagger). The base mound then scales up from 0.6 through a squash (scaleY 0.85) and settles, 450 ms.</td></tr>
-    <tr><th>Chunk</th><td>6 to 10 pieces drop into the wedge with rotation and a 5 px landing bounce, 420 ms, staggered 40 ms</td></tr>
-    <tr><th>Slice</th><td>Slices fan out in an arc from the wedge's inner edge, 420 ms, staggered 55 ms</td></tr>
-    <tr><th>Shred</th><td>Strands flutter down with a side-to-side drift and a partial turn, 650 ms, staggered 50 ms</td></tr>
-    <tr><th>Round</th><td>Pieces roll in from the rim with one turn and settle, 500 ms, staggered 35 ms</td></tr>
-    <tr><th>Floret</th><td>Pieces pop in from scale 0 with back.out(1.4), 380 ms, 45 ms stagger</td></tr>
-    <tr><th>All forms</th><td>As the pieces land, the wedge's pile fades and scales in underneath them (300 ms). Easing is power2.out unless noted. Exits are the entrance reversed at 1.5x speed, ending in a fade. A rapid tap jumps the earlier entrance to 90%.</td></tr>
-    <tr><th>Reduced</th><td>Pile and pieces appear with a 150 ms fade</td></tr>
+    <tr><th>Plating</th><td>Nothing is chopped into the bowl. Each ingredient is one whole or neatly cut portion (a sliced thigh, a fan of avocado, a bunch of florets), set in its own spot on the base like the toppings of a ramen bowl. Toppings share the ring evenly, first spot at the top right, proteins first, then veggies, in pick order, each turned to follow the rim. The eater mixes it; the bowl arrives composed.</td></tr>
+    <tr><th>Base</th><td>The base fills the bowl: it fades in and scales from 0.9 through a squash (scaleY 0.94) to 1, 450 ms</td></tr>
+    <tr><th>Set down</th><td>Every topping is lowered into its spot: from 24 px above, scale 1.1 and transparent, to rest, 380 ms. The portion shadow tightens as it lands.</td></tr>
+    <tr><th>Chunk</th><td>Set down, with a small landing squash (scaleY 0.96 at 70%)</td></tr>
+    <tr><th>Slice</th><td>Set down while the fan opens: from scaleX 0.7 and -14 degrees to flat, 420 ms</td></tr>
+    <tr><th>Shred</th><td>Set down with a soft sway: -6, then 4, then 0 degrees, 520 ms, ease-out</td></tr>
+    <tr><th>Round</th><td>Rolls in from the rim with a quarter turn and settles, 450 ms</td></tr>
+    <tr><th>Floret</th><td>Pops in from scale 0 with back.out(1.4), 380 ms</td></tr>
+    <tr><th>Reflow</th><td>When a topping is added or removed, the others glide to their new spots and sizes over 300 ms (GSAP Flip in the app), and the new one is set down as they finish</td></tr>
+    <tr><th>All</th><td>Easing is power2.out unless noted. Exits are the entrance reversed at 1.5x speed, ending in a fade. A rapid tap jumps the earlier entrance to 90%.</td></tr>
+    <tr><th>Reduced</th><td>Portions appear in place with a 150 ms fade; reflow snaps</td></tr>
   </table>
 </div>
 
 <div class="el" data-demo="portion">
   <h3>Portion</h3>
-  <div class="stage"><svg viewBox="0 0 200 200" width="200" aria-hidden="true"><use href="#bowl-empty"/><g id="portion-pile" style="transform-box:fill-box;transform-origin:center"><path d="M100 100 L100 18 A82 82 0 0 1 171 59 Z" fill="#c9893b"/><circle cx="118" cy="52" r="7" fill="#e0a85a"/><circle cx="136" cy="64" r="6" fill="#d4974a"/><circle cx="112" cy="72" r="6" fill="#e0a85a"/></g></svg></div>
+  <div class="stage"><svg viewBox="0 0 200 200" width="200" aria-hidden="true"><image href="art/base-rice.webp" x="2" y="2" width="196" height="196"/><g transform="translate(100 100)"><g id="portion-pile" style="transform-box:fill-box;transform-origin:center"><image href="art/chicken-thigh.webp" x="-48" y="-48" width="96" height="96" filter="url(#portion-shadow)"/></g></g></svg></div>
   <div class="ctl" id="portion-btns"><button class="chip" data-p=".7">Light</button><button class="chip" data-p="1" aria-pressed="true">Regular</button><button class="chip" data-p="1.15">Extra</button></div>
-  <table class="spec"><tr><th>Motion</th><td>The pile scales to its new size over 250 ms with power2.out: Light shows more bowl floor, Extra heaps to 1.15 with a deeper shadow. The piece count changes with the same drop as the form.</td></tr><tr><th>Reduced</th><td>The size snaps</td></tr></table>
+  <table class="spec"><tr><th>Motion</th><td>The portion scales to its new size over 250 ms with power2.out: Light (0.7) shows more base around it, Extra (1.15) sits fuller with a deeper shadow. It stays one whole portion; nothing is added piece by piece.</td></tr><tr><th>Reduced</th><td>The size snaps</td></tr></table>
 </div>
 
 <div class="el" data-demo="sauce">
@@ -386,7 +399,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
       <path class="d-hi" d="M41 50 C70 38 70 78 100 68 S140 108 164 138" stroke="#fff" stroke-opacity=".4" stroke-width="2"/>
     </g>
     <g id="dollop" opacity="0"><ellipse cx="100" cy="100" rx="20" ry="17" fill="#e9dcb8"/><ellipse cx="100" cy="100" rx="20" ry="17" fill="none" stroke="#b7a57a" stroke-width="2"/><ellipse cx="100" cy="100" rx="20" ry="17" fill="url(#dollop-hi)"/></g>
-    <g id="bottle" opacity="0"><rect x="-8" y="-30" width="16" height="30" rx="5" fill="#fff" fill-opacity=".8" stroke="#2a2118" stroke-width="1.5"/><path d="M-4 0 L0 9 L4 0Z" fill="#b8401a"/></g>
+    <g id="bottle" opacity="0"><image href="art/squeeze-bottle.webp" x="-52" y="-11" width="56" height="22" transform="rotate(25)"/></g>
   </svg></div>
   <div class="ctl"><button class="chip" data-play="drizzle">Drizzle</button><button class="chip" data-play="dollop">Dollop</button></div>
   <table class="spec"><tr><th>Drizzle</th><td>The bottle swoops along the diagonal while the stroke draws, about 700 ms. Three strokes, as the spec styles them: a dark edge, the live sauce color, and a thin offset white highlight at 40%. The goo filter fades in only after the draw finishes.</td></tr><tr><th>Dollop</th><td>The dollop drops from above, squashes and spreads to size, 450 ms. It has the spec's radial highlight.</td></tr><tr><th>Reduced</th><td>The finished sauce fades in over 150 ms</td></tr></table>
@@ -424,7 +437,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
   <h3>Limit feedback and toast</h3>
   <div class="stage"><svg id="wob-bowl" viewBox="0 0 200 200" width="150" aria-hidden="true"><use href="#bowl-full"/></svg><span class="toast" id="toast" style="position:absolute;bottom:12px;opacity:0">Bowl's full, chef.</span></div>
   <div class="ctl"><button class="chip" data-play>Add a fifth veg</button></div>
-  <table class="spec"><tr><th>Wobble</th><td>The bowl rotates -4, 4, -2, 0 degrees over 360 ms, and the veg wedges flash</td></tr><tr><th>Toast</th><td>Slides up 200 ms, holds 2 s (5 s with Undo), slides down. One at a time. The timer pauses on hover and focus.</td></tr><tr><th>Reduced</th><td>No wobble. The toast fades in and out.</td></tr></table>
+  <table class="spec"><tr><th>Wobble</th><td>The bowl rotates -4, 4, -2, 0 degrees over 360 ms, and the veg portions flash</td></tr><tr><th>Toast</th><td>Slides up 200 ms, holds 2 s (5 s with Undo), slides down. One at a time. The timer pauses on hover and focus.</td></tr><tr><th>Reduced</th><td>No wobble. The toast fades in and out.</td></tr></table>
 </div>
 
 <div class="el" data-demo="sharecard">
@@ -435,6 +448,10 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 </div>
 
 </div>
+
+<h2 id="example-art"><img src="../assets/logos/mark-mono.svg" alt="">Example art</h2>
+<!--art:gallery--><p class="muted">Every image the examples use, as generated (FLUX.1-schnell, 4-bit, 4 steps, guidance 0, run locally) and processed (border flood-fill cutout, trim, WebP). The prompt is the item's FRAMING followed by the fixed STYLE block. Originals stay outside the repo; <code>tools/examples-art.json</code>, <code>tools/generate_examples.py</code> and <code>tools/process_examples.py</code> rebuild this set.</p>
+<div class="art-grid"><figure class="art-fig"><div class="art-imgs"><img src="art/base-rice.webp" alt="" loading="lazy"></div><figcaption><b>Jasmine rice, base in the bowl</b><span>Style test 1 · seed 1 · 768 px · 154 s</span><details><summary>Prompt</summary><p>One round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, filled to just below the rim with fluffy steamed white jasmine rice, smooth even surface, centered, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.</p></details></figcaption></figure><figure class="art-fig"><div class="art-imgs"><img src="art/chicken-thigh.webp" alt="" loading="lazy"></div><figcaption><b>Chicken thigh, sliced</b><span>Style test 2 · seed 1 · 768 px · 105 s</span><details><summary>Prompt</summary><p>One seared chicken thigh, sliced across into six neat strips laid in a slightly fanned overlapping row, deep golden-brown caramelized edges, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.</p></details></figcaption></figure><figure class="art-fig"><div class="art-imgs"><img src="art/tofu.webp" alt="" loading="lazy"></div><figcaption><b>Crispy tofu, slabs</b><span>Style test 3 · seed 1 · 768 px · 146 s</span><details><summary>Prompt</summary><p>Five crispy fried tofu slabs with golden-brown crisp sides and pale cream tops, laid in a neat overlapping row, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.</p></details></figcaption></figure><figure class="art-fig"><div class="art-imgs"><img src="art/salmon.webp" alt="" loading="lazy"></div><figcaption><b>Roasted salmon, fillet</b><span>Style test 4 · seed 1 · 768 px · 109 s</span><details><summary>Prompt</summary><p>One whole roasted salmon fillet portion, pink-orange flesh with pale fat lines and a lightly browned top, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.</p></details></figcaption></figure><figure class="art-fig"><div class="art-imgs"><img src="art/broccoli.webp" alt="" loading="lazy"></div><figcaption><b>Broccoli, florets</b><span>Style test 5 · seed 1 · 768 px · 128 s</span><details><summary>Prompt</summary><p>Three whole roasted broccoli florets with charred tips nestled together in a neat small bunch, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.</p></details></figcaption></figure><figure class="art-fig"><div class="art-imgs"><img src="art/avocado.webp" alt="" loading="lazy"></div><figcaption><b>Avocado, fanned slices</b><span>Style test 6 · seed 1 · 768 px · 79 s</span><details><summary>Prompt</summary><p>Seven thin slices of ripe avocado fanned out in a neat overlapping arc like a hand of cards, bright green outer edge and pale yellow-green flesh, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.</p></details></figcaption></figure><figure class="art-fig"><div class="art-imgs"><img src="art/cabbage-red.webp" alt="" loading="lazy"></div><figcaption><b>Red cabbage, nest</b><span>Style test 7 · seed 1 · 768 px · 71 s</span><details><summary>Prompt</summary><p>One neat tidy nest of finely shredded purple red cabbage, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.</p></details></figcaption></figure><figure class="art-fig"><div class="art-imgs"><img src="art/beans-black.webp" alt="" loading="lazy"></div><figcaption><b>Black beans, heap</b><span>Style test 8 · seed 1 · 768 px · 60 s</span><details><summary>Prompt</summary><p>One small neat rounded heap of glossy simmered black beans, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.</p></details></figcaption></figure><figure class="art-fig"><div class="art-imgs"><img src="art/bowl.webp" alt="" loading="lazy"></div><figcaption><b>Bowl, empty</b><span>Style test 9 · seed 2 · 1024 px · 103 s</span><details><summary>Prompt</summary><p>One empty round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, centered, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.</p></details></figcaption></figure><figure class="art-fig"><div class="art-imgs"><img src="art/linen.webp" alt="" loading="lazy"></div><figcaption><b>Linen surface</b><span>Style test 10 · seed 1 · 1024 px · 105 s</span><details><summary>Prompt</summary><p>A seamless texture of plain warm cream woven linen fabric seen close up, filling the entire frame edge to edge, very subtle fine weave lines, evenly lit, completely empty, nothing on it. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.</p></details></figcaption></figure><figure class="art-fig"><div class="art-imgs"><img src="art/ramekin-gochujang.webp" alt="" loading="lazy"></div><figcaption><b>Gochujang ramekin</b><span>Style test 11 · seed 1 · 768 px · 161 s</span><details><summary>Prompt</summary><p>One small round ceramic ramekin filled with glossy red gochujang paste, centered, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.</p></details></figcaption></figure><figure class="art-fig"><div class="art-imgs"><img src="art/squeeze-bottle.webp" alt="" loading="lazy"></div><figcaption><b>Squeeze bottle</b><span>seed 1 · 768 px · 124 s</span><details><summary>Prompt</summary><p>One empty clear plastic squeeze bottle with a pointed red cap lying flat, centered, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.</p></details></figcaption></figure><figure class="art-fig"><div class="art-imgs"><img src="art/sauce-cup.webp" alt="" loading="lazy"></div><figcaption><b>Sauce cup</b><span>seed 1 · 768 px · 160 s</span><details><summary>Prompt</summary><p>One empty round clear glass mixing cup, centered, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.</p></details></figcaption></figure><figure class="art-fig"><div class="art-imgs"><img src="art/hero-chicken.webp" alt="" loading="lazy"></div><figcaption><b>Chicken card hero</b><span>Composited: Chicken thigh, sliced on linen, 85%</span></figcaption></figure><figure class="art-fig"><div class="art-imgs"><img src="art/hero-tofu.webp" alt="" loading="lazy"></div><figcaption><b>Tofu card hero</b><span>Composited: Crispy tofu, slabs on linen, 85%</span></figcaption></figure><figure class="art-fig"><div class="art-imgs"><img src="art/hero-broccoli.webp" alt="" loading="lazy"></div><figcaption><b>Broccoli card hero</b><span>Composited: Broccoli, florets on linen, 85%</span></figcaption></figure></div><!--/art:gallery-->
 
 <h2><img src="../assets/logos/mark-mono.svg" alt="">Element inventory</h2>
 <table class="tbl">
@@ -451,27 +468,21 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 
 </div>
 
-<!-- Shared vector stand-ins -->
+<!-- Shared art symbols -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <pattern id="weave" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 2h4M2 0v4" stroke="#d9cdb5" stroke-width=".5" opacity=".6"/></pattern>
     <radialGradient id="dollop-hi" cx="35%" cy="30%" r="45%"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-    <g id="bowl-empty"><circle cx="100" cy="100" r="94" fill="#efe7d6"/><circle cx="100" cy="100" r="90" fill="#fbf6ec" stroke="#2a2118" stroke-width="4"/><circle cx="100" cy="100" r="82" fill="#f3ead9"/><ellipse cx="78" cy="70" rx="40" ry="18" fill="#fff" opacity=".35" transform="rotate(-35 78 70)"/></g>
+    <g id="bowl-empty"><image href="art/bowl.webp" x="2" y="2" width="196" height="196"/></g>
+    <filter id="portion-shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1.2" dy="2" stdDeviation="1.6" flood-color="#2a2118" flood-opacity=".28"/></filter>
+    <!-- The sample bowl, as its share card lists it: jasmine rice, chicken thigh, broccoli, gochujang mayo -->
     <g id="bowl-full">
-      <use href="#bowl-empty"/>
-      <path d="M100 100 L100 18 A82 82 0 0 1 171 59 Z" fill="#c9893b"/>
-      <path d="M100 100 L171 59 A82 82 0 0 1 171 141 Z" fill="#e7c48b"/>
-      <path d="M100 100 L171 141 A82 82 0 0 1 100 182 Z" fill="#3f8a3a"/>
-      <path d="M100 100 L100 182 A82 82 0 0 1 29 141 Z" fill="#e89b2f"/>
-      <path d="M100 100 L29 141 A82 82 0 0 1 29 59 Z" fill="#7d3f8c"/>
-      <path d="M100 100 L29 59 A82 82 0 0 1 100 18 Z" fill="#7cb342"/>
-      <circle cx="100" cy="100" r="30" fill="#fffdf8"/><ellipse cx="92" cy="92" rx="10" ry="5" fill="#fff"/>
-      <g id="bowl-full-pieces"></g>
+      <image href="art/base-rice.webp" x="2" y="2" width="196" height="196"/>
+      <g transform="translate(121.0 63.6) rotate(30)"><image href="art/chicken-thigh.webp" x="-45" y="-45" width="90" height="90" filter="url(#portion-shadow)"/></g><g transform="translate(79.0 136.4) rotate(210)"><image href="art/broccoli.webp" x="-45" y="-45" width="90" height="90" filter="url(#portion-shadow)"/></g>
       <path d="M44 56 C70 44 72 84 100 74 S140 112 162 138" fill="none" stroke="#7a2a12" stroke-width="9" stroke-linecap="round"/><path d="M44 56 C70 44 72 84 100 74 S140 112 162 138" fill="none" stroke="#d2552a" stroke-width="7" stroke-linecap="round"/><path d="M45 54 C70 42 72 82 100 72 S140 110 161 136" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2" stroke-linecap="round"/>
     </g>
-    <g id="hero-chicken"><rect width="100" height="100" fill="#ebe1cd"/><rect width="100" height="100" fill="url(#weave)"/><ellipse cx="50" cy="52" rx="44" ry="42" fill="#8a5a2b"/><g transform="translate(7 7) scale(.86)"><g fill="#c9893b"><rect x="6" y="8" width="30" height="26" rx="8" transform="rotate(-8 21 21)"/><rect x="40" y="4" width="28" height="28" rx="8" transform="rotate(10 54 18)"/><rect x="70" y="12" width="26" height="26" rx="8"/><rect x="10" y="40" width="28" height="26" rx="8" transform="rotate(14 24 53)"/><rect x="42" y="36" width="30" height="28" rx="8" transform="rotate(-6 57 50)"/><rect x="72" y="44" width="26" height="26" rx="8" transform="rotate(8 85 57)"/><rect x="4" y="72" width="30" height="24" rx="8"/><rect x="38" y="68" width="28" height="28" rx="8" transform="rotate(-12 52 82)"/><rect x="70" y="74" width="28" height="24" rx="8"/></g><g fill="#fff" opacity=".75"><ellipse cx="16" cy="16" rx="6" ry="2.5"/><ellipse cx="50" cy="12" rx="6" ry="2.5"/><ellipse cx="80" cy="20" rx="5" ry="2"/><ellipse cx="20" cy="48" rx="6" ry="2.5"/><ellipse cx="54" cy="44" rx="6" ry="2.5"/><ellipse cx="82" cy="52" rx="5" ry="2"/><ellipse cx="14" cy="78" rx="6" ry="2.5"/><ellipse cx="48" cy="76" rx="6" ry="2.5"/><ellipse cx="80" cy="80" rx="5" ry="2"/></g></g></g>
-    <g id="hero-tofu"><rect width="100" height="100" fill="#ebe1cd"/><rect width="100" height="100" fill="url(#weave)"/><ellipse cx="50" cy="52" rx="44" ry="42" fill="#d9b46a"/><g transform="translate(7 7) scale(.86)"><g fill="#f1d9a2"><rect x="6" y="6" width="26" height="26" rx="5"/><rect x="38" y="8" width="26" height="26" rx="5"/><rect x="70" y="6" width="26" height="26" rx="5"/><rect x="8" y="38" width="26" height="26" rx="5"/><rect x="40" y="40" width="26" height="26" rx="5"/><rect x="72" y="38" width="26" height="26" rx="5"/><rect x="6" y="70" width="26" height="26" rx="5"/><rect x="38" y="72" width="26" height="26" rx="5"/><rect x="70" y="70" width="26" height="26" rx="5"/></g></g></g>
-    <g id="hero-broccoli"><rect width="100" height="100" fill="#ebe1cd"/><rect width="100" height="100" fill="url(#weave)"/><ellipse cx="50" cy="52" rx="44" ry="42" fill="#2f6e2c"/><g transform="translate(7 7) scale(.86)"><g fill="#4f9a3e"><circle cx="22" cy="22" r="17"/><circle cx="62" cy="20" r="18"/><circle cx="86" cy="50" r="14"/><circle cx="30" cy="62" r="18"/><circle cx="68" cy="72" r="17"/><circle cx="20" cy="92" r="12"/></g><g fill="#fff" opacity=".55"><circle cx="16" cy="15" r="4"/><circle cx="56" cy="13" r="4"/><circle cx="24" cy="55" r="4"/><circle cx="62" cy="65" r="4"/></g></g></g>
+    <g id="hero-chicken"><image href="art/hero-chicken.webp" width="100" height="100"/></g>
+    <g id="hero-tofu"><image href="art/hero-tofu.webp" width="100" height="100"/></g>
+    <g id="hero-broccoli"><image href="art/hero-broccoli.webp" width="100" height="100"/></g>
   </defs>
 </svg>
 
@@ -514,8 +525,8 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
     ck.animate(on?[{opacity:0,transform:'scale(0)'},{opacity:1,transform:'scale(1.15)',offset:.6},{opacity:1,transform:'scale(1)'}]:[{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.6)'}],{duration:200,easing:P2,fill:'forwards'})});
 
   /* Step change */
-  var sg=document.getElementById('swap-grid');var palettes=[['#c9893b','#e7c48b','#8a5a2b','#d9b46a'],['#4f9a3e','#7d3f8c','#e89b2f','#c2402b']];var pi=0;
-  function fillGrid(){sg.innerHTML='';var p=palettes[pi];for(var i=0;i<12;i++){var d=document.createElement('div');d.style.cssText='width:52px;height:64px;border-radius:8px;background:#fffdf8;overflow:hidden';d.innerHTML='<div style="height:40px;background:'+p[i%4]+'"></div>';sg.appendChild(d)}}
+  var sg=document.getElementById('swap-grid');var palettes=[['hero-chicken','hero-tofu','hero-broccoli','hero-chicken'],['avocado','cabbage-red','beans-black','salmon']];var pi=0;
+  function fillGrid(){sg.innerHTML='';var p=palettes[pi];for(var i=0;i<12;i++){var d=document.createElement('div');d.style.cssText='width:52px;height:64px;border-radius:8px;background:#fffdf8;overflow:hidden';d.innerHTML='<div style="height:40px;background:#ebe1cd url(art/'+p[(i+pi)%4]+'.webp) center/'+(pi?'contain':'cover')+' no-repeat"></div>';sg.appendChild(d)}}
   fillGrid();
   function playSwap(){var kids=[].slice.call(sg.children);if(reduced()){sg.animate([{opacity:1},{opacity:0}],{duration:75}).onfinish=function(){pi=1-pi;fillGrid();fadeIn(sg,75)};return}
     Promise.all(kids.map(function(k){return k.animate([{opacity:1},{opacity:0}],{duration:100,fill:'forwards'}).finished})).then(function(){pi=1-pi;fillGrid();[].slice.call(sg.children).forEach(function(k,i){k.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:200,delay:Math.min(i,8)*30,easing:P2,fill:'both'})})})}
@@ -525,50 +536,39 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
   function startSteam(){wisps.forEach(function(w){w.getAnimations().forEach(function(a){a.cancel()})});if(reduced()){wisps.forEach(function(w){w.style.opacity=0});return}
     wisps.forEach(function(w,i){w.style.opacity='';w.animate([{opacity:0,transform:'translateY(6px)'},{opacity:.75,offset:.4},{opacity:0,transform:'translateY(-16px)'}],{duration:3000,delay:i*1000,iterations:Infinity,easing:'ease-in-out'})})}
 
-  /* Bowl forms */
-  var piles=document.getElementById('layer-piles'),pieces=document.getElementById('layer-pieces');
-  var slots={chunk:0,slice:1,shred:2,round:3,floret:4};
-  var formCol={chunk:['#c9893b','#e0a85a'],slice:['#e7836a','#f2a58e'],shred:['#7d3f8c','#9b5bab'],round:['#2b2b2b','#4a4a4a'],floret:['#3f8a3a','#5aa84b']};
-  var pileCol={chunk:'#a86a2c',slice:'#d9705a',shred:'#6a3478',round:'#1f1f1f',floret:'#2f6e2c'};
-  function sector(i){var a0=-Math.PI/2+i*Math.PI*2/6,a1=a0+Math.PI*2/6;return{a0:a0,a1:a1,mid:(a0+a1)/2}}
-  function sectorPath(i){var s=sector(i),r=80,ri=33;function p(R,a){return(100+R*Math.cos(a)).toFixed(1)+' '+(100+R*Math.sin(a)).toFixed(1)}return 'M'+p(ri,s.a0)+'L'+p(r,s.a0)+'A'+r+' '+r+' 0 0 1 '+p(r,s.a1)+'L'+p(ri,s.a1)+'A'+ri+' '+ri+' 0 0 0 '+p(ri,s.a0)+'Z'}
-  function posIn(i,rand){var s=sector(i),a=s.a0+.18+rand()*(s.a1-s.a0-.36),r=42+rand()*32;return[100+r*Math.cos(a),100+r*Math.sin(a)]}
-  function piece(form,x,y,rand,parent,col){var g=el('g',{transform:'translate('+x.toFixed(1)+' '+y.toFixed(1)+')'},parent||pieces);var inner=el('g',{style:'transform-box:fill-box;transform-origin:center'},g);var c=col||formCol[form];
-    if(form==='chunk'){el('rect',{x:-6,y:-6,width:12,height:12,rx:3.5,fill:c[0]},inner);el('ellipse',{cx:-2,cy:-3,rx:3,ry:1.3,fill:'#fff',opacity:.75},inner)}
-    else if(form==='slice'){el('ellipse',{cx:0,cy:0,rx:11,ry:4.5,fill:c[0]},inner);el('ellipse',{cx:-3,cy:-1.5,rx:4,ry:1.2,fill:'#fff',opacity:.7},inner)}
-    else if(form==='shred'){el('path',{d:'M-9 2 C-4 -6 2 6 9 -3',fill:'none',stroke:c[0],'stroke-width':3,'stroke-linecap':'round'},inner)}
-    else if(form==='round'){el('circle',{r:4.2,fill:c[0]},inner);el('circle',{cx:-1.3,cy:-1.5,r:1.2,fill:'#fff',opacity:.7},inner)}
-    else{el('circle',{cx:-3,cy:0,r:5,fill:c[0]},inner);el('circle',{cx:3,cy:-2,r:5,fill:c[1]},inner);el('circle',{cx:1,cy:3,r:4.5,fill:c[0]},inner);el('circle',{cx:-2,cy:-3,r:1.4,fill:'#fff',opacity:.6},inner)}
-    inner.style.transform='rotate('+Math.round(rand()*360)+'deg)';return inner}
-  // Dress the static stand-in bowl with pieces so it reads as food, not a pie chart.
-  (function(){var host=document.getElementById('bowl-full-pieces');var spec=[['chunk',['#e0a85a','#c9893b']],['slice',['#f4d9a8','#e7c48b']],['floret',['#5aa84b','#3f8a3a']],['round',['#f7c548','#e89b2f']],['shred',['#9b5bab','#7d3f8c']],['slice',['#a5d36b','#7cb342']]];var r=rng(11);spec.forEach(function(f,i){for(var n=0;n<7;n++){var xy=posIn(i,r);piece(f[0],xy[0],xy[1],r,host,f[1])}});var rice=rng(5);for(var k=0;k<14;k++){var a=rice()*6.28,d=rice()*24;el('ellipse',{cx:(100+d*Math.cos(a)).toFixed(1),cy:(100+d*Math.sin(a)).toFixed(1),rx:2.2,ry:1.1,fill:'#e9dfca'},host)}})();
-  var placed={};
-  function clearForm(form){var old=placed[form];if(!old)return;old.nodes.forEach(function(n){n.remove()});delete placed[form]}
-  function pick(form){clearForm(form);var nodes=[];var rand=rng(form.length*97+7);
-    if(form==='grain'){var mound=el('g',{style:'transform-box:fill-box;transform-origin:center'},piles);el('circle',{cx:100,cy:100,r:32,fill:'#fffdf8'},mound);el('ellipse',{cx:91,cy:92,rx:11,ry:5,fill:'#fff'},mound);for(var k=0;k<16;k++){var a=rand()*6.28,r=rand()*26;el('ellipse',{cx:(100+r*Math.cos(a)).toFixed(1),cy:(100+r*Math.sin(a)).toFixed(1),rx:2.2,ry:1.1,fill:'#efe6d2',transform:'rotate('+Math.round(rand()*180)+' '+(100+r*Math.cos(a)).toFixed(1)+' '+(100+r*Math.sin(a)).toFixed(1)+')'},mound)}nodes.push(mound);
-      var clusters=[];for(var c=0;c<5;c++){var g=el('g',{transform:'translate('+(80+rand()*40).toFixed(1)+' '+(80+rand()*40).toFixed(1)+')'},pieces);var inner=el('g',{style:'transform-box:fill-box;transform-origin:center'},g);el('circle',{r:3.5,fill:'#fffdf8',stroke:'#e7dcc5','stroke-width':.8},inner);clusters.push(inner);nodes.push(g)}
-      placed[form]={nodes:nodes};
-      if(reduced()){nodes.forEach(function(n){fadeIn(n)});return}
-      clusters.forEach(function(cl,i){cl.animate([{transform:'translateY(-110px)',opacity:0},{transform:'translateY(0)',opacity:1}],{duration:320,delay:i*45,easing:'cubic-bezier(0.55,0.085,0.68,0.53)',fill:'both'})});
-      mound.animate([{transform:'scale(.6)',opacity:0},{transform:'scale(1.04,.85)',opacity:1,offset:.6},{transform:'scale(1)',opacity:1}],{duration:450,delay:260,easing:P2,fill:'both'});
-      clusters.forEach(function(cl,i){cl.animate([{opacity:1},{opacity:0}],{duration:200,delay:700+i*20,fill:'forwards'})});return}
-    var slot=slots[form];var pile=el('path',{d:sectorPath(slot),fill:pileCol[form],opacity:.9,style:'transform-box:fill-box;transform-origin:center'},piles);nodes.push(pile);
-    var n=form==='round'?10:form==='shred'?9:8;var ps=[];
-    for(var j=0;j<n;j++){var xy=posIn(slot,rand);var pc=piece(form,xy[0],xy[1],rand);ps.push(pc);nodes.push(pc.parentNode)}
-    placed[form]={nodes:nodes};
-    if(reduced()){nodes.forEach(function(nd){fadeIn(nd)});return}
-    var s=sector(slot);
-    ps.forEach(function(pc,j){var base=pc.style.transform;var d=j*40,frames,dur=420,ease=P2;
-      if(form==='chunk'){frames=[{transform:'translateY(-120px) '+base+' rotate(-90deg)',opacity:0},{transform:'translateY(0) '+base,opacity:1,offset:.7},{transform:'translateY(-5px) '+base,offset:.85},{transform:'translateY(0) '+base,opacity:1}]}
-      else if(form==='slice'){var dx=-Math.cos(s.mid)*30,dy=-Math.sin(s.mid)*30;frames=[{transform:'translate('+dx+'px,'+dy+'px) '+base+' rotate(-60deg) scale(.5)',opacity:0},{transform:'translate(0,0) '+base,opacity:1}];d=j*55}
-      else if(form==='shred'){frames=[{transform:'translate(-10px,-110px) '+base+' rotate(-120deg)',opacity:0},{transform:'translate(10px,-60px) '+base+' rotate(-60deg)',opacity:1,offset:.4},{transform:'translate(-6px,-20px) '+base+' rotate(-20deg)',offset:.75},{transform:'translate(0,0) '+base,opacity:1}];dur=650;ease='ease-out';d=j*50}
-      else if(form==='round'){var ox=Math.cos(s.mid)*70,oy=Math.sin(s.mid)*70;frames=[{transform:'translate('+ox+'px,'+oy+'px) '+base+' rotate(-360deg)',opacity:0},{transform:'translate(0,0) '+base,opacity:1}];dur=500;d=j*35}
-      else{frames=[{transform:base+' scale(0)',opacity:0},{transform:base+' scale(1)',opacity:1}];ease=BACK;dur=380;d=j*45}
-      pc.animate(frames,{duration:dur,delay:d,easing:ease,fill:'both'})});
-    pile.animate([{opacity:0,transform:'scale(.85)'},{opacity:.9,transform:'scale(1)'}],{duration:300,delay:Math.max(250,(n-2)*40),easing:P2,fill:'both'})}
-  function clearAll(){Object.keys(placed).forEach(clearForm)}
-  function playAll(){clearAll();var order=['grain','chunk','floret','slice','shred','round'];var t=0;var each=reduced()?0:520;order.forEach(function(f,i){setTimeout(function(){pick(f)},i*each)})}
-  document.getElementById('form-btns').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var f=b.dataset.form;if(f==='all')playAll();else if(f==='clear')clearAll();else pick(f)});
+  /* Placing portions */
+  var base=document.getElementById('layer-base'),topLayer=document.getElementById('layer-top');
+  var FORM={'chicken-thigh':'chunk',tofu:'chunk',avocado:'slice','cabbage-red':'shred','beans-black':'round',broccoli:'floret'};
+  var PROTEIN={'chicken-thigh':1,tofu:1};
+  var SIZE=[0,96,90,82,76,70,66],RING=[0,36,42,46,50,52,54];
+  function spots(n){var out=[];for(var k=0;k<n;k++){var a=-60+k*360/n,r=RING[n];out.push({x:100+r*Math.cos(a*Math.PI/180),y:100+r*Math.sin(a*Math.PI/180),rot:a+90,size:SIZE[n]})}return out}
+  function tf(s){return 'translate('+s.x.toFixed(1)+'px,'+s.y.toFixed(1)+'px) rotate('+s.rot.toFixed(0)+'deg) scale('+(s.size/66).toFixed(3)+')'}
+  var onBowl=[],baseNode=null;
+  function order(){onBowl.sort(function(a,b){return(PROTEIN[b.id]?1:0)-(PROTEIN[a.id]?1:0)||a.t-b.t})}
+  function reflow(skip){var sp=spots(onBowl.length);onBowl.forEach(function(it,i){var to=tf(sp[i]);if(it===skip||reduced()||!it.at){it.outer.style.transform=to;it.at=to;return}
+    it.outer.animate([{transform:it.at},{transform:to}],{duration:300,easing:P2,fill:'forwards'});it.at=to;it.outer.style.transform=to})}
+  var emptyImg=document.getElementById('bowl-empty-img');
+  // The base is generated in its own bowl, so the empty bowl steps out as the base comes in.
+  function placeBase(){if(baseNode)baseNode.remove();emptyImg.style.opacity=0;baseNode=el('g',{style:'transform-box:fill-box;transform-origin:center'},base);el('image',{href:'art/base-rice.webp',x:2,y:2,width:196,height:196},baseNode);
+    if(reduced()){fadeIn(baseNode);return}
+    baseNode.animate([{opacity:0,transform:'scale(.9)'},{opacity:1,transform:'scale(1.01,.94)',offset:.6},{opacity:1,transform:'scale(1)'}],{duration:450,easing:P2,fill:'both'})}
+  function remove(id){onBowl=onBowl.filter(function(it){if(it.id===id){it.outer.remove();return false}return true})}
+  var tick=0;
+  function place(id){if(id==='grain'){placeBase();return}remove(id);if(onBowl.length>=6)return;
+    var outer=el('g',{},topLayer),inner=el('g',{style:'transform-box:fill-box;transform-origin:center'},outer);
+    el('image',{href:'art/'+id+'.webp',x:-33,y:-33,width:66,height:66,filter:'url(#portion-shadow)'},inner);
+    var it={id:id,t:tick++,outer:outer};onBowl.push(it);order();reflow(it);
+    if(reduced()){fadeIn(inner);return}
+    var f=FORM[id],d=onBowl.length>1?300:0,dur=380,ease=P2,frames;
+    if(f==='chunk')frames=[{opacity:0,transform:'translateY(-24px) scale(1.1)'},{opacity:1,transform:'translateY(0) scale(1,.96)',offset:.7},{opacity:1,transform:'none'}];
+    else if(f==='slice'){frames=[{opacity:0,transform:'translateY(-24px) rotate(-14deg) scale(.7,1)'},{opacity:1,transform:'none'}];dur=420}
+    else if(f==='shred'){frames=[{opacity:0,transform:'translateY(-24px) rotate(-6deg)'},{opacity:1,transform:'translateY(-6px) rotate(4deg)',offset:.6},{opacity:1,transform:'none'}];dur=520;ease='ease-out'}
+    else if(f==='round')frames=[{opacity:0,transform:'translateY(-30px) rotate(-90deg)'},{opacity:1,transform:'none'}],dur=450;
+    else{frames=[{opacity:0,transform:'scale(0)'},{opacity:1,transform:'scale(1)'}];ease=BACK}
+    inner.animate(frames,{duration:dur,delay:d,easing:ease,fill:'both'})}
+  function clearAll(){onBowl.forEach(function(it){it.outer.remove()});onBowl=[];if(baseNode){baseNode.remove();baseNode=null}emptyImg.style.opacity=1}
+  function playAll(){clearAll();var seq=['grain','chicken-thigh','tofu','broccoli','avocado','cabbage-red','beans-black'];var each=reduced()?0:700;seq.forEach(function(id,i){setTimeout(function(){place(id)},i*each)})}
+  document.getElementById('form-btns').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var f=b.dataset.form;if(f==='all')playAll();else if(f==='clear')clearAll();else place(f)});
 
   /* Portion */
   var pp=document.getElementById('portion-pile'),cur=1;
