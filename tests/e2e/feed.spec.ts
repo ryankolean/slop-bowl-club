@@ -1,14 +1,27 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import type { FeedItem, FeedRes } from "../../src/contracts/api.ts";
 import { ARCHETYPES } from "../../src/data/index.ts";
 import { encode } from "../../src/lib/codec.ts";
 import { deriveBowl } from "../../src/lib/derive.ts";
+import { expect, test, uniqueBowl, watchErrors } from "./support/community.ts";
 
-// T52: the Slop Feed (W15) in a real browser. The e2e Worker runs without migrated D1 tables (see
-// tests/e2e/share/server.ts), so the two feed routes answer here to the C11 FeedRes shape; the
-// Worker side is covered in tests/worker/feed.test.ts. Scripts are strings, since the e2e tsconfig
-// has no DOM lib.
+// T52: the Slop Feed (W15) in a real browser. Since T02b these run against the real Worker and its
+// migrated local D1, as their own clients with bowls they post (tests/e2e/support/community.ts).
+// The database outlives a run and other tests post at the same time, so no test counts on what
+// else is in the feed. Paging keeps a stub: an exact 25-bowl, two-page list needs a database no
+// other test writes to. Scripts are strings, since the e2e tsconfig has no DOM lib.
 const overflowX = "document.documentElement.scrollWidth - document.documentElement.clientWidth";
+
+/**
+ * Opens the feed until it shows a card. The Worker keeps each feed answer for 60 s per query
+ * (T50), so a bowl posted just now can wait out an older empty answer.
+ */
+async function openFeedWithCards(page: Page): Promise<void> {
+  await expect(async () => {
+    await page.goto("/feed");
+    await expect(page.locator("[data-feed-card]").first()).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 100_000, intervals: [2_000, 5_000, 10_000] });
+}
 
 function item(n: number): FeedItem {
   const a = ARCHETYPES[n % ARCHETYPES.length];
@@ -56,20 +69,20 @@ async function stubApi(page: Page): Promise<URLSearchParams[]> {
   return seen;
 }
 
-function watch(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
+test("sorts, the Top window and family chips each ask the API again", async ({
+  page,
+  community,
+}) => {
+  const errors = watchErrors(page);
+  // A Beef bowl, so the Beef leaderboard has a row to show.
+  await community.publish(uniqueBowl("beef"));
+  const seen: URLSearchParams[] = [];
+  page.on("request", (req) => {
+    const url = new URL(req.url());
+    if (url.pathname === "/api/bowls" && req.method() === "GET") seen.push(url.searchParams);
   });
-  page.on("pageerror", (e) => errors.push(e.message));
-  return errors;
-}
-
-test("sorts, the Top window and family chips each ask the API again", async ({ page }) => {
-  const errors = watch(page);
-  const seen = await stubApi(page);
   await page.goto("/feed");
-  await expect(page.getByTestId("feed-card-bowl001")).toBeVisible();
+  await expect(page.getByTestId("feed-status")).toHaveText(/^(\d+ bowls?|No bowls here yet)$/);
   expect(seen.at(-1)?.get("sort")).toBe("top");
   expect(seen.at(-1)?.get("window")).toBe("week");
 
@@ -111,21 +124,21 @@ test("the next page loads with the cursor and the list ends cleanly", async ({ p
   await expect(page.locator("[data-feed-card]")).toHaveCount(25);
 });
 
-test("a card opens its bowl page from the keyboard", async ({ page }) => {
-  await stubApi(page);
-  await page.goto("/feed");
-  const link = page.getByTestId("feed-card-link-bowl001");
+test("a card opens its bowl page from the keyboard", async ({ page, community }) => {
+  await community.publish(uniqueBowl());
+  await openFeedWithCards(page);
+  const link = page.locator('[data-testid^="feed-card-link-"]').first();
+  const id = ((await link.getAttribute("data-testid")) ?? "").replace("feed-card-link-", "");
   await link.focus();
   await expect(link).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/b\/bowl001$/);
+  await expect(page).toHaveURL(new RegExp(`/b/${id}$`));
 });
 
-test("with reduced motion, cards show at once with no movement", async ({ page }) => {
+test("with reduced motion, cards show at once with no movement", async ({ page, community }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await stubApi(page);
-  await page.goto("/feed");
-  await expect(page.getByTestId("feed-card-bowl001")).toHaveCount(1);
+  await community.publish(uniqueBowl());
+  await openFeedWithCards(page);
   // The reduced branch only fades, so the entrance never sets a transform on a card.
   const moved = await page.evaluate(
     "[...document.querySelectorAll('[data-feed-card]')].some((el) => el.style.transform !== '')",

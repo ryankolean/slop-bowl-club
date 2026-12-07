@@ -47,6 +47,10 @@ jobs:
       - run: npm ci
       # Turnstile test keys only; see .dev.vars.example.
       - run: cp .dev.vars.example .dev.vars
+      # The e2e Worker runs on local D1 with its tables (T02b); Playwright's webServer applies them
+      # again, which is a no-op, so local runs get them too.
+      - name: Apply local D1 migrations
+        run: npm run db:migrate:local
       - run: npm run test:e2e
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
