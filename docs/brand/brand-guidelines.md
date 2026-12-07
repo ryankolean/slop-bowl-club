@@ -1,6 +1,6 @@
 # Slop Bowl Club: brand guidelines
 
-**Version:** 1.0, 2026-12-07. Owner intake answers from 2026-12-07; values measured or computed as stated. Companion files in this folder: `site/brand.json` (tokens), `brand-hub.json` (logos, voice, imagery, rules), `brand-hub/index.html` (the built, interactive hub: open it in a browser), `assets/logos/*.svg`, `tools/logos.mjs` (rebuilds the logos).
+**Version:** 1.0, 2026-12-07. Owner intake answers from 2026-12-07; values measured or computed as stated. Companion files in this folder: `examples/index.html` (live include and leave-out mockups, and every creative element animated with its timing; open it in a browser), `site/brand.json` (tokens), `brand-hub.json` (logos, voice, imagery, rules), `brand-hub/index.html` (the built, interactive hub: open it in a browser), `assets/logos/*.svg`, `tools/logos.mjs` (rebuilds the logos).
 
 This guide drives two later tasks: restyling the site (tokens, font, logo, share cards) and generating every ingredient image in two overnight local runs. It changes no code itself.
 
@@ -17,6 +17,17 @@ Three anchors carry the brand:
 | **Cozy deadpan** | Short, warm, dry copy that never judges food | Owner, intake Q2; repo rule "never shames anyone's food choices" |
 
 Intake answers (owner, 2026-12-07): art style hand-painted Japanese anime food; voice cozy deadpan; type M PLUS Rounded 1c only; color keep warm cream and terracotta; logo top-down wedge bowl.
+
+## Examples
+
+`examples/index.html` is the visual half of this guide. Open it in a browser (it uses the logo files next to it).
+
+- **Part one, include and leave out:** six pairs, each a mockup of what ships next to a mistake that is easy to make, with the reasons: landing hero, selected ingredient card, allergen tags, copy in the moment, story share card, decoration.
+- **Part two, creative elements and how they move:** a live demo for every moving element, each with its trigger, motion, timing, easing and reduced-motion behavior: loading mark, press and select, step change, idle steam, picks by ingredient form (grain, chunk, slice, shred, round, floret), portion, sauce drizzle and dollop, protein meter pop, "Named it" stamp, Reveal, limit wobble and toast, share card.
+- **Show reduced motion** switches every demo to what reduced-motion users get.
+- **Element inventory:** what each element is made from (painted, vector, tokens) and whether it moves.
+
+Food in the examples is vector stand-ins: flat shapes with one white highlight. They show placement and motion only. The painted art replaces them after the style test.
 
 ## 1. Color
 
@@ -149,7 +160,7 @@ Cozy and weighty: things **drop, squash and settle**, like food landing in a rea
 - The spec's Motion vocabulary and Animation choreography are the source of truth; this section adds character, not new timings.
 - Easing: entrances `power2.out` into a short settle (`back.out(1.4)` only on the floret pop and the name slam). Exits are entrances reversed at 1.5x.
 - Signature beats (meter pop, "Named it" stamp, Reveal name slam) stay under 600 ms and are the only moments allowed overshoot.
-- Steam: two or three soft vector wisps, cream at 50%, rising and fading over about 3 s.
+- Steam: two or three soft vector wisps in cream, peaking at 75% opacity, rising 16 px and fading over about 3 s.
 - Reduced motion: every entrance is a 150 ms fade, no steam, no wobble, the hero shows the finished bowl, the loading mark is static. This is a requirement, not a preference.
 - Transform and opacity only (plus DrawSVG for sauce), per the repo's motion rules.
 

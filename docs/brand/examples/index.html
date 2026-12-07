@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Slop Bowl Club: brand examples</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&display=swap">
+<style>
+/* C8 token values (src/styles/tokens.css), plus the two art-only colors. */
+:root{
+  --c-surface:#f6f1e7;--c-card:#fffdf8;--c-ink:#2a2118;--c-ink-2:#5f5346;--c-accent:#b8401a;--c-accent-ink:#fff;
+  --c-focus:#1d5fd1;--c-danger:#b3261e;--yolk:#e8a33d;--leaf:#4f7d3a;
+  --c-allergen-peanut:#9a6416;--c-allergen-sesame:#8a7012;--c-allergen-dairy:#2f6fb3;--c-allergen-gluten:#a0670f;
+  --f:"M PLUS Rounded 1c",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
+  --r-card:12px;--r-pill:999px;--shadow-table:2px 4px 12px rgb(42 33 24 / .18);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--c-surface);color:var(--c-ink);font:400 15px/1.45 var(--f)}
+a{color:var(--c-accent)}
+:focus-visible{outline:2px solid var(--c-focus);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 20px 80px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:8px 0 24px}
+header.top img{height:40px}
+.rm{display:flex;gap:8px;align-items:center;font-weight:700;font-size:13px}
+h1{font-weight:900;font-size:clamp(32px,6vw,52px);line-height:1.05;letter-spacing:-.01em;margin:8px 0 12px}
+h2{font-weight:900;font-size:32px;line-height:1.1;margin:56px 0 8px;display:flex;align-items:center;gap:10px}
+h2 img{width:24px;height:24px}
+h3{font-weight:800;font-size:20px;margin:0 0 4px}
+.lede{max-width:720px;color:var(--c-ink-2);font-size:17px}
+.muted{color:var(--c-ink-2)}
+.small{font-size:13px}
+/* Include / leave-out pairs */
+.pair{background:var(--c-card);border-radius:var(--r-card);padding:20px;margin:20px 0;box-shadow:0 1px 0 rgb(42 33 24/.06)}
+.pair-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-top:14px}
+.verdict{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px;padding:3px 10px;border-radius:var(--r-pill);margin-bottom:8px}
+.yes{background:var(--c-ink);color:var(--c-surface)}
+.no{background:transparent;color:var(--c-danger);border:1.5px solid var(--c-danger)}
+.why{font-size:13px;color:var(--c-ink-2);margin:10px 0 0;padding-left:18px}
+.why li{margin:2px 0}
+.phone{width:100%;max-width:300px;aspect-ratio:300/420;border-radius:22px;border:6px solid var(--c-ink);overflow:hidden;position:relative;background:var(--c-surface);margin:0 auto}
+.phone.short{aspect-ratio:300/260}
+.ph-in{position:absolute;inset:0;padding:14px;display:flex;flex-direction:column;gap:10px}
+.ph-head{display:flex;align-items:center;justify-content:space-between}
+.ph-head img{height:18px}
+.btn{white-space:nowrap;font:700 14px/1 var(--f);border-radius:var(--r-pill);padding:12px 18px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.btn-p{background:var(--c-accent);color:var(--c-accent-ink)}
+.btn-s{background:var(--c-card);color:var(--c-ink);border:1.5px solid rgb(95 83 70/.3)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.btn-row .btn{flex:1 1 auto;padding:12px 14px}
+.hl{font-weight:900;font-size:30px;line-height:1.05;letter-spacing:-.01em;margin:0}
+/* Bad-example styling lives only inside .bad */
+.bad .tex{background:repeating-linear-gradient(45deg,#e9dcc4 0 3px,#f3e8d4 3px 7px),#efe3cc}
+.bad .grad{background:linear-gradient(90deg,#e8a33d,#b8401a,#4f7d3a);-webkit-background-clip:text;background-clip:text;color:transparent;font-family:Impact,"Arial Black",sans-serif;text-transform:uppercase}
+.bad .serif{font-family:Georgia,serif;font-style:italic}
+/* Cards */
+.card{background:var(--c-card);border-radius:var(--r-card);overflow:hidden;width:156px;position:relative;box-shadow:0 1px 0 rgb(42 33 24/.08)}
+.card .art{aspect-ratio:1;display:block;width:100%}
+.card .meta{padding:8px 10px 10px}
+.card .nm{font-weight:800;font-size:15px;line-height:1.2}
+.card .mac{font-size:12px;color:var(--c-ink-2)}
+.card.sel{box-shadow:0 0 0 2px var(--c-accent)}
+.check{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--c-accent);display:grid;place-items:center}
+.cards{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+/* Tags */
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:5px;min-height:24px;padding:2px 9px 2px 6px;border-radius:var(--r-pill);background:var(--c-card);border:1.5px solid var(--b);font:700 12px/1 var(--f);color:var(--c-ink)}
+.tag svg{width:16px;height:16px}
+/* Toast */
+.toast{background:var(--c-ink);color:var(--c-surface);border-radius:var(--r-pill);padding:10px 16px;font-weight:700;font-size:14px;display:inline-block}
+/* Element demos */
+.els{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:20px;margin-top:16px}
+.el{background:var(--c-card);border-radius:var(--r-card);padding:18px;display:flex;flex-direction:column;gap:12px}
+.stage{background:var(--c-surface);border-radius:10px;min-height:220px;display:grid;place-items:center;position:relative;overflow:hidden}
+.stage.tall{min-height:330px}
+.spec{font-size:13px;width:100%;border-collapse:collapse}
+.spec th{text-align:left;font-weight:700;color:var(--c-ink-2);padding:3px 10px 3px 0;vertical-align:top;width:7.5em}
+.spec td{padding:3px 0;vertical-align:top}
+.ctl{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:700 13px/1 var(--f);padding:8px 12px;border-radius:var(--r-pill);border:1.5px solid rgb(95 83 70/.3);background:var(--c-card);color:var(--c-ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--c-ink);color:var(--c-surface);border-color:var(--c-ink)}
+.meter{width:85%;}
+.meter-row{display:flex;justify-content:space-between;font-size:12px;color:var(--c-ink-2);margin-bottom:6px}
+.meter-row b{font-weight:900;font-size:22px;color:var(--c-ink);font-variant-numeric:tabular-nums}
+.track{height:12px;border-radius:999px;background:rgb(42 33 24/.1);position:relative;overflow:visible}
+.fill{position:absolute;inset:0 auto 0 0;width:100%;border-radius:999px;background:var(--c-accent);transform-origin:left;transform:scaleX(0)}
+.tick{position:absolute;top:-4px;width:3px;height:20px;border-radius:2px;background:var(--c-ink-2);transform:translateX(-50%)}
+.stamp{font-weight:900;font-size:22px;color:var(--c-accent);border:3px solid var(--c-accent);border-radius:10px;padding:6px 12px;transform:rotate(-6deg);background:var(--c-card)}
+.reveal-name{font-weight:900;font-size:24px;padding:0 10px;letter-spacing:-.01em;line-height:1.05;text-align:center;margin:0}
+.recipe{position:absolute;left:12px;right:12px;bottom:0;background:var(--c-card);border-radius:12px 12px 0 0;padding:12px 14px;box-shadow:var(--shadow-table);font-size:13px}
+.share{width:150px;aspect-ratio:9/16;background:var(--c-surface);border-radius:10px;box-shadow:var(--shadow-table);display:flex;flex-direction:column;align-items:center;padding:12px 10px;gap:6px;position:relative}
+.share .nm{font-weight:900;font-size:15px;line-height:1.05;text-align:center}
+.share .nums{font-weight:700;font-size:9px}
+.share .foot{margin-top:auto;display:flex;justify-content:space-between;width:100%;align-items:center;font-size:7px;font-weight:700;color:var(--c-ink-2)}
+.share .foot img{height:9px}
+.note{background:rgb(232 163 61/.18);border-radius:10px;padding:10px 14px;font-size:13px;margin:12px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;background:var(--c-card);border-radius:var(--r-card);overflow:hidden}
+.tbl th,.tbl td{padding:9px 12px;text-align:left;border-bottom:1px solid rgb(42 33 24/.08);vertical-align:top}
+.tbl th{font-weight:800}
+@media (max-width:420px){.wrap{padding:16px 14px 60px}h2{font-size:26px}.els{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <img src="../assets/logos/logo-horizontal.svg" alt="Slop Bowl Club">
+  <label class="rm"><input type="checkbox" id="rm"> Show reduced motion</label>
+</header>
+
+<h1>Brand examples</h1>
+<p class="lede">Companion to <a href="../brand-guidelines.md">brand-guidelines.md</a> and the <a href="../brand-hub/index.html">brand hub</a>. Part one shows what goes on the website and what stays off it. Part two shows each creative element and how it moves. Press Replay on any element. Tick "Show reduced motion" to see what people with reduced motion get.</p>
+<p class="note"><b>Food is drawn as vector stand-ins.</b> The flat shapes with one white highlight show where the art goes and how it moves. The painted art replaces them after the style test. Timings come from the spec's Motion vocabulary and Animation choreography, and the demos run them as written.</p>
+
+<h2><img src="../assets/logos/mark-mono.svg" alt="">Part one: include, leave out</h2>
+<p class="muted">Each pair is one decision. The left frame is what ships. The right frame is a mistake that is easy to make, with the reasons listed under it.</p>
+
+<!-- 1 Landing -->
+<section class="pair">
+  <h3>1. Landing hero</h3>
+  <div class="pair-grid">
+    <div>
+      <span class="verdict yes">Include</span>
+      <div class="phone"><div class="ph-in">
+        <div class="ph-head"><img src="../assets/logos/logo-horizontal.svg" alt=""><span class="small muted">My bowls</span></div>
+        <p class="hl">Build your slop.</p>
+        <p class="small muted" style="margin:0">Pick a base, a protein, veggies and a sauce. We'll name it.</p>
+        <svg viewBox="0 0 200 200" style="width:78%;margin:4px auto" aria-hidden="true"><use href="#bowl-full"/></svg>
+        <div class="btn-row" style="margin-top:auto"><span class="btn btn-p">Build your slop</span><span class="btn btn-s">Surprise me</span></div>
+      </div></div>
+      <ul class="why"><li>Flat cream ground. The painted bowl is the only big color.</li><li>Headline in Rounded Black, solid ink.</li><li>One terracotta primary, one quiet secondary.</li></ul>
+    </div>
+    <div class="bad">
+      <span class="verdict no">Leave out</span>
+      <div class="phone"><div class="ph-in tex">
+        <div class="ph-head"><span style="font:900 14px Impact,sans-serif">SLOP BOWL CLUB</span><span class="small">Menu</span></div>
+        <p class="hl grad" style="font-size:34px">Build your slop!!!</p>
+        <p class="small serif" style="margin:0">Welcome to the ultimate bowl-building experience!</p>
+        <svg viewBox="0 0 200 200" style="width:62%;margin:4px auto;filter:drop-shadow(0 12px 10px rgb(0 0 0/.45))" aria-hidden="true"><use href="#bowl-full"/></svg>
+        <div class="btn-row" style="margin-top:auto"><span class="btn btn-p">START NOW</span><span class="btn btn-p" style="background:#4f7d3a">RANDOM!</span></div>
+      </div></div>
+      <ul class="why"><li>A texture behind the page and gradient-filled letters.</li><li>A second font, all caps, italics and exclamation marks.</li><li>Two filled buttons, one in scallion, which is an art color.</li><li>A heavy drop shadow instead of the one table shadow.</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 2 Card -->
+<section class="pair">
+  <h3>2. Ingredient card, selected</h3>
+  <div class="pair-grid">
+    <div>
+      <span class="verdict yes">Include</span>
+      <div class="cards">
+        <div class="card sel"><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#hero-chicken"/></svg><span class="check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div class="meta"><div class="nm">Chicken thigh</div><div class="mac">210 kcal · 26 g P</div></div></div>
+        <div class="card"><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#hero-tofu"/></svg><div class="meta"><div class="nm">Crispy tofu</div><div class="mac">180 kcal · 17 g P</div></div></div>
+      </div>
+      <ul class="why"><li>The painted hero fills the top edge to edge.</li><li>Selected means a 2 px terracotta ring and a check, nothing else.</li><li>The name is in 800 and the macros are in ink-2.</li></ul>
+    </div>
+    <div class="bad">
+      <span class="verdict no">Leave out</span>
+      <div class="cards">
+        <div class="card" style="background:var(--c-accent);color:#fff;border-radius:2px;box-shadow:0 8px 20px rgb(0 0 0/.35)"><svg class="art" viewBox="0 0 100 100" style="filter:saturate(1.8) contrast(1.3)" aria-hidden="true"><use href="#hero-chicken"/></svg><div class="meta"><div class="nm" style="text-transform:uppercase;font-family:Impact,sans-serif;font-weight:400">CHICKEN THIGH</div><div class="mac" style="color:#ffd9c9">210kcal 26gP</div></div></div>
+        <div class="card" style="opacity:.4"><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#hero-tofu"/></svg><div class="meta"><div class="nm">Crispy tofu</div><div class="mac">Unavailable</div></div></div>
+      </div>
+      <ul class="why"><li>A terracotta-filled card, square corners and a heavy shadow.</li><li>Over-saturated art, and caps in a second typeface.</li><li>A card greyed out silently. The spec says cards never go silently disabled, so give feedback instead.</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 3 Tags -->
+<section class="pair">
+  <h3>3. Allergen and diet tags</h3>
+  <div class="pair-grid">
+    <div>
+      <span class="verdict yes">Include</span>
+      <div class="tags">
+        <span class="tag" style="--b:var(--c-allergen-peanut)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5c2.5-1.5 6 .3 6 3.5 0 1.6-1 2.3-1 4s1 2.4 1 4c0 3.2-3.5 5-6 3.5S6 15.5 7.5 13.5c.6-.8.6-2.2 0-3C6 8.5 6.5 6 9 4.5z"/></svg>Peanut</span>
+        <span class="tag" style="--b:var(--c-allergen-sesame)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="9" cy="9" rx="2.5" ry="4" transform="rotate(-30 9 9)"/><ellipse cx="15.5" cy="15" rx="2.5" ry="4" transform="rotate(-30 15.5 15)"/></svg>Sesame</span>
+        <span class="tag" style="--b:var(--c-allergen-dairy)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M9.5 3v3L7 10v10a1 1 0 001 1h8a1 1 0 001-1V10l-2.5-4V3"/></svg>Dairy</span>
+        <span class="tag" style="--b:var(--c-allergen-gluten)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V8M12 8c-2-1-3-3-3-5 2 0 3 2 3 5zm0 0c2-1 3-3 3-5-2 0-3 2-3 5zm0 5c-2-1-3.5-2.5-3.5-4.5 2 0 3.5 1.5 3.5 4.5zm0 0c2-1 3.5-2.5 3.5-4.5-2 0-3.5 1.5-3.5 4.5z"/></svg>Gluten</span>
+      </div>
+      <ul class="why"><li>A neutral pill, an ink label and a 2 px rounded line icon.</li><li>The allergen color is only the border, as the spec's 3:1 rule requires.</li></ul>
+    </div>
+    <div class="bad">
+      <span class="verdict no">Leave out</span>
+      <div class="tags">
+        <span class="tag" style="--b:transparent;background:var(--c-allergen-peanut);color:#fff">PEANUT</span>
+        <span class="tag" style="--b:transparent;background:var(--yolk);color:#fff">Egg</span>
+        <span class="tag" style="--b:transparent;background:radial-gradient(circle at 35% 35%,#f7d9a0,#c98a2e);color:var(--c-ink)">Sesame (painted)</span>
+      </div>
+      <ul class="why"><li>Filled color pills with white text fail contrast (white on yolk is 1.9:1).</li><li>Painted icons. Icons stay vector line icons.</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 4 Copy -->
+<section class="pair">
+  <h3>4. Copy in the moment</h3>
+  <div class="pair-grid">
+    <div><span class="verdict yes">Include</span>
+      <p><span class="toast">Bowl's full, chef.</span></p>
+      <p><span class="toast">Named it: Spicy mayo.</span></p>
+      <p class="small">About 980 kcal. A big bowl.</p>
+      <ul class="why"><li>Short, dry and warm. The joke lands on the last word.</li><li>Numbers are approximate and never judged.</li></ul>
+    </div>
+    <div class="bad"><span class="verdict no">Leave out</span>
+      <p><span class="toast" style="background:var(--c-danger)">ERROR: Max 4 vegetables allowed!!!</span></p>
+      <p><span class="toast">Congratulations! You've unlocked Spicy Mayo!</span></p>
+      <p class="small">Whoa, that's way too many calories.</p>
+      <ul class="why"><li>Error-speak, caps and exclamation pile-ups.</li><li>Game-unlock hype.</li><li>Food shaming.</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 5 Share card -->
+<section class="pair">
+  <h3>5. Share card (story)</h3>
+  <div class="pair-grid">
+    <div><span class="verdict yes">Include</span>
+      <div style="display:flex;justify-content:center"><div class="share">
+        <svg viewBox="0 0 200 200" style="width:100%" aria-hidden="true"><use href="#bowl-full"/></svg>
+        <div class="nm">The Gochujang Goblin</div>
+        <div class="nums">880 kcal · 46 P · 92 C · 31 F <span class="muted" style="font-weight:400">approx.</span></div>
+        <div class="tags" style="gap:3px;justify-content:center"><span class="tag" style="--b:var(--c-allergen-sesame);font-size:7px;min-height:12px;padding:1px 5px">Sesame</span><span class="tag" style="--b:var(--c-allergen-gluten);font-size:7px;min-height:12px;padding:1px 5px">Gluten</span></div>
+        <div class="foot"><img src="../assets/logos/logo-horizontal.svg" alt=""><span>/s/x7Qa</span></div>
+      </div></div>
+      <ul class="why"><li>Cream ground and the painted bowl with one table shadow.</li><li>The name in Black, macros on one line, allergens as vector tags.</li><li>The lockup bottom-left and the URL bottom-right, so the image works without a caption.</li></ul>
+    </div>
+    <div class="bad"><span class="verdict no">Leave out</span>
+      <div style="display:flex;justify-content:center"><div class="share tex" style="background:var(--c-accent)">
+        <img src="../assets/logos/logo-stacked-reverse.svg" alt="" style="width:70%;position:absolute;top:30%;opacity:.9">
+        <svg viewBox="0 0 200 200" style="width:100%" aria-hidden="true"><use href="#bowl-full"/></svg>
+        <div class="nm grad" style="color:transparent">GOCHUJANG GOBLIN!!</div>
+        <div class="nums" style="color:#fff">HIGH PROTEIN · CLEAN EATING</div>
+      </div></div>
+      <ul class="why"><li>The logo on top of the food, and a terracotta ground under the art.</li><li>Gradient caps, and no URL, so a caption-dropping app loses the link.</li><li>Diet-culture claims. Show numbers, not judgments.</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 6 Decoration -->
+<section class="pair">
+  <h3>6. Decoration</h3>
+  <div class="pair-grid">
+    <div><span class="verdict yes">Include</span>
+      <h3 style="display:flex;gap:8px;align-items:center;font-size:22px"><img src="../assets/logos/mark-mono.svg" alt="" style="width:20px">About Slop Bowl Club</h3>
+      <p class="small muted">The wedge mark is the only device. It appears in the favicon, as a section head and as the loading mark. Everything else is type, space and food.</p>
+    </div>
+    <div class="bad"><span class="verdict no">Leave out</span>
+      <h3 style="font-size:22px;background:repeating-radial-gradient(circle at 10px 10px,#e8a33d 0 2px,transparent 2px 12px);padding:8px;border-radius:8px">About Slop Bowl Club ✦ ✦ ✦</h3>
+      <ul class="why"><li>Confetti, sparkles, dotted patterns and stickers.</li><li>Any motif other than the wedge bowl.</li></ul>
+    </div>
+  </div>
+</section>
+
+<h2><img src="../assets/logos/mark-mono.svg" alt="">Part two: creative elements and how they move</h2>
+<p class="muted">The character: food drops, squashes a little and settles, then rests. Only the three signature beats may overshoot. Steam is the only loop. Every demo uses transform and opacity, plus a stroke draw for the sauce.</p>
+
+<div class="els">
+
+<div class="el" data-demo="mark">
+  <h3>Wedge mark, loading</h3>
+  <div class="stage"><svg id="load-mark" viewBox="0 0 64 64" width="120" aria-label="Loading"></svg></div>
+  <div class="ctl"><button class="chip" data-play>Replay</button></div>
+  <table class="spec"><tr><th>Trigger</th><td>Art for a step or a share render is still loading after 300 ms</td></tr><tr><th>Motion</th><td>Wedges fill clockwise from the top, 120 ms apart, each a 200 ms fade and scale from 0.6. Then they clear together and the fill repeats while loading lasts.</td></tr><tr><th>Reduced</th><td>A static one-color mark with "Loading" beside it</td></tr></table>
+</div>
+
+<div class="el" data-demo="press">
+  <h3>Press and select</h3>
+  <div class="stage"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center">
+    <button class="btn btn-p" id="press-btn">Add to bowl</button>
+    <button class="card" id="sel-card" style="border:0;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit" aria-pressed="false"><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#hero-broccoli"/></svg><span class="check" style="opacity:0;transform:scale(0)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="meta" style="display:block"><span class="nm" style="display:block">Broccoli</span><span class="mac">35 kcal · 3 g P</span></span></button>
+  </div></div>
+  <div class="ctl"><span class="small muted">Press either one.</span></div>
+  <table class="spec"><tr><th>Press</th><td>Scale 0.96 over 80 ms on pointer down, then back. Used on every button and card.</td></tr><tr><th>Select</th><td>The ring appears at once. The check pops from 0 to 1.15 and settles at 1 over 200 ms.</td></tr><tr><th>Reduced</th><td>No scaling. The ring and check appear at once.</td></tr></table>
+</div>
+
+<div class="el" data-demo="swap">
+  <h3>Step change</h3>
+  <div class="stage"><div id="swap-grid" style="display:grid;grid-template-columns:repeat(4,52px);gap:8px"></div></div>
+  <div class="ctl"><button class="chip" data-play>Next step</button></div>
+  <table class="spec"><tr><th>Trigger</th><td>A tab change, Next, Back or a filter change</td></tr><tr><th>Motion</th><td>Outgoing cards fade over 100 ms. Incoming cards fade and rise 8 px with a 30 ms stagger, capped at 8 staggered cards. The rest appear together.</td></tr><tr><th>Reduced</th><td>A 150 ms crossfade</td></tr></table>
+</div>
+
+<div class="el" data-demo="steam">
+  <h3>Idle steam</h3>
+  <div class="stage"><svg id="steam" viewBox="0 0 200 200" width="200" aria-hidden="true"><use href="#bowl-full"/><g id="wisps" fill="none" stroke="#fffdf8" stroke-width="7" stroke-linecap="round"><path d="M80 70c-8-12 8-18 0-32"/><path d="M100 64c-8-12 8-18 0-34"/><path d="M120 70c-8-12 8-18 0-32"/></g></svg></div>
+  <div class="ctl"><span class="small muted">Runs while the bowl is idle.</span></div>
+  <table class="spec"><tr><th>Motion</th><td>Three cream wisps peak at 75% opacity, rise 16 px and fade in and out over about 3 s, offset by 1 s, on a loop. This is the only loop on the site.</td></tr><tr><th>Stops</th><td>During any entrance, and when the tab is hidden</td></tr><tr><th>Reduced</th><td>No steam</td></tr></table>
+</div>
+
+<div class="el" data-demo="forms" style="grid-column:1/-1">
+  <h3>Picks: one entrance per ingredient form</h3>
+  <div class="stage tall"><svg id="bowl" viewBox="0 0 200 200" width="300" aria-label="Bowl"><use href="#bowl-empty"/><g id="layer-piles"></g><g id="layer-pieces"></g></svg></div>
+  <div class="ctl" id="form-btns">
+    <button class="chip" data-form="grain">Grain (base)</button>
+    <button class="chip" data-form="chunk">Chunk</button>
+    <button class="chip" data-form="slice">Slice</button>
+    <button class="chip" data-form="shred">Shred</button>
+    <button class="chip" data-form="round">Round</button>
+    <button class="chip" data-form="floret">Floret</button>
+    <button class="chip" data-form="all">Replay whole bowl</button>
+    <button class="chip" data-form="clear">Empty</button>
+  </div>
+  <table class="spec">
+    <tr><th>Grain</th><td>Grain clusters stagger-fall from above. The base mound then scales up from 0.6 with a squash (scaleY 0.85, then 1) and settles in about 450 ms.</td></tr>
+    <tr><th>Chunk</th><td>6 to 10 pieces drop into the wedge with rotation and a small bounce, staggered 40 ms</td></tr>
+    <tr><th>Slice</th><td>Slices fan out in an arc from the wedge's inner edge</td></tr>
+    <tr><th>Shred</th><td>Strands flutter down with a side-to-side drift and a slow spin</td></tr>
+    <tr><th>Round</th><td>Pieces roll in from the rim, rotating as they travel, and settle</td></tr>
+    <tr><th>Floret</th><td>Pieces pop in with an overshoot scale (back.out), the one food entrance allowed to overshoot</td></tr>
+    <tr><th>All forms</th><td>As the pieces land, the wedge's pile fades and scales in underneath them. Easing is power2.out. Exits are the entrance reversed at 1.5x speed, ending in a fade. A rapid tap jumps the earlier entrance to 90%.</td></tr>
+    <tr><th>Reduced</th><td>Pile and pieces appear with a 150 ms fade</td></tr>
+  </table>
+</div>
+
+<div class="el" data-demo="portion">
+  <h3>Portion</h3>
+  <div class="stage"><svg viewBox="0 0 200 200" width="200" aria-hidden="true"><use href="#bowl-empty"/><g id="portion-pile" style="transform-box:fill-box;transform-origin:center"><path d="M100 100 L100 18 A82 82 0 0 1 171 59 Z" fill="#c9893b"/><circle cx="118" cy="52" r="7" fill="#e0a85a"/><circle cx="136" cy="64" r="6" fill="#d4974a"/><circle cx="112" cy="72" r="6" fill="#e0a85a"/></g></svg></div>
+  <div class="ctl" id="portion-btns"><button class="chip" data-p=".7">Light</button><button class="chip" data-p="1" aria-pressed="true">Regular</button><button class="chip" data-p="1.15">Extra</button></div>
+  <table class="spec"><tr><th>Motion</th><td>The pile scales to its new size over 250 ms with power2.out: Light shows more bowl floor, Extra heaps to 1.15 with a deeper shadow. The piece count changes with the same drop as the form.</td></tr><tr><th>Reduced</th><td>The size snaps</td></tr></table>
+</div>
+
+<div class="el" data-demo="sauce">
+  <h3>Sauce: drizzle and dollop</h3>
+  <div class="stage"><svg viewBox="0 0 200 200" width="220" aria-hidden="true"><use href="#bowl-full"/>
+    <g id="drizzle" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path class="d-edge" d="M40 52 C70 40 70 80 100 70 S140 110 165 140" stroke="#7a2a12" stroke-width="9"/>
+      <path class="d-body" d="M40 52 C70 40 70 80 100 70 S140 110 165 140" stroke="#d2552a" stroke-width="7"/>
+      <path class="d-hi" d="M41 50 C70 38 70 78 100 68 S140 108 164 138" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
+    </g>
+    <g id="dollop" opacity="0"><ellipse cx="100" cy="100" rx="20" ry="17" fill="#e9dcb8"/><ellipse cx="100" cy="100" rx="20" ry="17" fill="none" stroke="#b7a57a" stroke-width="2"/><ellipse cx="93" cy="94" rx="6" ry="3.5" fill="#fff" opacity=".85"/></g>
+    <g id="bottle" opacity="0"><rect x="-8" y="-30" width="16" height="30" rx="5" fill="#fff" fill-opacity=".8" stroke="#2a2118" stroke-width="1.5"/><path d="M-4 0 L0 9 L4 0Z" fill="#b8401a"/></g>
+  </svg></div>
+  <div class="ctl"><button class="chip" data-play="drizzle">Drizzle</button><button class="chip" data-play="dollop">Dollop</button></div>
+  <table class="spec"><tr><th>Drizzle</th><td>The bottle swoops along the diagonal while the stroke draws, about 700 ms. Three strokes: a dark edge, the live sauce color, and a flat white cel highlight. The goo filter fades in only after the draw finishes.</td></tr><tr><th>Dollop</th><td>The dollop drops from above, squashes (scaleY 0.8) and spreads to size in about 450 ms</td></tr><tr><th>Reduced</th><td>The finished sauce fades in over 150 ms</td></tr></table>
+</div>
+
+<div class="el" data-demo="meter">
+  <h3>Protein meter and pop</h3>
+  <div class="stage"><div class="meter">
+    <div class="meter-row"><span><b id="m-val">0</b> g protein</span><span id="m-sub">0 kcal · 0 C · 0 F</span></div>
+    <div class="track"><div class="fill" id="m-fill"></div><span class="tick" style="left:40%" data-t="20"></span><span class="tick" style="left:60%" data-t="30"></span><span class="tick" style="left:80%" data-t="40"></span></div>
+  </div></div>
+  <div class="ctl"><button class="chip" data-play>Add chicken (+26 g)</button><button class="chip" data-reset>Reset</button></div>
+  <table class="spec"><tr><th>Motion</th><td>The number counts up and the fill grows over 400 ms with power2.out (tabular numbers, so nothing jitters). Crossing 20, 30 or 40 g pops that tick: yolk, scale 1.6, then back, under 600 ms, with the pop sound.</td></tr><tr><th>Reduced</th><td>The value and fill update at once, and the tick turns yolk without scaling</td></tr></table>
+</div>
+
+<div class="el" data-demo="stamp">
+  <h3>"Named it" stamp</h3>
+  <div class="stage"><div id="stamp" class="stamp">Named it: Spicy mayo</div></div>
+  <div class="ctl"><button class="chip" data-play>Match a preset</button></div>
+  <table class="spec"><tr><th>Motion</th><td>The stamp drops from scale 1.6 at 0 opacity to 1 at -6 degrees in 220 ms (back.out), with a 2 px shake on landing. It holds, then fades after 1.5 s.</td></tr><tr><th>Reduced</th><td>It fades in at its final size</td></tr></table>
+</div>
+
+<div class="el" data-demo="reveal">
+  <h3>Reveal: name slam and recipe card</h3>
+  <div class="stage tall"><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:16px;gap:6px">
+    <svg id="rv-bowl" viewBox="0 0 200 200" width="140" aria-hidden="true"><use href="#bowl-full"/></svg>
+    <p class="reveal-name" id="rv-name">The Gochujang Goblin</p>
+  </div>
+  <div class="recipe" id="rv-card"><b>Recipe</b> · jasmine rice 180 g · chicken thigh 150 g · broccoli 80 g · Spicy mayo 30 g</div></div>
+  <div class="ctl"><button class="chip" data-play>Reveal</button></div>
+  <table class="spec"><tr><th>Motion</th><td>The bowl scales to 1.08 and turns 4 degrees (400 ms). The name types in at 35 ms per letter, then slams from 1.25 to 1 (back.out, 300 ms). The recipe card slides up 40 px and fades in (350 ms). Actions work from the first frame, and a tap finishes everything.</td></tr><tr><th>Reduced</th><td>Everything appears in its final state with a 150 ms fade</td></tr></table>
+</div>
+
+<div class="el" data-demo="toast">
+  <h3>Limit feedback and toast</h3>
+  <div class="stage"><svg id="wob-bowl" viewBox="0 0 200 200" width="150" aria-hidden="true"><use href="#bowl-full"/></svg><span class="toast" id="toast" style="position:absolute;bottom:12px;opacity:0">Bowl's full, chef.</span></div>
+  <div class="ctl"><button class="chip" data-play>Add a fifth veg</button></div>
+  <table class="spec"><tr><th>Wobble</th><td>The bowl rotates -4, 4, -2, 0 degrees over 360 ms, and the veg wedges flash</td></tr><tr><th>Toast</th><td>Slides up 200 ms, holds 2 s (5 s with Undo), slides down. One at a time. The timer pauses on hover and focus.</td></tr><tr><th>Reduced</th><td>No wobble. The toast fades in and out.</td></tr></table>
+</div>
+
+<div class="el" data-demo="sharecard">
+  <h3>Share card render</h3>
+  <div class="stage tall"><div class="share" id="sc"><svg viewBox="0 0 200 200" style="width:100%" aria-hidden="true"><use href="#bowl-full"/></svg><div class="nm">The Gochujang Goblin</div><div class="nums">880 kcal · 46 P · 92 C · 31 F</div><div class="foot"><img src="../assets/logos/logo-horizontal.svg" alt=""><span>/s/x7Qa</span></div></div></div>
+  <div class="ctl"><button class="chip" data-play>Share image</button></div>
+  <table class="spec"><tr><th>Motion</th><td>The card is rendered before Share is tapped, so sharing is instant. In the sheet the card rises 24 px and fades in over 250 ms. The exported image itself is static.</td></tr><tr><th>Video end card</th><td>The same layout on ink with the reversed stacked lockup. It holds 1.5 s at the end of the 6 s replay.</td></tr><tr><th>Reduced</th><td>The sheet fades in</td></tr></table>
+</div>
+
+</div>
+
+<h2><img src="../assets/logos/mark-mono.svg" alt="">Element inventory</h2>
+<table class="tbl">
+<tr><th>Element</th><th>Made from</th><th>Moves?</th></tr>
+<tr><td>Ingredient hero, pile, pieces</td><td>Painted (FLUX.1-schnell), cut out</td><td>Pieces and pile: form entrances</td></tr>
+<tr><td>Bowl, linen</td><td>Painted</td><td>Bowl: wobble, Reveal scale. Linen: never</td></tr>
+<tr><td>Sauce cup, bottle, ramekins</td><td>Painted</td><td>Bottle swoop, cup swirl</td></tr>
+<tr><td>Sauce liquid, steam</td><td>Vector, live color</td><td>Stroke draw, dollop, steam loop</td></tr>
+<tr><td>Allergen, diet and UI icons</td><td>Vector line icons, 2 px rounded</td><td>Never, beyond press</td></tr>
+<tr><td>Logo and mark</td><td>Vector, outlined</td><td>Only the loading mark</td></tr>
+<tr><td>Type</td><td>M PLUS Rounded 1c</td><td>Counts, the name slam, the stamp</td></tr>
+<tr><td>Cards, buttons, tabs, sheets, toasts</td><td>Tokens</td><td>Motion vocabulary only</td></tr>
+</table>
+
+</div>
+
+<!-- Shared vector stand-ins -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="bowl-empty"><circle cx="100" cy="100" r="94" fill="#efe7d6"/><circle cx="100" cy="100" r="90" fill="#fbf6ec" stroke="#2a2118" stroke-width="4"/><circle cx="100" cy="100" r="82" fill="#f3ead9"/><ellipse cx="78" cy="70" rx="40" ry="18" fill="#fff" opacity=".35" transform="rotate(-35 78 70)"/></g>
+    <g id="bowl-full">
+      <use href="#bowl-empty"/>
+      <path d="M100 100 L100 18 A82 82 0 0 1 171 59 Z" fill="#c9893b"/>
+      <path d="M100 100 L171 59 A82 82 0 0 1 171 141 Z" fill="#e7c48b"/>
+      <path d="M100 100 L171 141 A82 82 0 0 1 100 182 Z" fill="#3f8a3a"/>
+      <path d="M100 100 L100 182 A82 82 0 0 1 29 141 Z" fill="#e89b2f"/>
+      <path d="M100 100 L29 141 A82 82 0 0 1 29 59 Z" fill="#7d3f8c"/>
+      <path d="M100 100 L29 59 A82 82 0 0 1 100 18 Z" fill="#7cb342"/>
+      <circle cx="100" cy="100" r="30" fill="#fffdf8"/><ellipse cx="92" cy="92" rx="10" ry="5" fill="#fff"/>
+      <circle cx="122" cy="48" r="5" fill="#fff" opacity=".8"/><circle cx="150" cy="96" r="4" fill="#fff" opacity=".8"/><circle cx="120" cy="150" r="4" fill="#fff" opacity=".7"/><circle cx="66" cy="148" r="4" fill="#fff" opacity=".7"/><circle cx="50" cy="96" r="4" fill="#fff" opacity=".6"/><circle cx="72" cy="52" r="4" fill="#fff" opacity=".7"/>
+      <path d="M44 56 C70 44 72 84 100 74 S140 112 162 138" fill="none" stroke="#7a2a12" stroke-width="9" stroke-linecap="round"/><path d="M44 56 C70 44 72 84 100 74 S140 112 162 138" fill="none" stroke="#d2552a" stroke-width="7" stroke-linecap="round"/><path d="M45 54 C70 42 72 82 100 72 S140 110 161 136" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g id="hero-chicken"><rect width="100" height="100" fill="#8a5a2b"/><g fill="#c9893b"><rect x="6" y="8" width="30" height="26" rx="8" transform="rotate(-8 21 21)"/><rect x="40" y="4" width="28" height="28" rx="8" transform="rotate(10 54 18)"/><rect x="70" y="12" width="26" height="26" rx="8"/><rect x="10" y="40" width="28" height="26" rx="8" transform="rotate(14 24 53)"/><rect x="42" y="36" width="30" height="28" rx="8" transform="rotate(-6 57 50)"/><rect x="72" y="44" width="26" height="26" rx="8" transform="rotate(8 85 57)"/><rect x="4" y="72" width="30" height="24" rx="8"/><rect x="38" y="68" width="28" height="28" rx="8" transform="rotate(-12 52 82)"/><rect x="70" y="74" width="28" height="24" rx="8"/></g><g fill="#fff" opacity=".75"><ellipse cx="16" cy="16" rx="6" ry="2.5"/><ellipse cx="50" cy="12" rx="6" ry="2.5"/><ellipse cx="80" cy="20" rx="5" ry="2"/><ellipse cx="20" cy="48" rx="6" ry="2.5"/><ellipse cx="54" cy="44" rx="6" ry="2.5"/><ellipse cx="82" cy="52" rx="5" ry="2"/><ellipse cx="14" cy="78" rx="6" ry="2.5"/><ellipse cx="48" cy="76" rx="6" ry="2.5"/><ellipse cx="80" cy="80" rx="5" ry="2"/></g></g>
+    <g id="hero-tofu"><rect width="100" height="100" fill="#d9b46a"/><g fill="#f1d9a2"><rect x="6" y="6" width="26" height="26" rx="5"/><rect x="38" y="8" width="26" height="26" rx="5"/><rect x="70" y="6" width="26" height="26" rx="5"/><rect x="8" y="38" width="26" height="26" rx="5"/><rect x="40" y="40" width="26" height="26" rx="5"/><rect x="72" y="38" width="26" height="26" rx="5"/><rect x="6" y="70" width="26" height="26" rx="5"/><rect x="38" y="72" width="26" height="26" rx="5"/><rect x="70" y="70" width="26" height="26" rx="5"/></g></g>
+    <g id="hero-broccoli"><rect width="100" height="100" fill="#2f6e2c"/><g fill="#4f9a3e"><circle cx="22" cy="22" r="17"/><circle cx="62" cy="20" r="18"/><circle cx="86" cy="50" r="14"/><circle cx="30" cy="62" r="18"/><circle cx="68" cy="72" r="17"/><circle cx="20" cy="92" r="12"/></g><g fill="#fff" opacity=".55"><circle cx="16" cy="15" r="4"/><circle cx="56" cy="13" r="4"/><circle cx="24" cy="55" r="4"/><circle cx="62" cy="65" r="4"/></g></g>
+  </defs>
+</svg>
+
+<script>
+(function(){
+  var rmBox=document.getElementById('rm');
+  var mq=window.matchMedia('(prefers-reduced-motion: reduce)');
+  rmBox.checked=mq.matches;
+  function reduced(){return rmBox.checked}
+  var P2='cubic-bezier(0.25,0.46,0.45,0.94)'; // power2.out
+  var BACK='cubic-bezier(0.34,1.56,0.64,1)';   // back.out(1.4), approx
+  var NS='http://www.w3.org/2000/svg';
+  function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+  function fadeIn(node,d){return node.animate([{opacity:0},{opacity:1}],{duration:d||150,fill:'both'})}
+  // Seeded random so a replay looks the same, as the spec's placement rule requires.
+  function rng(seed){return function(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}}
+
+  /* Loading mark */
+  var lm=document.getElementById('load-mark');
+  var cols=['#b8401a','#b8401a','#4f7d3a','#e8a33d','#4f7d3a','#e8a33d'];
+  el('circle',{cx:32,cy:32,r:28,fill:'#fffdf8',stroke:'#2a2118','stroke-width':6},lm);
+  var wedges=[];
+  function wpath(a0,a1){var rI=10.5,rO=23,g=2.5,dI=g/2/rI,dO=g/2/rO;function p(r,a){return[(32+r*Math.cos(a)).toFixed(2),(32+r*Math.sin(a)).toFixed(2)]}var A=p(rO,a0+dO),B=p(rO,a1-dO),C=p(rI,a1-dI),D=p(rI,a0+dI);return 'M'+A+'A'+rO+' '+rO+' 0 0 1 '+B+'L'+C+'A'+rI+' '+rI+' 0 0 0 '+D+'Z'}
+  for(var i=0;i<6;i++){var a0=-Math.PI/2+i*Math.PI/3;wedges.push(el('path',{d:wpath(a0,a0+Math.PI/3),fill:cols[i],style:'transform-box:fill-box;transform-origin:center'},lm))}
+  function playMark(){
+    wedges.forEach(function(w){w.getAnimations().forEach(function(a){a.cancel()})});
+    if(reduced()){wedges.forEach(function(w){w.setAttribute('fill','#2a2118')});return}
+    wedges.forEach(function(w,i){w.setAttribute('fill',cols[i]);w.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1)'}],{duration:200,delay:i*120,easing:P2,fill:'both'})});
+    setTimeout(function(){wedges.forEach(function(w){w.animate([{opacity:1},{opacity:0}],{duration:150,fill:'both'})});setTimeout(playMark,250)},6*120+200+500);
+  }
+  var markTimer;function startMark(){clearTimeout(markTimer);playMark()}
+
+  /* Press and select */
+  function press(node){node.addEventListener('pointerdown',function(){if(reduced())return;node.animate([{transform:'scale(1)'},{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:160,easing:'ease-out'})})}
+  press(document.getElementById('press-btn'));
+  var sc=document.getElementById('sel-card');press(sc);
+  sc.addEventListener('click',function(){var on=sc.getAttribute('aria-pressed')!=='true';sc.setAttribute('aria-pressed',on);sc.classList.toggle('sel',on);var ck=sc.querySelector('.check');ck.getAnimations().forEach(function(a){a.cancel()});
+    if(reduced()){ck.style.opacity=on?1:0;ck.style.transform='scale(1)';return}
+    ck.animate(on?[{opacity:0,transform:'scale(0)'},{opacity:1,transform:'scale(1.15)',offset:.6},{opacity:1,transform:'scale(1)'}]:[{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.6)'}],{duration:200,easing:P2,fill:'forwards'})});
+
+  /* Step change */
+  var sg=document.getElementById('swap-grid');var palettes=[['#c9893b','#e7c48b','#8a5a2b','#d9b46a'],['#4f9a3e','#7d3f8c','#e89b2f','#c2402b']];var pi=0;
+  function fillGrid(){sg.innerHTML='';var p=palettes[pi];for(var i=0;i<12;i++){var d=document.createElement('div');d.style.cssText='width:52px;height:64px;border-radius:8px;background:#fffdf8;overflow:hidden';d.innerHTML='<div style="height:40px;background:'+p[i%4]+'"></div>';sg.appendChild(d)}}
+  fillGrid();
+  function playSwap(){var kids=[].slice.call(sg.children);if(reduced()){sg.animate([{opacity:1},{opacity:0}],{duration:75}).onfinish=function(){pi=1-pi;fillGrid();fadeIn(sg,75)};return}
+    Promise.all(kids.map(function(k){return k.animate([{opacity:1},{opacity:0}],{duration:100,fill:'forwards'}).finished})).then(function(){pi=1-pi;fillGrid();[].slice.call(sg.children).forEach(function(k,i){k.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:200,delay:Math.min(i,8)*30,easing:P2,fill:'both'})})})}
+
+  /* Steam */
+  var wisps=[].slice.call(document.querySelectorAll('#wisps path'));
+  function startSteam(){wisps.forEach(function(w){w.getAnimations().forEach(function(a){a.cancel()})});if(reduced()){wisps.forEach(function(w){w.style.opacity=0});return}
+    wisps.forEach(function(w,i){w.style.opacity='';w.animate([{opacity:0,transform:'translateY(6px)'},{opacity:.75,offset:.4},{opacity:0,transform:'translateY(-16px)'}],{duration:3000,delay:i*1000,iterations:Infinity,easing:'ease-in-out'})})}
+
+  /* Bowl forms */
+  var piles=document.getElementById('layer-piles'),pieces=document.getElementById('layer-pieces');
+  var slots={chunk:0,slice:1,shred:2,round:3,floret:4};
+  var formCol={chunk:['#c9893b','#e0a85a'],slice:['#e7836a','#f2a58e'],shred:['#7d3f8c','#9b5bab'],round:['#2b2b2b','#4a4a4a'],floret:['#3f8a3a','#5aa84b']};
+  var pileCol={chunk:'#a86a2c',slice:'#d9705a',shred:'#6a3478',round:'#1f1f1f',floret:'#2f6e2c'};
+  function sector(i){var a0=-Math.PI/2+i*Math.PI*2/6,a1=a0+Math.PI*2/6;return{a0:a0,a1:a1,mid:(a0+a1)/2}}
+  function sectorPath(i){var s=sector(i),r=80,ri=33;function p(R,a){return(100+R*Math.cos(a)).toFixed(1)+' '+(100+R*Math.sin(a)).toFixed(1)}return 'M'+p(ri,s.a0)+'L'+p(r,s.a0)+'A'+r+' '+r+' 0 0 1 '+p(r,s.a1)+'L'+p(ri,s.a1)+'A'+ri+' '+ri+' 0 0 0 '+p(ri,s.a0)+'Z'}
+  function posIn(i,rand){var s=sector(i),a=s.a0+.18+rand()*(s.a1-s.a0-.36),r=42+rand()*32;return[100+r*Math.cos(a),100+r*Math.sin(a)]}
+  function piece(form,x,y,rand){var g=el('g',{transform:'translate('+x.toFixed(1)+' '+y.toFixed(1)+')'},pieces);var inner=el('g',{style:'transform-box:fill-box;transform-origin:center'},g);var c=formCol[form];
+    if(form==='chunk'){el('rect',{x:-6,y:-6,width:12,height:12,rx:3.5,fill:c[0]},inner);el('ellipse',{cx:-2,cy:-3,rx:3,ry:1.3,fill:'#fff',opacity:.75},inner)}
+    else if(form==='slice'){el('ellipse',{cx:0,cy:0,rx:11,ry:4.5,fill:c[0]},inner);el('ellipse',{cx:-3,cy:-1.5,rx:4,ry:1.2,fill:'#fff',opacity:.7},inner)}
+    else if(form==='shred'){el('path',{d:'M-9 2 C-4 -6 2 6 9 -3',fill:'none',stroke:c[0],'stroke-width':3,'stroke-linecap':'round'},inner)}
+    else if(form==='round'){el('circle',{r:4.2,fill:c[0]},inner);el('circle',{cx:-1.3,cy:-1.5,r:1.2,fill:'#fff',opacity:.7},inner)}
+    else{el('circle',{cx:-3,cy:0,r:5,fill:c[0]},inner);el('circle',{cx:3,cy:-2,r:5,fill:c[1]},inner);el('circle',{cx:1,cy:3,r:4.5,fill:c[0]},inner);el('circle',{cx:-2,cy:-3,r:1.4,fill:'#fff',opacity:.6},inner)}
+    inner.style.transform='rotate('+Math.round(rand()*360)+'deg)';return inner}
+  var placed={};
+  function clearForm(form){var old=placed[form];if(!old)return;old.nodes.forEach(function(n){n.remove()});delete placed[form]}
+  function pick(form){clearForm(form);var nodes=[];var rand=rng(form.length*97+7);
+    if(form==='grain'){var mound=el('g',{style:'transform-box:fill-box;transform-origin:center'},piles);el('circle',{cx:100,cy:100,r:32,fill:'#fffdf8'},mound);el('ellipse',{cx:91,cy:92,rx:11,ry:5,fill:'#fff'},mound);for(var k=0;k<16;k++){var a=rand()*6.28,r=rand()*26;el('ellipse',{cx:(100+r*Math.cos(a)).toFixed(1),cy:(100+r*Math.sin(a)).toFixed(1),rx:2.2,ry:1.1,fill:'#efe6d2',transform:'rotate('+Math.round(rand()*180)+' '+(100+r*Math.cos(a)).toFixed(1)+' '+(100+r*Math.sin(a)).toFixed(1)+')'},mound)}nodes.push(mound);
+      var clusters=[];for(var c=0;c<5;c++){var g=el('g',{transform:'translate('+(80+rand()*40).toFixed(1)+' '+(80+rand()*40).toFixed(1)+')'},pieces);var inner=el('g',{style:'transform-box:fill-box;transform-origin:center'},g);el('circle',{r:3.5,fill:'#fffdf8',stroke:'#e7dcc5','stroke-width':.8},inner);clusters.push(inner);nodes.push(g)}
+      placed[form]={nodes:nodes};
+      if(reduced()){nodes.forEach(function(n){fadeIn(n)});return}
+      clusters.forEach(function(cl,i){cl.animate([{transform:'translateY(-110px)',opacity:0},{transform:'translateY(0)',opacity:1}],{duration:320,delay:i*45,easing:'cubic-bezier(0.55,0.085,0.68,0.53)',fill:'both'})});
+      mound.animate([{transform:'scale(.6)',opacity:0},{transform:'scale(1.04,.85)',opacity:1,offset:.6},{transform:'scale(1)',opacity:1}],{duration:450,delay:260,easing:P2,fill:'both'});
+      clusters.forEach(function(cl,i){cl.animate([{opacity:1},{opacity:0}],{duration:200,delay:700+i*20,fill:'forwards'})});return}
+    var slot=slots[form];var pile=el('path',{d:sectorPath(slot),fill:pileCol[form],opacity:.9,style:'transform-box:fill-box;transform-origin:center'},piles);nodes.push(pile);
+    var n=form==='round'?10:form==='shred'?9:8;var ps=[];
+    for(var j=0;j<n;j++){var xy=posIn(slot,rand);var pc=piece(form,xy[0],xy[1],rand);ps.push(pc);nodes.push(pc.parentNode)}
+    placed[form]={nodes:nodes};
+    if(reduced()){nodes.forEach(function(nd){fadeIn(nd)});return}
+    var s=sector(slot);
+    ps.forEach(function(pc,j){var base=pc.style.transform;var d=j*40,frames,dur=420,ease=P2;
+      if(form==='chunk'){frames=[{transform:'translateY(-120px) '+base+' rotate(-90deg)',opacity:0},{transform:'translateY(0) '+base,opacity:1,offset:.7},{transform:'translateY(-5px) '+base,offset:.85},{transform:'translateY(0) '+base,opacity:1}]}
+      else if(form==='slice'){var dx=-Math.cos(s.mid)*30,dy=-Math.sin(s.mid)*30;frames=[{transform:'translate('+dx+'px,'+dy+'px) '+base+' rotate(-60deg) scale(.5)',opacity:0},{transform:'translate(0,0) '+base,opacity:1}];d=j*55}
+      else if(form==='shred'){frames=[{transform:'translate(-10px,-110px) '+base+' rotate(-120deg)',opacity:0},{transform:'translate(10px,-60px) '+base+' rotate(-60deg)',opacity:1,offset:.4},{transform:'translate(-6px,-20px) '+base+' rotate(-20deg)',offset:.75},{transform:'translate(0,0) '+base,opacity:1}];dur=650;ease='ease-out';d=j*50}
+      else if(form==='round'){var ox=Math.cos(s.mid)*70,oy=Math.sin(s.mid)*70;frames=[{transform:'translate('+ox+'px,'+oy+'px) '+base+' rotate(-360deg)',opacity:0},{transform:'translate(0,0) '+base,opacity:1}];dur=500;d=j*35}
+      else{frames=[{transform:base+' scale(0)',opacity:0},{transform:base+' scale(1)',opacity:1}];ease=BACK;dur=380;d=j*45}
+      pc.animate(frames,{duration:dur,delay:d,easing:ease,fill:'both'})});
+    pile.animate([{opacity:0,transform:'scale(.85)'},{opacity:.9,transform:'scale(1)'}],{duration:300,delay:Math.max(250,(n-2)*40),easing:P2,fill:'both'})}
+  function clearAll(){Object.keys(placed).forEach(clearForm)}
+  function playAll(){clearAll();var order=['grain','chunk','floret','slice','shred','round'];var t=0;var each=reduced()?0:520;order.forEach(function(f,i){setTimeout(function(){pick(f)},i*each)})}
+  document.getElementById('form-btns').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var f=b.dataset.form;if(f==='all')playAll();else if(f==='clear')clearAll();else pick(f)});
+
+  /* Portion */
+  var pp=document.getElementById('portion-pile'),cur=1;
+  document.getElementById('portion-btns').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;[].forEach.call(this.children,function(c){c.setAttribute('aria-pressed',c===b)});var to=+b.dataset.p;
+    var sh=to>1?'drop-shadow(2px 4px 4px rgb(42 33 24 / .35))':'none';
+    if(reduced()){pp.style.transform='scale('+to+')';pp.style.filter=sh;cur=to;return}
+    pp.animate([{transform:'scale('+cur+')'},{transform:'scale('+to+')'}],{duration:250,easing:P2,fill:'forwards'});pp.style.filter=sh;cur=to});
+
+  /* Sauce */
+  var dz=document.getElementById('drizzle'),dl=document.getElementById('dollop'),bt=document.getElementById('bottle');
+  var dpaths=[].slice.call(dz.querySelectorAll('path'));
+  function playDrizzle(){dl.style.opacity=0;dz.style.opacity=1;dpaths.forEach(function(p){p.getAnimations().forEach(function(a){a.cancel()})});
+    if(reduced()){fadeIn(dz);return}
+    var len=dpaths[0].getTotalLength();dpaths.forEach(function(p){p.style.strokeDasharray=len;p.animate([{strokeDashoffset:len},{strokeDashoffset:0}],{duration:700,easing:'ease-in-out',fill:'both'})});
+    bt.style.opacity=1;var t0=performance.now();(function step(now){var k=Math.min(1,(now-t0)/700);var e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;var pt=dpaths[0].getPointAtLength(e*len);bt.setAttribute('transform','translate('+pt.x.toFixed(1)+' '+(pt.y-12).toFixed(1)+') rotate(35)');if(k<1)requestAnimationFrame(step);else bt.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'})})(t0)}
+  function playDollop(){dz.style.opacity=0;bt.style.opacity=0;dl.style.opacity=1;dl.getAnimations().forEach(function(a){a.cancel()});dl.style.transformBox='fill-box';dl.style.transformOrigin='center';
+    if(reduced()){fadeIn(dl);return}
+    dl.animate([{transform:'translateY(-90px) scale(.4)',opacity:0},{transform:'translateY(0) scale(.7,.56)',opacity:1,offset:.55},{transform:'scale(1.08,.92)',offset:.8},{transform:'scale(1)',opacity:1}],{duration:450,easing:P2,fill:'both'})}
+
+  /* Meter */
+  var mv=document.getElementById('m-val'),mf=document.getElementById('m-fill'),ms=document.getElementById('m-sub'),ticks=[].slice.call(document.querySelectorAll('.tick')),g=0;
+  function setMeter(to){var from=g;g=to;var scale=Math.min(to/50,1);ms.textContent=Math.round(to*8.5)+' kcal · '+Math.round(to*1.4)+' C · '+Math.round(to*.5)+' F';
+    ticks.forEach(function(t){var th=+t.dataset.t;if(from<th&&to>=th){t.style.background='#e8a33d';if(!reduced())t.animate([{transform:'translateX(-50%) scale(1)'},{transform:'translateX(-50%) scale(1.6)'},{transform:'translateX(-50%) scale(1)'}],{duration:420,delay:400*((th-from)/(to-from)),easing:BACK})}if(to<th)t.style.background=''});
+    if(reduced()){mv.textContent=to;mf.style.transform='scaleX('+scale+')';return}
+    mf.animate([{transform:'scaleX('+Math.min(from/50,1)+')'},{transform:'scaleX('+scale+')'}],{duration:400,easing:P2,fill:'forwards'});
+    var t0=performance.now();(function step(now){var k=Math.min(1,(now-t0)/400);var e=1-(1-k)*(1-k);mv.textContent=Math.round(from+(to-from)*e);if(k<1)requestAnimationFrame(step)})(t0)}
+
+  /* Stamp */
+  var st=document.getElementById('stamp');
+  function playStamp(){st.getAnimations().forEach(function(a){a.cancel()});
+    if(reduced()){st.animate([{opacity:0},{opacity:1,offset:.1},{opacity:1,offset:.9},{opacity:0}],{duration:1800});return}
+    st.animate([{opacity:0,transform:'rotate(-6deg) scale(1.6)'},{opacity:1,transform:'rotate(-6deg) scale(1)',offset:.12},{transform:'rotate(-6deg) translateX(2px)',offset:.15},{transform:'rotate(-6deg) translateX(-2px)',offset:.17},{transform:'rotate(-6deg)',opacity:1,offset:.85},{opacity:0,transform:'rotate(-6deg)'}],{duration:1900,easing:'linear'})}
+
+  /* Reveal */
+  var rb=document.getElementById('rv-bowl'),rn=document.getElementById('rv-name'),rc=document.getElementById('rv-card'),full=rn.textContent,typer;
+  function playReveal(){clearInterval(typer);[rb,rn,rc].forEach(function(n){n.getAnimations().forEach(function(a){a.cancel()})});
+    if(reduced()){rn.textContent=full;[rb,rn,rc].forEach(function(n){fadeIn(n)});rb.style.transform='scale(1.08) rotate(4deg)';return}
+    rb.style.transform='';rb.animate([{transform:'scale(1) rotate(0)'},{transform:'scale(1.08) rotate(4deg)'}],{duration:400,easing:P2,fill:'forwards'});
+    rn.textContent='';rc.style.opacity=0;var i=0;
+    setTimeout(function(){typer=setInterval(function(){i++;rn.textContent=full.slice(0,i);if(i>=full.length){clearInterval(typer);rn.animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:300,easing:BACK});rc.style.opacity='';rc.animate([{transform:'translateY(40px)',opacity:0},{transform:'none',opacity:1}],{duration:350,easing:P2,fill:'both'})}},35)},300)}
+
+  /* Toast + wobble */
+  var wb=document.getElementById('wob-bowl'),ts=document.getElementById('toast');
+  function playToast(){ts.getAnimations().forEach(function(a){a.cancel()});
+    if(!reduced())wb.animate([{transform:'rotate(0)'},{transform:'rotate(-4deg)'},{transform:'rotate(4deg)'},{transform:'rotate(-2deg)'},{transform:'rotate(0)'}],{duration:360,easing:'ease-in-out'});
+    var frames=reduced()?[{opacity:0},{opacity:1,offset:.07},{opacity:1,offset:.93},{opacity:0}]:[{opacity:0,transform:'translateY(30px)'},{opacity:1,transform:'none',offset:.08},{opacity:1,transform:'none',offset:.92},{opacity:0,transform:'translateY(30px)'}];
+    ts.animate(frames,{duration:2400,easing:P2,fill:'forwards'})}
+
+  /* Share card */
+  var scard=document.getElementById('sc');
+  function playShare(){scard.getAnimations().forEach(function(a){a.cancel()});scard.animate(reduced()?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],{duration:reduced()?150:250,easing:P2,fill:'both'})}
+
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-play],[data-reset]');if(!b)return;var demo=b.closest('[data-demo]').dataset.demo;
+    if(b.hasAttribute('data-reset')){setMeter(0);return}
+    ({mark:startMark,swap:playSwap,meter:function(){setMeter(Math.min(g+26,52))},stamp:playStamp,reveal:playReveal,toast:playToast,sharecard:playShare,sauce:function(){b.dataset.play==='dollop'?playDollop():playDrizzle()}})[demo]()});
+
+  function boot(){startMark();startSteam();playAll();playDrizzle()}
+  rmBox.addEventListener('change',boot);
+  boot();
+})();
+</script>
+</body>
+</html>
