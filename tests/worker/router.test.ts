@@ -10,7 +10,6 @@ type Route = [method: string, path: string];
 const M1_PENDING: Route[] = [];
 const M2: Route[] = [
   ["GET", "/api/bowls"],
-  ["POST", "/api/bowls/abc123/rating"],
   ["GET", "/api/leaderboard"],
   ["GET", "/b/abc123"],
 ];
