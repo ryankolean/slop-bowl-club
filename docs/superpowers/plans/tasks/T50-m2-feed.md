@@ -10,8 +10,8 @@ Branch `t50-m2-feed`. Contracts: [C11](../../../factory/contracts.md#c11-http-ap
 
 ## Steps
 
-- [ ] **Step 1:** baseline `npm run verify` on the untouched branch (green).
-- [ ] **Step 2:** failing tests first, `tests/worker/feed.test.ts`, seeding `bowls` and `rating_daily` rows directly (scores are T49's to maintain):
+- [x] **Step 1:** baseline `npm run verify` on the untouched branch (green).
+- [x] **Step 2:** failing tests first, `tests/worker/feed.test.ts`, seeding `bowls` and `rating_daily` rows directly (scores are T49's to maintain):
   - Top all time orders by stored `score` desc, then `id`; New by `created_at` desc, then `id`; Most protein by `protein_g` desc, ties by `score` desc, then `id`;
   - Top this week ranks by the Bayesian score over the last 7 days of `rating_daily` rows (older rows ignored, a bowl with no rows scores the prior 3.5);
   - keyset pages of 20: walking every page returns each bowl exactly once in order, including ties and fractional scores, and the last page answers `cursor: null`;
@@ -20,9 +20,9 @@ Branch `t50-m2-feed`. Contracts: [C11](../../../factory/contracts.md#c11-http-ap
   - items carry the `FeedItem` shape (allergen names, macros, avg, count, score);
   - the response is cached in the isolate for 60 s per normalized query (a new row is hidden until the 60 s pass; parameter order shares an entry);
   - leaderboard: top 10 for a family, week by default and `window=all` by stored score, `cursor: null`, cached the same way.
-- [ ] **Step 3:** `worker/m2/feed.ts` (stub flag deleted): one D1 query per request.
-- [ ] **Step 4:** `tests/worker/router.test.ts` edit scope.
-- [ ] **Step 5:** `npm run verify`, `npm run test:e2e`, PR with evidence.
+- [x] **Step 3:** `worker/m2/feed.ts` (stub flag deleted): one D1 query per request.
+- [x] **Step 4:** `tests/worker/router.test.ts` edit scope.
+- [x] **Step 5:** `npm run verify`, `npm run test:e2e`, PR with evidence.
 
 ## Decisions
 
