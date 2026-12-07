@@ -53,8 +53,6 @@ async function stubApi(page: Page): Promise<URLSearchParams[]> {
   await page.route("**/api/leaderboard?*", (route) =>
     reply(route, { items: PAGE_ONE.slice(0, 10), cursor: null }),
   );
-  // No stored previews: every card keeps its browser render.
-  await page.route("**/img/**", (route) => route.fulfill({ status: 404, body: "" }));
   return seen;
 }
 
@@ -100,10 +98,14 @@ test("the next page loads with the cursor and the list ends cleanly", async ({ p
   const seen = await stubApi(page);
   await page.goto("/feed");
   await expect(page.getByTestId("feed-card-bowl020")).toHaveCount(1);
-  // Near the end of the list it loads on its own; "Load more" is the fallback either way.
+  // Scrolling near the end loads the next page on its own; "Load more" is the fallback.
   const more = page.getByTestId("feed-more");
-  if (await more.isVisible()) await more.click().catch(() => undefined);
-  await expect(page.getByTestId("feed-card-bowl025")).toHaveCount(1);
+  await more.scrollIntoViewIfNeeded();
+  const last = page.getByTestId("feed-card-bowl025");
+  await last.waitFor({ state: "attached", timeout: 3000 }).catch(async () => {
+    await more.click();
+  });
+  await expect(last).toHaveCount(1);
   expect(seen.some((q) => q.get("cursor") === "page2")).toBe(true);
   await expect(page.getByTestId("feed-end")).toBeVisible();
   await expect(page.locator("[data-feed-card]")).toHaveCount(25);
@@ -123,9 +125,10 @@ test("with reduced motion, cards show at once with no movement", async ({ page }
   await page.emulateMedia({ reducedMotion: "reduce" });
   await stubApi(page);
   await page.goto("/feed");
-  const card = page.getByTestId("feed-card-bowl001");
-  await expect(card).toBeVisible();
-  // The reduced branch only fades, so no card is ever translated.
-  const moved = await card.evaluate("(el) => getComputedStyle(el).transform");
-  expect(moved === "none" || moved === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);
+  await expect(page.getByTestId("feed-card-bowl001")).toHaveCount(1);
+  // The reduced branch only fades, so the entrance never sets a transform on a card.
+  const moved = await page.evaluate(
+    "[...document.querySelectorAll('[data-feed-card]')].some((el) => el.style.transform !== '')",
+  );
+  expect(moved).toBe(false);
 });

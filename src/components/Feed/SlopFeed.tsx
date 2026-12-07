@@ -26,7 +26,9 @@ gsap.registerPlugin(useGSAP);
 const DEFAULT_VIEW: FeedView = { sort: "top", window: "week", family: undefined };
 // The w15 fixtures open on a picked family, as the wireframe draws it.
 const initialView = (): FeedView =>
-  onFeedFixture() ? { ...DEFAULT_VIEW, family: "soy-seitan" } : DEFAULT_VIEW;
+  import.meta.env.VITE_FIXTURES === true && onFeedFixture()
+    ? { ...DEFAULT_VIEW, family: "soy-seitan" }
+    : DEFAULT_VIEW;
 
 const SKELETONS = 3;
 // Start the next page this far before the end, so it usually lands before the reader gets there.
@@ -181,9 +183,7 @@ export function SlopFeed() {
         >
           {feed.status === "loading"
             ? Array.from({ length: SKELETONS }, (_, i) => <Skeleton key={i} />)
-            : feed.items.map((item) => (
-                <FeedCard key={item.id} item={item} image={!onFeedFixture()} />
-              ))}
+            : feed.items.map((item) => <FeedCard key={item.id} item={item} />)}
         </ul>
       )}
       {feed.status === "ready" && feed.items.length > 0 && (

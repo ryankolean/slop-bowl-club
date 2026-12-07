@@ -1,11 +1,13 @@
-// One feed card (W15 item 4): the cached bowl image over a browser render, the generated name,
-// kcal / P / C / F, diet, allergen tags, average spoons and the vote count. The whole card opens
-// the bowl's page (W16) through its name link, stretched over the card. `GET /img` answers a family
-// fallback for a bowl with no stored image, so a HEAD asks first (200 only when stored) and the
-// browser render stays for every other bowl.
-import { useEffect, useMemo, useState } from "react";
-import { ART_VERSION } from "../../art/version.ts";
-import { imageKey, type FeedItem } from "../../contracts/api.ts";
+// One feed card (W15 item 4): the bowl, the generated name, kcal / P / C / F, diet, allergen tags,
+// average spoons and the vote count. The whole card opens the bowl's page (W16) through its name
+// link, stretched over the card.
+//
+// The bowl is the browser render (the spec's fallback) for every card. The stored image is the
+// 1200x630 link-preview card, not a square bowl; `GET /img` answers a generic family photo for a
+// bowl with none stored; and asking first with a HEAD costs a request per card and logs a 404 for
+// each unshared bowl. The render is drawn from the code alone, so it is always this bowl.
+import { useMemo } from "react";
+import type { FeedItem } from "../../contracts/api.ts";
 import { ROUTES } from "../../contracts/constants.ts";
 import { decode } from "../../lib/codec.ts";
 import { deriveBowl } from "../../lib/derive.ts";
@@ -59,48 +61,14 @@ export function SpoonScore({ avg, count }: { avg: number; count: number }) {
   );
 }
 
-/** The stored image's URL once a HEAD says it exists, otherwise null. */
-function useStoredImage(code: string | null): string | null {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!code) return;
-    const ctrl = new AbortController();
-    const src = `/img/${imageKey(ART_VERSION, encodeURIComponent(code))}`;
-    fetch(src, { method: "HEAD", signal: ctrl.signal }).then(
-      (res) => {
-        if (res.ok) setUrl(src);
-      },
-      () => undefined,
-    );
-    return () => {
-      ctrl.abort();
-    };
-  }, [code]);
-  return code ? url : null;
-}
-
-export function FeedCard({ item, image }: { item: FeedItem; image: boolean }) {
+export function FeedCard({ item }: { item: FeedItem }) {
   const thumb = useMemo(() => thumbOf(item.code), [item.code]);
-  const photo = useStoredImage(image ? item.code : null);
-  const [shown, setShown] = useState(false);
   const { kcal, protein, carbs, fat } = item.macros;
   const r = Math.round;
   return (
     <li className={styles["card"]} data-testid={`feed-card-${item.id}`} data-feed-card="">
       <div className={styles["thumb"]} aria-hidden="true">
         <BowlThumb bowl={thumb.bowl} sauces={thumb.sauces} />
-        {photo && (
-          <img
-            className={styles["photo"]}
-            src={photo}
-            alt=""
-            decoding="async"
-            data-shown={String(shown)}
-            onLoad={() => {
-              setShown(true);
-            }}
-          />
-        )}
       </div>
       <div className={styles["body"]}>
         <h3 className={styles["name"]}>

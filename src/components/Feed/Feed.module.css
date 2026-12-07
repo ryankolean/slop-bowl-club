@@ -236,7 +236,6 @@
 }
 
 .thumb {
-  position: relative;
   width: calc(var(--tap-min) * 1.75);
   aspect-ratio: 1;
 }
@@ -244,21 +243,6 @@
 .thumb > svg {
   width: 100%;
   height: 100%;
-}
-
-.photo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity var(--m-fade);
-}
-
-.photo[data-shown="true"] {
-  opacity: 1;
 }
 
 .body {
@@ -504,9 +488,5 @@
   .secondary:active,
   .card:has(.link:active) {
     transform: none;
-  }
-
-  .photo {
-    transition: none;
   }
 }

@@ -40,9 +40,8 @@ beforeEach(() => {
   boardRoute = () => ({ items: [makeItem(1)], cursor: null });
   vi.stubGlobal(
     "fetch",
-    vi.fn((input: string, init?: RequestInit) => {
+    vi.fn((input: string) => {
       const url = new URL(input, "http://localhost");
-      if (init?.method === "HEAD") return Promise.resolve(new Response(null, { status: 404 }));
       calls.push(url);
       if (url.pathname === "/api/bowls") return Promise.resolve(json(feedRoute(url)));
       if (url.pathname === "/api/leaderboard") return Promise.resolve(json(boardRoute(url)));

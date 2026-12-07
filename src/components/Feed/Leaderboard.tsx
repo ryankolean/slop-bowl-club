@@ -47,8 +47,8 @@ export function Leaderboard(p: { family: ProteinFamily; window: FeedWindow; boar
               {it.name}
             </Link>
             <span className={styles["boardScore"]}>
-              {it.count === 0 ? "New" : it.avg.toFixed(1)}
-              <span className={styles["sr"]}>{`, ${spoonsLabel(it.avg, it.count)}`}</span>
+              <span aria-hidden="true">{it.count === 0 ? "New" : it.avg.toFixed(1)}</span>
+              <span className={styles["sr"]}>{spoonsLabel(it.avg, it.count)}</span>
             </span>
           </li>
         ))}
