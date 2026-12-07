@@ -1,0 +1,94 @@
+/* W16 item 2: a card holding the title, five spoons and the status line. */
+.spoons {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-2);
+  padding: var(--s-4);
+  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
+  border-radius: var(--r-card);
+  background: var(--c-card);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-4);
+  font-weight: 700;
+}
+
+.row {
+  display: flex;
+  gap: var(--s-1);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-card);
+  background: none;
+  color: var(--c-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--m-press);
+}
+
+.button:active {
+  transform: scale(var(--m-press-scale));
+}
+
+.button[aria-disabled="true"] {
+  cursor: progress;
+}
+
+.button:focus-visible {
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.25);
+}
+
+.spoon {
+  width: var(--s-6);
+  height: calc(var(--tap-min) - var(--s-1));
+  overflow: visible;
+}
+
+.handle {
+  fill: var(--c-ink-2);
+}
+
+.bowl {
+  fill: var(--c-surface);
+}
+
+.rim {
+  fill: none;
+  stroke: var(--c-ink);
+  stroke-width: 2;
+}
+
+/* The pour scales the fill up from the bottom of the spoon. */
+.fill {
+  fill: var(--c-accent);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.fill[data-filled="false"] {
+  transform: scaleY(0);
+}
+
+.status {
+  margin: 0;
+  color: var(--c-ink-2);
+  font-size: var(--t-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

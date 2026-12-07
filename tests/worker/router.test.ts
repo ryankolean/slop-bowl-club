@@ -11,7 +11,6 @@ const M1_PENDING: Route[] = [];
 const M2: Route[] = [
   ["GET", "/api/bowls"],
   ["GET", "/api/leaderboard"],
-  ["GET", "/b/abc123"],
 ];
 
 const seen: string[] = [];

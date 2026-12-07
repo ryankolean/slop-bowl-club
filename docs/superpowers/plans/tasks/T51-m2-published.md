@@ -11,17 +11,17 @@ Branch `t51-m2-published`. Contracts: [C9](../../../factory/contracts.md) (`Reve
 ## Steps
 
 - [x] **Step 1:** baseline `npm run verify` on the untouched branch (green).
-- [ ] **Step 2:** failing tests first:
+- [x] **Step 2:** failing tests first:
   - `tests/worker/published-meta.test.ts`: a published id gets the bowl's name, ingredients, macros, allergens and its rating in the OG tags, the image at `/img/v<ART_VERSION>/<code>.jpg`, and noindex; an unknown, malformed or hostile id gets the default tags, 200, and no reflected input; a bowl with no votes says so; a missing table still serves the shell.
   - `tests/unit/community.test.ts`: the anonymous id is made once and reused; publish posts `{ code, turnstile }` with the `publish` token bound to the code; rate posts `{ stars, turnstile }` with the `rate` token bound to the bowl id and `X-Anon-Id`; responses are validated at the boundary (a malformed body is an error, never a crash); no token means no request.
   - `tests/unit/spoons.test.tsx`: five labelled buttons in a named group, the caller's stars pressed, a tap rates, the status line is a polite live region, a failed rating restores the earlier stars, keyboard activation works.
   - `tests/unit/published-page.test.tsx`: loading, not found, and a loaded bowl (name, macros, tags, average, spoons, Build this bowl, share actions, recipe); Build this bowl loads the bowl on the Reveal with the replay.
   - `tests/e2e/published.spec.ts`: publish from the Reveal lands on `/b/<id>`, rating updates the average, against C11 stand-ins (the e2e Worker has no migrated D1 tables).
   - `tests/worker/router.test.ts`: `/b/:id` leaves the 501 list.
-- [ ] **Step 3:** `src/components/Spoons/` (client API and the Spoons control).
-- [ ] **Step 4:** `src/pages/Published.tsx` and fixture `src/dev/fixtures/w16.ts`.
-- [ ] **Step 5:** `worker/m2/published-meta.ts` (stub flag deleted).
-- [ ] **Step 6:** `src/pages/Build.tsx`: pass `onPublish`.
+- [x] **Step 3:** `src/components/Spoons/` (client API and the Spoons control).
+- [x] **Step 4:** `src/pages/Published.tsx` and fixtures `src/dev/fixtures/w16.ts` (375), `w16-tablet.ts` (768) and `w16-desktop.ts` (1280).
+- [x] **Step 5:** `worker/m2/published-meta.ts` (stub flag deleted).
+- [x] **Step 6:** `src/pages/Build.tsx`: pass `onPublish`.
 - [ ] **Step 7:** `npm run verify`, e2e, preview at 375 / 768 / 1280, baselines from CI, PR with evidence.
 
 ## Decisions

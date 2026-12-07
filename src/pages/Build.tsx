@@ -16,6 +16,7 @@ import { OfflineBanner } from "../components/OfflineBanner/index.ts";
 import { ProteinMeter } from "../components/ProteinMeter/index.ts";
 import { SaucePad, SauceStation } from "../components/SauceStation/index.ts";
 import { ShareSheet } from "../components/ShareSheet/index.ts";
+import { publishBowl } from "../components/Spoons/index.ts";
 import { BuilderLayout, useFlags, type BowlZoneState } from "../components/Shell/index.ts";
 import { STEPS, stepTabId } from "../components/StepTabs/index.ts";
 import { ToastHost, toast, useLimitToast } from "../components/Toast/index.ts";
@@ -71,6 +72,8 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
   const removeFiltered = useRemoveFiltered();
   const revealed = state.revealed && derived !== null;
   const wasRevealed = useRef(revealed);
+  const navigate = useNavigate();
+  const publishing = useRef(false);
 
   useLimitToast(state.rejection);
 
@@ -299,6 +302,16 @@ function Builder({ replay, onReplayed }: { replay: boolean; onReplayed: () => vo
             }}
             onRemix={() => {
               dispatch({ type: "edit" });
+            }}
+            onPublish={() => {
+              // One post in flight: a second tap waits for the first (spec, Community (M2) Publish).
+              if (publishing.current) return;
+              publishing.current = true;
+              void publishBowl(code).then((res) => {
+                publishing.current = false;
+                if (res) navigate(ROUTES.published.replace(":id", res.id));
+                else toast({ text: "Couldn't post that to the feed. Try again." });
+              });
             }}
           />
         ) : (
