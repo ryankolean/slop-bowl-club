@@ -1,6 +1,7 @@
-// Contract C4 safe-fake stub (docs/factory/contracts.md). Ownership passes to T49, which
-// implements it and deletes __STUB__.
-export const __STUB__ = true;
+// Contract C4 (docs/factory/contracts.md), spec Ranking: a Bayesian average, so one 5-spoon vote
+// does not beat forty 4.6 votes. worker/m2/ratings.ts keeps bowls.score equal to this in SQL.
+import { BAYES } from "../contracts/constants.ts";
 
-// M2. (BAYES.C * BAYES.m + sum) / (BAYES.C + count).
-export const bayesScore: (sum: number, count: number) => number = () => 0;
+export function bayesScore(sum: number, count: number): number {
+  return (BAYES.C * BAYES.m + sum) / (BAYES.C + count);
+}
