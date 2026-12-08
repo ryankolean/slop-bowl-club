@@ -391,18 +391,17 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 </div>
 
 <div class="el" data-demo="sauce">
-  <h3>Sauce: drizzle and dollop</h3>
-  <div class="stage"><svg viewBox="0 0 200 200" width="220" aria-hidden="true"><use href="#bowl-full"/>
+  <h3>Sauce: zigzag drizzle and dollop</h3>
+  <div class="stage"><svg viewBox="0 0 200 200" width="220" aria-hidden="true"><use href="#bowl-plated"/>
     <g id="drizzle" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path class="d-edge" d="M40 52 C70 40 70 80 100 70 S140 110 165 140" stroke="#7a2a12" stroke-width="9"/>
-      <path class="d-body" d="M40 52 C70 40 70 80 100 70 S140 110 165 140" stroke="#d2552a" stroke-width="7"/>
-      <path class="d-hi" d="M41 50 C70 38 70 78 100 68 S140 108 164 138" stroke="#fff" stroke-opacity=".4" stroke-width="2"/>
+      <g id="zig1"><path class="d-edge" d="M62.3 44.0 L143.0 58.3 Q154.0 60.3 140.0 62.2 L51.4 74.6 Q37.4 76.6 52.9 78.5 L151.0 90.9 Q166.5 92.9 150.5 94.8 L49.5 107.2 Q33.5 109.1 49.0 111.1 L147.1 123.5 Q162.6 125.4 148.6 127.4 L60.0 139.8 Q46.0 141.7 57.0 143.7 L137.7 158.0" stroke="#7a2a12" stroke-width="5.5"/><path class="d-body" d="M62.3 44.0 L143.0 58.3 Q154.0 60.3 140.0 62.2 L51.4 74.6 Q37.4 76.6 52.9 78.5 L151.0 90.9 Q166.5 92.9 150.5 94.8 L49.5 107.2 Q33.5 109.1 49.0 111.1 L147.1 123.5 Q162.6 125.4 148.6 127.4 L60.0 139.8 Q46.0 141.7 57.0 143.7 L137.7 158.0" stroke="#d2552a" stroke-width="4"/><path class="d-hi" d="M62.8 42.9 L143.5 57.2 Q154.5 59.2 140.5 61.1 L51.9 73.5 Q37.9 75.5 53.4 77.4 L151.5 89.8 Q167.0 91.8 151.0 93.7 L50.0 106.1 Q34.0 108.0 49.5 110.0 L147.6 122.4 Q163.1 124.3 149.1 126.3 L60.5 138.7 Q46.5 140.6 57.5 142.6 L138.2 156.9" stroke="#fff" stroke-opacity=".4" stroke-width="1.2"/></g>
+      <g id="zig2" opacity="0"><path class="d-edge" d="M43.0 63.3 L57.3 144.0 Q59.3 155.0 61.2 141.0 L73.6 52.4 Q75.6 38.4 77.5 53.9 L89.9 152.0 Q91.9 167.5 93.8 151.5 L106.2 50.5 Q108.1 34.5 110.1 50.0 L122.5 148.1 Q124.4 163.6 126.4 149.6 L138.8 61.0 Q140.7 47.0 142.7 58.0 L157.0 138.7" stroke="#9c8656" stroke-width="5.5"/><path class="d-body" d="M43.0 63.3 L57.3 144.0 Q59.3 155.0 61.2 141.0 L73.6 52.4 Q75.6 38.4 77.5 53.9 L89.9 152.0 Q91.9 167.5 93.8 151.5 L106.2 50.5 Q108.1 34.5 110.1 50.0 L122.5 148.1 Q124.4 163.6 126.4 149.6 L138.8 61.0 Q140.7 47.0 142.7 58.0 L157.0 138.7" stroke="#efe3c2" stroke-width="4"/><path class="d-hi" d="M43.5 62.2 L57.8 142.9 Q59.8 153.9 61.7 139.9 L74.1 51.3 Q76.1 37.3 78.0 52.8 L90.4 150.9 Q92.4 166.4 94.3 150.4 L106.7 49.4 Q108.6 33.4 110.6 48.9 L123.0 147.0 Q124.9 162.5 126.9 148.5 L139.3 59.9 Q141.2 45.9 143.2 56.9 L157.5 137.6" stroke="#fff" stroke-opacity=".4" stroke-width="1.2"/></g>
     </g>
     <g id="dollop" opacity="0"><ellipse cx="100" cy="100" rx="20" ry="17" fill="#e9dcb8"/><ellipse cx="100" cy="100" rx="20" ry="17" fill="none" stroke="#b7a57a" stroke-width="2"/><ellipse cx="100" cy="100" rx="20" ry="17" fill="url(#dollop-hi)"/></g>
     <g id="bottle" opacity="0"><image href="art/squeeze-bottle.webp" x="-52" y="-11" width="56" height="22" transform="rotate(25)"/></g>
   </svg></div>
-  <div class="ctl"><button class="chip" data-play="drizzle">Drizzle</button><button class="chip" data-play="dollop">Dollop</button></div>
-  <table class="spec"><tr><th>Drizzle</th><td>The bottle swoops along the diagonal while the stroke draws, about 700 ms. Three strokes, as the spec styles them: a dark edge, the live sauce color, and a thin offset white highlight at 40%. The goo filter fades in only after the draw finishes.</td></tr><tr><th>Dollop</th><td>The dollop drops from above, squashes and spreads to size, 450 ms. It has the spec's radial highlight.</td></tr><tr><th>Reduced</th><td>The finished sauce fades in over 150 ms</td></tr></table>
+  <div class="ctl"><button class="chip" data-play="drizzle">Drizzle</button><button class="chip" data-play="second">Second sauce</button><button class="chip" data-play="dollop">Dollop</button></div>
+  <table class="spec"><tr><th>Drizzle</th><td>Every drizzle is one squeezed line zigzagging across the whole bowl, rim to rim: seven passes with sharp, rounded turns, covering every portion. The bottle tip rides the line while it draws at an even squeeze, 1200 ms. Three strokes, as the spec styles them: a dark edge, the live sauce color, and a thin offset white highlight at 40%. The goo filter fades in only after the draw finishes.</td></tr><tr><th>Second sauce</th><td>The second drizzle zigzags at a right angle to the first, so the two lines cross into a lattice over the bowl. It draws over sauce 1.</td></tr><tr><th>Dollop</th><td>The dollop drops from above, squashes and spreads to size, 450 ms. It has the spec's radial highlight.</td></tr><tr><th>Reduced</th><td>The finished sauce fades in over 150 ms</td></tr></table>
 </div>
 
 <div class="el" data-demo="meter">
@@ -474,11 +473,13 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
     <radialGradient id="dollop-hi" cx="35%" cy="30%" r="45%"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
     <g id="bowl-empty"><image href="art/bowl.webp" x="2" y="2" width="196" height="196"/></g>
     <filter id="portion-shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1.2" dy="2" stdDeviation="1.6" flood-color="#2a2118" flood-opacity=".28"/></filter>
-    <!-- The sample bowl, as its share card lists it: jasmine rice, chicken thigh, broccoli, gochujang mayo -->
-    <g id="bowl-full">
+    <!-- The sample bowl, as its share card lists it: jasmine rice, chicken thigh, broccoli, gochujang mayo. bowl-plated is the same bowl before the sauce. -->
+    <g id="bowl-plated">
       <image href="art/base-rice.webp" x="2" y="2" width="196" height="196"/>
       <g transform="translate(121.0 63.6) rotate(30)"><image href="art/chicken-thigh.webp" x="-45" y="-45" width="90" height="90" filter="url(#portion-shadow)"/></g><g transform="translate(79.0 136.4) rotate(210)"><image href="art/broccoli.webp" x="-45" y="-45" width="90" height="90" filter="url(#portion-shadow)"/></g>
-      <path d="M44 56 C70 44 72 84 100 74 S140 112 162 138" fill="none" stroke="#7a2a12" stroke-width="9" stroke-linecap="round"/><path d="M44 56 C70 44 72 84 100 74 S140 112 162 138" fill="none" stroke="#d2552a" stroke-width="7" stroke-linecap="round"/><path d="M45 54 C70 42 72 82 100 72 S140 110 161 136" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g id="bowl-full"><use href="#bowl-plated"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M62.3 44.0 L143.0 58.3 Q154.0 60.3 140.0 62.2 L51.4 74.6 Q37.4 76.6 52.9 78.5 L151.0 90.9 Q166.5 92.9 150.5 94.8 L49.5 107.2 Q33.5 109.1 49.0 111.1 L147.1 123.5 Q162.6 125.4 148.6 127.4 L60.0 139.8 Q46.0 141.7 57.0 143.7 L137.7 158.0" stroke="#7a2a12" stroke-width="5.5"/><path d="M62.3 44.0 L143.0 58.3 Q154.0 60.3 140.0 62.2 L51.4 74.6 Q37.4 76.6 52.9 78.5 L151.0 90.9 Q166.5 92.9 150.5 94.8 L49.5 107.2 Q33.5 109.1 49.0 111.1 L147.1 123.5 Q162.6 125.4 148.6 127.4 L60.0 139.8 Q46.0 141.7 57.0 143.7 L137.7 158.0" stroke="#d2552a" stroke-width="4"/><path d="M62.8 42.9 L143.5 57.2 Q154.5 59.2 140.5 61.1 L51.9 73.5 Q37.9 75.5 53.4 77.4 L151.5 89.8 Q167.0 91.8 151.0 93.7 L50.0 106.1 Q34.0 108.0 49.5 110.0 L147.6 122.4 Q163.1 124.3 149.1 126.3 L60.5 138.7 Q46.5 140.6 57.5 142.6 L138.2 156.9" stroke="#fff" stroke-opacity=".4" stroke-width="1.2"/></g>
     </g>
     <g id="hero-chicken"><image href="art/hero-chicken.webp" width="100" height="100"/></g>
     <g id="hero-tofu"><image href="art/hero-tofu.webp" width="100" height="100"/></g>
@@ -579,12 +580,14 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 
   /* Sauce */
   var dz=document.getElementById('drizzle'),dl=document.getElementById('dollop'),bt=document.getElementById('bottle');
-  var dpaths=[].slice.call(dz.querySelectorAll('path'));
-  function playDrizzle(){dl.style.opacity=0;dz.style.opacity=1;dpaths.forEach(function(p){p.getAnimations().forEach(function(a){a.cancel()})});
-    if(reduced()){fadeIn(dz);return}
-    var len=dpaths[0].getTotalLength();dpaths.forEach(function(p){p.style.strokeDasharray=len;p.animate([{strokeDashoffset:len},{strokeDashoffset:0}],{duration:700,easing:'ease-in-out',fill:'both'})});
-    bt.style.opacity=1;var t0=performance.now();(function step(now){var k=Math.min(1,(now-t0)/700);var e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;var pt=dpaths[0].getPointAtLength(e*len);bt.setAttribute('transform','translate('+pt.x.toFixed(1)+' '+(pt.y-12).toFixed(1)+') rotate(35)');if(k<1)requestAnimationFrame(step);else bt.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'})})(t0)}
-  function playDollop(){dz.style.opacity=0;bt.style.opacity=0;dl.style.opacity=1;dl.getAnimations().forEach(function(a){a.cancel()});dl.style.transformBox='fill-box';dl.style.transformOrigin='center';
+  var z1=document.getElementById('zig1'),z2=document.getElementById('zig2'),DRAW=1200;
+  function drawZig(g){var ps=[].slice.call(g.querySelectorAll('path'));ps.forEach(function(p){p.getAnimations().forEach(function(a){a.cancel()})});g.style.opacity=1;
+    if(reduced()){fadeIn(g);return}
+    var len=ps[1].getTotalLength();ps.forEach(function(p){var l=p.getTotalLength();p.style.strokeDasharray=l;p.animate([{strokeDashoffset:l},{strokeDashoffset:0}],{duration:DRAW,easing:'linear',fill:'both'})});
+    bt.style.opacity=1;bt.getAnimations().forEach(function(a){a.cancel()});var t0=performance.now();(function step(now){var k=Math.min(1,(now-t0)/DRAW);var pt=ps[1].getPointAtLength(k*len);bt.setAttribute('transform','translate('+pt.x.toFixed(1)+' '+(pt.y-12).toFixed(1)+') rotate(35)');if(k<1)requestAnimationFrame(step);else bt.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'})})(t0)}
+  function playDrizzle(){dl.style.opacity=0;z2.style.opacity=0;drawZig(z1)}
+  function playSecond(){dl.style.opacity=0;/* sauce 1 shows finished under the new line */z1.style.opacity=1;[].slice.call(z1.querySelectorAll('path')).forEach(function(p){p.getAnimations().forEach(function(a){a.cancel()});p.style.strokeDasharray='';p.style.strokeDashoffset=''});drawZig(z2)}
+  function playDollop(){z1.style.opacity=0;z2.style.opacity=0;bt.style.opacity=0;dl.style.opacity=1;dl.getAnimations().forEach(function(a){a.cancel()});dl.style.transformBox='fill-box';dl.style.transformOrigin='center';
     if(reduced()){fadeIn(dl);return}
     dl.animate([{transform:'translateY(-90px) scale(.4)',opacity:0},{transform:'translateY(0) scale(.7,.56)',opacity:1,offset:.55},{transform:'scale(1.08,.92)',offset:.8},{transform:'scale(1)',opacity:1}],{duration:450,easing:P2,fill:'both'})}
 
@@ -623,7 +626,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 
   document.addEventListener('click',function(e){var b=e.target.closest('[data-play],[data-reset]');if(!b)return;var demo=b.closest('[data-demo]').dataset.demo;
     if(b.hasAttribute('data-reset')){setMeter(0);return}
-    ({mark:startMark,swap:playSwap,meter:function(){setMeter(Math.min(g+40,80))},stamp:playStamp,reveal:playReveal,toast:playToast,sharecard:playShare,sauce:function(){b.dataset.play==='dollop'?playDollop():playDrizzle()}})[demo]()});
+    ({mark:startMark,swap:playSwap,meter:function(){setMeter(Math.min(g+40,80))},stamp:playStamp,reveal:playReveal,toast:playToast,sharecard:playShare,sauce:function(){({dollop:playDollop,second:playSecond,drizzle:playDrizzle})[b.dataset.play]()}})[demo]()});
 
   function boot(){startMark();startSteam();playAll();playDrizzle()}
   rmBox.addEventListener('change',boot);
