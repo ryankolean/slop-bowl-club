@@ -131,7 +131,7 @@
     ]
   },
   "imagery": {
-    "summary": "One generated style for everything: hand-drawn Japanese animated-film food, tuned against reference stills. Straight top-down, light from the upper left, fine warm-brown outlines on every piece, flat cel color in two tones with one hard-edged shadow to the lower right, a few small crisp white shine marks, simple countable shapes, rich warm natural color, food that looks warm, fresh and a little better than real. Generated locally with FLUX.1-schnell from a fixed style block; every asset records model, prompt, seed and size. No stock photos, no mixing styles, no studio or artist names in prompts. Allergen icons, steam and sauce liquid stay vector and are drawn to sit with the paint. The bowl is plated, not chopped: the base fills the bowl, and each topping is one whole or neatly cut portion (a sliced thigh, a fan of avocado, a bunch of florets) set in its own spot, like the toppings of a ramen bowl. Sauce goes on last as one long, flowing squiggle across the whole bowl. Card heroes are the portion composited on painted linen, so cards and bowl sit on one table. Full prompt template and style tests in brand-guidelines.md, Imagery; motion demos in examples/index.html.",
+    "summary": "One generated style for everything: hand-drawn Japanese animated-film food, tuned against reference stills. Straight top-down, light from the upper left, fine warm-brown outlines on every piece, flat cel color in two tones with one hard-edged shadow to the lower right, a few small crisp white shine marks, simple countable shapes, rich warm natural color, food that looks warm, fresh and a little better than real. Generated locally with FLUX.1-schnell from a fixed style block; every asset records model, prompt, seed and size. No stock photos, no mixing styles, no studio or artist names in prompts. Allergen icons, steam and sauce liquid stay vector and are drawn to sit with the paint. The bowl is plated, not chopped: the base fills the bowl, and each topping is one whole or neatly cut portion (a sliced thigh, a fan of avocado, a bunch of florets) set in its own spot, like the toppings of a ramen bowl. Sauce goes on last as one squeeze-bottle wave across the bowl. Card heroes are the portion composited on painted linen, so cards and bowl sit on one table. Full prompt template and style tests in brand-guidelines.md, Imagery; motion demos in examples/index.html.",
     "keywords": [
       "hand-drawn anime food",
       "plated like a ramen bowl",
@@ -149,7 +149,7 @@
     "do": [
       "Use one primary terracotta action per screen.",
       "Plate the bowl: each topping is one whole or neatly cut portion in its own spot on the base, like a ramen bowl.",
-      "Finish with sauce as one long, flowing squeeze-bottle squiggle across the whole bowl, round U-turns and no sharp corners; a second sauce runs at a right angle over it.",
+      "Finish with sauce as one squeeze-bottle wave in a single pass across the bowl, like ketchup on an omelette: steep strokes, long round turns, a slight lean; a second sauce crosses it at a right angle.",
       "Set bowl names and headlines in M PLUS Rounded 1c Black, solid ink.",
       "Let the painted food be the only big color on screen.",
       "Use the wedge mark as the only decorative device: favicon, section heads, loading outside the builder.",
@@ -160,7 +160,7 @@
     "dont": [
       "Put any text on yolk or scallion, white text on cream, or gochujang text on ink.",
       "Chop toppings into bits, scatter them across the bowl, or clip them into wedge-shaped piles.",
-      "Draw sauce with sharp zigzag corners, as a single diagonal stroke, or over only part of the bowl.",
+      "Draw sauce with sharp zigzag corners, in back-and-forth rows, as a loose scribble, or as one straight stroke.",
       "Mix stock photos or another illustration style with the painted art.",
       "Name a studio, film or artist in a prompt or in public copy.",
       "Fill letters with food images, add paper or linen textures to the UI, or outline the wordmark.",
