@@ -182,7 +182,7 @@ Cozy and deliberate: each portion is **set down** in its spot, like a cook plati
 | Floret | pops from scale 0 | 380 ms, back.out(1.4) | G |
 | Reflow | other portions glide to their new spots and sizes (GSAP Flip); the new one is set down as they finish | 300 ms, power2.out | S (Flip), G |
 | Portion change | the portion scales (Light 0.7, Regular 1, Extra 1.15), shadow deepens at Extra | about 250 ms (S), power2.out | S |
-| Drizzle | one squeezed line zigzags across the whole bowl, rim to rim, in seven passes; the bottle tip rides the line at an even squeeze while the stroke draws; a second sauce zigzags at a right angle over the first | 1200 ms, linear | G |
+| Drizzle | one long flowing squiggle across the whole bowl: seven bowed passes joined by wide round U-turns, at a slight tilt; the bottle tip rides the line at an even squeeze while the stroke draws; a second sauce squiggles at a right angle over the first | 1400 ms, linear | G |
 | Dollop | drop, squash to 0.8, spread | 450 ms, power2.out | G |
 | Meter | count-up and fill | 400 ms, power2.out | G |
 | Meter tick pop | scale 1.6 and back, tick turns card-white | 420 ms, back.out | G |
@@ -219,7 +219,7 @@ The bowl is plated, not filled. Owner direction (2026-12-07): the eater mixes th
 - **The base fills the bowl** to just below the rim, and is generated in the bowl (one image per base).
 - **Each topping has its own spot.** Toppings share a ring evenly around the base: the first spot at the top right, then clockwise, proteins first and veggies after, in pick order. Each portion turns to follow the rim and gets the shared soft portion shadow. Portions may overlap a little at their edges, never stack.
 - **Spacing grows with fewer toppings.** One to six toppings get slightly larger portions and a tighter ring as they are fewer, so a two-topping bowl still looks generous, not empty.
-- **Sauce goes on last, as a squeezed zigzag over the whole bowl.** Every drizzle is one continuous line that zigzags rim to rim in tight passes with sharp, rounded turns, covering every portion, like a squeeze bottle over a poke bowl. A second sauce zigzags at a right angle, so the two cross into a lattice. A dollop sauce still pools in the center. Never a loose squiggle, a single diagonal stroke, or sauce on only part of the bowl.
+- **Sauce goes on last, as one long squeeze-bottle squiggle over the whole bowl.** Every drizzle is one continuous, flowing line: gently bowed passes from rim to rim joined by wide, round U-turns, at a slight tilt, with passes that vary a little in length so it reads as squeezed by hand. It covers every portion. A second sauce runs at a right angle, so the two cross into a loose lattice. A dollop sauce still pools in the center. Never sharp zigzag corners, a single diagonal stroke, a tight scribble, or sauce on only part of the bowl.
 - **Never** chopped bits scattered across the bowl, wedge-shaped piles, toppings hidden under each other, or a garnish that is not one of the picked items.
 
 **Never name a studio, film, director or artist** in a prompt, in kit sidecars or in public copy. The repo is public, and the goal is our own style described by its traits, not a lookalike of someone else's. The style block below describes the look in plain visual terms.
@@ -250,7 +250,7 @@ The spec (2026-12-01 revision) calls for photographic art, stock first. This gui
 | Approaches considered | photographic art as the chosen approach | painted generated art |
 | Bowl composition | "a photographed ceramic bowl", "photo cutout"; "each protein and each veg gets its own wedge"; the base "fills the bowl floor as a mound" | painted bowl and cutouts; each topping is one whole portion in its own spot on a ring (Plating), and "wedge" becomes "spot" in the editor rules (tap, outline, popover, the filter badge and Flip reflow are unchanged); the base fills the bowl, generated in the bowl |
 | Animation choreography | per-form entrances drop 4 to 6 piece cutouts per ingredient, then fade the wedge's pile in under them; Portion scales the piece count; node budget counts piece images | each form's entrance sets one portion down in its spot with that form's character (the Set down rows in Motion); Portion scales the one portion; no pieces, so about 8 `<image>` nodes in the bowl; sauce sits next to paint (sauce styling itself unchanged) |
-| Bowl composition: sauce | "Sauce 1 drizzles on one diagonal; sauce 2 on the opposite diagonal"; the bottle "swoops across the bowl" | sauce 1 is one squeezed zigzag across the whole bowl in horizontal passes; sauce 2 zigzags in vertical passes over it; the bottle tip follows the zigzag; the dollop is unchanged |
+| Bowl composition: sauce | "Sauce 1 drizzles on one diagonal; sauce 2 on the opposite diagonal"; the bottle "swoops across the bowl" | sauce 1 is one flowing squiggle across the whole bowl, bowed horizontal passes joined by round U-turns; sauce 2 runs in vertical passes over it; the bottle tip follows the line; the dollop is unchanged |
 | Cards and portions | "hero photo, full bleed, on the same linen surface" | painted hero on painted linen (the rule stands, the medium changes) |
 | Empty, loading and error states | "the empty bowl photo" | the empty painted bowl |
 | Catalog: ingredient table | "Photo brief" column | "Art brief" (the briefs stand) |
@@ -412,7 +412,7 @@ Files in `assets/logos/`, built by `tools/logos.mjs` (wordmark outlined from M P
 - Bowl names and headlines in Rounded Black, solid ink.
 - Let the painted food be the only big color on screen.
 - Plate the bowl: each topping one whole or neatly cut portion in its own spot, like a ramen bowl.
-- Finish with sauce as one squeezed zigzag over the whole bowl, rim to rim.
+- Finish with sauce as one long flowing squiggle over the whole bowl, with round turns.
 - Use the wedge mark as the only decorative device.
 - Keep allergen icons vector, on neutral pills.
 - Build every prompt from the style block and record the seed.
@@ -426,7 +426,7 @@ Files in `assets/logos/`, built by `tools/logos.mjs` (wordmark outlined from M P
 - Food-filled letters, UI textures (paper, linen behind text, grain overlays), outlined wordmarks.
 - Recolored, rotated or reordered wedges in the mark.
 - Chopped bits scattered across the bowl, or toppings clipped into wedge-shaped piles.
-- Sauce as a loose squiggle, a single diagonal stroke, or over part of the bowl.
+- Sauce with sharp zigzag corners, a single diagonal stroke, or over part of the bowl.
 - Food shaming, exclamation pile-ups, emoji.
 - A second typeface, or faked italics.
 
