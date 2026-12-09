@@ -1,5 +1,5 @@
 {
-  "version": "1.4",
+  "version": "1.5",
   "tagline": "Build your slop.",
   "summary": "Slop Bowl Club is a toy for building the one-bowl meal: base, protein, veggies, a sauce you mix yourself, then a name and a card to share. The brand is a quiet kitchen around loud food. Every ingredient is drawn in one style, hand-drawn Japanese animated-film food: fine warm-brown line work, flat two-tone cel shading, small crisp shine marks, rich warm color. The interface stays out of the way: warm rice-paper cream, soy-brown ink, one terracotta accent, and one rounded typeface. The mark is the bowl as the builder makes it, seen from above: six wedges around a base mound. The voice is cozy and deadpan; the art carries the charm and the copy never oversells or judges anyone's food.",
   "logos": [
@@ -149,7 +149,7 @@
     "do": [
       "Use one primary terracotta action per screen.",
       "Plate the bowl: each topping is one whole or neatly cut portion in its own spot on the base, like a ramen bowl.",
-      "Finish with sauce as one squeeze-bottle wave in a single pass across the bowl, like ketchup on an omelette: steep strokes, long round turns, a slight lean; it rests on the food, stepping up over portions with a tight shadow under it and no outline; a second sauce crosses it at a right angle.",
+      "Finish with sauce by the saucing rule: after every portion has settled, one squeeze-bottle wave traveling level across the middle of the bowl, upright strokes and long round turns; the wave tips dip onto the portions without burying any; painted like the food (fine warm-brown line, two-tone shade, a few crisp shines) and resting on it with a tight shadow; a second sauce weaves a half-step lower and to the right.",
       "Set bowl names and headlines in M PLUS Rounded 1c Black, solid ink.",
       "Let the painted food be the only big color on screen.",
       "Use the wedge mark as the only decorative device: favicon, section heads, loading outside the builder.",
@@ -160,7 +160,7 @@
     "dont": [
       "Put any text on yolk or scallion, white text on cream, or gochujang text on ink.",
       "Chop toppings into bits, scatter them across the bowl, or clip them into wedge-shaped piles.",
-      "Draw sauce as a flat layer floating over the food, with a dark outline, or with sharp zigzag corners, in back-and-forth rows, as a loose scribble, or as one straight stroke.",
+      "Draw sauce as a flat sticker floating over the food, with a thick dark outline, burying a portion, rotated into a lightning bolt, tangled with a second sauce, or with sharp zigzag corners, back-and-forth rows, a loose scribble, or one straight stroke.",
       "Mix stock photos or another illustration style with the painted art.",
       "Name a studio, film or artist in a prompt or in public copy.",
       "Fill letters with food images, add paper or linen textures to the UI, or outline the wordmark.",
