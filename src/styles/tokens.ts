@@ -62,7 +62,7 @@ export const CONTENT_MAX = 1440;
 
 export const TARGET = { tapMin: 44, tagMin: 24, cardPortionGap: 8 } as const;
 
-// D9: M PLUS Rounded 1c, self-hosted Latin subsets (src/styles/fonts.css; brand guide, Typography).
+// D9: M PLUS Rounded 1c, self-hosted Latin subsets (src/styles/fonts.ts; brand guide, Typography).
 export const FONT = {
   display: '"M PLUS Rounded 1c", ui-rounded, "SF Pro Rounded", system-ui, sans-serif',
   body: '"M PLUS Rounded 1c", ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',

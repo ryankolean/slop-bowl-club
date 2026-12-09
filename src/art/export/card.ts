@@ -8,6 +8,7 @@ import type { Allergen, Bowl, DerivedBowl } from "../../contracts/domain.ts";
 import { ingredientById } from "../../data/index.ts";
 import { encode } from "../../lib/codec.ts";
 import { roundMacros } from "../../lib/macros.ts";
+import { addBrandFonts } from "../../styles/fonts.ts";
 import { COLOR, FONT } from "../../styles/tokens.ts";
 import { inlineImages } from "./images.ts";
 import { canvasBlob, drawSvgLayers, exportCanvas, nextTask } from "./raster.ts";
@@ -114,6 +115,8 @@ const ALLERGEN_LABEL: Readonly<Record<Allergen, string>> = {
 
 /** Wait for the site font, but never longer than 2 s (spec: Empty, loading and error states). */
 async function fontsReady(): Promise<void> {
+  // A first visit registers the face late (src/styles/fonts.ts); a card asked for sooner needs it now.
+  addBrandFonts();
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
     Promise.all(CARD_WEIGHTS.map((w) => document.fonts.load(font(w, 16, FONT.display)))).then(

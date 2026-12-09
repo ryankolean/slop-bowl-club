@@ -1,7 +1,6 @@
 /* Contract C8 (docs/factory/contracts.md). Names are frozen; values mirror src/styles/tokens.ts,
    and tests/contract/fixtures.test.ts keeps them equal. Breakpoints live in tokens.ts BP because
    custom properties cannot be used in media queries. */
-@import "./fonts.css";
 :root {
   /* Color */
   --c-surface: #f6f1e7;
