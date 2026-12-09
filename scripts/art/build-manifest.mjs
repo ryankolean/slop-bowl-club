@@ -3,12 +3,16 @@
 // Every id starts from its placeholder; a kit sidecar src/art/kits/<id>/kit.json replaces it.
 // The manifest also exports `placeholders`: the placeholder entry of every id a kit replaced, which
 // getArt serves in the fixtures' "placeholder" art mode (T18a), so kits never move UI baselines.
+// A kit is a hero plus one portion cutout (a topping) or one base-in-bowl image (a base); no piles,
+// pieces or atlas. Until T56 rebuilds plating, a kit's portion is also written as `pile`, the shape
+// the bowl renderer still draws (LegacyPlating in src/art/types.ts).
 // ART_VERSION hashes every input to a rendered preview, so any art change gives a new version.
 // Usage: node scripts/art/build-manifest.mjs [--root <repo dir>]  (tests pass a throwaway copy)
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { validate } from "./schema.mjs";
 
 const SHARED_ART_IDS = ["bowl", "linen", "cup", "bottle"];
 const VECTOR_STUB_IDS = ["cup", "bottle"];
@@ -61,53 +65,9 @@ function svgSize(path) {
   return { w, h };
 }
 
-// The subset of JSON Schema that kit.schema.json uses.
-/** @param {any} schema @param {unknown} value @param {string} at @param {any} rootSchema @returns {string[]} */
-function validate(schema, value, at, rootSchema) {
-  if (schema.$ref)
-    return validate(rootSchema.$defs[schema.$ref.split("/").pop()], value, at, rootSchema);
-  /** @type {string[]} */
-  const errors = [];
-  const t = schema.type;
-  if (t === "object" && (typeof value !== "object" || value === null || Array.isArray(value)))
-    return [`${at} must be an object`];
-  if (t === "array" && !Array.isArray(value)) return [`${at} must be an array`];
-  if (t === "string" && typeof value !== "string") return [`${at} must be a string`];
-  if (t === "boolean" && typeof value !== "boolean") return [`${at} must be a boolean`];
-  if (t === "integer" && !Number.isInteger(value)) return [`${at} must be an integer`];
-  if (schema.enum && !schema.enum.includes(value))
-    return [`${at} must be one of ${schema.enum.join(", ")}`];
-  if (typeof value === "string") {
-    if (schema.minLength && value.length < schema.minLength) errors.push(`${at} is too short`);
-    if (schema.pattern && !new RegExp(schema.pattern).test(value))
-      errors.push(`${at} must match ${schema.pattern}`);
-  }
-  if (typeof value === "number" && schema.minimum !== undefined && value < schema.minimum) {
-    errors.push(`${at} must be at least ${schema.minimum}`);
-  }
-  if (Array.isArray(value)) {
-    if (schema.minItems !== undefined && value.length < schema.minItems)
-      errors.push(`${at} needs at least ${schema.minItems} items`);
-    if (schema.maxItems !== undefined && value.length > schema.maxItems)
-      errors.push(`${at} allows at most ${schema.maxItems} items`);
-    if (schema.items)
-      value.forEach((v, i) => errors.push(...validate(schema.items, v, `${at}[${i}]`, rootSchema)));
-  } else if (t === "object" && value && typeof value === "object") {
-    const obj = /** @type {Record<string, unknown>} */ (value);
-    for (const key of schema.required ?? [])
-      if (!(key in obj)) errors.push(`${at}.${key} is required`);
-    for (const [key, v] of Object.entries(obj)) {
-      const sub = schema.properties?.[key];
-      if (sub) errors.push(...validate(sub, v, `${at}.${key}`, rootSchema));
-      else if (schema.additionalProperties === false) errors.push(`${at}.${key} is not allowed`);
-    }
-  }
-  return errors;
-}
-
 /** @typedef {{ src: string, w: number, h: number }} Img */
 /** @typedef {{ kind: string, source: string, author?: string, license: string, prompt?: string }} Credit */
-/** @typedef {{ id: string, hero: Img, pile?: Img, pieces?: { atlas: Img, frames: number[][] }, dominant: string, credit: Credit, placeholder: boolean }} Entry */
+/** @typedef {{ id: string, hero: Img, portion?: Img, base?: Img, pile?: Img, dominant: string, credit: Credit, placeholder: boolean }} Entry */
 /** @typedef {Credit & { id: string, title?: string, license_url?: string, placeholder: boolean }} CreditLine */
 
 /** @type {Map<string, Entry>} */
@@ -214,6 +174,7 @@ for (const dir of kitIds) {
   if (kit?.id !== dir) errors.push(`kit.id must equal the folder name "${dir}"`);
   if (kit?.credit?.kind === "generated" && !kit.credit.prompt)
     errors.push("kit.credit.prompt is required for a generated asset");
+  if (kit?.portion && kit?.base) errors.push("a kit has a portion or a base, not both");
   /** @param {string} name */
   const file = (name) => {
     if (!existsSync(join(kitsDir, dir, name))) errors.push(`${name} is missing next to kit.json`);
@@ -227,12 +188,12 @@ for (const dir of kitIds) {
     credit: kit.credit,
     placeholder: kit.placeholder,
   };
-  if (kit.pile) entry.pile = { src: file("pile.webp"), ...kit.pile };
-  if (kit.pieces)
-    entry.pieces = {
-      atlas: { src: file("pieces.webp"), ...kit.pieces.atlas },
-      frames: kit.pieces.frames,
-    };
+  if (kit.portion) {
+    const portion = { src: file("portion.webp"), ...kit.portion };
+    entry.portion = portion;
+    entry.pile = portion;
+  }
+  if (kit.base) entry.base = { src: file("base.webp"), ...kit.base };
   if (errors.length > 0) fail(`${where} is invalid:\n  ${errors.join("\n  ")}`);
   const before = entries.get(dir);
   if (before) replaced.set(dir, before);
