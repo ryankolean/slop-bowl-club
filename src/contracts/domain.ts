@@ -72,9 +72,9 @@ export type SaucePreset = { id: string; name: string; components: string[] }; //
 export type Img = { src: string; w: number; h: number }; // WebP, 2x
 export type ArtEntry = {
   id: string; // ingredient or sauce component id
-  hero: Img; // card photo
-  pile?: Img; // wedge or mound fill (ingredients only)
-  pieces?: { atlas: Img; frames: [number, number, number, number][] }; // 4 to 6 cutouts
+  hero: Img; // card art: a portion or ramekin on linen, or a crop of the base in its bowl
+  portion?: Img; // toppings only: the one arranged portion cutout set in its bowl spot
+  base?: Img; // bases only: the base filling the bowl, cut out with the bowl
   dominant: string; // average color, used for the loading placeholder
   credit: {
     kind: "stock" | "generated";

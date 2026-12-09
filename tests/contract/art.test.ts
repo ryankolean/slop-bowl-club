@@ -58,23 +58,33 @@ async function loadManifest(root: string): Promise<Manifest> {
   return mod.manifest;
 }
 
-function writeKit(root: string, id: string, kit: unknown): void {
+function writeKit(root: string, id: string, kit: unknown, images = ["hero.webp"]): void {
   const dir = join(root, "src/art/kits", id);
-  cpSync(join(root, "src/art/placeholders/tofu.webp"), join(dir, "hero.webp"));
+  for (const name of images) cpSync(join(root, "src/art/placeholders/tofu.webp"), join(dir, name));
   writeFileSync(join(dir, "kit.json"), JSON.stringify(kit, null, 2));
 }
 
+const PROMPT = "Five crispy fried tofu slabs laid in a neat overlapping row.";
+const generation = {
+  model: "mflux-community/flux-1-schnell-mflux-q4",
+  baseModel: "black-forest-labs/FLUX.1-schnell",
+  quantize: 4,
+  steps: 4,
+  width: 768,
+  height: 768,
+  seed: 1,
+  prompt: PROMPT,
+  date: "2026-12-07",
+  source: "tofu/seed-1.png",
+  pipeline: { kind: "portion" },
+};
 const tofuKit = {
   id: "tofu",
   placeholder: false,
   hero: { w: 640, h: 640 },
   dominant: "#e9dcc0",
-  credit: {
-    kind: "generated",
-    source: "FLUX.1-schnell",
-    license: "Apache-2.0",
-    prompt: "top-down tofu cubes",
-  },
+  credit: { kind: "generated", source: "FLUX.1-schnell", license: "Apache-2.0", prompt: PROMPT },
+  generation,
 };
 
 describe("C6 manifest from a clean clone", () => {
@@ -111,6 +121,8 @@ describe("C6 manifest from a clean clone", () => {
       expect(entry?.hero.w).toBeGreaterThan(0);
       expect(entry?.hero.h).toBeGreaterThan(0);
       expect(entry?.dominant).toMatch(/^#[0-9a-f]{6}$/);
+      expect(entry?.portion).toBeUndefined();
+      expect(entry?.base).toBeUndefined();
       expect(entry?.pile).toBeUndefined();
       expect(entry?.pieces).toBeUndefined();
     }
@@ -170,6 +182,64 @@ describe("C6 manifest from a clean clone", () => {
     }
   });
 
+  it("a topping kit adds its portion cutout, bridged to `pile` for the renderer until T56", async () => {
+    try {
+      writeKit(root, "tofu", { ...tofuKit, portion: { w: 384, h: 300 } }, [
+        "hero.webp",
+        "portion.webp",
+      ]);
+      expect(build(root).status).toBe(0);
+      const tofu = (await loadManifest(root))["tofu"];
+      expect(tofu?.portion).toMatchObject({ w: 384, h: 300 });
+      expect(tofu?.portion?.src).toContain("kits/tofu/portion.webp");
+      expect(tofu?.pile).toEqual(tofu?.portion);
+      expect(tofu?.base).toBeUndefined();
+      expect(tofu?.pieces).toBeUndefined();
+    } finally {
+      rmSync(join(root, "src/art/kits"), { recursive: true, force: true });
+    }
+  });
+
+  it("a base kit adds its base-in-bowl image and no pile", async () => {
+    const base = { ...tofuKit, id: "rice-jasmine", base: { w: 640, h: 640 } };
+    try {
+      writeKit(root, "rice-jasmine", base, ["hero.webp", "base.webp"]);
+      expect(build(root).status).toBe(0);
+      const rice = (await loadManifest(root))["rice-jasmine"];
+      expect(rice?.base?.src).toContain("kits/rice-jasmine/base.webp");
+      expect(rice?.portion).toBeUndefined();
+      expect(rice?.pile).toBeUndefined();
+    } finally {
+      rmSync(join(root, "src/art/kits"), { recursive: true, force: true });
+    }
+  });
+
+  it("a kit with a missing image, both a portion and a base, or a pile fails", () => {
+    const bad: [unknown, string[], string][] = [
+      [{ ...tofuKit, portion: { w: 384, h: 384 } }, ["hero.webp"], "portion.webp is missing"],
+      [
+        { ...tofuKit, portion: { w: 384, h: 384 }, base: { w: 640, h: 640 } },
+        ["hero.webp", "portion.webp", "base.webp"],
+        "not both",
+      ],
+      [
+        { ...tofuKit, pile: { w: 360, h: 360 } },
+        ["hero.webp", "pile.webp"],
+        "kit.pile is not allowed",
+      ],
+    ];
+    for (const [kit, images, message] of bad) {
+      try {
+        writeKit(root, "tofu", kit, images);
+        const r = build(root);
+        expect(r.status).not.toBe(0);
+        expect(r.stderr).toContain(message);
+      } finally {
+        rmSync(join(root, "src/art/kits"), { recursive: true, force: true });
+      }
+    }
+  });
+
   it("a kit whose id differs from its folder fails the build", () => {
     try {
       writeKit(root, "tofu", { ...tofuKit, id: "tempeh" });
@@ -186,6 +256,30 @@ describe("C6 kit sidecar schema", () => {
     expect(schema.additionalProperties).toBe(false);
     expect(schema.$defs.img.required.sort()).toEqual(["h", "w"]);
     expect(schema.$defs.img.additionalProperties).toBe(false);
+  });
+
+  it("a kit is a hero plus one portion or one base: no pile, pieces or atlas", () => {
+    expect(Object.keys(schema.properties).sort()).toEqual(
+      ["base", "credit", "dominant", "generation", "hero", "id", "placeholder", "portion"].sort(),
+    );
+  });
+
+  it("the generation record holds model, quantization, steps, size, seed, full prompt and date", () => {
+    expect(schema.properties.generation.required).toEqual(
+      expect.arrayContaining([
+        "model",
+        "quantize",
+        "steps",
+        "width",
+        "height",
+        "seed",
+        "prompt",
+        "date",
+        "source",
+        "pipeline",
+      ]),
+    );
+    expect(schema.properties.generation.additionalProperties).toBe(false);
   });
 });
 

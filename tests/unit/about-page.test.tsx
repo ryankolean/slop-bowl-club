@@ -90,8 +90,11 @@ describe("about page", () => {
     const lines = section("credits").querySelectorAll("[data-credit]");
     expect(lines).toHaveLength(credits.length);
     expect(section("credits").textContent).toMatch(/Web Audio/);
+    // Any stock credit links to its Wikimedia page; which ids still have one changes as kits land.
+    const stock = credits.find((c) => c.source.startsWith("https://commons.wikimedia.org"));
+    expect(stock).toBeDefined();
     const linked = section("credits").querySelector<HTMLAnchorElement>(
-      '[data-credit="rice-jasmine"] a[href^="https://commons.wikimedia.org"]',
+      `[data-credit="${stock?.id ?? ""}"] a[href^="https://commons.wikimedia.org"]`,
     );
     expect(linked).not.toBeNull();
   });
