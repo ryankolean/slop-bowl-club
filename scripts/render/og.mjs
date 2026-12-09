@@ -23,7 +23,7 @@ const BRAND = "Slop Bowl Club";
 /** The home card's line (brand guide, section 9). */
 const HOME_TAGLINE = "Build your bowl.";
 const TAGLINE =
-  "Build your slop bowl: pick a base, a protein, veggies and a sauce, and watch it land.";
+  "Build your bowl: pick a base, a protein, veggies and a sauce, and watch it land.";
 
 /** @type {Readonly<Record<ProteinFamily, string>>} */
 const FAMILY_LABEL = {
