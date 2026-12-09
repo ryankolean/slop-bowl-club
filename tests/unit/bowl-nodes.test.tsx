@@ -1,34 +1,13 @@
-// T24 node budget (spec, Animation choreography > Node budget; T19 spike, adjustment 2). The worst
-// case is 2 bases, 6 wedges at Extra with 10 pieces each, and 2 sauces. Placeholders have no pieces
-// atlas, so this test gives every item a fake 6-frame atlas. Pieces are `<use>` elements pointing at
-// one `<symbol>` per frame in `<defs>`, so the budget counts rendered nodes: everything outside
-// `<defs>`, the `<svg>` included. The total, `<defs>` included, is reported beside it.
+// Node budget (spec, Animation choreography > Node budget; T56). The worst case is 2 bases, 6
+// toppings at Extra and 2 sauces. With one portion per spot there are no pieces: about 8 `<image>`
+// nodes (linen, bowl, the bases and one per topping), and the budget counts rendered nodes,
+// everything outside `<defs>`, the `<svg>` included. The total, `<defs>` included, is reported.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Bowl } from "../../src/contracts/domain.ts";
 import { Bowl as BowlStage } from "../../src/components/Bowl/index.ts";
-import { pieceCount } from "../../src/art/placement.ts";
 import { liveBowl } from "../../src/lib/live.ts";
-
-vi.mock("../../src/art/placement.ts", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../../src/art/placement.ts")>();
-  const frames: [number, number, number, number][] = [
-    [0, 0, 320, 320],
-    [320, 0, 320, 320],
-    [640, 0, 320, 320],
-    [0, 320, 320, 320],
-    [320, 320, 320, 320],
-    [640, 320, 320, 240],
-  ];
-  return {
-    ...real,
-    getArt: (id: string) => {
-      const art = real.getArt(id);
-      return { ...art, pieces: { atlas: { src: art.hero.src, w: 960, h: 640 }, frames } };
-    },
-  };
-});
 
 const WORST: Bowl = {
   base: [
@@ -91,17 +70,17 @@ describe("node budget", () => {
     const svg = document.querySelector<SVGSVGElement>('[data-testid="bowl-svg"]');
     if (!svg) throw new Error("no bowl");
 
-    // Every wedge is at the C6 maximum of 10 pieces.
+    // One image per topping, one per base, plus the linen and the bowl.
     for (let n = 0; n < 6; n++) {
-      expect(svg.querySelectorAll(`[data-layer="wedge-${String(n)}"] use`)).toHaveLength(10);
+      expect(svg.querySelectorAll(`[data-layer="wedge-${String(n)}"] image`)).toHaveLength(1);
     }
-    expect(pieceCount("grain", "extra")).toBe(8);
+    expect(svg.querySelectorAll("use")).toHaveLength(0);
+    expect(svg.querySelectorAll("image")).toHaveLength(10);
 
     const nodes = count(svg);
     const images = svg.querySelectorAll("image").length;
-    const uses = svg.querySelectorAll("use").length;
     console.info(
-      `bowl nodes at the worst case: ${String(nodes.rendered)} rendered, ${String(nodes.defs)} in <defs>, ${String(nodes.total)} total; ${String(images)} <image>, ${String(uses)} <use>`,
+      `bowl nodes at the worst case: ${String(nodes.rendered)} rendered, ${String(nodes.defs)} in <defs>, ${String(nodes.total)} total; ${String(images)} <image>`,
     );
     expect(nodes.rendered).toBeLessThanOrEqual(150);
     delete document.documentElement.dataset["reducedMotion"];

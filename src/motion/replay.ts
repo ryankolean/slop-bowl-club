@@ -1,18 +1,19 @@
 // The master replay (spec, Animation choreography > Replay; C7): one seekable timeline that builds
-// the bowl as drawn in `root`: bases, then wedges in pick order, then sauces, each with its own
+// the bowl as drawn in `root`: bases, then topping spots in pick order, then sauces, each with its own
 // entrance, overlapping like quick picks. When that runs past `maxSeconds`, every start and every
 // entrance compresses by the same factor. Under reduced motion it jumps to the end.
 // The live bowl, the landing hero and the hidden export copy (T35, video) all use it, so it reads
 // only the C6 layer ids and `data-*` attributes, never React state.
 import type { Bowl, Form, Portion } from "../contracts/domain.ts";
 import { ingredientById } from "../data/index.ts";
-import { ENTRANCES, SAUCE_ENTRANCE, parsePlacement, parts } from "./entrances/index.ts";
+import type { Spot } from "../art/types.ts";
+import { ENTRANCES, SAUCE_ENTRANCE, parts } from "./entrances/index.ts";
 import { clearGoo, gooOn, applyGoo } from "./goo.ts";
 import { gsap } from "./gsap.ts";
 import type { EntranceCtx, MasterReplayFn, Timeline } from "./types.ts";
 
 /** Gaps between entrance starts, in seconds, before compression. */
-const GAP = { base: 0.3, wedge: 0.35, sauce: 0.5, afterBases: 0.15 } as const;
+const GAP = { base: 0.3, spot: 0.35, sauce: 0.5, afterBases: 0.15 } as const;
 const PORTIONS: readonly Portion[] = ["light", "regular", "extra"];
 
 function layerIndex(el: Element): number {
@@ -32,8 +33,37 @@ function portionOf(bowl: Bowl, id: string, layer: Element): Portion {
   return PORTIONS.find((p) => p === attr) ?? "regular";
 }
 
-/** An entrance context for a drawn pick layer, from its `data-item` and its pieces. */
-export function ctxFromLayer(layer: SVGGElement, reduced: boolean, bowl?: Bowl): EntranceCtx | null {
+// GSAP rewrites a tweened transform as `matrix(a,b,c,d,e,f)`, so both forms are read back.
+const NUMS = /-?[\d.]+(?:e-?\d+)?/g;
+
+function readTransform(t: string): { x: number; y: number; rot: number } {
+  const n = (t.match(NUMS) ?? []).map(Number);
+  if (t.startsWith("matrix")) {
+    const [a = 1, b = 0, , , e = 0, f = 0] = n;
+    return { x: e, y: f, rot: (Math.atan2(b, a) * 180) / Math.PI };
+  }
+  if (t.startsWith("translate")) return { x: n[0] ?? 0, y: n[1] ?? 0, rot: 0 };
+  if (t.startsWith("rotate")) return { x: 0, y: 0, rot: n[0] ?? 0 };
+  return { x: 0, y: 0, rot: 0 };
+}
+
+/** A drawn topping's spot, read back from its C6 `spot` and `pose` transforms; null for a base. */
+export function spotOf(layer: Element): Spot | null {
+  const spot = layer.querySelector('[data-part="spot"]');
+  if (!spot) return null;
+  const at = readTransform((spot.getAttribute("transform") ?? "").trim());
+  const pose = layer.querySelector('[data-part="pose"]');
+  const { rot } = readTransform((pose?.getAttribute("transform") ?? "").trim());
+  const index = Number(/-(\d+)$/.exec(layer.getAttribute("data-layer") ?? "")?.[1] ?? 0);
+  return { index, x: at.x, y: at.y, rot, size: 0 };
+}
+
+/** An entrance context for a drawn pick layer, from its `data-item` and its spot. */
+export function ctxFromLayer(
+  layer: SVGGElement,
+  reduced: boolean,
+  bowl?: Bowl,
+): EntranceCtx | null {
   const id = layer.getAttribute("data-item");
   if (!id) return null;
   const form: Form = ingredientById(id)?.form ?? "chunk";
@@ -43,7 +73,7 @@ export function ctxFromLayer(layer: SVGGElement, reduced: boolean, bowl?: Bowl):
     itemId: id,
     form,
     portion: portionOf(bowl ?? empty, id, layer),
-    placements: parts(layer, "piece").map(parsePlacement),
+    spot: spotOf(layer),
     reduced,
   };
 }
@@ -71,7 +101,7 @@ export const buildReplay: MasterReplayFn = (root, bowl, opts) => {
   };
   for (const layer of layers(root, "floor")) pick(layer, GAP.base);
   if (steps.length) at += GAP.afterBases - GAP.base;
-  for (const layer of layers(root, "wedge")) pick(layer, GAP.wedge);
+  for (const layer of layers(root, "wedge")) pick(layer, GAP.spot);
   for (const layer of sauces) {
     steps.push({ tl: sauceTimeline(layer, opts.reduced), at });
     at += GAP.sauce;

@@ -92,11 +92,11 @@ function only(id: string): SVGGElement {
   return g;
 }
 
-/** Whether the layer shows anything: the layer and at least one drawn part are above opacity 0. */
+/** Whether the layer shows anything: the layer and its portion (the entrance target) are above 0. */
 function painted(g: SVGGElement): boolean {
   if (g.style.opacity === "0") return false;
-  const drawn = [...g.querySelectorAll<SVGElement>('[data-part="pile"], [data-part="piece"]')];
-  return drawn.some((p) => p.style.opacity !== "0");
+  const drawn = [...g.querySelectorAll<SVGElement>('[data-part="lift"], [data-part="portion"]')];
+  return drawn.length > 0 && drawn.every((p) => p.style.opacity !== "0");
 }
 
 async function wait(ms: number) {

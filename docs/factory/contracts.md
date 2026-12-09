@@ -293,24 +293,22 @@ Rules: going over a limit returns a state with `rejection` set and the bowl unch
 **Files:** `src/art/types.ts`, `src/art/version.ts`, `src/art/manifest.ts` (generated), `src/art/placement.ts` (stub), `scripts/art/build-manifest.mjs`, the sidecar JSON schema `src/art/kit.schema.json`. **Tests:** `tests/contract/art.test.ts`.
 
 - **One sidecar per item:** `src/art/kits/<id>/kit.json`, holding `ArtEntry` minus `src` paths, plus `placeholder: boolean` and, for generated art (the only kind the brand guide allows), a `generation` record: `model`, `baseModel`, `quantize`, `steps`, `width`, `height`, `seed`, the full `prompt` (equal to `credit.prompt`), the generation `date` (YYYY-MM-DD), the original's `source` (`<id>/seed-<n>.png`, relative to the run folder; originals never enter the repo) and the `pipeline` choices (`kind`, and optional `crop`, `round`, `normalize`, `contrast`), so `npm run art:pipeline -- --rerun` rebuilds the kit from the record alone (T55). `npm run art:lint` requires the record on every generated kit; the manifest build validates it when present. `src/art/manifest.ts` and `src/art/credits.json` are **generated at build time** by `npm run art:manifest`, which runs from `predev`, `prebuild`, `pretypecheck`, `prelint`, `pretest` and `preverify`. Both files are gitignored, so parallel art tasks never conflict on them. The About page and `dist/credits.txt` render the per-asset credits from `credits.json`. `docs/credits.md` keeps only the hand-written sections.
-- **Placeholder fallback:** an id with no kit gets `placeholder: true` and a hero from `placeholders/<id>.webp` (ingredients) or `placeholders/sauces/<id>.svg` (components). `SHARED_ART_IDS = ["bowl", "linen", "cup", "bottle"]`; `cup` and `bottle` fall back to a vector stub until T44d. Placeholders have no portion, base or pieces, so the bowl draws their hero.
+- **Placeholder fallback:** an id with no kit gets `placeholder: true` and a hero from `placeholders/<id>.webp` (ingredients) or `placeholders/sauces/<id>.svg` (components). `SHARED_ART_IDS = ["bowl", "linen", "cup", "bottle"]`; `cup` and `bottle` fall back to a vector stub until T44d. Placeholders have no portion or base, so the bowl draws their hero: cropped round in a topping's spot, or into the floor for a base.
 - **A kit is one image per item, plus its hero (T55, brand guide section 7, Plating):** a topping kit holds one arranged `portion` cutout, set whole in its spot on the bowl's ring; a base kit holds one `base` image, the base filling the bowl, cut out with the bowl. There are no piles, no pieces and no atlas. `ArtEntry` is `{ id, hero, portion?, base?, dominant, credit }`.
 - **Kit files:** `src/art/kits/<id>/` holds `kit.json` and, each at 2x and as an `@1x` twin at half size: `hero.webp` always; `portion.webp` (a topping) or `base.webp` (a base). Heroes are composited, not generated: a portion or a sauce ramekin scaled to fill about 85% of the square on a crop of the linen tile; a base's hero is a crop from inside the rim of its base-in-bowl image. Shared ids hold only `hero.webp`: the bowl and the sauce cup and bottle as cutouts, the linen as a seamless tile. Budgets (2x WebP, `npm run art:lint`, part of `verify`): hero 320 px square 25 KB; portion 384 px 45 KB; base 640 px 60 KB; bowl 640 px 60 KB; linen 512 px square 20 KB; cup and bottle 384 px 45 KB. Cutouts have clear corners; heroes and the linen are opaque.
-- **Renderer bridge until T56:** the bowl, motion and export code still read the pre-brand-guide shape, so `ManifestEntry` is `ArtEntry & LegacyPlating & { placeholder }`, where `LegacyPlating = { pile?, pieces? }`. `build-manifest.mjs` writes a topping kit's `portion` as `pile` too and never sets `pieces`; a base kit has no `pile`, so the floor draws its hero (the crop of the base). T56 rebuilds plating on `portion` and `base` and deletes `LegacyPlating`.
+- **`ManifestEntry` is `ArtEntry & { placeholder }` (T56):** the bowl, motion and export code read `portion` and `base` directly; there is no renderer bridge.
 - **`version.ts` is generated, not hand-edited:** `npm run art:manifest` also writes `src/art/version.ts` (gitignored) with `export const ART_VERSION: string`. The value is the first 8 hex characters of a SHA-256 over every input to a rendered preview: `src/art/**` (excluding generated files), `src/data/**`, `src/lib/{colormix,name,placement}.ts`, `src/styles/tokens.ts` and the font files. Any art change, including placement or export code, gives a new version automatically. The SPA and the Worker come from the same build, so they always agree. Nothing to bump, no merge conflicts, and deploys never block. URLs carry it as `/img/v<ART_VERSION>/<code>.jpg`.
-- **Bowl coordinate system:** SVG `viewBox="0 0 1000 1000"`, center `(500, 500)`, bowl rim radius 470, floor radius 400. Wedges sit between radius 150 and 400, clockwise from 12 o'clock, proteins first, then veg, each in pick order.
-  - Angles are in radians, with 0 at 12 o'clock and increasing clockwise: `x = 500 + r * sin(θ)`, `y = 500 - r * cos(θ)`.
-  - `PiecePlacement.x` and `y` are the piece center in viewBox units; `rot` is in degrees.
-  - `scale` multiplies `PIECE_BASE = 90` viewBox units on the frame's long edge.
+- **Bowl coordinate system:** SVG `viewBox="0 0 1000 1000"`, center `(500, 500)`, bowl rim radius 470, floor radius 400. A base fills the bowl (two bases split down the middle, the first on the left). Toppings sit in fixed spots on a ring, clockwise from the top right, proteins first, then veg, each in pick order (T56, brand guide section 7, Plating).
+  - Angles are in degrees, with 0 at 12 o'clock and increasing clockwise: `x = 500 + r * sin(θ)`, `y = 500 - r * cos(θ)`.
+  - The guide's ring is drawn on a 200-unit bowl; `RING.unit = 470 / 98` maps it to the viewBox. For 1 to 6 toppings the portion size is `RING.size` (96, 90, 82, 76, 70, 66 units) and the ring radius `RING.radius` (36, 42, 46, 50, 52, 54 units); the first spot is at 30 degrees and the rest share the circle evenly.
+  - `Spot.x` and `y` are the portion center in viewBox units, `rot` its turn in degrees (equal to the spot angle, so it follows the ring) and `size` the portion's long edge in viewBox units.
 
 ```ts
-export type Wedge = { index: number; start: number; end: number; r0: number; r1: number };  // radians
-export function wedgeLayout(count: number): Wedge[];                   // count 0..6, equal angles
+export type Spot = { index: number; x: number; y: number; rot: number; size: number };
+export function spotLayout(count: number): Spot[];                     // count 0..6
 export function floorLayout(baseCount: 1 | 2): { half: "full" | "left" | "right" }[];
-export type PiecePlacement = { frame: number; x: number; y: number; rot: number; scale: number };
-export function pieceCount(form: Form, portion: Portion): number;      // regular: grain 5, chunk 8, slice 6, shred 8, round 6, floret 6; x0.5 / x1.5, rounded, min 3, max 10
-export function placePieces(a: { itemId: string; areaIndex: number; area: Wedge | "floor-full" | "floor-left" | "floor-right"; form: Form; portion: Portion; frames: number }): PiecePlacement[];  // seed = seedFrom(itemId, String(areaIndex)): stable while picking, identical in live bowl, replay and export
-export function pileScale(portion: Portion): number;                   // light 0.7, regular 1, extra 1.15
+export function placePortion(a: { itemId: string; spot: Spot }): Spot;  // seed = seedFrom(itemId, String(spot.index)) picks only rot +-6 degrees and size +-4%: stable while picking, identical in live bowl, replay and export
+export function pileScale(portion: Portion): number;                   // a topping's Portion scale: light 0.7, regular 1, extra 1.15; bases fill the bowl at every portion
 export function getArt(id: string): ArtEntry & { placeholder: boolean };
 // src/art/export/card.ts (T35): browser only; T36 and T45 consume
 export function renderCard(kind: "story" | "square" | "preview", bowl: Bowl, derived: DerivedBowl): Promise<Blob>;  // PNG for story/square, JPEG for preview
@@ -319,14 +317,14 @@ export function renderCard(kind: "story" | "square" | "preview", bowl: Bowl, der
 export function renderBowlSvg(bowl: Bowl, derived: DerivedBowl, opts: { size: number; images: "href" | "data-uri"; imageData?: Record<string, string> }): string;  // end state of the bowl as one SVG string
 ```
 
-**Layer ids:** the DOM contract between the bowl, motion, export and tests. They are `data-layer` attributes: `surface`, `bowl`, `floor-0`, `floor-1`, `wedge-<n>`, `sauce-0`, `sauce-1` and `steam`. Each wedge has a `data-item` attribute.
+**Layer ids:** the DOM contract between the bowl, motion, export and tests. They are `data-layer` attributes: `surface`, `bowl`, `floor-0`, `floor-1`, `wedge-<n>`, `sauce-0`, `sauce-1` and `steam`. `wedge-<n>` keeps its name but is topping spot `n` (T56). Each floor and wedge layer has `data-item` and `data-portion` attributes.
 
 ## C7. Motion (task T10; implemented by T25; T19 is a throwaway spike)
 
 **Files:** `src/motion/types.ts`, `src/motion/registry.ts` (stub). **Tests:** `tests/contract/motion.test.ts` (jsdom; labels and durations only).
 
 ```ts
-export type EntranceCtx = { layer: SVGGElement; itemId: string; form: Form; portion: Portion; placements: PiecePlacement[]; reduced: boolean };
+export type EntranceCtx = { layer: SVGGElement; itemId: string; form: Form; portion: Portion; spot: Spot | null; reduced: boolean };  // spot: null for a base
 export type EntranceFn = (ctx: EntranceCtx) => gsap.core.Timeline;    // labels "land" and "settle"; ends at "end"
 export const ENTRANCES: Record<Form, EntranceFn>;
 export const SAUCE_ENTRANCE: Record<"drizzle" | "dollop", (layer: SVGGElement, color: string, reduced: boolean) => gsap.core.Timeline>;
@@ -372,7 +370,7 @@ Keys are `<step>:<id>` and `sauce:<index>`. Under `reduced`, every entrance is a
   | `/b/:id` | `src/pages/Published.tsx` | T51 |
 
   T21 creates every page as a stub, wires all routes once in `src/router.ts`, and hands each stub to its final owner. No page task edits the router.
-- **Shared UI types** (`ui.ts`): re-exports `Overlay` from `src/state/types.ts` (defined there by T09: `"filters" | "legend" | "sauce" | "popover" | "share" | null`); `export type FixtureId = string` (a wireframe id plus an optional `-<variant>`); `export type FixtureFlags = { offline?: boolean; noWebShare?: boolean; firstVisit?: boolean; standalone?: boolean; art?: "placeholder" | "kits" }`. Screen and export baselines force `art: "placeholder"`, so art kits never change UI baselines. Each kit task owns its own baselines `tests/visual/__screenshots__/kit-<id>-*.png` (hero, pile and pieces rendered alone, plus one bowl with that item).
+- **Shared UI types** (`ui.ts`): re-exports `Overlay` from `src/state/types.ts` (defined there by T09: `"filters" | "legend" | "sauce" | "popover" | "share" | null`); `export type FixtureId = string` (a wireframe id plus an optional `-<variant>`); `export type FixtureFlags = { offline?: boolean; noWebShare?: boolean; firstVisit?: boolean; standalone?: boolean; art?: "placeholder" | "kits" }`. Screen and export baselines force `art: "placeholder"`, so art kits never change UI baselines. Each kit task owns its own baselines `tests/visual/__screenshots__/kit-<id>-*.png` (hero and portion or base rendered alone, plus one bowl with that item).
 - **App entry:** `App(props: { initialPath?: string; initialState?: BowlState; filters?: Filters; overlay?: Overlay; flags?: FixtureFlags })`. Fixtures and tests mount the real app through it.
 - **Toast API** (T29, `src/components/Toast/index.ts`): `toast(o: { text: string; undo?: () => void; hold?: "short" | "long" }): void`. `ToastHost` and `OfflineBanner` are mounted by T30a, so the shell (T21) never depends on T29.
 - **Shared primitives** (T21a): `Sheet`, `Popover` and `Scrim` with focus trap, drag-to-close and history push via `useOverlay`. Every sheet and popover in the app uses them.

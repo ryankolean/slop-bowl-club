@@ -1,18 +1,9 @@
 // Pure bowl geometry in the C6 viewBox (0 0 1000 1000), shared by the live bowl's JSX layers
 // (layers.tsx, sauce.tsx) and the export render's SVG string (export/svg.ts). No JSX, so Node renders
-// (T37) and the export can use it without React. Moved out of layers.tsx and sauce.tsx unchanged.
+// (T37) and the export can use it without React.
 import type { Portion } from "../contracts/domain.ts";
 import { mulberry32, seedFrom } from "../lib/rng.ts";
-import {
-  BOWL,
-  PIECE_BASE,
-  type FloorHalf,
-  type ManifestEntry,
-  type PiecePlacement,
-  type Wedge,
-} from "./types.ts";
-
-const TAU = 2 * Math.PI;
+import { BOWL, type FloorHalf, type ManifestEntry, type Spot } from "./types.ts";
 
 export type Point = { x: number; y: number };
 export type Box = { x: number; y: number; w: number; h: number };
@@ -29,24 +20,6 @@ function circlePath(r: number, sweep: 0 | 1): string {
   return `M${fmt(cx)} ${fmt(cy - r)}A${fmt(r)} ${fmt(r)} 0 1 ${sweep} ${fmt(cx)} ${fmt(cy + r)}A${fmt(r)} ${fmt(r)} 0 1 ${sweep} ${fmt(cx)} ${fmt(cy - r)}Z`;
 }
 
-/** The wedge outline; a single wedge is the whole ring (clip and fill it with even-odd). */
-export function wedgePath(w: Wedge): string {
-  const span = w.end - w.start;
-  if (span >= TAU - 1e-9) return `${circlePath(w.r1, 1)}${circlePath(w.r0, 0)}`;
-  const large = span > Math.PI ? 1 : 0;
-  const o0 = polarXY(w.start, w.r1);
-  const o1 = polarXY(w.end, w.r1);
-  const i1 = polarXY(w.end, w.r0);
-  const i0 = polarXY(w.start, w.r0);
-  return [
-    `M${fmt(o0.x)} ${fmt(o0.y)}`,
-    `A${fmt(w.r1)} ${fmt(w.r1)} 0 ${large} 1 ${fmt(o1.x)} ${fmt(o1.y)}`,
-    `L${fmt(i1.x)} ${fmt(i1.y)}`,
-    `A${fmt(w.r0)} ${fmt(w.r0)} 0 ${large} 0 ${fmt(i0.x)} ${fmt(i0.y)}`,
-    "Z",
-  ].join("");
-}
-
 /** The floor area for one base: the whole floor, or the left or right half. */
 export function floorPath(half: FloorHalf): string {
   const { cx, cy, floor: r } = BOWL;
@@ -55,35 +28,13 @@ export function floorPath(half: FloorHalf): string {
   return `M${fmt(cx)} ${fmt(cy - r)}A${fmt(r)} ${fmt(r)} 0 0 ${sweep} ${fmt(cx)} ${fmt(cy + r)}Z`;
 }
 
-/** The middle of the wedge's angle, in radians. */
-export function wedgeMid(w: Wedge): number {
-  return (w.start + w.end) / 2;
-}
-
-/** The point a pile scales around: the wedge's middle, or the bowl center for a half ring or more. */
-export function wedgeCentroid(w: Wedge): Point {
-  if (w.end - w.start >= Math.PI) return { x: BOWL.cx, y: BOWL.cy };
-  return polarXY(wedgeMid(w), (w.r0 + w.r1) / 2);
-}
-
-export function floorCentroid(half: FloorHalf): Point {
-  const shift = half === "full" ? 0 : (4 * BOWL.floor) / (3 * Math.PI);
-  return { x: BOWL.cx + (half === "left" ? -shift : shift), y: BOWL.cy };
-}
-
-export function wedgeBox(w: Wedge): Box {
-  const pts: Point[] = [];
-  const steps = 24;
-  for (let i = 0; i <= steps; i++) {
-    const t = w.start + ((w.end - w.start) * i) / steps;
-    pts.push(polarXY(t, w.r1), polarXY(t, w.r0));
-  }
-  const xs = pts.map((p) => p.x);
-  const ys = pts.map((p) => p.y);
-  const x = Math.min(...xs);
-  const y = Math.min(...ys);
-  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
-}
+/** The rim box: a base-in-bowl image fills it, the way the empty bowl art does. */
+export const RIM_BOX: Box = {
+  x: BOWL.cx - BOWL.rim,
+  y: BOWL.cy - BOWL.rim,
+  w: 2 * BOWL.rim,
+  h: 2 * BOWL.rim,
+};
 
 export const FLOOR_BOX: Box = {
   x: BOWL.cx - BOWL.floor,
@@ -92,41 +43,110 @@ export const FLOOR_BOX: Box = {
   h: 2 * BOWL.floor,
 };
 
+/** Half the bowl's width either side of the soft seam between two bases (brand guide: 4 px). */
+export const SEAM = 4;
+
+/**
+ * The mask area for one of two bases: that half of the canvas plus the seam. Its fill is the seam
+ * gradient, so the two images cross-fade over the middle 4 units instead of meeting on a hard line.
+ */
+export function halfMaskPath(half: Exclude<FloorHalf, "full">): string {
+  const { cx, size } = BOWL;
+  const x0 = half === "left" ? 0 : cx - SEAM;
+  const x1 = half === "left" ? cx + SEAM : size;
+  return `M${fmt(x0)} 0H${fmt(x1)}V${fmt(size)}H${fmt(x0)}Z`;
+}
+
+/** The seam gradient's ends, in viewBox units: opaque on the base's own side. */
+export function seamGradient(half: Exclude<FloorHalf, "full">): { x1: number; x2: number } {
+  return half === "left"
+    ? { x1: BOWL.cx + SEAM / 2, x2: BOWL.cx - SEAM / 2 }
+    : { x1: BOWL.cx - SEAM / 2, x2: BOWL.cx + SEAM / 2 };
+}
+
+/**
+ * How a base is drawn: a kit's base-in-bowl image fills the rim box (it brings its own bowl); a
+ * placeholder hero is cropped into the floor area, as before kits existed.
+ */
+export function baseImage(art: ManifestEntry): { src: string; box: Box; inBowl: boolean } {
+  if (art.base) return { src: art.base.src, box: RIM_BOX, inBowl: true };
+  return { src: art.hero.src, box: FLOOR_BOX, inBowl: false };
+}
+
+/** Where the base scales from in its entrance: the middle of its half. */
+export function floorCentroid(half: FloorHalf): Point {
+  const shift = half === "full" ? 0 : (4 * BOWL.floor) / (3 * Math.PI);
+  return { x: BOWL.cx + (half === "left" ? -shift : shift), y: BOWL.cy };
+}
+
 /** Scale by `s` around `c`, written so it equals GSAP's matrix for `scale` with that svgOrigin. */
 export function scaleAround(c: Point, s: number): string {
   return `matrix(${fmt(s)} 0 0 ${fmt(s)} ${fmt(c.x * (1 - s))} ${fmt(c.y * (1 - s))})`;
 }
 
 /**
- * A light pile sits small with the base showing around it; Extra heaps past the wedge edge with a
- * deeper shadow (spec: Light / Regular / Extra must be readable from the bowl alone).
+ * The shared soft portion shadow, light from the upper left (brand guide section 3). A Light
+ * portion sits low with a faint shadow; Extra sits fuller with a deeper one (spec: Light / Regular /
+ * Extra must be readable from the bowl alone).
  */
-export const PILE_SHADOW: Readonly<Record<Portion, { dx: number; dy: number; opacity: number }>> = {
-  light: { dx: 4, dy: 7, opacity: 0.16 },
-  regular: { dx: 6, dy: 10, opacity: 0.22 },
-  extra: { dx: 10, dy: 18, opacity: 0.36 },
+export const PORTION_SHADOW: Readonly<
+  Record<Portion, { dx: number; dy: number; blur: number; opacity: number }>
+> = {
+  light: { dx: 5, dy: 8, blur: 6, opacity: 0.22 },
+  regular: { dx: 6, dy: 10, blur: 8, opacity: 0.28 },
+  extra: { dx: 9, dy: 15, blur: 10, opacity: 0.38 },
 };
 
-/** The pile photo: a kit's pile, or the hero while only a placeholder exists. */
-export function pileImage(art: ManifestEntry): { src: string } {
-  return art.pile ?? art.hero;
+export function shadowId(prefix: string, portion: Portion): string {
+  return `${prefix}-shadow-${portion}`;
 }
 
-/** `<symbol>` id for one atlas frame, so every piece is a `<use>` (spike: about 104 rendered nodes). */
-export function frameId(prefix: string, itemId: string, frame: number): string {
-  return `${prefix}-${itemId}-f${String(frame)}`;
+/** A placeholder hero is a full square photo, so it is cropped round at this share of the spot. */
+const ROUND_SHARE = 0.86;
+
+/**
+ * A topping's image and its box in the portion's own frame (centered on 0 0, before rotation):
+ * a kit's portion cutout with its long edge on `size`, or a placeholder hero cropped round.
+ */
+export function portionImage(
+  art: ManifestEntry,
+  size: number,
+): { src: string; box: Box; round: number | null } {
+  if (art.portion) {
+    const { w, h } = art.portion;
+    const k = size / Math.max(w, h, 1);
+    return { src: art.portion.src, box: centered(w * k, h * k), round: null };
+  }
+  const d = size * ROUND_SHARE;
+  return { src: art.hero.src, box: centered(d, d), round: d / 2 };
 }
 
-/** A piece's `<use>` size: PIECE_BASE x scale on the frame's long edge. */
-export function pieceSize(frame: readonly [number, number, number, number], scale: number) {
-  const long = PIECE_BASE * scale;
-  const [, , w, h] = frame;
-  return w >= h ? { w: long, h: (long * h) / w } : { w: (long * w) / h, h: long };
+function centered(w: number, h: number): Box {
+  return { x: -w / 2, y: -h / 2, w, h };
 }
 
-/** Matches GSAP's matrix for x, y and rotation with svgOrigin "0 0", so a reflow can tween it. */
-export function pieceTransform(p: PiecePlacement): string {
-  return `translate(${fmt(p.x)} ${fmt(p.y)}) rotate(${fmt(p.rot)})`;
+/** The circle the outline, the hit area and the slow-image fallback draw, in the portion's frame. */
+export function portionRadius(size: number): number {
+  return (size * ROUND_SHARE) / 2;
+}
+
+/** The spot's position: the outer group a reflow moves. Matches GSAP's x and y. */
+export function spotTransform(spot: Spot): string {
+  return `translate(${fmt(spot.x)} ${fmt(spot.y)})`;
+}
+
+/** The portion's turn and Portion scale around its center; a reflow or a portion change tweens it. */
+export function poseTransform(rot: number, scale: number): string {
+  return `rotate(${fmt(rot)}) scale(${fmt(scale)})`;
+}
+
+/** The filtered badge sits on the rim side of the spot, clear of the portion's middle. */
+export function badgePoint(spot: Spot): Point {
+  const dx = spot.x - BOWL.cx;
+  const dy = spot.y - BOWL.cy;
+  const len = Math.hypot(dx, dy) || 1;
+  const out = portionRadius(spot.size) * 0.7;
+  return { x: (dx / len) * out, y: (dy / len) * out };
 }
 
 // Sauce geometry. Diagonal half-length and wave, in viewBox units: the drizzle stays inside the floor.

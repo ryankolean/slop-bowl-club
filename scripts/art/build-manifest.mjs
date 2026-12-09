@@ -4,8 +4,7 @@
 // The manifest also exports `placeholders`: the placeholder entry of every id a kit replaced, which
 // getArt serves in the fixtures' "placeholder" art mode (T18a), so kits never move UI baselines.
 // A kit is a hero plus one portion cutout (a topping) or one base-in-bowl image (a base); no piles,
-// pieces or atlas. Until T56 rebuilds plating, a kit's portion is also written as `pile`, the shape
-// the bowl renderer still draws (LegacyPlating in src/art/types.ts).
+// pieces or atlas.
 // ART_VERSION hashes every input to a rendered preview, so any art change gives a new version.
 // Usage: node scripts/art/build-manifest.mjs [--root <repo dir>]  (tests pass a throwaway copy)
 import { createHash } from "node:crypto";
@@ -67,7 +66,7 @@ function svgSize(path) {
 
 /** @typedef {{ src: string, w: number, h: number }} Img */
 /** @typedef {{ kind: string, source: string, author?: string, license: string, prompt?: string }} Credit */
-/** @typedef {{ id: string, hero: Img, portion?: Img, base?: Img, pile?: Img, dominant: string, credit: Credit, placeholder: boolean }} Entry */
+/** @typedef {{ id: string, hero: Img, portion?: Img, base?: Img, dominant: string, credit: Credit, placeholder: boolean }} Entry */
 /** @typedef {Credit & { id: string, title?: string, license_url?: string, placeholder: boolean }} CreditLine */
 
 /** @type {Map<string, Entry>} */
@@ -188,11 +187,7 @@ for (const dir of kitIds) {
     credit: kit.credit,
     placeholder: kit.placeholder,
   };
-  if (kit.portion) {
-    const portion = { src: file("portion.webp"), ...kit.portion };
-    entry.portion = portion;
-    entry.pile = portion;
-  }
+  if (kit.portion) entry.portion = { src: file("portion.webp"), ...kit.portion };
   if (kit.base) entry.base = { src: file("base.webp"), ...kit.base };
   if (errors.length > 0) fail(`${where} is invalid:\n  ${errors.join("\n  ")}`);
   const before = entries.get(dir);

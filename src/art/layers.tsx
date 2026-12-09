@@ -1,139 +1,101 @@
-// The bowl's photo layers (spec, Bowl composition and Ingredient art; F04 "Bowl layers"): linen
-// surface, bowl photo, base floor, wedge piles and the pieces drawn from one atlas per ingredient.
-// Geometry is in the C6 viewBox (0 0 1000 1000). Pure SVG: interaction and motion live in
-// src/components/Bowl, so the export render (T35) can reuse the same geometry.
+// The bowl's art layers (spec, Bowl composition and Ingredient art; brand guide section 7,
+// Plating): linen surface, bowl, the base filling it and one portion per topping in its spot on
+// the ring. Geometry is in the C6 viewBox (0 0 1000 1000). Pure SVG: interaction and motion live
+// in src/components/Bowl, so the export render (T35) can reuse the same geometry.
 import type { Portion } from "../contracts/domain.ts";
 import { COLOR } from "../styles/tokens.ts";
 import {
-  FLOOR_BOX,
-  PILE_SHADOW,
+  PORTION_SHADOW,
   STEAM_WISPS,
+  baseImage,
   fmt as f,
-  floorCentroid,
   floorPath,
-  frameId,
-  pieceSize,
-  pieceTransform,
-  pileImage,
-  scaleAround,
-  wedgeBox,
-  wedgeCentroid,
-  wedgePath,
-  type Box,
-  type Point,
+  halfMaskPath,
+  portionImage,
+  portionRadius,
+  poseTransform,
+  seamGradient,
+  shadowId,
+  spotTransform,
 } from "./geometry.ts";
 import { pileScale } from "./placement.ts";
-import {
-  BOWL,
-  type FloorHalf,
-  type ManifestEntry,
-  type PiecePlacement,
-  type Wedge,
-} from "./types.ts";
+import { BOWL, type FloorHalf, type ManifestEntry, type Spot } from "./types.ts";
 
 // The pure helpers live in geometry.ts so the export render (T35) can use them without JSX; they
 // stay exported from here for the live bowl and its tests.
 export {
-  PILE_SHADOW,
+  PORTION_SHADOW,
+  badgePoint,
   floorCentroid,
   floorPath,
-  frameId,
-  pieceSize,
-  pieceTransform,
-  pileImage,
   polarXY,
+  portionRadius,
+  poseTransform,
   scaleAround,
-  wedgeCentroid,
-  wedgeMid,
-  wedgePath,
+  shadowId,
+  spotTransform,
   type Point,
 } from "./geometry.ts";
 
-/** One `<symbol>` with one `<image>` per atlas frame. Goes inside `<defs>`. */
-export function PieceSymbols({ prefix, art }: { prefix: string; art: ManifestEntry }) {
-  const pieces = art.pieces;
-  if (!pieces) return null;
-  return pieces.frames.map(([x, y, w, h], i) => (
-    <symbol key={i} id={frameId(prefix, art.id, i)} viewBox={`${f(x)} ${f(y)} ${f(w)} ${f(h)}`}>
-      <image href={pieces.atlas.src} width={pieces.atlas.w} height={pieces.atlas.h} />
-    </symbol>
-  ));
-}
+const PORTIONS: readonly Portion[] = ["light", "regular", "extra"];
 
-export function Pieces({
-  prefix,
-  art,
-  placements,
-}: {
-  prefix: string;
-  art: ManifestEntry;
-  placements: PiecePlacement[];
-}) {
-  const frames = art.pieces?.frames;
-  if (!frames) return null;
-  return placements.map((p, i) => {
-    const frame = frames[p.frame];
-    if (!frame) return null;
-    const size = pieceSize(frame, p.scale);
+/** The three shared portion shadows, one per Portion. Goes inside `<defs>`. */
+export function PortionShadows({ prefix }: { prefix: string }) {
+  return PORTIONS.map((portion) => {
+    const s = PORTION_SHADOW[portion];
     return (
-      <use
-        key={i}
-        href={`#${frameId(prefix, art.id, p.frame)}`}
-        x={f(-size.w / 2)}
-        y={f(-size.h / 2)}
-        width={f(size.w)}
-        height={f(size.h)}
-        transform={pieceTransform(p)}
-        data-part="piece"
-      />
+      <filter
+        key={portion}
+        id={shadowId(prefix, portion)}
+        x="-30%"
+        y="-30%"
+        width="160%"
+        height="160%"
+      >
+        <feDropShadow
+          dx={s.dx}
+          dy={s.dy}
+          stdDeviation={s.blur}
+          floodColor={COLOR.ink}
+          floodOpacity={s.opacity}
+        />
+      </filter>
     );
   });
 }
 
-/** How long a pile photo may take before its dominant color stands in (Review Focus 5). */
+/** How long an image may take before its dominant color stands in (Review Focus 5). */
 export const PILE_FALLBACK_MS = 300;
 
 /**
- * A ref for the pile `<image>`: when its photo fails (404) or has not loaded within
- * PILE_FALLBACK_MS, the pile's own shadow path (the same shape, just before it) takes the kit's
- * dominant color at full strength, and goes back to a soft shadow once the photo loads. Recoloring
- * a path, not swapping the image's href, adds no node to the 150-node budget, paints no new image
- * (a hero image must never become the LCP element), and never downloads the photo twice. A ref with
- * the element's own load and error events keeps the art layer free of React hooks, and nothing here
- * calls `decode()` (T25b counts those). Engines that never load SVG images (jsdom has no `getBBox`)
- * are left alone.
+ * A ref for a portion or base `<image>`: when its art fails (404) or has not loaded within
+ * PILE_FALLBACK_MS, the fallback shape just before it (hidden until then) shows the kit's dominant
+ * color, and hides again once the art loads. Showing a shape that is already drawn, not swapping
+ * the image's href, adds no node, paints no new image (a bowl image must never become the LCP
+ * element), and never downloads the art twice. A ref with the element's own load and error events
+ * keeps the art layer free of React hooks, and nothing here calls `decode()` (T25b counts those).
+ * Engines that never load SVG images (jsdom has no `getBBox`) are left alone.
  */
-const SHADOW_ATTRS = ["fill", "opacity", "transform"] as const;
-
-function watchPile(src: string, color: string) {
+function watchArt(src: string) {
   return (el: SVGImageElement | null) => {
     if (!el || el.dataset["watched"] === src || typeof el.getBBox !== "function") return;
     el.dataset["watched"] = src;
-    const shadow = el.previousElementSibling;
+    const fallback = el.previousElementSibling;
     const current = () => el.dataset["watched"] === src;
     let loaded = false;
     const restore = () => {
       if (el.dataset["fallback"] !== "true") return;
       delete el.dataset["fallback"];
-      for (const a of SHADOW_ATTRS) {
-        const was = shadow?.getAttribute(`data-shadow-${a}`);
-        if (was != null) shadow?.setAttribute(a, was);
-        shadow?.removeAttribute(`data-shadow-${a}`);
-      }
+      fallback?.setAttribute("opacity", "0");
     };
-    // A new photo on the same element starts clean: the old one's color no longer applies.
+    // A new image on the same element starts clean: the old one's color no longer applies.
     restore();
-    const fallback = () => {
-      if (!current() || loaded || !shadow || el.dataset["fallback"] === "true") return;
+    const show = () => {
+      if (!current() || loaded || !fallback || el.dataset["fallback"] === "true") return;
       el.dataset["fallback"] = "true";
-      // The soft shadow's own look, kept on the path so a later photo can put it back.
-      for (const a of SHADOW_ATTRS)
-        shadow.setAttribute(`data-shadow-${a}`, shadow.getAttribute(a) ?? "");
-      shadow.setAttribute("fill", color);
-      shadow.setAttribute("opacity", "1");
-      shadow.removeAttribute("transform");
+      fallback.setAttribute("opacity", "1");
     };
-    const timer = setTimeout(fallback, PILE_FALLBACK_MS);
+    const timer = setTimeout(show, PILE_FALLBACK_MS);
     el.addEventListener("load", () => {
       if (!current()) return;
       loaded = true;
@@ -143,99 +105,117 @@ function watchPile(src: string, color: string) {
     el.addEventListener("error", () => {
       if (!current()) return;
       clearTimeout(timer);
-      fallback();
+      show();
     });
   };
 }
 
-/** The scaled pile: the shared soft shadow, then the photo clipped to the area. */
-function Pile(p: {
+/** A drawn SVG element, typed without importing React (src/art stays framework free). */
+type Drawn = ReturnType<typeof Surface>;
+
+/**
+ * One topping (brand guide section 7, Plating): `spot` (a reflow moves it) > `lift` (the shared
+ * shadow, in bowl space so the light stays upper left) > `portion` (the entrance moves it, unturned,
+ * so "lowered from above" is screen up) > `pose` (the turn and the Portion scale; a reflow or a
+ * portion change tweens it) > the fallback, the image and the outline. `children` go in the spot,
+ * above the shadow: the filter badge.
+ */
+export function Topping(p: {
+  prefix: string;
   clipId: string;
-  d: string;
-  box: Box;
-  center: Point;
+  spot: Spot;
   portion: Portion;
   art: ManifestEntry;
+  outlineClass?: string | undefined;
+  children?: Drawn | false | null | undefined;
 }) {
-  const shadow = PILE_SHADOW[p.portion];
-  const src = pileImage(p.art).src;
+  const img = portionImage(p.art, p.spot.size);
+  const r = portionRadius(p.spot.size);
   return (
-    <g data-part="pile-scale" transform={scaleAround(p.center, pileScale(p.portion))}>
-      <path
-        d={p.d}
-        fillRule="evenodd"
-        fill={COLOR.ink}
-        opacity={shadow.opacity}
-        transform={`translate(${f(shadow.dx)} ${f(shadow.dy)})`}
-        data-part="shadow"
-      />
+    <g data-part="spot" transform={spotTransform(p.spot)}>
+      <g data-part="lift" filter={`url(#${shadowId(p.prefix, p.portion)})`}>
+        <g data-part="portion">
+          <g data-part="pose" transform={poseTransform(p.spot.rot, pileScale(p.portion))}>
+            {img.round !== null && (
+              <clipPath id={p.clipId} clipPathUnits="userSpaceOnUse">
+                <circle r={f(img.round)} />
+              </clipPath>
+            )}
+            <circle r={f(r)} fill={p.art.dominant} opacity={0} data-part="fallback" />
+            <image
+              ref={watchArt(img.src)}
+              href={img.src}
+              x={f(img.box.x)}
+              y={f(img.box.y)}
+              width={f(img.box.w)}
+              height={f(img.box.h)}
+              preserveAspectRatio={img.round !== null ? "xMidYMid slice" : "xMidYMid meet"}
+              clipPath={img.round !== null ? `url(#${p.clipId})` : undefined}
+              data-part="portion-image"
+            />
+            {p.outlineClass !== undefined && (
+              <circle r={f(r)} className={p.outlineClass} data-part="outline" />
+            )}
+          </g>
+        </g>
+      </g>
+      {p.children}
+    </g>
+  );
+}
+
+/**
+ * One base: a kit's base-in-bowl image fills the bowl; with two bases each is masked to its half
+ * (first pick on the left) with a soft seam. A placeholder hero is cropped into the floor.
+ */
+export function Base(p: { clipId: string; half: FloorHalf; art: ManifestEntry }) {
+  const img = baseImage(p.art);
+  const half = p.half;
+  const masked = img.inBowl && half !== "full";
+  const clipped = !img.inBowl;
+  const g = half !== "full" ? seamGradient(half) : null;
+  return (
+    <g data-part="base">
+      {masked && g && (
+        <mask
+          id={p.clipId}
+          maskUnits="userSpaceOnUse"
+          x="0"
+          y="0"
+          width={BOWL.size}
+          height={BOWL.size}
+        >
+          <linearGradient
+            id={`${p.clipId}-seam`}
+            gradientUnits="userSpaceOnUse"
+            x1={f(g.x1)}
+            y1="0"
+            x2={f(g.x2)}
+            y2="0"
+          >
+            <stop offset="0" stopColor="white" />
+            <stop offset="1" stopColor="black" />
+          </linearGradient>
+          <path d={halfMaskPath(half)} fill={`url(#${p.clipId}-seam)`} />
+        </mask>
+      )}
+      {clipped && (
+        <clipPath id={p.clipId} clipPathUnits="userSpaceOnUse">
+          <path d={floorPath(half)} />
+        </clipPath>
+      )}
+      <path d={floorPath(half)} fill={p.art.dominant} opacity={0} data-part="fallback" />
       <image
-        ref={watchPile(src, p.art.dominant)}
-        href={src}
-        x={f(p.box.x)}
-        y={f(p.box.y)}
-        width={f(p.box.w)}
-        height={f(p.box.h)}
-        preserveAspectRatio="xMidYMid slice"
-        clipPath={`url(#${p.clipId})`}
-        data-part="pile-image"
-      />
-    </g>
-  );
-}
-
-export function wedgeClip(id: string, w: Wedge) {
-  return (
-    <clipPath id={id} clipPathUnits="userSpaceOnUse">
-      <path d={wedgePath(w)} clipRule="evenodd" />
-    </clipPath>
-  );
-}
-
-export function floorClip(id: string, half: FloorHalf) {
-  return (
-    <clipPath id={id} clipPathUnits="userSpaceOnUse">
-      <path d={floorPath(half)} />
-    </clipPath>
-  );
-}
-
-/** A wedge's pile: an outer group a reflow or portion tween may move, around the scaled pile. */
-export function WedgePile(p: {
-  clipId: string;
-  wedge: Wedge;
-  portion: Portion;
-  art: ManifestEntry;
-}) {
-  return (
-    <g data-part="pile">
-      <Pile
-        clipId={p.clipId}
-        d={wedgePath(p.wedge)}
-        box={wedgeBox(p.wedge)}
-        center={wedgeCentroid(p.wedge)}
-        portion={p.portion}
-        art={p.art}
-      />
-    </g>
-  );
-}
-
-export function FloorPile(p: {
-  clipId: string;
-  half: FloorHalf;
-  portion: Portion;
-  art: ManifestEntry;
-}) {
-  return (
-    <g data-part="pile">
-      <Pile
-        clipId={p.clipId}
-        d={floorPath(p.half)}
-        box={FLOOR_BOX}
-        center={floorCentroid(p.half)}
-        portion={p.portion}
-        art={p.art}
+        ref={watchArt(img.src)}
+        href={img.src}
+        x={f(img.box.x)}
+        y={f(img.box.y)}
+        width={f(img.box.w)}
+        height={f(img.box.h)}
+        preserveAspectRatio={img.inBowl ? "xMidYMid meet" : "xMidYMid slice"}
+        clipPath={clipped ? `url(#${p.clipId})` : undefined}
+        mask={masked ? `url(#${p.clipId})` : undefined}
+        data-part="base-image"
       />
     </g>
   );

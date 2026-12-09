@@ -1,7 +1,8 @@
 // The bowl stage (spec: Bowl composition, Animation choreography; W18, F04; contracts C6, C7, C9).
 // A stack of layers in the C6 viewBox with the C6 `data-layer` ids: surface, bowl, floor-0 and
-// floor-1 (bases), wedge-<n> (proteins, then veggies, in pick order), sauce-0 and sauce-1, steam.
-// It is also an editor: each base, wedge and sauce line is a button that opens the W18 popover.
+// floor-1 (bases), wedge-<n> (one topping spot each, proteins then veggies in pick order; the id
+// predates the brand guide's spots), sauce-0 and sauce-1, steam.
+// It is also an editor: each base, spot and sauce line is a button that opens the W18 popover.
 import {
   useId,
   useLayoutEffect,
@@ -13,19 +14,14 @@ import {
   type ReactNode,
 } from "react";
 import {
+  Base,
   BowlPhoto,
-  FloorPile,
-  PieceSymbols,
-  Pieces,
+  PortionShadows,
   Steam,
   Surface,
-  WedgePile,
-  floorClip,
+  Topping,
+  badgePoint,
   floorPath,
-  polarXY,
-  wedgeClip,
-  wedgeMid,
-  wedgePath,
 } from "../../art/layers.tsx";
 import { getArt } from "../../art/placement.ts";
 import { DollopGloss, SauceStrokes } from "../../art/sauce.tsx";
@@ -40,7 +36,7 @@ import { componentNames } from "../SauceSummary/index.ts";
 import { toast } from "../Toast/index.ts";
 import styles from "./Bowl.module.css";
 import { PickPopover, SaucePopover } from "./BowlPopover.tsx";
-import { floorItems, wedgeItems, type BowlItem } from "./items.ts";
+import { floorItems, spotItems, type BowlItem } from "./items.ts";
 import { useBowlMotion } from "./useBowlMotion.ts";
 import { useLeaving } from "./useLeaving.ts";
 
@@ -54,8 +50,6 @@ export type BowlComponentProps = BowlProps & {
    */
   selection?: BowlSelection;
 };
-
-const BADGE_INSET = 40;
 
 function label(bowl: BowlData, names: Map<string, string>, sauces: string[]): string {
   const parts = [...bowl.base, ...bowl.protein, ...bowl.veg].map((p) => {
@@ -101,17 +95,17 @@ export function Bowl(p: BowlComponentProps) {
   const [anchorBox, setAnchorBox] = useState<{ key: string; style: CSSProperties } | null>(null);
 
   const floors = useMemo(() => floorItems(p.bowl), [p.bowl]);
-  const wedges = useMemo(() => wedgeItems(p.bowl), [p.bowl]);
-  const items = useMemo<BowlItem[]>(() => [...floors, ...wedges], [floors, wedges]);
+  const spots = useMemo(() => spotItems(p.bowl), [p.bowl]);
+  const items = useMemo<BowlItem[]>(() => [...floors, ...spots], [floors, spots]);
   const leaving = useLeaving(items);
   const filtered = new Set(p.filteredIds);
   const collapsed = p.zone === "scrolled";
 
-  // Proteins come first among the wedges, so W18 opens on its protein.
-  const sel = useSelection(p.selection, (wedges[0] ?? floors[0])?.key ?? null);
+  // Proteins come first among the spots, so W18 opens on its protein.
+  const sel = useSelection(p.selection, (spots[0] ?? floors[0])?.key ?? null);
   const selected = sel.open ? sel.key : null;
 
-  useBowlMotion({ scope: svg, items, wedges, live: p.live, rejection: p.rejection });
+  useBowlMotion({ scope: svg, items, spots, live: p.live, rejection: p.rejection });
 
   // Popover anchors to an HTML box laid over the selected part, since the primitive takes an
   // HTML anchor and the part is SVG.
@@ -199,49 +193,47 @@ export function Bowl(p: BowlComponentProps) {
     if (i.kind === "floor") {
       return (
         <g key={key} data-layer={`floor-${String(i.index)}`} {...common}>
-          <FloorPile clipId={clipId(i, gone)} half={i.half} portion={i.portion} art={i.art} />
-          <Pieces prefix={uid} art={i.art} placements={i.placements} />
+          <Base clipId={clipId(i, gone)} half={i.half} art={i.art} />
           <path d={floorPath(i.half)} className={styles["outline"]} data-part="outline" />
         </g>
       );
     }
-    const badge = polarXY(wedgeMid(i.wedge), i.wedge.r1 - BADGE_INSET);
+    const badge = badgePoint(i.spot);
     return (
       <g key={key} data-layer={`wedge-${String(i.index)}`} {...common}>
-        <WedgePile clipId={clipId(i, gone)} wedge={i.wedge} portion={i.portion} art={i.art} />
-        <Pieces prefix={uid} art={i.art} placements={i.placements} />
-        <path
-          d={wedgePath(i.wedge)}
-          fillRule="evenodd"
-          className={styles["outline"]}
-          data-part="outline"
-        />
-        {isFiltered && (
-          <>
-            <circle
-              cx={badge.x}
-              cy={badge.y}
-              r={30}
-              className={styles["badge"]}
-              data-testid={`bowl-badge-${i.id}`}
-            />
-            <text
-              x={badge.x}
-              y={badge.y}
-              fontSize={44}
-              className={styles["badgeText"]}
-              aria-hidden="true"
-            >
-              !
-            </text>
-          </>
-        )}
+        <Topping
+          prefix={uid}
+          clipId={clipId(i, gone)}
+          spot={i.spot}
+          portion={i.portion}
+          art={i.art}
+          outlineClass={styles["outline"]}
+        >
+          {isFiltered && (
+            <>
+              <circle
+                cx={badge.x}
+                cy={badge.y}
+                r={30}
+                className={styles["badge"]}
+                data-testid={`bowl-badge-${i.id}`}
+              />
+              <text
+                x={badge.x}
+                y={badge.y}
+                fontSize={44}
+                className={styles["badgeText"]}
+                aria-hidden="true"
+              >
+                !
+              </text>
+            </>
+          )}
+        </Topping>
       </g>
     );
   };
 
-  const all = [...items, ...leaving];
-  const withAtlas = new Map(all.filter((i) => i.art.pieces).map((i) => [i.id, i.art]));
   const dollops = p.live.sauces.filter((s) => s.style === "dollop").length;
   const glossId = `${uid}-gloss`;
 
@@ -267,31 +259,15 @@ export function Bowl(p: BowlComponentProps) {
       >
         <defs>
           <DollopGloss id={glossId} />
-          {[...withAtlas.values()].map((art) => (
-            <PieceSymbols key={art.id} prefix={uid} art={art} />
-          ))}
-          {items.map((i) => (
-            <g key={i.key}>
-              {i.kind === "wedge"
-                ? wedgeClip(clipId(i, false), i.wedge)
-                : floorClip(clipId(i, false), i.half)}
-            </g>
-          ))}
-          {leaving.map((i) => (
-            <g key={i.key}>
-              {i.kind === "wedge"
-                ? wedgeClip(clipId(i, true), i.wedge)
-                : floorClip(clipId(i, true), i.half)}
-            </g>
-          ))}
+          <PortionShadows prefix={uid} />
         </defs>
         <Surface art={getArt("linen")} />
         <g data-part="stage">
           <BowlPhoto art={getArt("bowl")} clipId={`${uid}-rim`} />
           {floors.map((i) => renderItem(i, false))}
           {leaving.filter((i) => i.kind === "floor").map((i) => renderItem(i, true))}
-          {wedges.map((i) => renderItem(i, false))}
-          {leaving.filter((i) => i.kind === "wedge").map((i) => renderItem(i, true))}
+          {spots.map((i) => renderItem(i, false))}
+          {leaving.filter((i) => i.kind === "spot").map((i) => renderItem(i, true))}
           {p.live.sauces.slice(0, 2).map((s, i) => {
             const key = `sauce:${String(i)}`;
             return (

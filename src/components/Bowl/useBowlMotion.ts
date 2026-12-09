@@ -1,12 +1,13 @@
 // The bowl's motion wiring (spec, Animation choreography, Cards and portions, Motion vocabulary):
-// C7 entrances for new picks and sauces (after their images decode), the wedge reflow, the pile
-// tween on a portion change, and the wobble when a step is full. Transform and opacity only.
+// C7 entrances for new picks and sauces (after their images decode), the spot reflow (a new
+// topping is set down as the others finish gliding), the portion tween on a portion change, and
+// the wobble and portion flash when a step is full. Transform and opacity only.
 // Sauce layers only ever get the C7 sauce entrance, so a goo filter applied after it (T25) is never
 // animated by the bowl. Under reduced motion, layout and portion changes snap.
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { useRef, type RefObject } from "react";
-import { wedgeCentroid, floorCentroid } from "../../art/layers.tsx";
+import { fmt, poseTransform } from "../../art/geometry.ts";
 import { pileScale } from "../../art/placement.ts";
 import type { ManifestEntry } from "../../art/types.ts";
 import type { Portion } from "../../contracts/domain.ts";
@@ -14,14 +15,17 @@ import { ENTRANCES, SAUCE_ENTRANCE, hold, play, release } from "../../motion/reg
 import { startSteam } from "../../motion/steam.ts";
 import type { MotionKey } from "../../motion/types.ts";
 import type { LiveBowl, Rejection } from "../../state/types.ts";
-import { MOTION } from "../../styles/tokens.ts";
 import { reducedMotion } from "../Scrim/index.ts";
-import type { BowlItem, WedgeItem } from "./items.ts";
+import type { BowlItem, SpotItem } from "./items.ts";
 import { reflowPlan } from "./reflow.ts";
 
 gsap.registerPlugin(useGSAP);
 
-const FLIP_SECONDS = MOTION.flip / 1000;
+// Guide section 6, Reflow: the others glide to their new spots over 300 ms.
+const FLIP_SECONDS = 0.3;
+// Guide section 6: portion change about 250 ms, limit wobble 360 ms.
+const PORTION_SECONDS = 0.25;
+const WOBBLE_SECONDS = 0.36;
 // The spec's wait before a pick plays with whatever has decoded (Ingredient art).
 const DECODE_WAIT_MS = 300;
 
@@ -32,11 +36,11 @@ function decodeOne(src: string): Promise<void> {
   return typeof img.decode === "function" ? img.decode().catch(() => undefined) : Promise.resolve();
 }
 
-/** Decodes the pile and atlas before an entrance, but never waits longer than 300 ms. */
+/** Decodes the portion or base image before an entrance, but never waits longer than 300 ms. */
 export function decodeArt(art: ManifestEntry): Promise<void> {
-  const srcs = [(art.pile ?? art.hero).src, ...(art.pieces ? [art.pieces.atlas.src] : [])];
+  const src = (art.portion ?? art.base ?? art.hero).src;
   const wait = new Promise<void>((resolve) => setTimeout(resolve, DECODE_WAIT_MS));
-  return Promise.race([Promise.all(srcs.map(decodeOne)).then(() => undefined), wait]);
+  return Promise.race([decodeOne(src), wait]);
 }
 
 function layerOf(root: Element, key: string): SVGGElement | null {
@@ -45,15 +49,51 @@ function layerOf(root: Element, key: string): SVGGElement | null {
 
 type Seen = {
   items: Map<string, BowlItem>;
-  wedges: WedgeItem[];
+  spots: SpotItem[];
   sauces: string[];
   rejectionAt: number | null;
 };
 
+/**
+ * Tweens a spot's or pose's transform by writing the same attribute the static bowl renders, from
+ * plain numbers. GSAP's own SVG transforms would reparse the `rotate() scale()` React wrote and
+ * carry a translation through each origin change, leaving a portion off its spot after a quick
+ * repick (rapid-taps.spec.ts); at progress 1 this writes exactly the static string.
+ */
+function tweenAttr<T extends Record<string, number>>(
+  el: Element,
+  from: T,
+  to: T,
+  write: (v: T) => string,
+  vars: { duration: number; ease: string },
+): gsap.core.Tween {
+  const v = { ...from };
+  el.setAttribute("transform", write(v));
+  return gsap.fromTo(
+    v,
+    { ...from },
+    { ...to, ...vars, onUpdate: () => { el.setAttribute("transform", write(v)); } },
+  );
+}
+
+const at = (v: { x: number; y: number }) => `translate(${fmt(v.x)} ${fmt(v.y)})`;
+const turned = (v: { r: number; s: number }) => poseTransform(v.r, v.s);
+
+// Each bowl's latest reflow. A new topping's entrance waits for it to end (guide, Reflow), so the
+// newcomer sets down into a ring that has already made room. Kept outside React: it is motion
+// state, never read while rendering.
+const reflows = new WeakMap<Element, gsap.core.Timeline>();
+
+/** Seconds left in the bowl's running reflow; 0 when none runs (or finishAll ended it). */
+function reflowLeft(root: Element | null): number {
+  const tl = root ? reflows.get(root) : undefined;
+  return tl?.isActive() ? tl.duration() - tl.time() : 0;
+}
+
 export function useBowlMotion(a: {
   scope: RefObject<SVGSVGElement | null>;
   items: BowlItem[];
-  wedges: WedgeItem[];
+  spots: SpotItem[];
   live: LiveBowl;
   rejection: Rejection | null;
 }): void {
@@ -85,9 +125,11 @@ export function useBowlMotion(a: {
         itemId: item.id,
         form: item.form,
         portion: item.portion,
-        placements: item.placements,
+        spot: item.kind === "spot" ? item.spot : null,
         reduced,
       });
+      const wait = reduced ? 0 : reflowLeft(a.scope.current);
+      if (wait > 0) tl.delay(wait);
       play(item.key satisfies MotionKey, tl);
     });
     if (reducedMotion()) start();
@@ -100,7 +142,7 @@ export function useBowlMotion(a: {
       const prev = seen.current;
       seen.current = {
         items: new Map(a.items.map((i) => [i.key, i])),
-        wedges: a.wedges,
+        spots: a.spots,
         sauces: sauceSig,
         rejectionAt: a.rejection?.at ?? null,
       };
@@ -120,38 +162,30 @@ export function useBowlMotion(a: {
 
       if (!reduced) {
         const tl = gsap.timeline();
-        for (const move of reflowPlan(prev.wedges, a.wedges)) {
+        const ease = "power2.out";
+        for (const move of reflowPlan(prev.spots, a.spots)) {
           const layer = layerOf(root, move.key);
-          if (!layer) continue;
-          const pile = layer.querySelector('[data-part="pile"]');
-          if (pile) {
-            tl.fromTo(
-              pile,
-              { rotation: move.pileFromDeg, svgOrigin: "500 500" },
-              { rotation: 0, svgOrigin: "500 500", duration: FLIP_SECONDS, ease: "power2.out" },
-              0,
-            );
-          }
-          const pieces = layer.querySelectorAll('[data-part="piece"]');
-          move.pieces.forEach(({ from, to }, i) => {
-            const el = pieces[i];
-            if (!el) return;
-            tl.fromTo(
-              el,
-              { x: from.x, y: from.y, rotation: from.rot, svgOrigin: "0 0" },
-              {
-                x: to.x,
-                y: to.y,
-                rotation: to.rot,
-                svgOrigin: "0 0",
-                duration: FLIP_SECONDS,
-                ease: "power2.out",
-              },
-              0,
-            );
-          });
+          const spot = layer?.querySelector('[data-part="spot"]');
+          const pose = layer?.querySelector('[data-part="pose"]');
+          if (!spot || !pose) continue;
+          const flip = { duration: FLIP_SECONDS, ease };
+          tl.add(tweenAttr(spot, { x: move.from.x, y: move.from.y }, move.to, at, flip), 0);
+          const scale = pileScale(prev.items.get(move.key)?.portion ?? "regular");
+          tl.add(
+            tweenAttr(
+              pose,
+              { r: move.fromRot, s: scale * move.fromSize },
+              { r: move.toRot, s: scale },
+              turned,
+              flip,
+            ),
+            0,
+          );
         }
-        if (tl.getChildren().length) play("bowl:reflow", tl);
+        if (tl.getChildren().length) {
+          reflows.set(root, tl);
+          play("bowl:reflow", tl);
+        }
       }
 
       sauceSig.forEach((sig, i) => {
@@ -174,32 +208,52 @@ export function useBowlMotion(a: {
         !reduced
       ) {
         const stage = root.querySelector('[data-part="stage"]');
+        const full = r.target.step;
+        // The full step's portions flash once (spec, Goal 15: the veg portions on a 5th veg).
+        const flash = a.items
+          .filter((i) => i.kind === "spot" && i.step === full)
+          .map((i) => layerOf(root, i.key)?.querySelector('[data-part="lift"]'))
+          .filter((el): el is Element => el != null);
+        const tl = gsap.timeline();
         if (stage) {
-          play(
-            "bowl:wobble",
-            gsap.timeline().to(stage, {
-              keyframes: [{ rotation: -3 }, { rotation: 3 }, { rotation: -2 }, { rotation: 0 }],
+          tl.to(
+            stage,
+            {
+              keyframes: [{ rotation: -4 }, { rotation: 4 }, { rotation: -2 }, { rotation: 0 }],
               svgOrigin: "500 500",
-              duration: 0.4,
-            }),
+              smoothOrigin: false,
+              duration: WOBBLE_SECONDS,
+            },
+            0,
           );
         }
+        if (flash.length) {
+          tl.to(
+            flash,
+            {
+              keyframes: [{ opacity: 0.45 }, { opacity: 1 }],
+              duration: WOBBLE_SECONDS,
+              ease: "power1.inOut",
+            },
+            0,
+          );
+        }
+        if (tl.getChildren().length) play("bowl:wobble", tl);
       }
     },
     { scope: a.scope, dependencies: [itemSig, sauceSig.join("|"), a.rejection?.at] },
   );
 }
 
-// The pile's outer group grows from the old scale to the new one; the scaled group underneath
-// already holds the new scale, so the tween ends at identity.
+// The pose grows from the old Portion scale to the new one; its transform already holds the new
+// scale, so the tween ends where the static bowl draws it.
 function tweenPortion(root: Element, item: BowlItem, from: Portion): void {
-  const pile = layerOf(root, item.key)?.querySelector('[data-part="pile"]');
-  if (!pile) return;
-  const c = item.kind === "wedge" ? wedgeCentroid(item.wedge) : floorCentroid(item.half);
-  const origin = `${String(c.x)} ${String(c.y)}`;
-  gsap.fromTo(
-    pile,
-    { scale: pileScale(from) / pileScale(item.portion), svgOrigin: origin },
-    { scale: 1, svgOrigin: origin, duration: FLIP_SECONDS, ease: "power2.out" },
-  );
+  if (item.kind !== "spot") return;
+  const pose = layerOf(root, item.key)?.querySelector('[data-part="pose"]');
+  if (!pose) return;
+  const r = item.spot.rot;
+  tweenAttr(pose, { r, s: pileScale(from) }, { r, s: pileScale(item.portion) }, turned, {
+    duration: PORTION_SECONDS,
+    ease: "power2.out",
+  });
 }

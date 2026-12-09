@@ -5,8 +5,8 @@ import { tapCard } from "./support/cards.ts";
 
 // T30d, Review Focus 1: rapid or interrupting input during motion. Picking, unpicking and repicking
 // inside one entrance, or tapping Next or a tab mid-entrance or mid-replay, must leave one layer per
-// pick, no orphan piece nodes, and the bowl in its `finishAll()` state: every pick layer, pile and
-// piece fully opaque and where a bowl drawn without motion puts it, with nothing still moving.
+// pick, no orphan portion nodes, and the bowl in its `finishAll()` state: every pick layer, base and
+// portion fully opaque and where a bowl drawn without motion puts it, with nothing still moving.
 // Full motion for real: the pages run on `/build` and `/s/:code` (never the fixture route, which
 // forces reduced motion) with the reduced-motion media query off. Playwright's fake clock is
 // installed before load, so GSAP's ticker, the 300 ms decode cap and the animation frames all step
@@ -27,8 +27,8 @@ type Layer = {
   parts: Part[];
 };
 
-// Every pick and sauce layer in the bowl, with the computed opacity of the layer and of each pile,
-// piece and sauce part, and each part's box in units of the bowl's width, so two bowls drawn at
+// Every pick and sauce layer in the bowl, with the computed opacity of the layer and of each base,
+// shadow lift and portion (the groups motion moves), and each part's box in units of the bowl's width, so two bowls drawn at
 // different sizes compare. The steam layer is left out: its idle loop never finishes by design.
 const SNAPSHOT = `(() => {
   const svg = document.querySelector('[data-testid="bowl-stage"] > svg');
@@ -42,7 +42,7 @@ const SNAPSHOT = `(() => {
     item: g.getAttribute("data-item") || "",
     leaving: g.getAttribute("data-leaving") === "true",
     op: op(g),
-    parts: [...g.querySelectorAll('[data-part="pile"], [data-part="piece"]')].map((p) => {
+    parts: [...g.querySelectorAll('[data-part="base"], [data-part="lift"], [data-part="portion"]')].map((p) => {
       const b = p.getBoundingClientRect();
       return {
         part: p.getAttribute("data-part"),
@@ -62,7 +62,7 @@ async function snapshot(page: Page): Promise<Layer[]> {
   return s ?? [];
 }
 
-const pieces = (s: Layer[]) => s.flatMap((l) => l.parts.filter((p) => p.part === "piece"));
+const portions = (s: Layer[]) => s.flatMap((l) => l.parts.filter((p) => p.part === "portion"));
 
 /** Asserts the bowl is in its finished state, with each pick drawn once. */
 function expectFinished(s: Layer[], picks: string[]): void {
@@ -103,7 +103,9 @@ function expectSameBowl(actual: Layer[], expected: Layer[]): void {
   const a = byKey(actual);
   const e = byKey(expected);
   expect([...a.keys()].toSorted()).toEqual([...e.keys()].toSorted());
-  expect(pieces(actual).length, "no orphan or missing piece nodes").toBe(pieces(expected).length);
+  expect(portions(actual).length, "no orphan or missing portion nodes").toBe(
+    portions(expected).length,
+  );
   for (const [key, want] of e) {
     const got = a.get(key);
     expect(got?.parts.length, `${key} part count`).toBe(want.parts.length);
@@ -163,10 +165,10 @@ const CLOCK_START = Date.UTC(2026, 11, 4);
 
 // The page loads over the real network while the fake clock moves only when a test says, so two
 // races are closed here by waiting on the page instead of on time:
-// - A pile photo's dominant-color fallback (Review Focus 5, PILE_FALLBACK_MS in src/art/layers.tsx)
-//   is a 300 ms timer on the fake clock. Jumping past it before the photo's load event arrives
-//   swaps that pile's shadow for its fallback color with no offset, so the pile's box no longer
-//   matches the reference bowl. Time moves only once every pile photo has loaded or failed.
+// - A portion or base photo's dominant-color fallback (Review Focus 5, PILE_FALLBACK_MS in
+//   src/art/layers.tsx) is a 300 ms timer on the fake clock. Jumping past it before the photo's load
+//   event arrives shows the fallback shape, so the two bowls would not paint alike. Time moves only
+//   once every photo has loaded or failed.
 // - The Reveal warms the image cards in idle time after its intro (src/share/index.ts), fetching
 //   each photo once. Leaving the page while one of those fetches runs makes WebKit log a console
 //   error ("... due to access control checks."), so the reference waits for the page's fetches to finish.
@@ -193,21 +195,21 @@ const TRACK_LOADS = `
   };
 `;
 
-const PHOTOS_PENDING = `[...document.querySelectorAll('[data-part="pile-image"]')]
+const PHOTOS_PENDING = `[...document.querySelectorAll('[data-part="portion-image"], [data-part="base-image"]')]
   .filter((el) => window.__photos.get(el) !== el.getAttribute("href")).length`;
 
 // Under the 300 ms fallback, so a photo mounted partway through a long run is waited for too.
 const PHOTO_GATE_MS = 200;
 
 /**
- * Advances the paused fake clock, at most PHOTO_GATE_MS at a time, each step once the pile photos
+ * Advances the paused fake clock, at most PHOTO_GATE_MS at a time, each step once the bowl photos
  * have loaded. Polled from the test, since the page's own timers and animation frames are the fake
  * ones.
  */
 async function runFor(page: Page, ms: number): Promise<void> {
   for (let left = ms; left > 0; left -= PHOTO_GATE_MS) {
     await expect
-      .poll(() => page.evaluate<number>(PHOTOS_PENDING), { message: "pile photos loaded" })
+      .poll(() => page.evaluate<number>(PHOTOS_PENDING), { message: "bowl photos loaded" })
       .toBe(0);
     await page.clock.runFor(Math.min(left, PHOTO_GATE_MS));
   }

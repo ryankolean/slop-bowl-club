@@ -20,14 +20,14 @@ const SLOW_DECODE = `
   };
 `;
 
-// Per frame, before paint: the live chicken thigh layer's opacity and the highest opacity of its
-// pile and pieces. Full opacity on both is its end state.
+// Per frame, before paint: the live chicken thigh layer's opacity and the opacity of its portion
+// group (the entrance target). Full opacity on both is its end state.
 const SAMPLE = `
   window.__samples = [];
   const tick = () => {
     const g = document.querySelector('[data-item="chicken-thigh"]:not([data-leaving="true"])');
     const op = (el) => Number(getComputedStyle(el).opacity);
-    const parts = g ? [...g.querySelectorAll('[data-part="pile"], [data-part="piece"]')] : [];
+    const parts = g ? [...g.querySelectorAll('[data-part="portion"]')] : [];
     window.__samples.push({
       decoding: window.__decoding > 0,
       present: !!g,

@@ -149,8 +149,8 @@ export async function checkActionBar(page: Page): Promise<string[]> {
 }
 
 export async function checkBowlSvgBudget(page: Page): Promise<string[]> {
-  // Counts rendered nodes only: <defs> holds one shared <symbol> per atlas frame that the
-  // pieces reference with <use>, and the T19 spike measured the rendered count as the cost.
+  // Counts rendered nodes only: <defs> holds the shared portion shadows and the gloss, and the T19
+  // spike measured the rendered count as the cost.
   const count = await page.evaluate<number>(
     `(() => { const b = document.querySelector('[data-testid="bowl"]');
       if (!b) return 0;

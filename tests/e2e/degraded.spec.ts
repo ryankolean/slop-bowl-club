@@ -19,8 +19,8 @@ const BOWL: Bowl = {
 };
 const CODE = encode(BOWL);
 const BROCCOLI = "**/broccoli*.webp";
-const PILE = '[data-item="broccoli"] [data-part="pile-image"]';
-const SHADOW = '[data-item="broccoli"] [data-part="shadow"]';
+const PILE = '[data-item="broccoli"] [data-part="portion-image"]';
+const FALLBACK = '[data-item="broccoli"] [data-part="fallback"]';
 
 const NO_WEB_SHARE = `
   delete Navigator.prototype.share;
@@ -50,11 +50,11 @@ test("a photo that 404s shows its color, and the bowl still builds", async ({ pa
   await openReveal(page);
   const pile = page.locator(PILE);
   await expect(pile).toHaveAttribute("data-fallback", "true");
-  // The pile's own shadow path takes the kit's color at full strength; the photo's href is left
+  // The portion's fallback disc, already drawn, shows the kit's color; the photo's href is left
   // alone, so no new image paints (the landing hero's LCP rule) and nothing downloads twice.
-  const shadow = page.locator(SHADOW);
-  await expect(shadow).toHaveAttribute("opacity", "1");
-  await expect(shadow).not.toHaveAttribute("fill", COLOR.ink);
+  const fallback = page.locator(FALLBACK);
+  await expect(fallback).toHaveAttribute("opacity", "1");
+  await expect(fallback).not.toHaveAttribute("fill", COLOR.ink);
   await expect(pile).toHaveAttribute("href", /broccoli.*\.webp$/);
 
   // Back in the builder, the broken card shows its color tile and still toggles.
@@ -80,13 +80,12 @@ test("a photo slower than 300 ms shows its color first, then the photo", async (
   });
   await openReveal(page);
   const pile = page.locator(PILE);
-  const shadow = page.locator(SHADOW);
+  const fallback = page.locator(FALLBACK);
   await expect(pile).toHaveAttribute("data-fallback", "true");
-  await expect(shadow).toHaveAttribute("opacity", "1");
+  await expect(fallback).toHaveAttribute("opacity", "1");
   await expect(pile).not.toHaveAttribute("data-fallback", "true", { timeout: 10_000 });
-  // The photo arrived: the shadow is a soft ink shadow again.
-  await expect(shadow).toHaveAttribute("fill", COLOR.ink);
-  await expect(shadow).not.toHaveAttribute("opacity", "1");
+  // The photo arrived: the fallback disc is hidden again.
+  await expect(fallback).toHaveAttribute("opacity", "0");
   await expect(pile).toHaveAttribute("href", /broccoli.*\.webp$/);
   expect(errors).toEqual([]);
 });

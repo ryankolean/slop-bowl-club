@@ -46,7 +46,7 @@ for (const { id, visible } of FIXTURES) {
   }
 }
 
-test("w18 popover changes the portion, which rescales the pile", async ({ page }) => {
+test("w18 popover changes the portion, which rescales the portion", async ({ page }) => {
   const errors = trackErrors(page);
   await openFixture(page, "w18");
   const popover = page.getByTestId("popover-bowl");
@@ -57,10 +57,17 @@ test("w18 popover changes the portion, which rescales the pile", async ({ page }
   await popover.getByRole("radio", { name: "Light" }).click();
   const wedge = page.locator('[data-layer="wedge-0"]');
   await expect(wedge).toHaveAttribute("data-portion", "light");
-  await expect(wedge.locator('[data-part="pile-scale"]')).toHaveAttribute(
-    "transform",
-    /^matrix\(0\.7 /,
-  );
+  // The pose holds the turn and the Portion scale; GSAP may write it back as a matrix.
+  const pose = wedge.locator('[data-part="pose"]');
+  await expect
+    .poll(async () => {
+      const t = (await pose.getAttribute("transform")) ?? "";
+      const scale = /scale\(([\d.]+)\)/.exec(t);
+      if (scale) return Number(scale[1]);
+      const m = /matrix\(([-\d.e]+)[ ,]+([-\d.e]+)/.exec(t);
+      return m ? Math.round(Math.hypot(Number(m[1]), Number(m[2])) * 100) / 100 : null;
+    })
+    .toBe(0.7);
   await page.keyboard.press("Escape");
   await expect(popover).toBeHidden();
   await expect(wedge).toBeFocused();

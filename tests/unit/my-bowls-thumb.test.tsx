@@ -13,7 +13,7 @@ const first = (step: "base" | "protein" | "veg") =>
   INGREDIENTS.find((i) => i.step === step && !i.retired)?.id ?? "";
 
 describe("bowl thumbnail", () => {
-  it("draws a lone topping as a ring so the base still shows in the middle", () => {
+  it("draws a lone topping as one disc in its spot, off center, so the base still shows", () => {
     const bowl: Bowl = {
       base: [{ id: first("base"), portion: "regular" }],
       protein: [{ id: first("protein"), portion: "regular" }],
@@ -21,14 +21,14 @@ describe("bowl thumbnail", () => {
       sauces: [],
     };
     const { container } = render(<BowlThumb bowl={bowl} sauces={[]} />);
-    const ring = container.querySelector("path[fill-rule='evenodd']");
-    expect(ring).toBeTruthy();
-    expect(ring?.getAttribute("d")?.match(/M/g)).toHaveLength(2);
-    // Floor, rim and one ring.
+    // Rim, floor and one portion disc at the top right of the ring.
     expect(container.querySelectorAll("circle, path")).toHaveLength(3);
+    const disc = container.querySelectorAll("circle")[2];
+    expect(Number(disc?.getAttribute("cx"))).toBeGreaterThan(500);
+    expect(Number(disc?.getAttribute("cy"))).toBeLessThan(500);
   });
 
-  it("draws one wedge per topping and a stroke per sauce", () => {
+  it("draws one disc per topping and a stroke per sauce", () => {
     const veg = INGREDIENTS.filter((i) => i.step === "veg" && !i.retired).slice(0, 3);
     const bowl: Bowl = {
       base: [{ id: first("base"), portion: "regular" }],
@@ -38,7 +38,8 @@ describe("bowl thumbnail", () => {
     };
     const sauce = { name: "x", presetId: null, color: "#aa3300", style: "drizzle" as const };
     const { container } = render(<BowlThumb bowl={bowl} sauces={[sauce]} />);
-    expect(container.querySelectorAll("path[fill-rule='evenodd']")).toHaveLength(4);
+    // Rim, floor and four portion discs.
+    expect(container.querySelectorAll("circle")).toHaveLength(6);
     expect(container.querySelectorAll("path[stroke='#aa3300']")).toHaveLength(1);
   });
 

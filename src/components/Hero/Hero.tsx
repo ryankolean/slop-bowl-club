@@ -1,20 +1,11 @@
 // The landing hero (spec, Goals 10; W01, D03): an archetype bowl that builds itself with the master
 // replay, about 3 s, after first paint. The headline and buttons are the LCP element, so the bowl
-// stays hidden until its photos have loaded, takes one tiny, faint "seed" paint, and only then
+// stays hidden until its images have loaded, takes one tiny, faint "seed" paint, and only then
 // fades in at full size (see the effect). Skip, or a tap on empty space (the landing calls `finish`), jumps to the end. Under reduced motion
 // it fades in already finished. The bowl is decorative: no part of it is a button.
 import { useGSAP } from "@gsap/react";
 import { useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
-import {
-  BowlPhoto,
-  FloorPile,
-  PieceSymbols,
-  Pieces,
-  Steam,
-  WedgePile,
-  floorClip,
-  wedgeClip,
-} from "../../art/layers.tsx";
+import { Base, BowlPhoto, PortionShadows, Steam, Topping } from "../../art/layers.tsx";
 import { getArt } from "../../art/placement.ts";
 import { DollopGloss, SauceStrokes } from "../../art/sauce.tsx";
 import { BOWL } from "../../art/types.ts";
@@ -24,7 +15,7 @@ import { gsap } from "../../motion/gsap.ts";
 import { prefersReducedMotion } from "../../motion/reduced.ts";
 import { buildReplay } from "../../motion/replay.ts";
 import { REDUCED_FADE_SECONDS, type Timeline } from "../../motion/types.ts";
-import { floorItems, wedgeItems, type BowlItem } from "../Bowl/index.ts";
+import { floorItems, spotItems, type BowlItem } from "../Bowl/index.ts";
 import styles from "./Hero.module.css";
 
 gsap.registerPlugin(useGSAP);
@@ -67,9 +58,8 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
   const [reduced] = useState(prefersReducedMotion);
 
   const floors = useMemo(() => floorItems(bowl), [bowl]);
-  const wedges = useMemo(() => wedgeItems(bowl), [bowl]);
+  const spots = useMemo(() => spotItems(bowl), [bowl]);
   const sauces = useMemo(() => liveBowl(bowl).sauces.slice(0, 2), [bowl]);
-  const items = useMemo<BowlItem[]>(() => [...floors, ...wedges], [floors, wedges]);
 
   const finish = () => {
     const m = motion.current;
@@ -156,7 +146,6 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
     { scope: root },
   );
 
-  const withAtlas = new Map(items.filter((i) => i.art.pieces).map((i) => [i.id, i.art]));
   const dollops = sauces.filter((s) => s.style === "dollop").length;
   const glossId = `${uid}-gloss`;
   const clipId = (i: BowlItem) => `${uid}-clip-${i.key.replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -180,14 +169,7 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
         >
           <defs>
             <DollopGloss id={glossId} />
-            {[...withAtlas.values()].map((art) => (
-              <PieceSymbols key={art.id} prefix={uid} art={art} />
-            ))}
-            {items.map((i) => (
-              <g key={i.key}>
-                {i.kind === "wedge" ? wedgeClip(clipId(i), i.wedge) : floorClip(clipId(i), i.half)}
-              </g>
-            ))}
+            <PortionShadows prefix={uid} />
           </defs>
           <BowlPhoto art={getArt("bowl")} clipId={`${uid}-rim`} />
           {floors.map((i) => (
@@ -197,19 +179,23 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
               data-item={i.id}
               data-portion={i.portion}
             >
-              <FloorPile clipId={clipId(i)} half={i.half} portion={i.portion} art={i.art} />
-              <Pieces prefix={uid} art={i.art} placements={i.placements} />
+              <Base clipId={clipId(i)} half={i.half} art={i.art} />
             </g>
           ))}
-          {wedges.map((i) => (
+          {spots.map((i) => (
             <g
               key={i.key}
               data-layer={`wedge-${String(i.index)}`}
               data-item={i.id}
               data-portion={i.portion}
             >
-              <WedgePile clipId={clipId(i)} wedge={i.wedge} portion={i.portion} art={i.art} />
-              <Pieces prefix={uid} art={i.art} placements={i.placements} />
+              <Topping
+                prefix={uid}
+                clipId={clipId(i)}
+                spot={i.spot}
+                portion={i.portion}
+                art={i.art}
+              />
             </g>
           ))}
           {sauces.map((s, i) => (

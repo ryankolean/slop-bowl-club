@@ -1,41 +1,38 @@
 // Contract C6 (docs/factory/contracts.md): art manifest, kit sidecars and bowl geometry.
-import type { ArtEntry, Img } from "../contracts/domain.ts";
+import type { ArtEntry } from "../contracts/domain.ts";
 
 // Shared art that is not an ingredient or a sauce component. `cup` and `bottle` are vector
 // stubs until T44d.
 export const SHARED_ART_IDS = ["bowl", "linen", "cup", "bottle"] as const;
 export type SharedArtId = (typeof SHARED_ART_IDS)[number];
 
-// Bowl coordinate system: SVG viewBox "0 0 1000 1000". Wedges sit between r0 and r1.
+// Bowl coordinate system: SVG viewBox "0 0 1000 1000". The base fills the rim; toppings sit on a
+// ring over it.
 export const BOWL = {
   size: 1000,
   cx: 500,
   cy: 500,
   rim: 470,
   floor: 400,
-  r0: 150,
-  r1: 400,
 } as const;
 
-// A piece's `scale` multiplies this many viewBox units on the frame's long edge.
-export const PIECE_BASE = 90;
+// The brand guide's ring (section 7, Plating), on its 200-unit bowl, whose bowl art spans 196
+// units: `unit` maps one of those onto this viewBox. `size` is a portion's long edge and `radius`
+// the ring radius, both by topping count 1 to 6. The first spot is 60 degrees above three
+// o'clock, which is 30 degrees clockwise from 12.
+export const RING = {
+  unit: BOWL.rim / 98,
+  size: [96, 90, 82, 76, 70, 66],
+  radius: [36, 42, 46, 50, 52, 54],
+  firstDeg: 30,
+} as const;
+export const MAX_SPOTS = 6;
 
-// Angles in radians, 0 at 12 o'clock, increasing clockwise.
-export type Wedge = { index: number; start: number; end: number; r0: number; r1: number };
+// One topping's spot: center in viewBox units, `rot` in degrees (the portion turns to follow the
+// rim), `size` the portion's long edge in viewBox units at Regular.
+export type Spot = { index: number; x: number; y: number; rot: number; size: number };
 export type FloorHalf = "full" | "left" | "right";
-export type PlacementArea = Wedge | "floor-full" | "floor-left" | "floor-right";
-// Piece center in viewBox units; `rot` in degrees.
-export type PiecePlacement = { frame: number; x: number; y: number; rot: number; scale: number };
-
-// The bowl renderer (layers.tsx, export/svg.ts, components/Bowl, Hero) still draws the
-// pre-brand-guide shape: a `pile` image per wedge and an optional `pieces` atlas. Until T56
-// rebuilds plating, build-manifest.mjs bridges a kit's `portion` into `pile` and never sets
-// `pieces`; T56 deletes `LegacyPlating` with the code that reads it.
-export type LegacyPlating = {
-  pile?: Img;
-  pieces?: { atlas: Img; frames: [number, number, number, number][] };
-};
-export type ManifestEntry = ArtEntry & LegacyPlating & { placeholder: boolean };
+export type ManifestEntry = ArtEntry & { placeholder: boolean };
 export type Manifest = Readonly<Record<string, ManifestEntry>>;
 
 // `src/art/kits/<id>/kit.json`: ArtEntry without `src` paths (the build fills them from the

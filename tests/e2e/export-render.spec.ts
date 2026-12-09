@@ -28,7 +28,7 @@ const GEOMETRY = `window.__exportGeometry = (root) => {
   for (const layer of root.querySelectorAll("[data-layer]")) {
     if (layer.getAttribute("data-leaving") === "true") continue;
     const parts = [];
-    const sel = '[data-part="pile-scale"], [data-part="pile-image"], [data-part="piece"], [data-part="color"]';
+    const sel = '[data-part="pose"], [data-part="base-image"], [data-part="portion-image"], [data-part="color"]';
     for (const el of layer.querySelectorAll(sel)) {
       const m = inv.multiply(el.getScreenCTM());
       let op = 1;

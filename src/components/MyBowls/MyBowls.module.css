@@ -44,8 +44,8 @@
   stroke-width: 24;
 }
 
-/* Placeholder art shares one dominant color, so a seam keeps each wedge readable. */
-.thumbWedge {
+/* Placeholder art shares one dominant color, so a seam keeps each portion readable. */
+.thumbSpot {
   stroke: var(--c-card);
   stroke-width: 16;
 }
