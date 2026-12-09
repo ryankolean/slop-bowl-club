@@ -1,11 +1,11 @@
 # Slop Bowl Club: design
 
 Date: 2026-11-30
-Status: approved 2026-11-30 (after 4 review rounds: consistency, builder readiness, experience, security/ops). Revised 2026-12-01: ingredient art is photographic (stock and generated photo cutouts) instead of code-drawn SVG; the catalog now has a tagged ingredient list. Revised 2026-12-02 during factory setup: generated `ART_VERSION`, placement seed, generated per-asset credits, JPEG image column.
+Status: approved 2026-11-30 (after 4 review rounds: consistency, builder readiness, experience, security/ops). Revised 2026-12-01: ingredient art is photographic (stock and generated photo cutouts) instead of code-drawn SVG; the catalog now has a tagged ingredient list. Revised 2026-12-02 during factory setup: generated `ART_VERSION`, placement seed, generated per-asset credits, JPEG image column. Revised 2026-12-09 (T56) to the approved brand guide (`docs/brand/brand-guidelines.md`, sections 6 and 7): ingredient art is one generated painted style, and the bowl is plated, one whole portion per topping in its own spot on a ring, instead of wedges of dropped pieces.
 
 ## Intent
 
-A playful "build your slop bowl" website. Slop bowls are the viral TikTok one-bowl meal: a carb base, a protein, vegetables, and a generous sauce. The site turns building one into a toy: every pick animates into a bowl of real-looking food, the sauce is built from its own sub-ingredients, and the finished bowl is shareable on social media. People can publish bowls and rate each other's.
+A playful "build your slop bowl" website. Slop bowls are the viral TikTok one-bowl meal: a carb base, a protein, vegetables, and a generous sauce. The site turns building one into a toy: every pick animates into a bowl of painted, appetizing food, the sauce is built from its own sub-ingredients, and the finished bowl is shareable on social media. People can publish bowls and rate each other's.
 
 Why: a fun, viral-leaning side project. The owner wants to practice frontend development and build polished motion with GSAP, use the site personally for meal prep, then put it in a portfolio. No revenue goal, no accounts.
 
@@ -20,8 +20,8 @@ Success looks like:
 M1 unless marked M2.
 
 1. Four-step builder: Base, Protein, Veggies, Sauce, then a Reveal screen.
-2. Chipotle-style ingredient view: each step shows a grid of ingredient cards, each with its own food photo, name, macros for the selected portion, and allergen tags.
-3. Top-down bowl of photographed food that every pick animates into, choreographed with GSAP. Ingredients must look fresh and appetizing (see Ingredient art).
+2. Chipotle-style ingredient view: each step shows a grid of ingredient cards, each with its own painted food art, name, macros for the selected portion, and allergen tags.
+3. Top-down bowl of painted food that every pick animates into, choreographed with GSAP. Ingredients must look fresh and appetizing (see Ingredient art).
 4. Sauce builder: sauce is composed from components (base, heat, acid, sweet, aromatics). Matching combos are recognized and named ("Spicy mayo"). Presets let a user start from a known sauce and tweak.
 5. Reveal: generated bowl name, recipe with grams, sauce recipe with amounts, full macros, diet badge, allergen tags, and actions (see Reveal).
 6. Share: link that encodes the bowl, image cards (story 1080x1920, square 1080x1080), Web Share API on mobile, per-bowl link previews.
@@ -30,11 +30,11 @@ M1 unless marked M2.
 9. My bowls: finished bowls can be saved to a "My bowls" list in localStorage (name, date, share code) and rebuilt in one tap. No account. An entry whose code no longer decodes shows greyed out with "Can't rebuild this one" and a remove button.
 9a. Persistence: the in-progress bowl is mirrored to sessionStorage, so a reload mid-build restores it; a new tab starts fresh. All storage access goes through a wrapper that falls back to memory when storage throws (private mode).
 10. Landing moment: on first load the hero bowl builds itself (a random archetype, about 3 s, skippable) under the headline, with actions "Build your slop" and "Surprise me". The headline and buttons render first (they are the LCP element); the animation starts after first paint. Under reduced motion the hero shows the finished bowl. A returning visitor with saved bowls also sees "My bowls".
-11. Portions: each base, protein and veg card has Light / Regular / Extra (0.5x / 1x / 1.5x), Chipotle style. Portion changes the pile size in the bowl (piece count and mound scale) and the macros, and is encoded in the share code.
+11. Portions: each base, protein and veg card has Light / Regular / Extra (0.5x / 1x / 1.5x), Chipotle style. Portion scales the one portion in the bowl (Light 0.7, Regular 1, Extra 1.15) and the macros, and is encoded in the share code.
 12. Live protein meter: a bar under the bowl fills with total protein grams as picks are made (tick marks at 20 / 30 / 40 g), with kcal, carbs and fat as small counters beside it. Numbers count up with a GSAP tween.
 13. Full macros: kcal, protein, carbs, fat, fiber for every bowl, computed from per-100 g data for ingredients and per-amount data for sauce components, scaled by portion and servings. Reveal shows a macro panel (stacked calorie-split bar for protein / carbs / fat, then grams per macro). Ingredient cards, share images, the video end card, archetype pages, and (M2) published bowl pages and feed cards show kcal / P / C / F. All labeled approximate. Source: USDA FoodData Central (cooked weights), cited per item in `src/data`.
 14. Sound and haptics: short plop, thud, rustle, squelch and drizzle sounds per form via the Web Audio API; `navigator.vibrate(10)` on pick where supported. Defaults and the mute toggle are in Interaction details. Sounds are synthesized or CC0, licenses in `docs/credits.md`.
-15. Limit feedback: trying to exceed a step's max (a 5th veg, a 3rd protein) wobbles the bowl, flashes the wedges, and shows a short toast ("Bowl's full, chef"). Cards never go silently disabled.
+15. Limit feedback: trying to exceed a step's max (a 5th veg, a 3rd protein) wobbles the bowl, flashes the veg portions, and shows a short toast ("Bowl's full, chef"). Cards never go silently disabled.
 16. Meal prep mode: on the Reveal, a servings stepper (1 to 7) scales every gram and sauce amount (macros stay per bowl, with a total line), and a "Grocery list" view rolls the bowl into a shopping list (grouped Produce, Protein, Pantry) with copy-to-clipboard. Servings is not part of the share code.
 17. Video export: "Save video" renders the build animation as a vertical 1080x1920, about 6 s clip ending on a card with name, macros, allergen tags and site URL (see Video export). Last M1 item, after its spike.
 18. Archetype pages: the 12 archetypes are prerendered at build time as static pages (`/bowls/<slug>`) with the recipe as HTML, metadata, OG image, and "Build this bowl". For search ("slop bowl recipe") and portfolio content. Linked from the landing page and `sitemap.xml`.
@@ -72,7 +72,7 @@ M1 is usable and shareable on its own. M2 builds on the M1 codec, catalog, art a
 - Public GitHub repo `ryankolean/slop-bowl-club`, local clone at `~/slop-bowl-club`.
 - No paid tools or services. GSAP and all its plugins are free (since 2025).
 - Hosted on the `workers.dev` subdomain until the owner picks a custom domain.
-- Ingredient art is photographic: free stock photos first, offline-generated images where stock does not fit. Every asset's source and license is recorded (see Ingredient art). No paid stock or paid generation.
+- Ingredient art is one generated painted style (hand-drawn, cel-shaded anime-style food), generated offline on the owner's machine; no stock photos and no mixing. Every asset's generator, prompt and settings are recorded (see Ingredient art). No paid generation.
 - Mobile first. Must pass the owner's UI checks at 375 / 768 / 1280.
 
 ## Approaches considered
@@ -81,7 +81,7 @@ Rendering:
 
 | Approach | Summary | Trade-off |
 |---|---|---|
-| **A. Layered 2D, GSAP-choreographed (chosen)** | Top-down bowl stage in SVG, each ingredient form has a scripted entrance (pour, drop, fan, drizzle). Revised 2026-12-01: the layers are photo cutouts of real food, not drawn shapes; sauce stays vector because its color is mixed live. | Most GSAP practice and art-direction control. Polished, less chaotic. Photos cost sourcing work and image weight. |
+| **A. Layered 2D, GSAP-choreographed (chosen)** | Top-down bowl stage in SVG, each ingredient form has a scripted entrance (pour, drop, fan, drizzle). Revised 2026-12-01, then 2026-12-09 (brand guide): the layers are painted, generated cutouts, one whole portion per topping; sauce stays vector because its color is mixed live, painted to match the art. | Most GSAP practice and art-direction control. Polished, less chaotic. Generated art costs a local run and image weight. |
 | B. 2D physics (Matter.js canvas) | Pieces tumble and pile; sauce as metaball droplets. | Unique every time, but harder to make pretty and keep smooth on mobile. Less GSAP. |
 | C. 3D (React Three Fiber + Rapier) | Rotatable 3D bowl with physics. | Highest ceiling but needs about 80 3D models, heavy on phones, longest build. |
 
@@ -127,7 +127,7 @@ Low-fidelity wireframes for every M1 screen, the two M2 screens, and the mobile 
 | [F03](../../wireframes/png/f03.png) | Phone sizes and thumb reach | all |
 | [F04](../../wireframes/png/f04.png) | Ingredient art: asset kit, bowl layers, portions | n/a |
 | [W17](../../wireframes/png/w17.png) | Sauce step, before and after a sauce | `/build` |
-| [W18](../../wireframes/png/w18.png) | Edit from the bowl (wedge popover, filtered item) | `/build` |
+| [W18](../../wireframes/png/w18.png) | Edit from the bowl (spot popover, filtered item) | `/build` |
 | [W19](../../wireframes/png/w19.png) | Component states | n/a |
 | [W20](../../wireframes/png/w20.png) | System states: loading, offline, no Web Share, toasts | any |
 | [W21](../../wireframes/png/w21.png) | Gesture map | touch |
@@ -140,7 +140,7 @@ Low-fidelity wireframes for every M1 screen, the two M2 screens, and the mobile 
 | [N01](../../wireframes/png/n01.png) | Install to home screen | all |
 | [N02](../../wireframes/png/n02.png) | Path to native apps (later) | n/a |
 
-The product is mobile first: F01 to F03 set the phone layout rules that every screen follows, F04 sets how photographed ingredients are built and layered, T01 and D01 to D04 say how it stretches to tablet and desktop, and N01 to N02 cover installing it and the later native apps. The W frames are drawn at 375 x 760 and are not to scale for zone heights; F01 to F03 win.
+The product is mobile first: F01 to F03 set the phone layout rules that every screen follows, F04 sets how ingredient art is built and layered (amended by the brand guide: painted art, one portion per spot), T01 and D01 to D04 say how it stretches to tablet and desktop, and N01 to N02 cover installing it and the later native apps. The W frames are drawn at 375 x 760 and are not to scale for zone heights; F01 to F03 win.
 
 Main path: W01 Landing, W02 to W05 builder steps (W04 filters and W12 legend as side sheets), W17 Sauce step and W06 sauce station, W07/W08 Reveal, then W09 share, W11 save or Remix back to W02. A shared link lands on W10; an archetype card goes W13 then into the builder prefilled.
 
@@ -182,35 +182,37 @@ Tabs jump to any step at any time; the bowl updates live. Next is disabled until
 Wireframes: [W18](../../wireframes/png/w18.png).
 
 
-- The bowl is a photographed ceramic bowl, shot straight down, sitting on a softly textured linen surface. Every layer below is a photo cutout except the sauce.
-- Base fills the bowl floor as a mound. Two bases split the floor in halves.
-- Each protein and each veg gets its own wedge around the bowl, poke-bowl style: max 6 (2 protein + 4 veg). Fixed clockwise order: proteins first, then veggies, each in pick order. Wedges re-flow with GSAP Flip when one is added or removed.
-- Sauce 1 drizzles on one diagonal; sauce 2 on the opposite diagonal. A `dollop`-style sauce pools in the center instead. Sauce 2 draws over sauce 1.
-- The bowl is also an editor: each wedge, the base and each sauce line is a button. Tapping one outlines it and opens a popover with its name, grams, macros, the portion control, Swap (jumps to its step with the card in view) and Remove (Undo toast). An item a filter excludes gets a dashed red outline and a "!" badge on its wedge. While the bowl is collapsed (grid scrolled), a tap on the bowl expands it first, since the wedges are too small to hit.
+Revised 2026-12-09 to the brand guide's plating (section 7, Plating): the bowl is plated, not filled.
+
+- The bowl is a painted ceramic bowl, seen straight down, sitting on painted linen. Every layer below is a painted cutout except the sauce.
+- The base fills the bowl to just below the rim: each base is generated in the bowl (one base-in-bowl image per base). Two bases split the bowl in halves, each image clipped to its half (first pick on the left) with a soft 4 px seam; the toppings ring sits over both.
+- Each protein and each veg is one whole or neatly cut portion set in its own spot on a ring over the base, the way ramen toppings sit on the noodles: max 6 (2 protein + 4 veg). Toppings share the ring evenly: the first spot is at the top right, 60 degrees above three o'clock, then clockwise, proteins first, then veggies, each in pick order. Each portion turns to follow the rim and gets the shared soft portion shadow; portions may overlap a little at their edges, never stack. Fewer toppings get larger portions and a tighter ring: on a 200-unit bowl, portion size for 1 to 6 toppings is 96, 90, 82, 76, 70, 66 and the ring radius 36, 42, 46, 50, 52, 54. Spots re-flow with GSAP Flip when a topping is added or removed: the others glide to their new spots and sizes.
+- Sauce goes on last (see Saucing below and the brand guide's "Saucing the bowl"): sauce 1 is one squeeze-bottle wave traveling level from left to right across the middle of the bowl; sauce 2 is the same wave, a little thinner (about three-quarters of the first bead's width) and with shorter waves (about four-fifths as tall), offset half a wave spacing (about 5% of the bowl's width) to the right and about 5% lower, so the two weave as a pair. A `dollop`-style sauce pools in the center instead. Sauce 2 draws over sauce 1.
+- The bowl is also an editor: each spot, the base and each sauce line is a button. Tapping one outlines it and opens a popover with its name, grams, macros, the portion control, Swap (jumps to its step with the card in view) and Remove (Undo toast). An item a filter excludes gets a dashed red outline and a "!" badge on its spot. While the bowl is collapsed (grid scrolled), a tap on the bowl expands it first, since the spots are too small to hit.
 
 ### Animation choreography (by ingredient form)
 
 Wireframes: [W22](../../wireframes/png/w22.png) (frame-by-frame timing for a pick, the Reveal and the sauce).
 
 
-Each ingredient has a `form`. Each form has an entrance; the exit is the entrance reversed at 1.5x speed, ending in a fade. Bases with a non-grain form fill the floor as a pile of their pieces instead of a mound.
+Each ingredient has a `form`. Each form has an entrance; the exit is the entrance reversed at 1.5x speed, ending in a fade. Revised 2026-12-09 (brand guide section 6, Set down rows): nothing is thrown or rained in. Each portion is set down in its spot, like a cook plating a bowl by hand, lands with a small settle and rests; each form gives the set down its own character. Easing is power2.out unless noted.
 
 | Form | Catalog items | Entrance |
 |---|---|---|
-| grain | jasmine, brown and sushi rice, quinoa, couscous, lentils | grains stagger-fall from above, mound scales up with squash and settle |
-| chunk | crispy potatoes, sweet potato, chicken breast, chicken thigh, ground beef, ground turkey, tofu, seitan, paneer, shrimp, tuna, pico de gallo | 6 to 10 pieces drop into the wedge with rotation, slight bounce |
-| slice | steak, pork sausage, salmon, tempeh, eggs (halved), cucumber, avocado, snap peas, fajita peppers and onion | slices fan out in an arc |
-| shred | rice noodles, carrot, red cabbage, romaine, pickled red onion, kimchi | strands flutter down |
-| round | black beans, chickpeas, cherry tomato, corn, edamame | pieces roll in and settle |
-| floret | broccoli | pop in with overshoot scale |
+| grain | jasmine, brown and sushi rice, quinoa, couscous, lentils | a base fills the bowl: fade, scale 0.9 to 1 via a 0.94 squash, 450 ms; a grain topping (lentils) is set down |
+| chunk | crispy potatoes, sweet potato, chicken breast, chicken thigh, ground beef, ground turkey, tofu, seitan, paneer, shrimp, tuna, pico de gallo | set down (lowered from 24 units above on the 200-unit bowl, scale 1.1 to 1, fade in, 380 ms) with a landing squash (scaleY 0.96 at 70%) |
+| slice | steak, pork sausage, salmon, tempeh, eggs (halved), cucumber, avocado, snap peas, fajita peppers and onion | set down while the fan opens: scaleX 0.7 and -14 degrees to flat, 420 ms |
+| shred | rice noodles, carrot, red cabbage, romaine, pickled red onion, kimchi | set down with a sway: -6, 4, 0 degrees, 520 ms, ease-out |
+| round | black beans, chickpeas, cherry tomato, corn, edamame | rolls in from the rim with a quarter turn and settles, 450 ms |
+| floret | broccoli | pops in from scale 0, back.out(1.4), 380 ms |
 
-Pieces are photo cutouts (see Ingredient art): each ingredient has 4 to 6 distinct piece photos, placed with seeded rotation and slight scale jitter so no two drops look stamped. When the pieces land, the wedge's pile photo (clipped to the wedge shape) fades and scales in underneath them, so the wedge reads as a full serving with the loose pieces on top. A grain base drops a few grain-cluster pieces, then the mound photo scales up with squash and settle.
+There are no pieces: each topping is one portion cutout (see Ingredient art), set whole in its spot. A seeded random gives it a small rotation and scale jitter, so no two bowls look stamped. A new topping is set down as the others finish gliding to their new spots.
 
-Portion scales piece count (Light 0.5x, Extra 1.5x, rounded, min 3) and the pile: Light shows a smaller pile with bowl floor visible around it, Extra a heaped pile (scale 1.15) with a deeper shadow. Light / Regular / Extra must be readable from the bowl alone.
+Portion scales the one portion (Light 0.7, Regular 1, Extra 1.15) over about 250 ms: Light shows more base around it, Extra sits fuller with a deeper shadow. It stays one whole portion; nothing is added piece by piece. Light / Regular / Extra must be readable from the bowl alone.
 
-Sauce: DrawSVG reveals the drizzle (a stroke path with round caps and joins, since DrawSVG only animates strokes) from a squeeze bottle that swoops across the bowl; a dollop drops from a spoon and spreads. Sauce is the one vector layer, since its color is a live mix of its components. To sit next to photos it is drawn glossy: the colored stroke, a darker edge stroke under it, and a thin offset highlight stroke (white, 40% opacity) on top; a dollop gets a radial highlight. A light SVG goo filter (blur plus alpha threshold) makes on-screen sauce look liquid; it applies to the static sauce layer only after the draw finishes (faded in), never during the animation, and is skipped on low-end devices (`navigator.hardwareConcurrency <= 4` or a measured frame drop).
+Sauce (revised 2026-12-09, brand guide section 7, Saucing the bowl): sauce goes on after every portion has landed, as one squeeze-bottle wave in a single pass, level from left to right across the middle of the bowl, 1000 ms linear: upright strokes, about three and a half waves, long round turns, tallest mid-bowl and shorter toward the rim, stopping a clean margin inside it. The bottle tip rides the line at an even squeeze while it draws. The wave tips dip onto the portions on either side of the middle band without burying any. A second sauce follows the same way, thinner and with shorter waves, offset right and lower (see Bowl composition), and draws over sauce 1. Sauce is the one vector layer, since its color is a live mix of its components, and it is painted like the food art: a bead about 3% of the bowl's width that swells a little at the turns, starts with a small blob and tapers; a fine warm-brown line, the sauce color in two tones with one hard-edged darker band to the lower right, a few small crisp white shines on the upper left; a tight soft contact shadow and a faint soak into the rice. A wide mask stroke along the bead's center line reveals it (DrawSVG on the mask), so the bead can vary in width. A dollop drops, squashes to 0.8 and spreads (450 ms) and keeps its radial highlight. A light SVG goo filter (blur plus alpha threshold) makes the dollop look liquid; it applies to the static dollop only after its entrance finishes, never during the animation, never on a drizzle (it would erase the fine line and the shines), and is skipped on low-end devices (`navigator.hardwareConcurrency <= 4` or a measured frame drop).
 
-Node budget: about 150 SVG nodes in the bowl (a pile is one `<image>`; each wedge holds at most 10 piece images at Extra). Photos move the cost from node count to image decode and memory: every image is decoded (`img.decode()`) before its entrance starts, and pieces are drawn from one decoded atlas per ingredient. The art and motion spike (build step 2) measures decode time, memory, GSAP Flip on the wedges, and the goo filter on a mid-range phone, and adjusts.
+Node budget: about 150 SVG nodes in the bowl, and about 8 `<image>` nodes (linen, bowl, one or two bases, one per topping): with no pieces, the cost is image decode and memory, not node count. Every image is decoded (`img.decode()`) before its entrance starts. The art and motion spike (build step 2) measured decode time, memory, GSAP Flip and the goo filter on a mid-range phone.
 
 Global motion rules:
 - Every entrance is a GSAP timeline kept in a registry by ingredient id, so the exit can reverse or kill it if the user deselects mid-animation.
@@ -278,7 +280,7 @@ Wireframes: [W04](../../wireframes/png/w04.png), [W12](../../wireframes/png/w12.
 - **Where tags appear:** ingredient and sauce-component cards, the Reveal (next to the share actions), share images and story cards, the video end card, archetype pages; (M2) published bowl pages and feed cards.
 - **Legend:** a "What do these mean?" button beside every tag row opens a popover listing all 9 tags with a one-line description. The legend is also on `/about`. Share images include a compact legend strip under the tags so the image stands alone.
 - **Filter bar (builder):** diet chips (All, Vegan, Vegetarian) and "Free of" allergen chips (one per allergen; "Free of gluten" doubles as gluten-free). Active filters hide cards that contain the excluded items, sauce components and presets included. Filters are saved in localStorage.
-  - An item already in the bowl that a new filter excludes stays in the bowl; its wedge and the allergen row show a warning ("Contains sesame, which you filtered out") with a one-tap remove.
+  - An item already in the bowl that a new filter excludes stays in the bowl; its spot and the allergen row show a warning ("Contains sesame, which you filtered out") with a one-tap remove.
   - Surprise me and the archetype picker respect active filters; if no archetype fits, Surprise me builds a random valid bowl from the filtered catalog.
   - If filters leave a step with no options (for example no sauce base), the grid shows "Nothing fits your filters" with a "Clear filters" button.
 - (M2) **Feed filter:** the same chips filter the feed (combinable, AND). Tapping a tag on any bowl or card opens the feed filtered to bowls free of that allergen. In M1, tapping a tag opens the legend.
@@ -289,7 +291,7 @@ Wireframes: [W04](../../wireframes/png/w04.png), [W12](../../wireframes/png/w12.
 ### Navigation and history
 
 - Routes: `/` landing, `/build` builder (steps are in history state, not the path), `/s/:code` shared bowl, `/bowls/:slug` archetype, `/about`, `/my`. The logo always goes to `/`.
-- Step changes use `replaceState`. Opening any sheet or popover (sauce station, filters, legend, wedge popover) and opening the Reveal use `pushState`, so phone Back and the iOS edge swipe close the open sheet first, then returns from Reveal to the builder, then leaves the builder. On `/s/:code`, Back from the Reveal goes to the landing.
+- Step changes use `replaceState`. Opening any sheet or popover (sauce station, filters, legend, spot popover) and opening the Reveal use `pushState`, so phone Back and the iOS edge swipe close the open sheet first, then returns from Reveal to the builder, then leaves the builder. On `/s/:code`, Back from the Reveal goes to the landing.
 - Start over, Remove and Surprise me (on a Reveal) show an "Undo" toast for 5 s instead of a confirm dialog.
 - Installed to the home screen (standalone display mode) there is no browser Back button, so the header shows a back arrow on every route except `/` ([N01](../../wireframes/png/n01.png)).
 
@@ -311,8 +313,8 @@ Wireframes: [F01](../../wireframes/png/f01.png), [F02](../../wireframes/png/f02.
 
 Wireframes: [W03](../../wireframes/png/w03.png), [W19](../../wireframes/png/w19.png).
 
-- The card's top is the ingredient's hero photo, full bleed, on the same linen surface as the bowl so the grid and the bowl read as one table. Tap a card body to select or deselect it. Unselected cards show the grams they would get if added. A selected card shows a check, and its reserved bottom row cross-fades from allergen tags to a 3-segment portion control (Light / Regular / Extra), a radio group with arrow keys. Tapping a segment sets the portion; it never deselects.
-- Portion change tweens the pile scale in the bowl (about 250 ms), adds or removes pieces, and ticks the macros; the live region says "Chicken breast, extra, 195 g".
+- The card's top is the ingredient's painted hero, full bleed, on the same painted linen as the bowl so the grid and the bowl read as one table. Tap a card body to select or deselect it. Unselected cards show the grams they would get if added. A selected card shows a check, and its reserved bottom row cross-fades from allergen tags to a 3-segment portion control (Light / Regular / Extra), a radio group with arrow keys. Tapping a segment sets the portion; it never deselects.
+- Portion change tweens the portion's scale in the bowl (about 250 ms) and ticks the macros; the live region says "Chicken breast, extra, 195 g".
 
 ### Motion vocabulary
 
@@ -360,7 +362,7 @@ Everything works by tap alone. Sheets follow a drag on the handle and close when
 
 Wireframes: [D04](../../wireframes/png/d04.png).
 
-Hovering a selected card highlights its wedge and hovering a wedge highlights its card; cards lift 2 px on hover. Hover never carries information touch users lack. Each card grid is one tab stop (roving tabindex): arrows move, Space or Enter picks, Tab reaches the portion control. Shortcuts: 1 to 4 jump to a step, N next, R reveal (when ready), Esc closes a panel or popover, M toggles sound, ? shows the list. Shortcut hints appear only after the first key press. Single-letter shortcuts are ignored while typing and can be turned off from the list (WCAG 2.1.4).
+Hovering a selected card highlights its portion and hovering a portion highlights its card; cards lift 2 px on hover. Hover never carries information touch users lack. Each card grid is one tab stop (roving tabindex): arrows move, Space or Enter picks, Tab reaches the portion control. Shortcuts: 1 to 4 jump to a step, N next, R reveal (when ready), Esc closes a panel or popover, M toggles sound, ? shows the list. Shortcut hints appear only after the first key press. Single-letter shortcuts are ignored while typing and can be turned off from the list (WCAG 2.1.4).
 
 ### First visit
 
@@ -380,13 +382,13 @@ Three rows, one primary: Share row (Share image as primary, Share link, Download
 
 Wireframes: [W10](../../wireframes/png/w10.png), [W11](../../wireframes/png/w11.png), [W20](../../wireframes/png/w20.png).
 
-- Loading: the shell paints the header and skeletons at their final sizes; no spinners in the builder. A card whose photo fails keeps working with its dominant color and name.
+- Loading: the shell paints the header and skeletons at their final sizes; no spinners in the builder. A card whose art fails keeps working with its dominant color and name.
 
 - Share buttons show a short spinner if the image Blobs are not ready yet, then proceed.
 - Web Share cancelled: nothing. Web Share or clipboard denied, export render failure, storage full: a toast with a short reason and Retry where it makes sense.
 - Image upload and analytics failures are silent (logged to the console only).
 - Fonts: text renders with a system fallback; the export render waits on `document.fonts.ready` (2 s timeout, then fallback font).
-- My bowls empty state: the empty bowl photo, "Nothing yet", and "Build your slop".
+- My bowls empty state: the empty painted bowl, "Nothing yet", and "Build your slop".
 - Offline: no service worker in v1. While offline, a banner under the header (polite live region) says building still works; everything already loaded keeps working, including sharing the link and image. Only the link-preview upload waits and retries once back online.
 - Video export failure: a toast with "Save image" and "Retry". Never downloads anything unasked.
 
@@ -413,11 +415,11 @@ v1 size (trimmed from research to keep photo sourcing bounded):
 
 Wireframes: [F04](../../wireframes/png/f04.png).
 
-The source of truth for `src/data`. Every item carries the same tags: **category** (the builder step it belongs to; each item is in exactly one), **group** (protein family or sauce slot), **food type** (what the item is), **prep** (how it is served), **form** (its animation, see Animation choreography), **diet**, **allergens** and **aisle** (grocery list section). The photo brief says what the pile and the pieces must show. Codes are assigned in table order at the catalog freeze (build step 1), ingredients first, then sauce components.
+The source of truth for `src/data`. Every item carries the same tags: **category** (the builder step it belongs to; each item is in exactly one), **group** (protein family or sauce slot), **food type** (what the item is), **prep** (how it is served), **form** (its animation, see Animation choreography), **diet**, **allergens** and **aisle** (grocery list section). The art brief says what the portion must show (written for piles and pieces; the briefs stand, and the portion is one arranged serving of them). Codes are assigned in table order at the catalog freeze (build step 1), ingredients first, then sauce components.
 
 **Bases** (category: base)
 
-| Item | id | Food type | Prep | Form | Diet | Allergens | Aisle | Photo brief: pile / pieces |
+| Item | id | Food type | Prep | Form | Diet | Allergens | Aisle | Art brief |
 |---|---|---|---|---|---|---|---|---|
 | Jasmine rice | `rice-jasmine` | grain | steamed | grain | vegan | none | pantry | fluffy white mound / small grain clusters |
 | Brown rice | `rice-brown` | grain | steamed | grain | vegan | none | pantry | tan mound with visible grains / clusters |
@@ -430,7 +432,7 @@ The source of truth for `src/data`. Every item carries the same tags: **category
 
 **Proteins** (category: protein)
 
-| Item | id | Group | Food type | Prep | Form | Diet | Allergens | Aisle | Photo brief: pile / pieces |
+| Item | id | Group | Food type | Prep | Form | Diet | Allergens | Aisle | Art brief |
 |---|---|---|---|---|---|---|---|---|---|
 | Chicken breast | `chicken-breast` | poultry | poultry | grilled | chunk | omni | none | protein | grill-marked cubes / single cubes |
 | Chicken thigh | `chicken-thigh` | poultry | poultry | seared | chunk | omni | none | protein | browned, glossy bite-size pieces / single pieces |
@@ -452,7 +454,7 @@ The source of truth for `src/data`. Every item carries the same tags: **category
 
 **Veggies** (category: veg)
 
-| Item | id | Food type | Prep | Form | Diet | Allergens | Aisle | Photo brief: pile / pieces |
+| Item | id | Food type | Prep | Form | Diet | Allergens | Aisle | Art brief |
 |---|---|---|---|---|---|---|---|---|
 | Cucumber | `cucumber` | vegetable | raw | slice | vegan | none | produce | half-moons / single half-moons |
 | Avocado | `avocado` | fruit | raw | slice | vegan | none | produce | fanned slices / single slices |
@@ -473,7 +475,7 @@ Kimchi is tagged as traditional kimchi (made with fish sauce and salted shrimp),
 
 **Sauce components** (category: sauce; group = slot)
 
-Sauce station chips show a photo of each component (a small ramekin or spoonful, shot straight down). The sauce in the cup and the bowl is drawn, not photographed.
+Sauce station chips show a painted ramekin of each component, seen straight down. The sauce in the cup and the bowl is drawn as vector, painted to match.
 
 | Component | id | Slot | Style | Diet | Allergens | Aisle | Used by presets |
 |---|---|---|---|---|---|---|---|
@@ -574,8 +576,8 @@ Wireframes: [W09](../../wireframes/png/w09.png), [W10](../../wireframes/png/w10.
 - **Link:** `/s/<code>`. The code is the bowl encoded with the codec (see Codec). Opening a link plays the replay, then shows the Reveal. Invalid codes follow the Codec rules. (M2) Published bowls use `/b/<id>`.
 - **Link previews:** the Worker uses HTMLRewriter on `/s/<code>` (and, M2, `/b/<id>`) to inject `og:title` (bowl name), `og:description` (ingredients, kcal / P / C / F, allergens; rating if published) and `og:image` = `/img/v<ART_VERSION>/<code>.jpg`. It decodes the code with the shared codec, so `/s/` needs no database read. `ART_VERSION` is a shared constant.
 - **Unique-bowl image cache (owner's idea):** each unique bowl's 1200x630 preview is rendered once in a browser and stored, keyed by art version and code. Timing: when the Reveal mounts (after its intro animation, in an idle callback), the browser first checks a localStorage list of codes it already uploaded (skip if present), then `HEAD /img/v<ART_VERSION>/<code>.jpg`. HEAD returns 404 when no stored image exists (GET serves the fallback image, HEAD never does). On 404 it renders the preview, gets a Turnstile token on demand (`turnstile.execute`, invisible widget, no user gesture needed), and uploads (`PUT /api/img/v<ART_VERSION>/<code>`; the Worker rejects a version that is not the current `ART_VERSION`, so a stale bundle cannot store old art under a new key). This happens before the user usually reaches Share, so the first crawler hit almost always finds the real image. If a share beats the upload, the platform may cache the fallback; accepted. Storage: R2 or the D1 blob table (decided before the Worker task starts). `/img/...` serves from storage with `Cache-Control: public, max-age=31536000, immutable` (the Cache API is not used; it is a no-op on `workers.dev`). If nothing is stored, it serves one of 8 pre-rendered fallback images (one per protein family plus a generic one, short cache), generated at build time by a Node script from the art module.
-- **Upload guards:** Turnstile token verified (action `img`, `cdata` = code); code valid per Codec and canonical (re-encoding the decoded bowl must give the same string); JPEG (magic bytes, exactly 1200x630 from the frame header, quality about 80), max 200 KB; first write wins via an atomic conditional write (no overwrite); limits and global caps in Security and abuse. Previews are JPEG because they are photographic; if a render is still over the cap, it is re-encoded once at lower quality, then skipped and the fallback serves. Admin `DELETE /api/img/v:ver/:code`. Accepted risk: the server cannot verify the pixels match the bowl; bounded by the caps, admin delete, and the archetype seeding below.
-- **Archetype images are seeded, not uploaded:** at deploy, a build script renders the 12 archetype previews (and the 8 fallbacks and archetype page OG images) in Node with `@resvg/resvg-js` (photos inlined as data URIs, the same as the browser export) from the same art module, and writes them to storage. Those keys are on a deny list for `PUT`, so nobody can replace them.
+- **Upload guards:** Turnstile token verified (action `img`, `cdata` = code); code valid per Codec and canonical (re-encoding the decoded bowl must give the same string); JPEG (magic bytes, exactly 1200x630 from the frame header, quality about 80), max 200 KB; first write wins via an atomic conditional write (no overwrite); limits and global caps in Security and abuse. Previews are JPEG because the art is painted and full color; if a render is still over the cap, it is re-encoded once at lower quality, then skipped and the fallback serves. Admin `DELETE /api/img/v:ver/:code`. Accepted risk: the server cannot verify the pixels match the bowl; bounded by the caps, admin delete, and the archetype seeding below.
+- **Archetype images are seeded, not uploaded:** at deploy, a build script renders the 12 archetype previews (and the 8 fallbacks and archetype page OG images) in Node with `@resvg/resvg-js` (art inlined as data URIs, the same as the browser export) from the same art module, and writes them to storage. Those keys are on a deny list for `PUT`, so nobody can replace them.
 - **Image cards:** story 1080x1920 and square 1080x1080: bowl, name, ingredients, kcal / P / C / F, allergen tags with legend strip, site URL printed on the image. Rendered when the Reveal mounts and held as Blobs, so share actions are synchronous inside the user gesture.
 - **Share actions:**
   - "Share image": if `navigator.canShare({ files: [png] })`, share the story PNG with `text` = name + URL (some apps, such as Instagram stories, drop the text; the URL printed on the image covers that). Otherwise (most desktop browsers) it opens a small share sheet, a popover on desktop, with the link, Copy link, Download square, Download story and Save video ([W20](../../wireframes/png/w20.png)). Where files can be shared, "Save video" shares the MP4 to the share sheet instead of downloading (that is how it reaches the iPhone camera roll) and is labeled "Share video".
@@ -585,13 +587,13 @@ Wireframes: [W09](../../wireframes/png/w09.png), [W10](../../wireframes/png/w10.
 
 ### Export render
 
-One mechanism for everything turned into pixels: an offscreen (hidden, `aria-hidden`) DOM copy of the bowl SVG in "export mode": same art components and the same GSAP timeline code, but no goo filter, no CSS-dependent styling, inline attributes only. Photos in export mode are inlined as data URIs (an SVG loaded as an image cannot fetch external files), taken from the already-decoded asset cache. To get a bitmap: serialize with `XMLSerializer`, wrap in a Blob URL, decode with `Image.decode()` (or `createImageBitmap`), `drawImage` to a canvas, then draw text and tags on the canvas with the site font loaded via `document.fonts`. Images use the timeline's end state; video frames seek the paused export timeline. Motion is never defined twice.
+One mechanism for everything turned into pixels: an offscreen (hidden, `aria-hidden`) DOM copy of the bowl SVG in "export mode": same art components and the same GSAP timeline code, but no goo filter, no CSS-dependent styling, inline attributes only. Art images in export mode are inlined as data URIs (an SVG loaded as an image cannot fetch external files), taken from the already-decoded asset cache. To get a bitmap: serialize with `XMLSerializer`, wrap in a Blob URL, decode with `Image.decode()` (or `createImageBitmap`), `drawImage` to a canvas, then draw text and tags on the canvas with the site font loaded via `document.fonts`. Images use the timeline's end state; video frames seek the paused export timeline. Motion is never defined twice.
 
 ### Video export
 
 "Save video" (lazy-loaded): seek the export copy's master replay timeline at 30 fps, rasterize each frame as above onto a 1080x1920 canvas, encode with WebCodecs `VideoEncoder` (H.264) into MP4 via a small muxer (such as `mp4-muxer`). Fallback: play the timeline in real time and record the canvas with `MediaRecorder`, using whatever container the browser supports (MP4 on Safari, WebM elsewhere). Structure (about 6 s): a 0.5 s hook frame (the finished bowl with its name, so swipers see the payoff first), then the build replay, then a 1.5 s end card (name, kcal / P / C / F, allergen tags, URL). Feature-detected; hidden when neither path works. A cancellable progress ring shows during encoding.
 
-Spike (runs in parallel with M1 UI work, since nothing else depends on it): on an iPhone 12-class device, 180 frames encode in 10 s or less and the file uploads and plays in Instagram and TikTok. Photos make each rasterized frame heavier; if per-frame SVG rasterizing is the bottleneck, draw the photo layers straight onto the canvas from the decoded images (positions read from the same timeline) and rasterize only the vector sauce layer. If WebCodecs fails on iOS, use the MediaRecorder MP4 path there.
+Spike (runs in parallel with M1 UI work, since nothing else depends on it): on an iPhone 12-class device, 180 frames encode in 10 s or less and the file uploads and plays in Instagram and TikTok. Images make each rasterized frame heavier; if per-frame SVG rasterizing is the bottleneck, draw the image layers straight onto the canvas from the decoded images (positions read from the same timeline) and rasterize only the vector sauce layer. If WebCodecs fails on iOS, use the MediaRecorder MP4 path there.
 
 ## Community (M2)
 
@@ -763,9 +765,9 @@ type SaucePreset = { id: string; name: string; components: string[] }; // compon
 type Img = { src: string; w: number; h: number };  // WebP, 2x
 type ArtEntry = {
   id: string;              // ingredient or sauce component id
-  hero: Img;               // card photo
-  pile?: Img;              // wedge or mound fill (ingredients only)
-  pieces?: { atlas: Img; frames: [number, number, number, number][] }; // 4 to 6 cutouts
+  hero: Img;               // card art: composited on painted linen
+  portion?: Img;           // a topping's one arranged portion cutout, set whole in its spot
+  base?: Img;              // a base generated in the bowl, filling it
   dominant: string;        // average color, used for the loading placeholder
   credit: { kind: "stock" | "generated"; source: string; author?: string; license: string; prompt?: string };
 };
@@ -781,7 +783,7 @@ type Bowl = { base: Pick[]; protein: Pick[]; veg: Pick[]; sauces: Sauce[] };
 - Every ingredient and sauce component has a permanent numeric `code` in an append-only registry (`src/data/registry.ts`): never reorder, never reuse; retired items stay with `retired: true`. UI order is independent of codes. A test fails if any existing code changes.
 - Codes are 1 byte (0 to 255) across ingredients and sauce components; going past 255 requires codec version 2. Max components per sauce: 9 (1 base + 2 heat + 2 acid + 1 sweet + 3 aromatics).
 - Format: 1-byte codec version; then for each step (base, protein, veg) a pick count followed by each pick as its code plus a 2-bit portion (00 light, 01 regular, 10 extra; 11 invalid); then a sauce count, and for each sauce a component count plus component codes; base64url.
-- Identity includes order: pick order (it sets wedge order and which base is on which half) and sauce order (sauce 2 draws over sauce 1) are part of the bowl. Only components within a sauce are sorted by code. The same bowl built in a different order is a different bowl and a different code; M2 publish is idempotent on the exact code.
+- Identity includes order: pick order (it sets spot order and which base is on which half) and sauce order (sauce 2 draws over sauce 1) are part of the bowl. Only components within a sauce are sorted by code. The same bowl built in a different order is a different bowl and a different code; M2 publish is idempotent on the exact code.
 - Presets are never stored; names are re-derived by the matcher, so renaming a preset is safe.
 - Validation before decode: max 96 characters (the worst case, 8 picks and 2 nine-component sauces, is about 50; a test asserts the worst case fits), base64url alphabet only. Then: known codec version, every code in the registry, portions valid, selection rules met. Retired items still decode and render (they are only hidden from picking). Anything else is an invalid code.
 - Invalid code behavior: the Worker returns 200 with the default OG tags; the SPA shows "This bowl hit the floor" with "Build your own". The site-health check uses a known valid code.
@@ -791,37 +793,37 @@ type Bowl = { base: Pick[]; protein: Pick[]; veg: Pick[]; sauces: Sauce[] };
 
 Wireframes: [F04](../../wireframes/png/f04.png).
 
-Decided 2026-12-01: ingredients are shown as photographs of real food, cut out of their backgrounds and layered into the bowl. The goal is that every bowl looks like something you would want to eat: fresh, glossy, colorful. The look is tactile and physical: the bowl and the cards sit on the same softly textured linen surface, with one consistent soft shadow, like real objects on a table.
+Decided 2026-12-01, revised 2026-12-09 to the approved brand guide (`docs/brand/brand-guidelines.md`, section 7, which holds the style block, prompts and the full checklist): ingredients are hand-drawn, cel-shaded anime-style food, generated, cut out and layered into the bowl. One generated style themes the whole site; stock photos and paint never sit side by side. The goal is unchanged: every bowl looks like something you would want to eat. The bowl and the cards sit on the same painted linen, with one consistent soft shadow, like real objects on a table.
 
-Asset kit per ingredient:
-- **Hero:** the card photo, a top-down close crop of a full serving.
-- **Pile:** a top-down photo of a full serving, cut out, used to fill the wedge (or the floor mound for a base) and scaled for Light / Regular / Extra.
-- **Pieces:** 4 to 6 individual cutouts (a cube, a slice, a floret, a grain cluster) packed into one atlas, used by the drop animations.
+Asset kit per ingredient (one image per item, plus its hero):
+- **Hero:** composited, not generated: the portion cutout (or a sauce ramekin) scaled to fill the square on a crop of the painted linen; a base's hero is a crop from inside the rim of its base-in-bowl image.
+- **Portion** (toppings): one arranged portion cutout, set whole in its spot on the bowl's ring and scaled for Light / Regular / Extra.
+- **Base** (bases): one base-in-bowl image, the base filling the painted bowl, cut out with the bowl.
 
-Shared assets: the bowl (photographed ceramic bowl, top-down), the linen surface tile, the sauce cup and squeeze bottle, and one hero photo per sauce component. Steam, the 9 allergen icons and all sauce liquid stay vector.
+There are no piles, no pieces and no atlas: the bowl is composed from whole portions (Bowl composition).
 
-Art direction (every asset passes all of these before it ships):
-- Straight top-down angle (90 degrees), so pieces, piles and the bowl line up. No 3/4 angles.
-- Soft daylight from the upper left on every asset; baked-in shadows are removed and the app draws one shared shadow.
-- Fresh and appetizing: moist, glossy where the food is glossy, crisp edges on roasted items, true color. Nothing grey, wilted, dried out or overcooked.
+Shared assets: the painted ceramic bowl (top-down), the painted linen tile, the sauce cup and squeeze bottle, and one painted ramekin per sauce component. Steam, the 9 allergen icons and all sauce liquid stay vector.
+
+Art direction (every asset passes all of these before it ships; the brand guide's fixed visual rules are the full list):
+- Straight top-down angle (90 degrees), so portions, the base and the bowl line up. No 3/4 angles.
+- Light from the upper left on every asset; no cast shadows in the art, and the app draws one shared shadow.
+- Fresh and appetizing: rich, warm, natural painted color, crisp shine marks where the food is wet or oily. Nothing grey, wilted, dried out or overcooked.
 - Only the ingredient itself: no hands, utensils, packaging, logos, text, or garnish that is not part of the item.
-- Color normalized across the set (white balance and exposure), so items photographed by different people look like one shoot.
-- Clean cutout edges with no halo, checked on white, dark and the accent color.
-- At least 1,500 px across the subject in the source image.
+- Painted color, warm and consistent by prompt; the normalization pass still runs.
+- Clean cutout edges with no halo, checked on cream, ink and the accent color.
+- Generated at 768 px for portions, bases and sauce gear, 1024 px for the empty bowl and linen.
 
-Sources, in order:
-1. **Free stock photos** (Unsplash or Pexels licenses: free commercial use, no attribution required, credited anyway). Most catalog items have good top-down stock.
-2. **Generated images** where no stock photo passes the checklist, most likely the piece cutouts and less common items (seitan, tempeh, paneer, sauce component ramekins). Generation happens offline while building assets, never in the app. The tool must be free and allow commercial use of its output (owner's pick, see Open decisions). Each generated asset records its tool, prompt and date.
+Source: **generated only**, with FLUX.1-schnell (Apache-2.0, commercial use of output allowed) run locally on the owner's machine (D-ImageGen). Generation happens offline while building assets, never in the app. Each generated asset records its model, quantization, steps, size, seed, full prompt and date.
 
-Every asset has a kit sidecar `src/art/kits/<id>/kit.json` with its source URL, author, license, or generator and prompt. `src/art/manifest.ts` (see `ArtEntry` in Data model) and the per-asset credits (`src/art/credits.json`, shown on `/about` and in `dist/credits.txt`) are generated from the sidecars at build time (revised 2026-12-02 so that parallel art tasks never edit one shared file). Original files stay out of the repo (the manifest's source URLs let anyone fetch them again); the repo holds only processed outputs.
+Every asset has a kit sidecar `src/art/kits/<id>/kit.json` with its generator, prompt and generation record (model, quantization, steps, size, seed, date and the pipeline choices). `src/art/manifest.ts` (see `ArtEntry` in Data model) and the per-asset credits (`src/art/credits.json`, shown on `/about` and in `dist/credits.txt`) are generated from the sidecars at build time (revised 2026-12-02 so that parallel art tasks never edit one shared file). Original files stay out of the repo (the generation record reproduces them); the repo holds only processed outputs.
 
 **Placeholders (in the repo now).** Until the processed kits exist, `src/art/placeholders/` holds one 640x640 WebP per ingredient plus the bowl and linen (uncut Wikimedia Commons photos, credited in `docs/credits.md`), and `src/art/placeholders/sauces/<id>.svg` holds a labeled bottle per sauce component (generated by `scripts/art/placeholder-bottles.mjs`). The wireframes use them. The app may use them as heroes and sauce chips during the build; they never pass the art checklist and are replaced item by item as real kits land.
 
-Pipeline (`scripts/art/`): original, then background removal (a free local tool such as `rembg`; the builder picks), then color normalization, trim, resize, then WebP export at 2x with a 1x variant, then atlas packing for pieces, then the manifest with sizes and dominant colors. The pipeline is rerunnable from the originals.
+Pipeline (`scripts/art/`): original, then background removal (flood-fill cutout on the flat ground), then color normalization, trim, resize, then WebP export at 2x with a 1x variant, then heroes composited on the linen, then the manifest with sizes and dominant colors. The pipeline is rerunnable from the originals.
 
-Placement and determinism: a seeded random (seed from the item id and its wedge or floor position, revised 2026-12-02 from "the bowl code" because a partial bowl has no code and a whole-code seed would reshuffle every pile on each pick) picks piece frames, positions, rotations and scale jitter, so a bowl looks identical across reloads, share links and the export render.
+Placement and determinism: positions are the fixed spots on the ring (Bowl composition). A seeded random (seed from the item id and its spot, revised 2026-12-02 from "the bowl code" because a partial bowl has no code and a whole-code seed would reshuffle every portion on each pick) picks only a small rotation and scale jitter for the one portion, so a bowl looks identical across reloads, share links and the export render.
 
-Size budget (2x WebP): hero 320 px square, 25 KB or less; pile 360 px, 45 KB or less; pieces atlas 35 KB or less; bowl 60 KB or less; linen tile 20 KB or less. About 100 KB per ingredient, about 4 MB for the full catalog, never loaded at once: a step's hero photos load with the step (lazily below the first two rows), and an ingredient's pile and pieces preload in idle time once its card is on screen. A pick whose pile and pieces are not decoded yet waits up to 300 ms, then plays with a dominant-color placeholder that swaps in when ready. A card whose photo fails shows its dominant color and the name.
+Size budget (2x WebP): hero 320 px square, 25 KB or less; portion cutout 384 px, 45 KB or less; base-in-bowl image 640 px, 60 KB or less; bowl 60 KB or less; linen tile 20 KB or less. About 70 KB per ingredient, never loaded at once: a step's heroes load with the step (lazily below the first two rows), and an ingredient's portion or base preloads in idle time once its card is on screen. A pick whose portion or base is not decoded yet waits up to 300 ms, then plays with a dominant-color placeholder that swaps in when ready. A card whose art fails shows its dominant color and the name.
 
 ## Tech stack
 
@@ -842,7 +844,7 @@ Size budget (2x WebP): hero 320 px square, 25 KB or less; pile 360 px, 45 KB or 
 ## Performance and accessibility budget
 
 - 60 fps on a mid-range phone during entrances; about 150 SVG nodes max in the bowl; no image decodes during an entrance (verify in the spike).
-- Ingredient art within the size budget in Ingredient art; photos never block first paint or the LCP element.
+- Ingredient art within the size budget in Ingredient art; art images never block first paint or the LCP element.
 - Animate only transform and opacity (plus DrawSVG stroke offset).
 - Initial JS under 200 KB gzipped; video export and the image card code are lazy-loaded.
 - Lighthouse mobile Performance and Accessibility at 90 or above.
@@ -858,7 +860,7 @@ slop-bowl-club/
   src/
     data/        registry, catalog, sauces, presets, archetypes, name word lists, allergens
     lib/         codec, sauce matcher, color mix, grams, fractions, macros, diet, name generator, rng
-    art/         manifest (generated), processed photos, piece placement, sauce drawing, allergen icons, export render
+    art/         manifest (generated), processed art, spot placement, sauce drawing, allergen icons, export render
     motion/      entrance/exit timelines per form, registry, replay
     audio/       sound engine
     components/  Bowl, ProteinMeter, StepTabs, FilterBar, IngredientCard, SauceStation,
@@ -896,7 +898,7 @@ slop-bowl-club/
 ## Risks and spikes
 
 - **Video export on iOS:** WebCodecs H.264 support and per-frame SVG rasterizing speed. See the spike in Video export.
-- **SVG node count on low-end phones:** profile 6 wedges at Extra portions early; adjust the cap.
+- **SVG node count on low-end phones:** profile 6 spots at Extra portions early; adjust the cap.
 - **R2 enablement:** R2 needs a payment method on the Cloudflare account even on the free tier. If the owner does not want that, use the D1 blob fallback.
 
 ## Install and native apps
@@ -940,4 +942,4 @@ Native iOS and Android apps are later and would wrap the same build with Capacit
 - Palette, typography and brand look within "bright, playful, appetizing, not grungy", until the owner decides.
 - Exact easing curves and durations.
 - Copy, microcopy, and the name word lists.
-- Which stock photo or generated image is used for each item, within the art checklist.
+- Which generated seed is used for each item, within the art checklist.
