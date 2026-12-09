@@ -86,7 +86,7 @@ export const floret: EntranceFn = (ctx) =>
     return { land: 0.38 * 0.6, settle: 0.38, end: 0.38 };
   });
 
-const BASE_ORIGIN = { svgOrigin: "500 500" } as const;
+const BASE_ORIGIN = { svgOrigin: "500 500", smoothOrigin: false } as const;
 
 /**
  * Grain: a base fills the bowl, fading in and scaling from 0.9 through a 0.94 squash to 1, 450 ms.

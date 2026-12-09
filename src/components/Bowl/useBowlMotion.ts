@@ -7,6 +7,7 @@
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { useRef, type RefObject } from "react";
+import { fmt, poseTransform } from "../../art/geometry.ts";
 import { pileScale } from "../../art/placement.ts";
 import type { ManifestEntry } from "../../art/types.ts";
 import type { Portion } from "../../contracts/domain.ts";
@@ -52,6 +53,31 @@ type Seen = {
   sauces: string[];
   rejectionAt: number | null;
 };
+
+/**
+ * Tweens a spot's or pose's transform by writing the same attribute the static bowl renders, from
+ * plain numbers. GSAP's own SVG transforms would reparse the `rotate() scale()` React wrote and
+ * carry a translation through each origin change, leaving a portion off its spot after a quick
+ * repick (rapid-taps.spec.ts); at progress 1 this writes exactly the static string.
+ */
+function tweenAttr<T extends Record<string, number>>(
+  el: Element,
+  from: T,
+  to: T,
+  write: (v: T) => string,
+  vars: { duration: number; ease: string },
+): gsap.core.Tween {
+  const v = { ...from };
+  el.setAttribute("transform", write(v));
+  return gsap.fromTo(
+    v,
+    { ...from },
+    { ...to, ...vars, onUpdate: () => { el.setAttribute("transform", write(v)); } },
+  );
+}
+
+const at = (v: { x: number; y: number }) => `translate(${fmt(v.x)} ${fmt(v.y)})`;
+const turned = (v: { r: number; s: number }) => poseTransform(v.r, v.s);
 
 // Each bowl's latest reflow. A new topping's entrance waits for it to end (guide, Reflow), so the
 // newcomer sets down into a ring that has already made room. Kept outside React: it is motion
@@ -142,17 +168,17 @@ export function useBowlMotion(a: {
           const spot = layer?.querySelector('[data-part="spot"]');
           const pose = layer?.querySelector('[data-part="pose"]');
           if (!spot || !pose) continue;
-          tl.fromTo(
-            spot,
-            { x: move.from.x, y: move.from.y, svgOrigin: "0 0" },
-            { x: move.to.x, y: move.to.y, svgOrigin: "0 0", duration: FLIP_SECONDS, ease },
-            0,
-          );
+          const flip = { duration: FLIP_SECONDS, ease };
+          tl.add(tweenAttr(spot, { x: move.from.x, y: move.from.y }, move.to, at, flip), 0);
           const scale = pileScale(prev.items.get(move.key)?.portion ?? "regular");
-          tl.fromTo(
-            pose,
-            { rotation: move.fromRot, scale: scale * move.fromSize, svgOrigin: "0 0" },
-            { rotation: move.toRot, scale, svgOrigin: "0 0", duration: FLIP_SECONDS, ease },
+          tl.add(
+            tweenAttr(
+              pose,
+              { r: move.fromRot, s: scale * move.fromSize },
+              { r: move.toRot, s: scale },
+              turned,
+              flip,
+            ),
             0,
           );
         }
@@ -195,6 +221,7 @@ export function useBowlMotion(a: {
             {
               keyframes: [{ rotation: -4 }, { rotation: 4 }, { rotation: -2 }, { rotation: 0 }],
               svgOrigin: "500 500",
+              smoothOrigin: false,
               duration: WOBBLE_SECONDS,
             },
             0,
@@ -224,15 +251,9 @@ function tweenPortion(root: Element, item: BowlItem, from: Portion): void {
   if (item.kind !== "spot") return;
   const pose = layerOf(root, item.key)?.querySelector('[data-part="pose"]');
   if (!pose) return;
-  gsap.fromTo(
-    pose,
-    { rotation: item.spot.rot, scale: pileScale(from), svgOrigin: "0 0" },
-    {
-      rotation: item.spot.rot,
-      scale: pileScale(item.portion),
-      svgOrigin: "0 0",
-      duration: PORTION_SECONDS,
-      ease: "power2.out",
-    },
-  );
+  const r = item.spot.rot;
+  tweenAttr(pose, { r, s: pileScale(from) }, { r, s: pileScale(item.portion) }, turned, {
+    duration: PORTION_SECONDS,
+    ease: "power2.out",
+  });
 }

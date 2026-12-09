@@ -32,8 +32,12 @@ export function parts(layer: Element, name: string): SVGElement[] {
 export const U = RING.unit;
 /** Set down starts this far above the spot (guide: 24 px on the 200-unit bowl). */
 export const LIFT = 24 * U;
-/** The portion group scales and turns around the spot's center, its parent's origin. */
-export const AT_SPOT = { svgOrigin: "0 0" } as const;
+/**
+ * The portion group scales and turns around the spot's center, its parent's origin. GSAP's
+ * smoothOrigin would add an x/y offset each time a tween sets svgOrigin on an element it has already
+ * transformed, so an entrance built twice (a replay, a rapid repick) would end off its spot.
+ */
+export const AT_SPOT = { svgOrigin: "0 0", smoothOrigin: false } as const;
 export const EASE = "power2.out";
 
 /**
