@@ -2,10 +2,13 @@
 // rasterized from the export SVG with data-URI photos, then the name, ingredients, kcal / P / C / F,
 // allergen tags with their legend strip and the site URL drawn on the canvas in the site font.
 // Story 1080x1920 and square 1080x1080 are PNG; the 1200x630 link preview is JPEG. Browser only.
-import { ALLERGENS, SITE_ORIGIN } from "../../contracts/constants.ts";
+// Type, footer and alignment follow the brand guide's section 9 (Share card, OG and video end card).
+import { ALLERGENS, ROUTES, SITE_ORIGIN } from "../../contracts/constants.ts";
 import type { Allergen, Bowl, DerivedBowl } from "../../contracts/domain.ts";
 import { ingredientById } from "../../data/index.ts";
+import { encode } from "../../lib/codec.ts";
 import { roundMacros } from "../../lib/macros.ts";
+import { addBrandFonts } from "../../styles/fonts.ts";
 import { COLOR, FONT } from "../../styles/tokens.ts";
 import { inlineImages } from "./images.ts";
 import { canvasBlob, drawSvgLayers, exportCanvas, nextTask } from "./raster.ts";
@@ -13,20 +16,48 @@ import { bowlImageSrcs, renderBowlSvgLayers } from "./svg.ts";
 
 export type CardKind = "story" | "square" | "preview";
 
+/** Cream for the cards; ink for the video's end card (brand guide, section 9). */
+export type CardTheme = "cream" | "ink";
+
+/** `lockup` is a served file (public/brand/), fetched when a card renders: bundled, the logo
+    outlines landed in a chunk the builder loads first and slowed its first paint. */
+type Palette = { ground: string; text: string; muted: string; lockup: string; lockupScale: number };
+
+const PALETTES: Readonly<Record<CardTheme, Palette>> = {
+  cream: {
+    ground: COLOR.surface,
+    text: COLOR.ink,
+    muted: COLOR.ink2,
+    lockup: "/brand/logo-horizontal.svg",
+    lockupScale: 1.4,
+  },
+  // The reversed stacked lockup takes the footer lockup's place; every word is cream.
+  ink: {
+    ground: COLOR.ink,
+    text: COLOR.surface,
+    muted: COLOR.surface,
+    lockup: "/brand/logo-stacked-reverse.svg",
+    lockupScale: 3.5,
+  },
+};
+
 type Box = { x: number; y: number; w: number; h: number };
 type Layout = {
   w: number;
   h: number;
   bowl: Box;
-  /** The text column; the URL sits at its bottom edge. */
+  /** The text column; the footer (lockup and URL) sits at its bottom edge. */
   text: Box;
+  /** Story centers its stack under the bowl; square and preview set it left in their column. */
+  align: "left" | "center";
+  pal: Palette;
   size: { name: number; body: number; macros: number; tag: number; url: number };
   lines: { name: number; body: number };
   legend: boolean;
   type: "image/png" | "image/jpeg";
 };
 
-const LAYOUTS: Readonly<Record<CardKind, Layout>> = {
+const LAYOUTS: Readonly<Record<CardKind, Omit<Layout, "pal">>> = {
   story: {
     w: 1080,
     h: 1920,
@@ -35,6 +66,7 @@ const LAYOUTS: Readonly<Record<CardKind, Layout>> = {
     size: { name: 76, body: 34, macros: 42, tag: 30, url: 36 },
     lines: { name: 2, body: 3 },
     legend: true,
+    align: "center",
     type: "image/png",
   },
   square: {
@@ -45,6 +77,7 @@ const LAYOUTS: Readonly<Record<CardKind, Layout>> = {
     size: { name: 52, body: 26, macros: 30, tag: 24, url: 28 },
     lines: { name: 3, body: 6 },
     legend: true,
+    align: "left",
     type: "image/png",
   },
   preview: {
@@ -55,6 +88,7 @@ const LAYOUTS: Readonly<Record<CardKind, Layout>> = {
     size: { name: 54, body: 26, macros: 32, tag: 24, url: 28 },
     lines: { name: 2, body: 3 },
     legend: false,
+    align: "left",
     type: "image/jpeg",
   },
 };
@@ -62,6 +96,10 @@ const LAYOUTS: Readonly<Record<CardKind, Layout>> = {
 /** The link preview's JPEG quality (spec: Upload guards, about 80). */
 const PREVIEW_QUALITY = 0.8;
 const FONT_WAIT_MS = 2000;
+/** The weights the card draws: canvas text never triggers a webfont load on its own. */
+const CARD_WEIGHTS = [400, 700, 900] as const;
+/** The URL shrinks to fit, but never below this share of its size; then it is cut. */
+const URL_MIN_SCALE = 0.5;
 
 const ALLERGEN_LABEL: Readonly<Record<Allergen, string>> = {
   peanut: "Peanut",
@@ -77,9 +115,13 @@ const ALLERGEN_LABEL: Readonly<Record<Allergen, string>> = {
 
 /** Wait for the site font, but never longer than 2 s (spec: Empty, loading and error states). */
 async function fontsReady(): Promise<void> {
+  // A first visit registers the face late (src/styles/fonts.ts); a card asked for sooner needs it now.
+  addBrandFonts();
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
-    document.fonts.ready.then(() => undefined),
+    Promise.all(CARD_WEIGHTS.map((w) => document.fonts.load(font(w, 16, FONT.display)))).then(
+      () => document.fonts.ready,
+    ),
     new Promise<void>((resolve) => {
       timer = setTimeout(resolve, FONT_WAIT_MS);
     }),
@@ -87,10 +129,12 @@ async function fontsReady(): Promise<void> {
   clearTimeout(timer);
 }
 
-function siteHost(): string {
+/** The bowl's full link without the scheme: host and path, so the image works without its caption. */
+function cardUrl(bowl: Bowl): string {
   // `||`: an empty VITE_SITE_ORIGIN must fall back too.
   const origin = SITE_ORIGIN || location.origin;
-  return origin.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const host = origin.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  return `${host}${ROUTES.share.replace(":code", encode(bowl))}`;
 }
 
 function ingredientLine(bowl: Bowl, derived: DerivedBowl): string {
@@ -179,11 +223,32 @@ function pill(
   return b.w;
 }
 
+/** Lays items of the given widths into rows no wider than the column; each row's x offset follows `align`. */
+function rows(widths: number[], col: Box, gap: number, align: Layout["align"]) {
+  const out: { start: number; end: number; x: number }[] = [];
+  let start = 0;
+  let w = 0;
+  const close = (end: number) => {
+    out.push({ start, end, x: col.x + (align === "center" ? (col.w - w) / 2 : 0) });
+  };
+  widths.forEach((iw, i) => {
+    if (i > start && w + gap + iw > col.w) {
+      close(i);
+      start = i;
+      w = iw;
+      return;
+    }
+    w += (i > start ? gap : 0) + iw;
+  });
+  if (widths.length > start) close(widths.length);
+  return out;
+}
+
 /** The bowl's allergen tags, wrapped to the column, never past `maxY`. Returns the y below them. */
 function tags(
   ctx: CanvasRenderingContext2D,
   list: Allergen[],
-  col: Box,
+  l: Layout,
   top: number,
   maxY: number,
   px: number,
@@ -192,110 +257,211 @@ function tags(
     ? list.map((a) => ({ label: ALLERGEN_LABEL[a], color: COLOR.allergen[a] }))
     : [{ label: "No major allergens", color: COLOR.ink2 }];
   const gap = px * 0.4;
-  let x = col.x;
+  ctx.font = font(700, px, FONT.body);
+  const h = px * 1.6;
   let y = top;
-  ctx.font = font(600, px, FONT.body);
-  for (const t of items) {
-    const b = pillBox(ctx, t.label, px);
-    if (x > col.x && x + b.w > col.x + col.w) {
-      x = col.x;
-      y += b.h + gap;
-    }
-    if (y + b.h > maxY) return y - gap;
-    x += pill(ctx, x, y, t.label, t.color, px) + gap;
+  for (const row of rows(
+    items.map((t) => pillBox(ctx, t.label, px).w),
+    l.text,
+    gap,
+    l.align,
+  )) {
+    if (y + h > maxY) return y - gap;
+    let x = row.x;
+    for (const t of items.slice(row.start, row.end))
+      x += pill(ctx, x, y, t.label, t.color, px) + gap;
+    y += h + gap;
   }
-  return y + px * 1.6;
+  return y - gap;
 }
 
 /** All nine allergens with their colors, the bowl's at full strength: the key to the tags. */
 function legend(
   ctx: CanvasRenderingContext2D,
   present: Allergen[],
-  col: Box,
+  l: Layout,
   top: number,
   maxY: number,
   px: number,
 ) {
   const size = Math.round(px * 0.7);
-  ctx.font = font(500, size, FONT.body);
+  ctx.font = font(400, size, FONT.body);
   const gap = size * 0.9;
-  let x = col.x;
+  const widths = ALLERGENS.map((a) => size * 1.1 + ctx.measureText(ALLERGEN_LABEL[a]).width);
   let y = top;
-  for (const a of ALLERGENS) {
-    const label = ALLERGEN_LABEL[a];
-    const w = size * 1.1 + ctx.measureText(label).width;
-    if (x > col.x && x + w > col.x + col.w) {
-      x = col.x;
-      y += size * 1.6;
-    }
+  for (const row of rows(widths, l.text, gap, l.align)) {
     if (y > maxY) return;
-    ctx.globalAlpha = present.includes(a) ? 1 : 0.45;
-    ctx.beginPath();
-    ctx.arc(x + size * 0.35, y - size * 0.35, size * 0.35, 0, 2 * Math.PI);
-    ctx.fillStyle = COLOR.allergen[a];
-    ctx.fill();
-    ctx.fillStyle = COLOR.ink2;
-    ctx.fillText(label, x + size * 1.1, y);
-    ctx.globalAlpha = 1;
-    x += w + gap;
+    let x = row.x;
+    for (const [i, a] of ALLERGENS.entries()) {
+      if (i < row.start || i >= row.end) continue;
+      ctx.globalAlpha = present.includes(a) ? 1 : 0.45;
+      ctx.beginPath();
+      ctx.arc(x + size * 0.35, y - size * 0.35, size * 0.35, 0, 2 * Math.PI);
+      ctx.fillStyle = COLOR.allergen[a];
+      ctx.fill();
+      ctx.fillStyle = l.pal.muted;
+      ctx.fillText(ALLERGEN_LABEL[a], x + size * 1.1, y);
+      ctx.globalAlpha = 1;
+      x += (widths[i] ?? 0) + gap;
+    }
+    y += size * 1.6;
   }
 }
 
-function drawText(ctx: CanvasRenderingContext2D, l: Layout, bowl: Bowl, derived: DerivedBowl) {
+/** One text line at the column's alignment. */
+function line(ctx: CanvasRenderingContext2D, l: Layout, text: string, y: number) {
   const col = l.text;
-  const { size } = l;
-  // Everything above the URL line, with a gap.
-  const maxY = col.y + col.h - size.url * 1.6;
-  let y = col.y;
-  ctx.fillStyle = COLOR.ink;
-  ctx.font = font(800, size.name, FONT.display);
-  for (const line of wrap(ctx, words(derived.name), " ", col.w, l.lines.name)) {
-    y += size.name * 1.1;
-    ctx.fillText(line, col.x, y);
-  }
-  y += size.body * 0.6;
-  ctx.font = font(400, size.body, FONT.body);
-  ctx.fillStyle = COLOR.ink2;
-  for (const line of wrap(ctx, words(ingredientLine(bowl, derived)), " ", col.w, l.lines.body)) {
-    y += size.body * 1.35;
-    ctx.fillText(line, col.x, y);
-  }
+  ctx.textAlign = l.align;
+  ctx.fillText(text, l.align === "center" ? col.x + col.w / 2 : col.x, y);
+  ctx.textAlign = "left";
+}
+
+/** kcal / P / C / F in 700, then "approx." in 400 ink-2, on the same line where it fits. */
+function macros(ctx: CanvasRenderingContext2D, l: Layout, derived: DerivedBowl, top: number) {
+  const col = l.text;
+  const px = l.size.macros;
   const m = roundMacros(derived.macros);
-  const macros = [
+  const units = [
     `${String(m.kcal)} kcal`,
     `P ${String(m.protein)} g`,
     `C ${String(m.carbs)} g`,
     `F ${String(m.fat)} g`,
   ];
-  ctx.font = font(700, size.macros, FONT.body);
-  ctx.fillStyle = COLOR.ink;
-  y += size.macros * 0.6;
-  for (const line of wrap(ctx, macros, "   ", col.w, 2)) {
-    y += size.macros * 1.25;
-    ctx.fillText(line, col.x, y);
+  const approx = "approx.";
+  const bold = font(700, px, FONT.body);
+  const light = font(400, px, FONT.body);
+  ctx.font = light;
+  const approxW = ctx.measureText(approx).width;
+  ctx.font = bold;
+  const lines = wrap(ctx, units, "   ", col.w, 2);
+  const lastW = ctx.measureText(lines.at(-1) ?? "").width;
+  const space = px * 0.4;
+  const same = lastW + space + approxW <= col.w;
+  let y = top;
+  lines.forEach((text, i) => {
+    y += px * 1.25;
+    const isLast = i === lines.length - 1;
+    ctx.font = bold;
+    const w = ctx.measureText(text).width + (isLast && same ? space + approxW : 0);
+    const x = l.align === "center" ? col.x + (col.w - w) / 2 : col.x;
+    ctx.fillStyle = l.pal.text;
+    ctx.fillText(text, x, y);
+    if (isLast && same) {
+      ctx.font = light;
+      ctx.fillStyle = l.pal.muted;
+      ctx.fillText(approx, x + w - approxW, y);
+    }
+  });
+  if (!same) {
+    y += px * 1.25;
+    ctx.font = light;
+    ctx.fillStyle = l.pal.muted;
+    line(ctx, l, approx, y);
   }
-  y = tags(ctx, derived.allergens, col, y + size.tag, maxY, size.tag);
-  if (l.legend) legend(ctx, derived.allergens, col, y + size.tag * 1.6, maxY, size.tag);
-  ctx.font = font(800, size.url, FONT.display);
-  ctx.fillStyle = COLOR.accent;
-  ctx.fillText(fit(ctx, siteHost(), col.w), col.x, col.y + col.h);
+  return y;
+}
+
+/**
+ * The footer: the horizontal lockup bottom-left and the full URL bottom-right in 700 ink-2. Where
+ * the URL does not fit beside the lockup, it takes a row of its own above it. Returns the top of
+ * the footer, the limit for everything above.
+ */
+function footer(ctx: CanvasRenderingContext2D, l: Layout, url: string, lockup: HTMLImageElement) {
+  const col = l.text;
+  const px = l.size.url;
+  const lockH = px * l.pal.lockupScale;
+  const lockW = (lockH * lockup.naturalWidth) / lockup.naturalHeight;
+  const bottom = col.y + col.h;
+  ctx.drawImage(lockup, col.x, bottom - lockH, lockW, lockH);
+  const beside = col.w - lockW - px;
+  const sized = (avail: number) => {
+    for (let s = px; s >= px * URL_MIN_SCALE; s -= 1) {
+      ctx.font = font(700, s, FONT.body);
+      if (ctx.measureText(url).width <= avail) return s;
+    }
+    return 0;
+  };
+  ctx.fillStyle = l.pal.muted;
+  ctx.textAlign = "right";
+  const right = col.x + col.w;
+  let top = bottom - lockH;
+  const one = sized(beside);
+  if (one >= px * 0.75) {
+    ctx.font = font(700, one, FONT.body);
+    ctx.fillText(url, right, bottom - px * 0.4);
+  } else {
+    const own = sized(col.w) || px * URL_MIN_SCALE;
+    ctx.font = font(700, own, FONT.body);
+    const y = bottom - lockH - own * 0.6;
+    ctx.fillText(fit(ctx, url, col.w), right, y);
+    top = y - own;
+  }
+  ctx.textAlign = "left";
+  return top;
+}
+
+function drawText(
+  ctx: CanvasRenderingContext2D,
+  l: Layout,
+  bowl: Bowl,
+  derived: DerivedBowl,
+  lockup: HTMLImageElement,
+) {
+  const col = l.text;
+  const { size } = l;
+  // Everything above the footer, with a gap.
+  const maxY = footer(ctx, l, cardUrl(bowl), lockup) - size.url * 0.6;
+  let y = col.y;
+  ctx.fillStyle = l.pal.text;
+  ctx.font = font(900, size.name, FONT.display);
+  for (const text of wrap(ctx, words(derived.name), " ", col.w, l.lines.name)) {
+    y += size.name * 1.1;
+    line(ctx, l, text, y);
+  }
+  y += size.body * 0.6;
+  ctx.font = font(400, size.body, FONT.body);
+  ctx.fillStyle = l.pal.muted;
+  for (const text of wrap(ctx, words(ingredientLine(bowl, derived)), " ", col.w, l.lines.body)) {
+    y += size.body * 1.35;
+    line(ctx, l, text, y);
+  }
+  y = macros(ctx, l, derived, y + size.macros * 0.6);
+  y = tags(ctx, derived.allergens, l, y + size.tag, maxY, size.tag);
+  if (l.legend) legend(ctx, derived.allergens, l, y + size.tag * 1.6, maxY, size.tag);
+}
+
+/** A same-origin image, decoded and ready for `drawImage` (it never taints the canvas). */
+async function loadImage(src: string): Promise<HTMLImageElement> {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  return img;
 }
 
 /** Render one card. Throws when an asset cannot load, so the caller can show its Retry toast. */
-export async function renderCard(kind: CardKind, bowl: Bowl, derived: DerivedBowl): Promise<Blob> {
-  const l = LAYOUTS[kind];
-  const [imageData] = await Promise.all([inlineImages(bowlImageSrcs(bowl)), fontsReady()]);
+export async function renderCard(
+  kind: CardKind,
+  bowl: Bowl,
+  derived: DerivedBowl,
+  theme: CardTheme = "cream",
+): Promise<Blob> {
+  const l: Layout = { ...LAYOUTS[kind], pal: PALETTES[theme] };
+  const [imageData, lockup] = await Promise.all([
+    inlineImages(bowlImageSrcs(bowl)),
+    loadImage(l.pal.lockup),
+    fontsReady(),
+  ]);
   const layers = renderBowlSvgLayers(bowl, derived, {
     size: l.bowl.w,
     images: "data-uri",
     imageData,
   });
   const { canvas, ctx } = exportCanvas(l.w, l.h);
-  ctx.fillStyle = COLOR.surface;
+  ctx.fillStyle = l.pal.ground;
   ctx.fillRect(0, 0, l.w, l.h);
   // The bowl one layer per task, then the text in a task of its own (T35b): no step is a long frame.
   await drawSvgLayers(ctx, layers, l.bowl);
-  drawText(ctx, l, bowl, derived);
+  drawText(ctx, l, bowl, derived, lockup);
   await nextTask();
   return canvasBlob(canvas, l.type, l.type === "image/jpeg" ? PREVIEW_QUALITY : undefined);
 }

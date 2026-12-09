@@ -2,8 +2,10 @@
 /// <reference types="vite/client" />
 // The 1200x630 link-preview card as one SVG, for resvg. It follows the browser card's "preview"
 // layout (src/art/export/card.ts): the export bowl on the left; name, ingredients, kcal / P / C / F,
-// allergen tags and the site host on the right. The browser draws text on a canvas; here it is
-// SVG <text>, wrapped with resvg's own measurements.
+// allergen tags on the right, the lockup and URL as its footer (brand guide, section 9). The browser
+// draws text on a canvas; here it is SVG <text>, wrapped with resvg's own measurements.
+import lockupSvg from "../../public/brand/logo-horizontal.svg?raw";
+import stackedSvg from "../../public/brand/logo-stacked.svg?raw";
 import { PREVIEW } from "../../src/contracts/constants.ts";
 import { ingredientById } from "../../src/data/index.ts";
 import { roundMacros } from "../../src/lib/macros.ts";
@@ -41,6 +43,26 @@ const ALLERGEN_LABEL = {
 /** @param {number} n */
 const f = (n) => String(Math.round(n * 100) / 100);
 
+/** The lockups' own aspects (their viewBox), and how far the URL may shrink before it is cut. */
+const LOCKUP_ASPECT = 620.71 / 112.13;
+const URL_MIN_SCALE = 0.5;
+
+/**
+ * A logo file placed as a nested <svg> at the given box.
+ * @param {string} svg @param {number} x @param {number} y @param {number} w @param {number} h
+ */
+function place(svg, x, y, w, h) {
+  return svg
+    .replace(/ width="[^"]*" height="[^"]*"/, "")
+    .replace("<svg ", `<svg x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" `);
+}
+
+/** The stacked lockup's aspect, read from its viewBox. */
+function aspect(/** @type {string} */ svg) {
+  const [, , w = 1, h = 1] = (/viewBox="([^"]+)"/.exec(svg)?.[1] ?? "").split(" ").map(Number);
+  return w / h;
+}
+
 /** @param {number} x @param {number} y @param {Font} font @param {string} fill @param {string} text */
 function text(x, y, font, fill, text) {
   return `<text x="${f(x)}" y="${f(y)}" ${fontAttrs(font)} fill="${fill}" xml:space="preserve">${xml(text)}</text>`;
@@ -62,7 +84,7 @@ function pills(items, top, maxY) {
   const col = L.text;
   const px = L.size.tag;
   /** @type {Font} */
-  const font = { size: px, weight: 600, family: "body" };
+  const font = { size: px, weight: 700, family: "body" };
   const gap = px * 0.4;
   const padX = px * 0.6;
   const dot = px * 0.36;
@@ -96,8 +118,51 @@ function pills(items, top, maxY) {
  *   kcal / P / C / F and allergen tags, as the browser card prints them
  * @property {DerivedBowl | null} derived needed for a bowl card; null draws the bowl without sauce
  *   (a fallback's sample bowl has none, and an unsauced bowl cannot be derived)
- * @property {string} host printed at the bottom; nothing when empty
+ * @property {string} host the site host; the footer prints it with `path`. No URL when empty
+ * @property {string} [path] the link's path, so the image carries the full URL (brand guide)
+ * @property {boolean} [stacked] the home card: the stacked lockup heads the column, no title
  */
+
+/**
+ * The footer: the horizontal lockup bottom-left and the URL bottom-right in 700 ink-2, on a row of
+ * its own above the lockup when it does not fit beside it. Mirrors the browser card's footer.
+ * The home card heads its column with the stacked lockup, so its footer is the URL alone.
+ * @param {string} url @param {boolean} lockup @returns {{ svg: string; top: number }}
+ */
+function footer(url, lockup) {
+  const col = L.text;
+  const px = L.size.url;
+  const lockH = px * 1.4;
+  const lockW = lockup ? lockH * LOCKUP_ASPECT : 0;
+  const bottom = col.y + col.h;
+  let svg = lockup ? place(lockupSvg, col.x, bottom - lockH, lockW, lockH) : "";
+  let top = bottom - lockH;
+  if (!url) return { svg, top };
+  /** @param {number} avail */
+  const sized = (avail) => {
+    for (let s = px; s >= px * URL_MIN_SCALE; s -= 1) {
+      if (measureText(url, { size: s, weight: 700, family: "body" }) <= avail) return s;
+    }
+    return 0;
+  };
+  const right = col.x + col.w;
+  /** @param {number} y @param {number} s @param {string} t */
+  const end = (y, s, t) =>
+    text(right, y, { size: s, weight: 700, family: "body" }, COLOR.ink2, t).replace(
+      "<text ",
+      '<text text-anchor="end" ',
+    );
+  const one = sized(col.w - lockW - px);
+  if (one >= px * 0.75) {
+    svg += end(bottom - lockH * 0.3, one, url);
+  } else {
+    const own = sized(col.w) || px * URL_MIN_SCALE;
+    const y = bottom - lockH - own * 0.6;
+    svg += end(y, own, fit(url, { size: own, weight: 700, family: "body" }, col.w));
+    top = y - own;
+  }
+  return { svg, top };
+}
 
 /** renderBowlSvg reads only `sauces` from the derived bowl. */
 const NO_SAUCE = /** @type {DerivedBowl} */ (/** @type {unknown} */ ({ sauces: [] }));
@@ -109,25 +174,35 @@ export async function cardSvg(c) {
   const bowl = renderBowlSvg(c.bowl, derived, { size: L.bowl.w, images: "data-uri", imageData });
   const col = L.text;
   const { size } = L;
-  const maxY = col.y + col.h - size.url * 1.6;
-  let out = "";
+  const foot = footer(c.host ? `${c.host}${c.path ?? ""}` : "", !c.stacked);
+  const maxY = foot.top - size.url * 0.6;
+  let out = foot.svg;
   let y = col.y;
 
-  /** @type {Font} */
-  const nameFont = { size: size.name, weight: 800, family: "display" };
-  for (const line of wrap(words(c.title), " ", nameFont, col.w, L.lines.name)) {
-    y += size.name * 1.1;
-    out += text(col.x, y, nameFont, COLOR.ink, line);
+  if (c.stacked) {
+    const w = col.w * 0.6;
+    const h = w / aspect(stackedSvg);
+    out += place(stackedSvg, col.x, y, w, h);
+    y += h + size.body * 0.4;
+  } else {
+    /** @type {Font} */
+    const nameFont = { size: size.name, weight: 900, family: "display" };
+    for (const line of wrap(words(c.title), " ", nameFont, col.w, L.lines.name)) {
+      y += size.name * 1.1;
+      out += text(col.x, y, nameFont, COLOR.ink, line);
+    }
   }
   y += size.body * 0.6;
   /** @type {Font} */
-  const bodyFont = { size: size.body, weight: 400, family: "body" };
+  const bodyFont = c.stacked
+    ? { size: size.name * 0.7, weight: 800, family: /** @type {const} */ ("display") }
+    : { size: size.body, weight: 400, family: /** @type {const} */ ("body") };
   const card = c.body === null ? c.derived : null;
   if (c.body === null && !card) throw new Error("render: a bowl card needs the derived bowl");
   const body = card ? ingredientLine(c.bowl, card) : (c.body ?? "");
   for (const line of wrap(words(body), " ", bodyFont, col.w, L.lines.body)) {
-    y += size.body * 1.35;
-    out += text(col.x, y, bodyFont, COLOR.ink2, line);
+    y += bodyFont.size * 1.35;
+    out += text(col.x, y, bodyFont, c.stacked ? COLOR.ink : COLOR.ink2, line);
   }
 
   if (card) {
@@ -140,22 +215,28 @@ export async function cardSvg(c) {
     ];
     /** @type {Font} */
     const macroFont = { size: size.macros, weight: 700, family: "body" };
+    /** @type {Font} */
+    const approxFont = { size: size.macros, weight: 400, family: "body" };
+    const approx = "approx.";
+    const space = size.macros * 0.4;
     y += size.macros * 0.6;
-    for (const line of wrap(macros, "   ", macroFont, col.w, 2)) {
+    const lines = wrap(macros, "   ", macroFont, col.w, 2);
+    const lastW = measureText(lines.at(-1) ?? "", macroFont);
+    const same = lastW + space + measureText(approx, approxFont) <= col.w;
+    for (const line of lines) {
       y += size.macros * 1.25;
       out += text(col.x, y, macroFont, COLOR.ink, line);
+    }
+    if (same) out += text(col.x + lastW + space, y, approxFont, COLOR.ink2, approx);
+    else {
+      y += size.macros * 1.25;
+      out += text(col.x, y, approxFont, COLOR.ink2, approx);
     }
     const list = card.allergens;
     const items = list.length
       ? list.map((a) => ({ label: ALLERGEN_LABEL[a], color: COLOR.allergen[a] }))
       : [{ label: "No major allergens", color: COLOR.ink2 }];
     out += pills(items, y + size.tag, maxY);
-  }
-
-  if (c.host) {
-    /** @type {Font} */
-    const urlFont = { size: size.url, weight: 800, family: "display" };
-    out += text(col.x, col.y + col.h, urlFont, COLOR.accent, fit(c.host, urlFont, col.w));
   }
 
   return (

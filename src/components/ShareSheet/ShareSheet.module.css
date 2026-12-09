@@ -18,7 +18,7 @@
   margin: 0;
   font-family: var(--f-display);
   font-size: var(--t-5);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .close {
@@ -75,7 +75,7 @@
   font-weight: 700;
   color: var(--c-ink);
   background: var(--c-card);
-  border: calc(var(--s-1) * 0.5) solid var(--c-ink);
+  border: calc(var(--s-1) * 0.375) solid color-mix(in srgb, var(--c-ink-2) 30%, transparent);
   border-radius: var(--r-pill);
   cursor: pointer;
   touch-action: manipulation;

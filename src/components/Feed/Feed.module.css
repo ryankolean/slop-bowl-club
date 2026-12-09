@@ -13,7 +13,9 @@
   margin: 0;
   font-family: var(--f-display);
   font-size: var(--t-6);
-  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-weight: 900;
+  line-height: 1.05;
 }
 
 .feed {
@@ -139,7 +141,7 @@
   margin: 0;
   font-family: var(--f-display);
   font-size: var(--t-4);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.3;
 }
 
@@ -255,7 +257,7 @@
   margin: 0;
   font-family: var(--f-display);
   font-size: var(--t-4);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -373,6 +375,7 @@
   margin: 0;
   font-family: var(--f-display);
   font-size: var(--t-5);
+  font-weight: 800;
 }
 
 .stateText {
@@ -403,7 +406,7 @@
 }
 
 .secondary {
-  border: thin solid var(--c-ink);
+  border: calc(var(--s-1) * 0.375) solid color-mix(in srgb, var(--c-ink-2) 30%, transparent);
   background: var(--c-card);
   color: var(--c-ink);
 }
@@ -439,6 +442,7 @@
   margin: 0;
   font-family: var(--f-display);
   font-size: var(--t-5);
+  font-weight: 800;
 }
 
 .sort:focus-visible,

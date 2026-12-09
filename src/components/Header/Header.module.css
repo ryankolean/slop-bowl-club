@@ -25,9 +25,18 @@
   align-items: center;
   min-height: var(--tap-min);
   color: var(--c-ink);
-  font-weight: 700;
   text-decoration: none;
-  white-space: nowrap;
+}
+
+/* Brand guide, Logo: the horizontal lockup at 28 tall (about 155 wide, over the 120 minimum). */
+.logoImage {
+  display: block;
+}
+
+.logoImage > img {
+  display: block;
+  width: auto;
+  height: calc(var(--tap-min) - var(--s-4));
 }
 
 .actions {
@@ -45,7 +54,7 @@
   background: none;
   color: var(--c-ink);
   font-size: var(--t-3);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
@@ -77,14 +86,13 @@
   transition: transform var(--m-press);
 }
 
-/* Under 360 wide the logo becomes the "SBC" mark; the full name stays the accessible name. */
-@media (max-width: 359px) {
-  .logo {
-    font-size: 0;
-  }
-
-  .logo::after {
-    font-size: var(--t-4);
-    content: "SBC" / "";
-  }
+/* The visible logo is the image; the text is its accessible name. */
+.name {
+  position: absolute;
+  width: calc(var(--s-1) * 0.25);
+  height: calc(var(--s-1) * 0.25);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
+

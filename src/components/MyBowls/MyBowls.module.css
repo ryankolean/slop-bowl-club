@@ -25,7 +25,7 @@
 /* Greyed by color, not opacity, so the text keeps its 4.5:1 contrast. */
 .row[data-broken="true"] .name {
   color: var(--c-ink-2);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .row[data-broken="true"] .thumb {
@@ -64,7 +64,7 @@
   margin: 0;
   font-family: var(--f-display);
   font-size: var(--t-4);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -168,6 +168,7 @@
   margin: 0;
   font-family: var(--f-display);
   font-size: var(--t-5);
+  font-weight: 800;
 }
 
 @media (prefers-reduced-motion: reduce) {

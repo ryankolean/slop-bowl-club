@@ -19,6 +19,7 @@ import { FeedCard } from "./FeedCard.tsx";
 import { FeedControls, type FeedView } from "./FeedControls.tsx";
 import { Leaderboard } from "./Leaderboard.tsx";
 import { useBoard, useFeed } from "./useFeed.ts";
+import { LoadingMark } from "../LoadingMark/index.ts";
 import styles from "./Feed.module.css";
 
 gsap.registerPlugin(useGSAP);
@@ -199,7 +200,7 @@ export function SlopFeed() {
                 disabled={more === "loading"}
                 onClick={loadMore}
               >
-                {more === "loading" ? "Loading…" : more === "error" ? "Try again" : "Load more"}
+                {more === "loading" ? <LoadingMark /> : more === "error" ? "Try again" : "Load more"}
               </button>
             </>
           ) : (

@@ -82,7 +82,7 @@
 }
 
 .edit {
-  border: thin solid var(--c-ink);
+  border: calc(var(--s-1) * 0.375) solid color-mix(in srgb, var(--c-ink-2) 30%, transparent);
   background: var(--c-card);
   color: var(--c-ink);
   font-weight: 700;

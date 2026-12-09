@@ -29,4 +29,5 @@
 .pageTitle {
   font-family: var(--f-display);
   font-size: var(--t-5);
+  font-weight: 800;
 }

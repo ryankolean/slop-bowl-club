@@ -6,7 +6,7 @@ import { toast } from "./store.ts";
 
 export function rejectionText(r: Rejection): string {
   return r.reason === "full"
-    ? "Bowl's full, chef"
+    ? "Bowl's full, chef."
     : "That one's filtered out. Change filters to add it.";
 }
 

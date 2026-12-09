@@ -28,7 +28,9 @@
   margin: 0;
   font-family: var(--f-display);
   font-size: var(--t-6);
-  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-weight: 900;
+  line-height: 1.05;
 }
 
 .lede {
@@ -56,9 +58,9 @@
   justify-content: center;
   min-height: calc(var(--tap-min) + var(--s-2));
   padding: 0 var(--s-5);
-  border: calc(var(--s-1) * 0.5) solid var(--c-ink);
+  border: calc(var(--s-1) * 0.375) solid color-mix(in srgb, var(--c-ink-2) 30%, transparent);
   border-radius: var(--r-pill);
-  background: transparent;
+  background: var(--c-card);
   color: var(--c-ink);
   font: inherit;
   font-size: var(--t-4);

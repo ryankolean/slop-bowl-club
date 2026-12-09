@@ -32,7 +32,9 @@
   margin: 0;
   font-family: var(--f-display);
   font-size: var(--t-6);
-  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-weight: 900;
+  line-height: 1.05;
 }
 
 .blurb,
@@ -140,7 +142,7 @@
 .heading {
   margin: 0;
   font-size: var(--t-4);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .lines {
@@ -175,7 +177,6 @@
   margin: 0;
   color: var(--c-ink-2);
   font-size: var(--t-4);
-  font-style: italic;
 }
 
 .more {
@@ -234,4 +235,19 @@
     max-width: calc(var(--s-6) * 34);
     padding: var(--s-6) calc(var(--s-6) * 2);
   }
+}
+
+/* Brand guide, The motif: section heads carry the one-color mark at 20 px, left of the title. */
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.heading::before {
+  flex: none;
+  width: calc(var(--s-1) * 5);
+  height: calc(var(--s-1) * 5);
+  background: url("/brand/mark-mono.svg") center / contain no-repeat;
+  content: "";
 }
