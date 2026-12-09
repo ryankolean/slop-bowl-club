@@ -61,7 +61,7 @@ describe("My bowls page", () => {
     mount();
     expect(await screen.findByTestId("my-bowls-empty")).toBeTruthy();
     expect(screen.getByText("Nothing yet")).toBeTruthy();
-    expect(screen.getByTestId("my-bowls-build").textContent).toBe("Build your slop");
+    expect(screen.getByTestId("my-bowls-build").textContent).toBe("Build your bowl");
   });
 
   it("lists saved bowls newest first with name, kcal and protein", async () => {

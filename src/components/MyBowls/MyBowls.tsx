@@ -1,7 +1,7 @@
 // W11: saved bowls with a thumbnail, name, date, kcal and protein, and Rebuild. A row whose code no
 // longer decodes is greyed with "Can't rebuild this one" and Remove. Each valid row has a "..."
 // menu with Copy link, Share and Remove. With nothing saved: the empty bowl, "Nothing yet" and
-// "Build your slop" (spec, Empty, loading and error states).
+// "Build your bowl" (spec, Empty, loading and error states).
 import { useMemo, useRef, useState } from "react";
 import type { MyBowlsProps } from "../../contracts/ui.ts";
 import type { SavedBowl } from "../../contracts/domain.ts";
@@ -125,7 +125,7 @@ export function MyBowls(p: MyBowlsProps & MyBowlsExtraProps) {
           data-testid="my-bowls-build"
           onClick={p.onBuild}
         >
-          Build your slop
+          Build your bowl
         </button>
       </section>
     );

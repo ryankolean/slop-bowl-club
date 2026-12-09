@@ -29,7 +29,7 @@ M1 unless marked M2.
 8. Diet and allergen support (see Diet and allergens).
 9. My bowls: finished bowls can be saved to a "My bowls" list in localStorage (name, date, share code) and rebuilt in one tap. No account. An entry whose code no longer decodes shows greyed out with "Can't rebuild this one" and a remove button.
 9a. Persistence: the in-progress bowl is mirrored to sessionStorage, so a reload mid-build restores it; a new tab starts fresh. All storage access goes through a wrapper that falls back to memory when storage throws (private mode).
-10. Landing moment: on first load the hero bowl builds itself (a random archetype, about 3 s, skippable) under the headline, with actions "Build your slop" and "Surprise me". The headline and buttons render first (they are the LCP element); the animation starts after first paint. Under reduced motion the hero shows the finished bowl. A returning visitor with saved bowls also sees "My bowls".
+10. Landing moment: on first load the hero bowl builds itself (a random archetype, about 3 s, skippable) under the headline, with actions "Build your bowl" and "Surprise me". The headline and buttons render first (they are the LCP element); the animation starts after first paint. Under reduced motion the hero shows the finished bowl. A returning visitor with saved bowls also sees "My bowls".
 11. Portions: each base, protein and veg card has Light / Regular / Extra (0.5x / 1x / 1.5x), Chipotle style. Portion scales the one portion in the bowl (Light 0.7, Regular 1, Extra 1.15) and the macros, and is encoded in the share code.
 12. Live protein meter: a bar under the bowl fills with total protein grams as picks are made (tick marks at 20 / 30 / 40 g), with kcal, carbs and fat as small counters beside it. Numbers count up with a GSAP tween.
 13. Full macros: kcal, protein, carbs, fat, fiber for every bowl, computed from per-100 g data for ingredients and per-amount data for sauce components, scaled by portion and servings. Reveal shows a macro panel (stacked calorie-split bar for protein / carbs / fat, then grams per macro). Ingredient cards, share images, the video end card, archetype pages, and (M2) published bowl pages and feed cards show kcal / P / C / F. All labeled approximate. Source: USDA FoodData Central (cooked weights), cited per item in `src/data`.
@@ -388,7 +388,7 @@ Wireframes: [W10](../../wireframes/png/w10.png), [W11](../../wireframes/png/w11.
 - Web Share cancelled: nothing. Web Share or clipboard denied, export render failure, storage full: a toast with a short reason and Retry where it makes sense.
 - Image upload and analytics failures are silent (logged to the console only).
 - Fonts: text renders with a system fallback; the export render waits on `document.fonts.ready` (2 s timeout, then fallback font).
-- My bowls empty state: the empty painted bowl, "Nothing yet", and "Build your slop".
+- My bowls empty state: the empty painted bowl, "Nothing yet", and "Build your bowl".
 - Offline: no service worker in v1. While offline, a banner under the header (polite live region) says building still works; everything already loaded keeps working, including sharing the link and image. Only the link-preview upload waits and retries once back online.
 - Video export failure: a toast with "Save image" and "Retry". Never downloads anything unasked.
 

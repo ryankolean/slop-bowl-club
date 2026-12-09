@@ -44,14 +44,14 @@ async function afterPaint() {
 }
 
 describe("Landing", () => {
-  it("shows the headline with Build your slop and Surprise me", async () => {
+  it("shows the headline with Build your bowl and Surprise me", async () => {
     await landing();
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Build your slop.");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Build your bowl.");
     expect(screen.getByTestId("landing-build").getAttribute("href")).toBe("/build");
     expect(screen.getByTestId("landing-surprise").tagName).toBe("BUTTON");
   });
 
-  it("goes to the builder from Build your slop", async () => {
+  it("goes to the builder from Build your bowl", async () => {
     await landing();
     fireEvent.click(screen.getByTestId("landing-build"));
     expect(await screen.findByTestId("page-build", {}, { timeout: 5000 })).toBeTruthy();
@@ -149,7 +149,7 @@ describe("Hero", () => {
     expect(screen.getByTestId("hero-skip").hidden).toBe(false);
   });
 
-  it("finishes on Skip and moves focus to Build your slop", async () => {
+  it("finishes on Skip and moves focus to Build your bowl", async () => {
     await landing();
     await afterPaint();
     const skip = screen.getByTestId("hero-skip");

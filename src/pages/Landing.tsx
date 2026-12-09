@@ -47,7 +47,7 @@ export default function Landing() {
     <section ref={page} className={styles["page"]} data-testid="page-landing" onClick={onClick}>
       <div className={styles["intro"]}>
         <h2 className={styles["title"]} data-testid="landing-title">
-          Build your slop.
+          Build your bowl.
         </h2>
         <p className={styles["lede"]}>Base. Protein. Veggies. A sauce you mix yourself.</p>
       </div>
@@ -67,7 +67,7 @@ export default function Landing() {
           data-primary="true"
           data-testid="landing-build"
         >
-          Build your slop
+          Build your bowl
         </Link>
         <button
           type="button"
