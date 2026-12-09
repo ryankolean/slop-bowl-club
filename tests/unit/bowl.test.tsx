@@ -361,7 +361,7 @@ describe("filtered, highlighted and hovered wedges", () => {
 });
 
 describe("sauce drawing", () => {
-  it("drizzles sauce 1 and sauce 2 on opposite diagonals with edge, color and highlight strokes", () => {
+  it("paints each drizzle as one level wave, sauce 2 thinner, lower and to the right", () => {
     mount({
       bowl: {
         ...FULL,
@@ -375,22 +375,54 @@ describe("sauce drawing", () => {
       [...layer(`sauce-${String(n)}`).querySelectorAll("[data-part]")].map((p) =>
         p.getAttribute("data-part"),
       );
-    expect(parts(0)).toEqual(["hit", "edge", "color", "highlight"]);
-    const d0 = layer("sauce-0").querySelector('[data-part="color"]')?.getAttribute("d") ?? "";
-    const d1 = layer("sauce-1").querySelector('[data-part="color"]')?.getAttribute("d") ?? "";
-    const start = (d: string) => d.slice(1).split(/[LZ]/)[0]?.split(" ").map(Number) ?? [];
-    const [x0, y0] = start(d0);
-    const [x1, y1] = start(d1);
-    // Sauce 1 starts top left, sauce 2 bottom left: opposite diagonals.
-    expect(x0).toBeLessThan(500);
-    expect(y0).toBeLessThan(500);
-    expect(x1).toBeLessThan(500);
-    expect(y1).toBeGreaterThan(500);
+    expect(parts(0)).toEqual([
+      "reveal",
+      "hit",
+      "drizzle",
+      "stain",
+      "contact",
+      "edge",
+      "band",
+      "color",
+      "highlight",
+      "tip",
+    ]);
+    const points = (n: number) =>
+      (
+        layer(`sauce-${String(n)}`)
+          .querySelector('[data-part="color"]')
+          ?.getAttribute("d") ?? ""
+      )
+        .slice(1)
+        .split("L")
+        .map((q) => q.split(" ").map(Number));
+    const p0 = points(0);
+    const p1 = points(1);
+    const mean = (ps: number[][], i: number) => ps.reduce((t, q) => t + (q[i] ?? 0), 0) / ps.length;
+    // Level across the middle: it runs left to right and stays near the bowl's center height.
+    expect(p0[0]?.[0]).toBeLessThan(300);
+    expect(p0.at(-1)?.[0]).toBeGreaterThan(700);
+    expect(Math.abs(mean(p0, 1) - 500)).toBeLessThan(60);
+    // Sauce 2: offset right and lower, so the two weave as a pair.
+    expect(mean(p1, 0)).toBeGreaterThan(mean(p0, 0));
+    expect(mean(p1, 1)).toBeGreaterThan(mean(p0, 1));
+    const width = (n: number) =>
+      Number(
+        layer(`sauce-${String(n)}`)
+          .querySelector('[data-part="band"]')
+          ?.getAttribute("stroke-width"),
+      );
+    expect(width(1) / width(0)).toBeCloseTo(0.75, 2);
     const color = layer("sauce-0").querySelector('[data-part="color"]');
     const edge = layer("sauce-0").querySelector('[data-part="edge"]');
     expect(color?.getAttribute("stroke")).toMatch(/^#[0-9a-f]{6}$/);
     expect(edge?.getAttribute("stroke")).not.toBe(color?.getAttribute("stroke"));
     expect(color?.getAttribute("stroke-linecap")).toBe("round");
+    // The bottle tip shows only while the wave is drawn.
+    expect(layer("sauce-0").querySelector('[data-part="tip"]')?.getAttribute("opacity")).toBe("0");
+    // The reveal mask is the only thing holding the paint back.
+    const drizzle = layer("sauce-0").querySelector('[data-part="drizzle"]');
+    expect(drizzle?.getAttribute("mask")).toMatch(/^url\(#.+-reveal\)$/);
   });
 
   it("pools a dollop sauce in the center with a radial highlight", () => {

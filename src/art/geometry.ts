@@ -3,7 +3,7 @@
 // (T37) and the export can use it without React.
 import type { Portion } from "../contracts/domain.ts";
 import { mulberry32, seedFrom } from "../lib/rng.ts";
-import { BOWL, type FloorHalf, type ManifestEntry, type Spot } from "./types.ts";
+import { BOWL, RING, type FloorHalf, type ManifestEntry, type Spot } from "./types.ts";
 
 export type Point = { x: number; y: number };
 export type Box = { x: number; y: number; w: number; h: number };
@@ -149,29 +149,106 @@ export function badgePoint(spot: Spot): Point {
   return { x: (dx / len) * out, y: (dy / len) * out };
 }
 
-// Sauce geometry. Diagonal half-length and wave, in viewBox units: the drizzle stays inside the floor.
-const DRIZZLE = { half: 310, amp: 26, waves: 3.5, points: 36 } as const;
-export const SAUCE_STROKE = { edge: 26, color: 19, highlight: 5 } as const;
-export const HIGHLIGHT_SHIFT = { x: -4, y: -5 } as const;
-export const DOLLOP_R = 82;
+// Sauce geometry (brand guide section 6, Saucing the bowl): one squeeze-bottle wave in a single
+// pass, level across the middle of the bowl. Drawn in the guide's 200-unit bowl, then mapped to the
+// C6 viewBox with RING.unit, like the plating. Upright strokes, about three and a half waves, long
+// round turns, a slight forward lean. Sauce 2 is thinner, with shorter waves, offset half a wave
+// to the right and a little lower, so the two lines weave as a pair.
+const WAVE = {
+  x0: 40,
+  x1: 160,
+  cy: 96,
+  amp: 21,
+  waves: 3.5,
+  // How long each stroke lingers upright before its round turn (0 is a plain sine).
+  upright: 0.25,
+  // Forward lean: x shifts against y, so the strokes tip to the right.
+  lean: 0.12,
+  bead: 4.6,
+  points: 160,
+} as const;
+const SECOND = { width: 0.75, amp: 0.8, dx: 6, dy: 6 } as const;
+/** Shines along the bead, each a short stroke offset up and left (the light). */
+const SHINES = 7;
 
-/** A wavy line through the center: sauce 0 runs top-left to bottom-right, sauce 1 the other way. */
-export function drizzlePath(index: number): string {
-  const angle = index % 2 === 0 ? Math.PI / 4 : -Math.PI / 4;
-  const ux = Math.cos(angle);
-  const uy = Math.sin(angle);
-  const pts: string[] = [];
-  for (let i = 0; i <= DRIZZLE.points; i++) {
-    const t = i / DRIZZLE.points;
-    const along = -DRIZZLE.half + 2 * DRIZZLE.half * t;
-    // Tapers to the ends so the line starts and stops inside the bowl.
-    const wave = DRIZZLE.amp * Math.sin(t * DRIZZLE.waves * 2 * Math.PI) * Math.sin(t * Math.PI);
-    const x = BOWL.cx + along * ux - wave * uy;
-    const y = BOWL.cy + along * uy + wave * ux;
-    pts.push(`${i === 0 ? "M" : "L"}${fmt(x)} ${fmt(y)}`);
-  }
-  return pts.join("");
+function guideToBowl(g: Point): Point {
+  return { x: BOWL.cx + (g.x - 100) * RING.unit, y: BOWL.cy + (g.y - 100) * RING.unit };
 }
+
+/** The wave's center line in viewBox units: what the bottle tip rides and the reveal follows. */
+export function drizzleLine(index: number): Point[] {
+  const second = index % 2 === 1;
+  const amp = WAVE.amp * (second ? SECOND.amp : 1);
+  const dx = second ? SECOND.dx : 0;
+  const dy = second ? SECOND.dy : 0;
+  const span = WAVE.x1 - WAVE.x0;
+  const perWave = span / WAVE.waves;
+  return Array.from({ length: WAVE.points + 1 }, (_, i) => {
+    const t = i / WAVE.points;
+    const ph = t * WAVE.waves * 2 * Math.PI;
+    const y = -Math.cos(ph) * amp * (0.85 + 0.15 * Math.sin(Math.PI * t));
+    const x = WAVE.x0 + span * t - ((WAVE.upright * perWave) / (4 * Math.PI)) * Math.sin(2 * ph);
+    return guideToBowl({ x: x - WAVE.lean * y + dx, y: WAVE.cy + y + dy });
+  });
+}
+
+const polyline = (pts: Point[]) =>
+  pts.map((p, i) => `${i === 0 ? "M" : "L"}${fmt(p.x)} ${fmt(p.y)}`).join("");
+
+export function drizzlePath(index: number): string {
+  return polyline(drizzleLine(index));
+}
+
+/** The bead's width in viewBox units. */
+export function drizzleBead(index: number): number {
+  return WAVE.bead * RING.unit * (index % 2 === 1 ? SECOND.width : 1);
+}
+
+/** The guide's painted offsets, in viewBox units: the light band and the contact shadow. */
+export const DRIZZLE_PAINT = {
+  light: { x: -0.9 * RING.unit, y: -1.1 * RING.unit },
+  contact: { x: 0.4 * RING.unit, y: 1.1 * RING.unit },
+  outline: 0.45 * RING.unit,
+  stainDilate: 0.8 * RING.unit,
+  stainBlur: 1.3 * RING.unit,
+  contactBlur: 0.6 * RING.unit,
+} as const;
+
+/** Short shine strokes spread along the bead, moved toward the light. */
+export function drizzleShines(index: number): string[] {
+  const pts = drizzleLine(index);
+  const w = drizzleBead(index);
+  const n = pts.length - 1;
+  const half = Math.round(n / 40);
+  return Array.from({ length: SHINES }, (_, k) => {
+    const c = Math.round(((k + 0.5) / SHINES) * n);
+    const seg = pts.slice(Math.max(0, c - half), Math.min(n, c + half) + 1);
+    return polyline(seg.map((p) => ({ x: p.x - w * 0.2, y: p.y - w * 0.24 })));
+  });
+}
+
+/** The painted wave's colors from the live mix: the hard lower-right band and the fine line. */
+export function drizzleInks(color: string): { band: string; line: string } {
+  return { band: sauceEdge(color, 0.8), line: sauceEdge(color, 0.45) };
+}
+
+/**
+ * The squeeze bottle's tip, drawn in its own frame with the nozzle at the origin, leaning back 25
+ * degrees the way the guide holds it. Only the entrance shows it; the static bowl keeps it hidden.
+ */
+export const BOTTLE_TIP = {
+  turn: 25,
+  nozzle: `M0 0L${fmt(-9 * RING.unit)} ${fmt(-3 * RING.unit)}L${fmt(-9 * RING.unit)} ${fmt(3 * RING.unit)}Z`,
+  body: {
+    x: -34 * RING.unit,
+    y: -8 * RING.unit,
+    w: 26 * RING.unit,
+    h: 16 * RING.unit,
+    r: 5 * RING.unit,
+  },
+} as const;
+
+export const DOLLOP_R = 82;
 
 /** Where a dollop pools: the center, nudged aside when the other sauce already pools there. */
 export function dollopCenter(index: number, bothDollops: boolean): Point {

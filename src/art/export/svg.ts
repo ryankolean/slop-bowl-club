@@ -8,15 +8,18 @@
 import type { Bowl, DerivedBowl, Portion } from "../../contracts/domain.ts";
 import { COLOR } from "../../styles/tokens.ts";
 import {
+  BOTTLE_TIP,
   DOLLOP_R,
-  HIGHLIGHT_SHIFT,
+  DRIZZLE_PAINT,
   PORTION_SHADOW,
-  SAUCE_STROKE,
   STEAM_WISPS,
   baseImage,
   dollopCenter,
   dollopPath,
+  drizzleBead,
+  drizzleInks,
   drizzlePath,
+  drizzleShines,
   floorPath,
   fmt,
   halfMaskPath,
@@ -278,9 +281,114 @@ function bowlSvg(href: (src: string) => string): string {
   );
 }
 
+const ROUND = { fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" } as const;
+
+/** A drizzle as the live bowl's `Drizzle` draws it (sauce.tsx), fully revealed, tip hidden. */
+function drizzleSvg(color: string, index: number): string {
+  const d = drizzlePath(index);
+  const w = drizzleBead(index);
+  const ink = drizzleInks(color);
+  const P = DRIZZLE_PAINT;
+  const id = (part: string) => `${ID}-sauce-${String(index)}-${part}`;
+  const full = { maskUnits: "userSpaceOnUse", x: 0, y: 0, width: BOWL.size, height: BOWL.size };
+  const stroke = (attrs: Record<string, Attr>) => el("path", { d, ...ROUND, ...attrs });
+  const box = { x: "-10%", y: "-10%", width: "120%", height: "120%" };
+  const defs = el(
+    "defs",
+    {},
+    el(
+      "mask",
+      { id: id("reveal"), ...full },
+      stroke({ stroke: "white", "stroke-width": w * 3, "data-part": "reveal" }),
+    ) +
+      el("mask", { id: id("bead"), ...full }, stroke({ stroke: "white", "stroke-width": w })) +
+      el(
+        "filter",
+        { id: id("stain"), ...box },
+        el("feMorphology", { operator: "dilate", radius: P.stainDilate }) +
+          el("feGaussianBlur", { stdDeviation: P.stainBlur }),
+      ) +
+      el(
+        "filter",
+        { id: id("contact"), ...box },
+        el("feGaussianBlur", { stdDeviation: P.contactBlur }),
+      ),
+  );
+  const shift = (v: { x: number; y: number }) => `translate(${fmt(v.x)} ${fmt(v.y)})`;
+  const paint =
+    stroke({
+      stroke: color,
+      "stroke-opacity": 0.22,
+      "stroke-width": w,
+      filter: `url(#${id("stain")})`,
+      "data-part": "stain",
+    }) +
+    stroke({
+      stroke: COLOR.ink,
+      "stroke-opacity": 0.55,
+      "stroke-width": w,
+      transform: shift(P.contact),
+      filter: `url(#${id("contact")})`,
+      "data-part": "contact",
+    }) +
+    stroke({
+      stroke: ink.line,
+      "stroke-opacity": 0.85,
+      "stroke-width": w + 2 * P.outline,
+      "data-part": "edge",
+    }) +
+    stroke({ stroke: ink.band, "stroke-width": w, "data-part": "band" }) +
+    el(
+      "g",
+      { mask: `url(#${id("bead")})` },
+      stroke({ stroke: color, "stroke-width": w, transform: shift(P.light), "data-part": "color" }),
+    ) +
+    el(
+      "g",
+      { "data-part": "highlight" },
+      drizzleShines(index)
+        .map((sd) =>
+          el("path", {
+            d: sd,
+            ...ROUND,
+            stroke: COLOR.card,
+            "stroke-opacity": 0.9,
+            "stroke-width": w * 0.2,
+          }),
+        )
+        .join(""),
+    );
+  const b = BOTTLE_TIP.body;
+  const tip = el(
+    "g",
+    { "data-part": "tip", opacity: 0 },
+    el(
+      "g",
+      { transform: `rotate(${String(BOTTLE_TIP.turn)})` },
+      el("path", { d: BOTTLE_TIP.nozzle, fill: ink.line }) +
+        el("rect", {
+          x: b.x,
+          y: b.y,
+          width: b.w,
+          height: b.h,
+          rx: b.r,
+          fill: color,
+          stroke: ink.line,
+          "stroke-width": 4,
+        }),
+    ),
+  );
+  // The live bowl's tap target, kept (unpainted) because the replay tells a drizzle by it.
+  return (
+    defs +
+    el("path", { d, fill: "none", stroke: "none", "data-part": "hit" }) +
+    el("g", { mask: `url(#${id("reveal")})`, "data-part": "drizzle" }, paint) +
+    tip
+  );
+}
+
 function sauceSvg(s: DerivedBowl["sauces"][number], index: number, bothDollops: boolean): string {
   const edge = sauceEdge(s.color);
-  const round = { "stroke-linecap": "round", "stroke-linejoin": "round" } as const;
   let body: string;
   if (s.style === "dollop") {
     const d = dollopPath(index, bothDollops);
@@ -304,36 +412,7 @@ function sauceSvg(s: DerivedBowl["sauces"][number], index: number, bothDollops: 
         "data-part": "highlight",
       });
   } else {
-    const d = drizzlePath(index);
-    // The live bowl's tap target, kept (unpainted) because the replay tells a drizzle by it.
-    body =
-      el("path", { d, fill: "none", stroke: "none", "data-part": "hit" }) +
-      el("path", {
-        d,
-        fill: "none",
-        stroke: edge,
-        "stroke-width": SAUCE_STROKE.edge,
-        ...round,
-        "data-part": "edge",
-      }) +
-      el("path", {
-        d,
-        fill: "none",
-        stroke: s.color,
-        "stroke-width": SAUCE_STROKE.color,
-        ...round,
-        "data-part": "color",
-      }) +
-      el("path", {
-        d,
-        fill: "none",
-        stroke: COLOR.card,
-        "stroke-opacity": 0.4,
-        "stroke-width": SAUCE_STROKE.highlight,
-        ...round,
-        transform: `translate(${fmt(HIGHLIGHT_SHIFT.x)} ${fmt(HIGHLIGHT_SHIFT.y)})`,
-        "data-part": "highlight",
-      });
+    body = drizzleSvg(s.color, index);
   }
   return el("g", { "data-layer": `sauce-${String(index)}` }, body);
 }

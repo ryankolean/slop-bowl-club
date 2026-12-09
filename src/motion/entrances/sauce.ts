@@ -1,16 +1,18 @@
-// Sauce (spec, Animation choreography > Sauce; W22 C): DrawSVG reveals a drizzle's strokes; a
-// dollop drops and spreads. Goo comes off before any redraw (it is set again by the registry once
-// the draw ends), so a filtered layer is never animated.
+// Sauce (brand guide section 6, Saucing the bowl; C7): a drizzle is revealed by drawing the wide
+// mask stroke along its center line, 1000 ms at an even squeeze, with the bottle tip riding the line;
+// a dollop drops, squashes and spreads, 450 ms. Goo comes off before any redraw (the registry sets it
+// again on a dollop once it lands), so a filtered layer is never animated.
 import { BOWL } from "../../art/types.ts";
 import { clearGoo } from "../goo.ts";
 import { gsap } from "../gsap.ts";
 import type { SauceEntranceFn, Timeline } from "../types.ts";
 import { fadeIn, parts, remember, seal } from "./shared.ts";
 
-const DRAW = 0.7;
-const DRAW_STAGGER = 0.04;
-const DROP = 0.3;
-const SPREAD = 0.37;
+const DRAW = 1;
+const TIP_FADE = 0.15;
+const DROP = 0.2;
+const SQUASH = 0.1;
+const SPREAD = 0.15;
 // Without SVG geometry (no getTotalLength) DrawSVG cannot measure a stroke; fade instead.
 const FALLBACK_FADE = 0.3;
 
@@ -20,28 +22,57 @@ function strokes(layer: SVGGElement): SVGElement[] {
   return STROKES.flatMap((n) => parts(layer, n));
 }
 
-function measurable(el: SVGElement): boolean {
-  return typeof (el as Partial<SVGGeometryElement>).getTotalLength === "function";
+function measurable(el: SVGElement | undefined): el is SVGGeometryElement {
+  return typeof (el as Partial<SVGGeometryElement> | undefined)?.getTotalLength === "function";
+}
+
+/** Moves the bottle tip to `t` (0 to 1) along the reveal line, by its transform attribute. */
+function rideTo(tip: Element, line: SVGGeometryElement, length: number, t: number): void {
+  const p = line.getPointAtLength(length * t);
+  tip.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
 }
 
 export const drizzle: SauceEntranceFn = (layer, color, reduced) => {
   clearGoo(layer);
   const recipe = { kind: "sauce", style: "drizzle", layer, color, reduced } as const;
   if (reduced) return remember(fadeIn(layer), recipe);
-  const paths = strokes(layer);
+  const reveal = parts(layer, "reveal")[0];
   const tl = gsap.timeline();
-  if (!paths.length || !paths.every(measurable)) {
-    tl.fromTo(layer, { opacity: 0 }, { opacity: 1, duration: FALLBACK_FADE, ease: "power1.out" }, 0);
-    return remember(seal(tl, { land: FALLBACK_FADE, settle: FALLBACK_FADE, end: FALLBACK_FADE }), recipe);
+  if (!measurable(reveal)) {
+    tl.fromTo(
+      layer,
+      { opacity: 0 },
+      { opacity: 1, duration: FALLBACK_FADE, ease: "power1.out" },
+      0,
+    );
+    return remember(
+      seal(tl, { land: FALLBACK_FADE, settle: FALLBACK_FADE, end: FALLBACK_FADE }),
+      recipe,
+    );
   }
-  tl.fromTo(
-    paths,
-    { drawSVG: "0%" },
-    { drawSVG: "100%", duration: DRAW, ease: "power1.inOut", stagger: DRAW_STAGGER },
-    0,
-  );
-  const settle = DRAW + DRAW_STAGGER * (paths.length - 1);
-  return remember(seal(tl, { land: DRAW, settle, end: settle }), recipe);
+  tl.fromTo(reveal, { drawSVG: "0%" }, { drawSVG: "100%", duration: DRAW, ease: "none" }, 0);
+  const tip = parts(layer, "tip")[0];
+  if (tip) {
+    const length = reveal.getTotalLength();
+    const ride = { t: 0 };
+    tl.fromTo(
+      ride,
+      { t: 0 },
+      {
+        t: 1,
+        duration: DRAW,
+        ease: "none",
+        onUpdate: () => {
+          rideTo(tip, reveal, length, ride.t);
+        },
+      },
+      0,
+    );
+    tl.fromTo(tip, { opacity: 0 }, { opacity: 1, duration: 0.08, ease: "none" }, 0);
+    tl.to(tip, { opacity: 0, duration: TIP_FADE, ease: "power1.out" }, DRAW);
+  }
+  const end = DRAW + (tip ? TIP_FADE : 0);
+  return remember(seal(tl, { land: DRAW, settle: end, end }), recipe);
 };
 
 function centerOf(el: SVGElement | undefined): { x: number; y: number } {
@@ -86,17 +117,18 @@ export const dollop: SauceEntranceFn = (layer, color, reduced) => {
       { ...origin, y: 0, scale: 1, opacity: 1, duration: DROP, ease: "power2.in" },
       0,
     );
+    // Squashes to 0.8 on landing and spreads, then settles to its drawn size.
     tl.to(
       blob,
-      {
-        ...origin,
-        keyframes: [
-          { scaleX: 1.18, scaleY: 0.82, duration: SPREAD * 0.3, ease: "power1.out" },
-          { scaleX: 1, scaleY: 1, duration: SPREAD * 0.7, ease: "elastic.out(1, 0.5)" },
-        ],
-      },
+      { ...origin, scaleX: 1.2, scaleY: 0.8, duration: SQUASH, ease: "power1.out" },
       DROP,
     );
+    tl.to(
+      blob,
+      { ...origin, scaleX: 1, scaleY: 1, duration: SPREAD, ease: "power2.out" },
+      DROP + SQUASH,
+    );
   }
-  return remember(seal(tl, { land: DROP, settle: DROP + SPREAD, end: DROP + SPREAD }), recipe);
+  const end = DROP + SQUASH + SPREAD;
+  return remember(seal(tl, { land: DROP, settle: end, end }), recipe);
 };
