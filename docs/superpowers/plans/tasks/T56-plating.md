@@ -24,4 +24,4 @@ Goal: the bowl consumes the T55 kits under the brand guide's plating model (sect
 - [x] Plating in `layers.tsx`, `Bowl.tsx`, `Hero.tsx`, `BowlThumb.tsx`; export `svg.ts`; video `draw.ts` (shadow and mask).
 - [x] Entrances per form, reflow on spots, portion tween, limit wobble and flash.
 - [ ] Unit, e2e and visual tests; baselines regenerated in CI and explained.
-- [ ] T56b: sauce wave, reveal, bottle tip, goo on dollop only.
+- [x] T56b: sauce wave, reveal, bottle tip, goo on dollop only.

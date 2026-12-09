@@ -283,6 +283,7 @@ export function Bowl(p: BowlComponentProps) {
                   color={s.color}
                   bothDollops={dollops === 2}
                   glossId={glossId}
+                  idPrefix={`${uid}-sauce-${String(i)}`}
                 />
               </g>
             );

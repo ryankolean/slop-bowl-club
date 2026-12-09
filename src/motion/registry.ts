@@ -90,8 +90,11 @@ export function play(key: string, tl: Timeline): void {
   const restore = suspendGoo(targetsOf(tl));
   chain(tl, () => {
     restore();
-    // Goo goes on in one step, the moment the draw ends, and only for the draw still current.
-    if (recipe?.kind === "sauce" && running.get(key) === tl) applyGoo(recipe.layer);
+    // Goo goes on in one step, the moment the dollop lands, and only for the draw still current.
+    // Never on a drizzle (brand guide section 6): it would erase the fine line and the shines.
+    if (recipe?.kind === "sauce" && recipe.style === "dollop" && running.get(key) === tl) {
+      applyGoo(recipe.layer);
+    }
   });
 }
 

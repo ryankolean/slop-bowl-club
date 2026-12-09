@@ -57,12 +57,14 @@ function pickLayer(key: string, id: string, layerId: string): SVGGElement {
 
 function sauceLayer(index: number, style: "drizzle" | "dollop"): SVGGElement {
   const parts =
-    style === "drizzle" ? ["hit", "edge", "color", "highlight"] : ["edge", "color", "highlight"];
+    style === "drizzle"
+      ? ["reveal", "hit", "edge", "color", "highlight", "tip"]
+      : ["edge", "color", "highlight"];
   return el(
     "g",
     { "data-layer": `sauce-${String(index)}`, "data-key": `sauce:${String(index)}` },
     parts.map((p) =>
-      el(p === "highlight" && style === "dollop" ? "ellipse" : "path", {
+      el(p === "highlight" && style === "dollop" ? "ellipse" : p === "tip" ? "g" : "path", {
         "data-part": p,
         ...(p === "color"
           ? style === "drizzle"
@@ -122,10 +124,13 @@ describe("entrances", () => {
     expect(opacity(layer)).toBe("1");
   });
 
-  it("a drizzle draws its edge, color and highlight strokes, not its hit area", () => {
+  it("a drizzle is revealed by its mask stroke over 1000 ms, with the bottle tip riding the line", () => {
     const layer = sauceLayer(0, "drizzle");
     for (const p of layer.querySelectorAll("path")) {
-      Object.assign(p, { getTotalLength: () => 600 });
+      Object.assign(p, {
+        getTotalLength: () => 600,
+        getPointAtLength: (d: number) => ({ x: d, y: 2 * d }),
+      });
     }
     const tl = SAUCE_ENTRANCE.drizzle(layer, "#c8321f", false).pause(0);
     // jsdom cannot render a dash offset, so read what the timeline draws instead.
@@ -134,8 +139,14 @@ describe("entrances", () => {
       .filter((t) => "drawSVG" in t.vars)
       .flatMap((t) => (t as gsap.core.Tween).targets<Element>())
       .map((e) => e.getAttribute("data-part"));
-    expect(drawn).toEqual(["edge", "color", "highlight"]);
-    expect(tl.labels["land"]).toBeGreaterThan(0.5);
+    expect(drawn).toEqual(["reveal"]);
+    expect(tl.labels["land"]).toBe(1);
+    const tip = layer.querySelector('[data-part="tip"]') as SVGElement;
+    tl.progress(0.5 / tl.duration());
+    expect(tip.getAttribute("transform")).toBe("translate(300.0 600.0)");
+    expect(opacity(tip)).toBe("1");
+    tl.progress(1);
+    expect(opacity(tip)).toBe("0");
   });
 
   it("a drizzle without SVG geometry falls back to a fade", () => {
@@ -299,7 +310,7 @@ describe("masterReplay", () => {
     const root = scene();
     const sauce = root.querySelector<SVGGElement>('[data-layer="sauce-0"]') as SVGGElement;
     setGooProbe(() => undefined);
-    play("sauce:0", SAUCE_ENTRANCE.drizzle(sauce, "#c8321f", false));
+    play("sauce:0", SAUCE_ENTRANCE.dollop(sauce, "#c8321f", false));
     finishAll();
     expect(gooOn(sauce)).toBe(true);
     const tl = masterReplay(root, bowl, { maxSeconds: 4, reduced: false });
@@ -312,13 +323,25 @@ describe("masterReplay", () => {
 describe("goo", () => {
   function drawn(): SVGGElement {
     const root = el("svg");
+    const layer = sauceLayer(0, "dollop");
+    root.appendChild(el("g", { "data-part": "stage" }, [layer]));
+    document.body.appendChild(root);
+    play("sauce:0", SAUCE_ENTRANCE.dollop(layer, "#c8321f", false));
+    finishAll();
+    return layer;
+  }
+
+  it("never goes on a drizzle: it would erase the fine line and the shines", () => {
+    vi.stubGlobal("navigator", { hardwareConcurrency: 8 });
+    setGooProbe(() => undefined);
+    const root = el("svg");
     const layer = sauceLayer(0, "drizzle");
     root.appendChild(el("g", { "data-part": "stage" }, [layer]));
     document.body.appendChild(root);
     play("sauce:0", SAUCE_ENTRANCE.drizzle(layer, "#c8321f", false));
     finishAll();
-    return layer;
-  }
+    expect(gooOn(layer)).toBe(false);
+  });
 
   it("is set in one step on the static layer after the draw, with its filter in the svg", () => {
     vi.stubGlobal("navigator", { hardwareConcurrency: 8 });
@@ -354,7 +377,7 @@ describe("goo", () => {
     expect(gooOn(layer)).toBe(true);
     report(31);
     expect(gooOn(layer)).toBe(false);
-    play("sauce:0", SAUCE_ENTRANCE.drizzle(layer, "#c8321f", false));
+    play("sauce:0", SAUCE_ENTRANCE.dollop(layer, "#c8321f", false));
     finishAll();
     expect(gooOn(layer)).toBe(false);
   });
@@ -363,10 +386,10 @@ describe("goo", () => {
     vi.stubGlobal("navigator", { hardwareConcurrency: 8 });
     setGooProbe(() => undefined);
     const layer = drawn();
-    const redraw = SAUCE_ENTRANCE.drizzle(layer, "#c8321f", false);
+    const redraw = SAUCE_ENTRANCE.dollop(layer, "#c8321f", false);
     expect(gooOn(layer)).toBe(false);
     redraw.progress(1);
-    play("sauce:0", SAUCE_ENTRANCE.drizzle(layer, "#c8321f", false));
+    play("sauce:0", SAUCE_ENTRANCE.dollop(layer, "#c8321f", false));
     finishAll();
     expect(gooOn(layer)).toBe(true);
     const stage = layer.parentElement as Element;

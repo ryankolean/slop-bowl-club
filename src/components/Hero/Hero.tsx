@@ -206,6 +206,7 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
                 color={s.color}
                 bothDollops={dollops === 2}
                 glossId={glossId}
+                idPrefix={`${uid}-sauce-${String(i)}`}
               />
             </g>
           ))}
