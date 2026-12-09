@@ -7,7 +7,7 @@
 //   node scripts/art/generate-local.mjs --seed 2 --only a,b  reroll a and b on seed 2
 //
 // Options: --out DIR (default ~/slop-bowl-art/run), --timeout-min N per image (default 15).
-// Originals go to <out>/<id>/seed-<n>.png with mflux's metadata sidecar, outside the repo.
+// Originals go to <out>/<id>/seed-<n>.png with mflux's seed-<n>.metadata.json, outside the repo.
 // Existing outputs are skipped, so rerunning after a crash resumes. Stop a run between images
 // with `touch <out>/STOP` (deleted at the next start). Log: <out>/run.log, per image timings in
 // <out>/times.jsonl, the last run's outcome in <out>/last-run.json.
@@ -110,7 +110,7 @@ function dryRun(cfg, jobs) {
   }
   const todo = jobs.filter((j) => !existsSync(j.dest)).length;
   console.log(
-    `\n${jobs.length} images (${new Set(jobs.map((j) => j.item.id)).size} prompts), ${todo} to generate, about ${Math.round(((todo * 2.25) / 60) * 10) / 10} h at 2 to 2.5 min each`,
+    `\n${jobs.length} images (${new Set(jobs.map((j) => j.item.id)).size} prompts), ${todo} to generate, about ${Math.round((todo * 2) / 6) / 10} to ${Math.round((todo * 4) / 6) / 10} h at 2 to 4 min each`,
   );
 }
 
@@ -120,7 +120,8 @@ function runOne(job, opts, log, state) {
   // mflux writes the PNG and its sidecar at the end; a partial name keeps a killed run from
   // leaving a file the resume check would take for a finished image.
   const partial = join(dir, `.seed-${job.seed}.partial.png`);
-  for (const f of [partial, partial.replace(/\.png$/, ".json")]) rmSync(f, { force: true });
+  for (const f of [partial, partial.replace(/\.png$/, ".metadata.json")])
+    rmSync(f, { force: true });
   const args = [
     "--model",
     "mflux-community/flux-1-schnell-mflux-q4",
@@ -166,8 +167,8 @@ function runOne(job, opts, log, state) {
       const seconds = Math.round((Date.now() - t0) / 10) / 100;
       const ok = code === 0 && existsSync(partial);
       if (ok) {
-        const sidecar = partial.replace(/\.png$/, ".json");
-        if (existsSync(sidecar)) renameSync(sidecar, job.dest.replace(/\.png$/, ".json"));
+        const sidecar = partial.replace(/\.png$/, ".metadata.json");
+        if (existsSync(sidecar)) renameSync(sidecar, job.dest.replace(/\.png$/, ".metadata.json"));
         renameSync(partial, job.dest);
       }
       resolve({
