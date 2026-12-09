@@ -1,0 +1,173 @@
+{
+  "version": "1.5",
+  "tagline": "Build your slop.",
+  "summary": "Slop Bowl Club is a toy for building the one-bowl meal: base, protein, veggies, a sauce you mix yourself, then a name and a card to share. The brand is a quiet kitchen around loud food. Every ingredient is drawn in one style, hand-drawn Japanese animated-film food: fine warm-brown line work, flat two-tone cel shading, small crisp shine marks, rich warm color. The interface stays out of the way: warm rice-paper cream, soy-brown ink, one terracotta accent, and one rounded typeface. The mark is the bowl as the builder makes it, seen from above: six wedges around the base. The voice is cozy and deadpan; the art carries the charm and the copy never oversells or judges anyone's food.",
+  "logos": [
+    {
+      "name": "Primary lockup",
+      "file": "assets/logos/logo-horizontal.svg",
+      "on": "bg",
+      "usage": "Default. Site header, README, about page, share card footer."
+    },
+    {
+      "name": "Primary lockup, reversed",
+      "file": "assets/logos/logo-horizontal-reverse.svg",
+      "on": "fg",
+      "usage": "On ink or on a terracotta fill. Never on a painted image."
+    },
+    {
+      "name": "Primary lockup, one color",
+      "file": "assets/logos/logo-horizontal-mono.svg",
+      "on": "card",
+      "usage": "Single-ink use: stamps, embossing, a one-color print."
+    },
+    {
+      "name": "Stacked lockup",
+      "file": "assets/logos/logo-stacked.svg",
+      "on": "bg",
+      "usage": "Default home OG, social avatars and banners. Share cards use the horizontal lockup."
+    },
+    {
+      "name": "Stacked lockup, reversed",
+      "file": "assets/logos/logo-stacked-reverse.svg",
+      "on": "fg",
+      "usage": "Video end card on ink."
+    },
+    {
+      "name": "Mark",
+      "file": "assets/logos/mark.svg",
+      "on": "bg",
+      "usage": "Favicon, app icon, avatar, section-head device. Six wedges, two protein (terracotta) then veg (leaf, yolk), clockwise from the top, around the base: a glyph for the six topping spots."
+    },
+    {
+      "name": "Mark, one color",
+      "file": "assets/logos/mark-mono.svg",
+      "on": "card",
+      "usage": "Section heads, and the loading mark on share buttons and route loads (never inside the builder)."
+    },
+    {
+      "name": "Mark, reversed",
+      "file": "assets/logos/mark-reverse.svg",
+      "on": "primary",
+      "usage": "On ink or terracotta."
+    }
+  ],
+  "logoRules": {
+    "clearSpace": "A quarter of the mark's diameter on every side. In a lockup, nothing enters the box around the mark and wordmark plus that margin.",
+    "minSize": "Mark 16 px (favicon). Horizontal lockup 120 px wide on screen. Stacked lockup 72 px wide."
+  },
+  "colorUsage": {
+    "bg": "Rice-paper cream, the page and the table the bowl sits on. C8 token --c-surface.",
+    "card": "Ingredient cards, sheets, popovers, the recipe card, the inside of the mark. C8 token --c-card.",
+    "fg": "Soy-brown ink: all body text, headings, bowl names, the logo, icon strokes. C8 token --c-ink.",
+    "muted": "Secondary text: macros, grams, captions, helper lines. Passes AA on cream and card. C8 token --c-ink-2.",
+    "primary": "Gochujang terracotta, the one action color: the primary button, the active step, the selected card ring, links. One primary per screen. C8 token --c-accent.",
+    "onPrimary": "Text and icons on a terracotta fill. C8 token --c-accent-ink.",
+    "accent": "Same gochujang as primary, so brand.json's accent matches C8 --c-accent by name. Also the meter fill.",
+    "yolk": "Yolk. Art only: the mark's veg wedges and illustration. Never text, a line, an icon, or a background for text.",
+    "leaf": "Scallion green. Art only: the mark's veg wedges and illustration. Never text. The vegan badge keeps its own diet token.",
+    "focus": "Focus rings only, 2 px outside the control. Blue on purpose so it never reads as a food color. C8 token --c-focus.",
+    "danger": "Errors and the dashed outline on a filtered-out portion. C8 token --c-danger."
+  },
+  "voice": {
+    "summary": "Cozy deadpan. A calm friend at the counter who has seen every bowl and judges none. Short, dry, warm. The art is the spectacle; the words hand you the spoon.",
+    "traits": [
+      {
+        "name": "Cozy",
+        "description": "Warm and unhurried, like a kitchen at night. Food words over app words.",
+        "do": "Bowl's full, chef.",
+        "dont": "Maximum selection limit reached."
+      },
+      {
+        "name": "Deadpan",
+        "description": "Jokes are understated and land in the last word. No exclamation pile-ups, no caps lock, no emoji.",
+        "do": "That's a lot of sauce. Respect.",
+        "dont": "OMG this sauce is INSANE!!!"
+      },
+      {
+        "name": "Plain",
+        "description": "Say the thing in as few words as it takes. Buttons are verbs. Numbers are numbers.",
+        "do": "Add to bowl",
+        "dont": "Let's get this delicious creation started"
+      },
+      {
+        "name": "Kind",
+        "description": "Never shames anyone's food choices, portions, macros or body. Approximate numbers are called approximate.",
+        "do": "About 980 kcal. A big bowl.",
+        "dont": "Whoa, that's way too many calories."
+      }
+    ],
+    "examples": [
+      {
+        "context": "Trying to add a fifth veg",
+        "write": "Bowl's full, chef.",
+        "avoid": "Error: you can only select 4 vegetables!"
+      },
+      {
+        "context": "Landing headline and actions",
+        "write": "Build your slop. / Build your slop / Surprise me",
+        "avoid": "Welcome to the ultimate bowl-building experience!"
+      },
+      {
+        "context": "A share link that cannot be read",
+        "write": "This bowl hit the floor. [Build your own]",
+        "avoid": "Invalid share code. Please try again."
+      },
+      {
+        "context": "Sauce matches a preset",
+        "write": "Named it: Spicy mayo.",
+        "avoid": "Congratulations! You've unlocked Spicy Mayo!"
+      },
+      {
+        "context": "Empty My bowls",
+        "write": "Nothing yet. [Build your slop]",
+        "avoid": "You haven't created any bowls. Get started now!"
+      },
+      {
+        "context": "Share text",
+        "write": "The Gochujang Goblin. 46 g protein. Rebuild it here: [link]",
+        "avoid": "Check out my AMAZING healthy bowl!! #slop #fitness"
+      }
+    ]
+  },
+  "imagery": {
+    "summary": "One generated style for everything: hand-drawn Japanese animated-film food, tuned against reference stills. Straight top-down, light from the upper left, fine warm-brown outlines on every piece, flat cel color in two tones with one hard-edged shadow to the lower right, a few small crisp white shine marks, simple countable shapes, rich warm natural color, food that looks warm, fresh and a little better than real. Generated locally with FLUX.1-schnell from a fixed style block; every asset records model, prompt, seed and size. No stock photos, no mixing styles, no studio or artist names in prompts. Allergen icons, steam and sauce liquid stay vector and are drawn to sit with the paint. The bowl is plated, not chopped: the base fills the bowl, and each topping is one whole or neatly cut portion (a sliced thigh, a fan of avocado, a bunch of florets) set in its own spot, like the toppings of a ramen bowl. Sauce goes on last as one squeeze-bottle wave across the bowl. Card heroes are the portion composited on painted linen, so cards and bowl sit on one table. Full prompt template and style tests in brand-guidelines.md, Imagery; motion demos in examples/index.html.",
+    "keywords": [
+      "hand-drawn anime food",
+      "plated like a ramen bowl",
+      "straight top-down",
+      "soft daylight, upper left",
+      "fine warm-brown line art",
+      "flat two-tone cel shading",
+      "rich, warm color",
+      "small crisp shine marks",
+      "clean edges, isolated subject",
+      "one style, every asset"
+    ]
+  },
+  "rules": {
+    "do": [
+      "Use one primary terracotta action per screen.",
+      "Plate the bowl: each topping is one whole or neatly cut portion in its own spot on the base, like a ramen bowl.",
+      "Finish with sauce by the saucing rule: after every portion has settled, one squeeze-bottle wave traveling level across the middle of the bowl, upright strokes and long round turns; the wave tips dip onto the portions without burying any; painted like the food (fine warm-brown line, two-tone shade, a few crisp shines) and resting on it with a tight shadow; a second sauce weaves beside it, a little thinner (about three-quarters of the first bead's width) and with shorter waves (about four-fifths as tall), offset half a wave spacing (about 5% of the bowl's width) to the right and about 5% lower.",
+      "Set bowl names and headlines in M PLUS Rounded 1c Black, solid ink.",
+      "Let the painted food be the only big color on screen.",
+      "Use the wedge mark as the only decorative device: favicon, section heads, loading outside the builder.",
+      "Keep allergen icons as vector line icons on neutral pills, never painted.",
+      "Write prompts from the fixed style block and record the seed for every asset.",
+      "Respect reduced motion: every entrance becomes a 150 ms fade."
+    ],
+    "dont": [
+      "Put any text on yolk or scallion, white text on cream, or gochujang text on ink.",
+      "Chop toppings into bits, scatter them across the bowl, or clip them into wedge-shaped piles.",
+      "Draw sauce as a flat sticker floating over the food, with a thick dark outline, burying a portion, rotated into a lightning bolt, tangled with a second sauce, or with sharp zigzag corners, back-and-forth rows, a loose scribble, or one straight stroke.",
+      "Mix stock photos or another illustration style with the painted art.",
+      "Name a studio, film or artist in a prompt or in public copy.",
+      "Fill letters with food images, add paper or linen textures to the UI, or outline the wordmark.",
+      "Recolor, rotate, stretch or reorder the mark's wedges.",
+      "Shame portions, macros or food choices, or use exclamation-mark pile-ups and emoji.",
+      "Use more than one typeface, or weights other than 400, 500, 700, 800 and 900."
+    ]
+  },
+  "preparedBy": "Slop Bowl Club brand guide, 2026-12-09"
+}
