@@ -289,7 +289,7 @@ The spec (2026-12-01 revision) calls for photographic art, stock first. This gui
 | Bowl: photographed ceramic bowl. Surface: softly textured linen | Painted ceramic bowl and painted linen, same style | One style everywhere |
 | Kit sidecar with source, author, license or generator and prompt | Unchanged, and must include model, quantization, steps, size, seed and the full prompt | Reproducible reruns |
 
-Unchanged from the spec: sauce liquid, steam and allergen icons stay vector; the dollop's styling (radial highlight) and its goo filter; top-down, upper-left light, no hands or utensils, the generation pipeline, and the hero, bowl and linen size budgets. Two copy strings also come straight from the spec: "This bowl hit the floor" with "Build your own", and "Nothing yet" with "Build your slop".
+Unchanged from the spec: sauce liquid, steam and allergen icons stay vector; the dollop's styling (radial highlight) and its goo filter; top-down, upper-left light, no hands or utensils, the generation pipeline, and the hero, bowl and linen size budgets. Two copy strings also come straight from the spec: "This bowl hit the floor" with "Build your own", and "Nothing yet" with "Build your bowl".
 
 ### Generator setup
 
@@ -380,7 +380,7 @@ One layout family, built by the existing export render. Content follows the spec
 - **Allergens:** the vector tags in a row, then the legend strip (icon and word for each tag shown).
 - **Footer:** the horizontal lockup bottom-left; the full URL, host and path, bottom-right in 700 ink-2. Never just the path.
 - **Story 1080 x 1920:** bowl in the upper half, then name, ingredients, numbers, allergens, footer. **Square 1080 x 1080:** bowl left half, the same stack right half. **OG 1200 x 630:** bowl left, name and numbers right, no allergen strip (the link preview text carries allergens). **Video end card:** the story layout on ink with the reversed stacked lockup in place of the footer lockup and cream text.
-- Default home OG: the stacked lockup beside a painted archetype bowl, tagline "Build your slop."
+- Default home OG: the stacked lockup beside a painted archetype bowl, tagline "Build your bowl."
 
 ## 10. Logo
 
@@ -417,10 +417,10 @@ Files in `assets/logos/`, built by `tools/logos.mjs` (wordmark outlined from M P
 | Context | Write | Avoid |
 |---|---|---|
 | Fifth veg | Bowl's full, chef. | Error: you can only select 4 vegetables! |
-| Landing | Build your slop. | Welcome to the ultimate bowl-building experience! |
+| Landing | Build your bowl. | Welcome to the ultimate bowl-building experience! |
 | Bad share link | This bowl hit the floor. [Build your own] | Invalid share code. Please try again. |
 | Preset match | Named it: Spicy mayo. | Congratulations! You've unlocked Spicy Mayo! |
-| Empty My bowls | Nothing yet. [Build your slop] | You haven't created any bowls. Get started now! |
+| Empty My bowls | Nothing yet. [Build your bowl] | You haven't created any bowls. Get started now! |
 | Big bowl | About 980 kcal. A big bowl. | Whoa, that's way too many calories. |
 | Share text | The Gochujang Goblin. 46 g protein. Rebuild it here: [link] | Check out my AMAZING healthy bowl!! #slop |
 

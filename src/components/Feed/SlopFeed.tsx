@@ -169,7 +169,7 @@ export function SlopFeed() {
               <p className={styles["stateTitle"]}>The feed is empty.</p>
               <p className={styles["stateText"]}>Build a bowl and be the first to post it.</p>
               <Link to={ROUTES.build} className={styles["primary"]} data-testid="feed-build">
-                Build your slop
+                Build your bowl
               </Link>
             </>
           )}
