@@ -92,6 +92,16 @@
   flex: none;
 }
 
+/* Short phones share the tabs row with this button (F03); the brand face sets wider than the
+   system one, so the button gives back a little padding to keep each tab a 44 px target. Mirrors
+   the short-phone query in BuilderLayout.module.css. */
+@media (max-height: 699px) {
+  .open {
+    gap: var(--s-1);
+    padding-inline: var(--s-3);
+  }
+}
+
 .badge {
   display: inline-grid;
   place-items: center;
