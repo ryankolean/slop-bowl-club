@@ -8,7 +8,7 @@ const SAMPLES = [
   "Link copied",
   "Saved to My bowls",
   "Couldn't copy. Press and hold the link instead.",
-  "Bowl's full, chef",
+  "Bowl's full, chef.",
 ];
 const UNDO_SAMPLES = ["Removed broccoli.", "Rolled a new bowl."];
 

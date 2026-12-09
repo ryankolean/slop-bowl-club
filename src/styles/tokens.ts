@@ -62,10 +62,10 @@ export const CONTENT_MAX = 1440;
 
 export const TARGET = { tapMin: 44, tagMin: 24, cardPortionGap: 8 } as const;
 
-// D9: system fonts until the brand pass picks a self-hosted OFL face.
+// D9: M PLUS Rounded 1c, self-hosted Latin subsets (src/styles/fonts.css; brand guide, Typography).
 export const FONT = {
-  display: 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif',
-  body: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+  display: '"M PLUS Rounded 1c", ui-rounded, "SF Pro Rounded", system-ui, sans-serif',
+  body: '"M PLUS Rounded 1c", ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   mono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
 } as const;
 

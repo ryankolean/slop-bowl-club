@@ -1,13 +1,18 @@
 // @ts-check
 // Text for the Node renders. resvg draws SVG <text> with the fonts it is given and cannot report
 // a single element's width, so wrapping measures each candidate line on its own with getBBox. The
-// fonts come from a short list of system files (DejaVu or Liberation on the Linux deploy runner,
-// Arial on macOS): loading every system font per measurement costs most of a second.
+// fonts are the site's own (./fonts), else a short list of system files (DejaVu or Liberation on
+// Linux, Arial on macOS): loading every system font per measurement costs most of a second.
 import { existsSync } from "node:fs";
 import { Resvg } from "@resvg/resvg-js";
 
-/** Regular and bold files per family, in order of preference. */
+/** The brand face's Latin subsets, as TTF because resvg reads no WOFF2 (brand guide, Typography). */
+const brand = (/** @type {number} */ w) =>
+  new URL(`./fonts/m-plus-rounded-1c-latin-${String(w)}.ttf`, import.meta.url).pathname;
+
+/** Font files per family, in order of preference; the system ones are fallbacks. */
 const CANDIDATES = [
+  { family: "M PLUS Rounded 1c", files: [400, 700, 800, 900].map(brand) },
   {
     family: "DejaVu Sans",
     files: [

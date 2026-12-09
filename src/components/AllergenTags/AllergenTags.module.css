@@ -20,7 +20,8 @@
   min-height: var(--tag-min);
   padding: 0 var(--s-2) 0 var(--s-1);
   font: inherit;
-  font-size: var(--t-3);
+  font-size: var(--t-2);
+  font-weight: 700;
   line-height: 1;
   color: var(--c-ink);
   white-space: nowrap;

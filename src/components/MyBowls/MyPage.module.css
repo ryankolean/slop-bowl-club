@@ -16,7 +16,9 @@
   margin: 0;
   font-family: var(--f-display);
   font-size: var(--t-6);
-  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-weight: 900;
+  line-height: 1.05;
 }
 
 .lede {

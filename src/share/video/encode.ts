@@ -5,7 +5,7 @@
 // registry-free masterReplay) and pause it, then
 // for each planned frame seek the timeline, draw the frame on a 1080x1920 canvas (./draw.ts), read
 // it back as BT.709 limited-range I420 and hand it to WebCodecs H.264 through mediabunny's MP4
-// muxer (fast start). The end card is the story card (T35), so the clip ends on exactly the image
+// muxer (fast start). The end card is the story card (T35) on ink, so the clip ends on the image
 // people already share.
 import {
   BufferTarget,
@@ -92,9 +92,10 @@ export async function encodeVideo(
   check();
   onProgress(0);
   const derived = deriveBowl(bowl);
-  // The end card first: it also waits for the site font, which the hook frame's name needs.
+  // The end card first: it also waits for the site font, which the hook frame's name needs. It is
+  // the story card on ink (brand guide, section 9).
   const [endBlob, imageData] = await Promise.all([
-    renderCard("story", bowl, derived),
+    renderCard("story", bowl, derived, "ink"),
     inlineImages(bowlImageSrcs(bowl)),
   ]);
   check();

@@ -6,7 +6,7 @@
 // This is a Vite module (the art manifest imports photos with `?url`): Vitest imports it
 // directly, plain Node scripts go through `loadRenders()` in ./load.mjs.
 import { DENY_KEYS, fallbackKey, imageKey } from "../../src/contracts/api.ts";
-import { PREVIEW, PROTEIN_FAMILIES } from "../../src/contracts/constants.ts";
+import { PREVIEW, PROTEIN_FAMILIES, ROUTES } from "../../src/contracts/constants.ts";
 import { ARCHETYPES, INGREDIENTS } from "../../src/data/index.ts";
 import { encode } from "../../src/lib/codec.ts";
 import { deriveBowl } from "../../src/lib/derive.ts";
@@ -20,6 +20,8 @@ export { ART_VERSION };
 /** @typedef {import("../../src/contracts/domain.ts").ProteinFamily} ProteinFamily */
 
 const BRAND = "Slop Bowl Club";
+/** The home card's line (brand guide, section 9). */
+const HOME_TAGLINE = "Build your slop.";
 const TAGLINE =
   "Build your slop bowl: pick a base, a protein, veggies and a sauce, and watch it land.";
 
@@ -77,6 +79,7 @@ export async function renderOgImage(bowl, opts = {}) {
     title: opts.title ?? derived.name,
     body: null,
     host: host(),
+    path: ROUTES.share.replace(":code", encode(bowl)),
   });
   return svgToJpeg(svg, { maxBytes: PREVIEW.maxBytes });
 }
@@ -109,8 +112,9 @@ export async function renderDefaultOgImage() {
     bowl: bowl ?? EMPTY,
     derived: bowl ? deriveBowl(bowl) : null,
     title: BRAND,
-    body: TAGLINE,
+    body: HOME_TAGLINE,
     host: host(),
+    stacked: true,
   });
   return svgToPng(svg);
 }

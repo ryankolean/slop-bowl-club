@@ -1,0 +1,38 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--c-ink);
+}
+
+.mark {
+  flex: none;
+  width: var(--s-5);
+  height: var(--s-5);
+}
+
+.rim {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 6;
+}
+
+/* Each wedge scales about its own center, so the fill reads as wedges landing in their spots. */
+.wedge {
+  fill: currentcolor;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.label {
+  font-weight: 700;
+}
+
+.sr {
+  position: absolute;
+  width: calc(var(--s-1) * 0.25);
+  height: calc(var(--s-1) * 0.25);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

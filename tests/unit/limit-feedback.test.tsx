@@ -43,7 +43,7 @@ describe("limit feedback", () => {
   });
 
   it("says the bowl is full in plain words", () => {
-    expect(rejectionText(full(1))).toBe("Bowl's full, chef");
+    expect(rejectionText(full(1))).toBe("Bowl's full, chef.");
   });
 
   it("explains a filtered pick without blame", () => {
@@ -56,7 +56,7 @@ describe("limit feedback", () => {
     render(null);
     expect(host.querySelector('[data-testid="toast"]')).toBeNull();
     render(full(1));
-    expect(host.querySelector('[data-testid="toast"]')?.textContent).toContain("Bowl's full, chef");
+    expect(host.querySelector('[data-testid="toast"]')?.textContent).toContain("Bowl's full, chef.");
     act(() => {
       vi.advanceTimersByTime(2200);
     });

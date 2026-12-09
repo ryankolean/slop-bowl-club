@@ -21,7 +21,7 @@
 
 /* Rings are box shadows, not border width, so selection never moves layout (W19 note 3). */
 .card[data-state="selected"] .surface {
-  box-shadow: 0 0 0 calc(var(--s-1) * 0.625) var(--c-accent);
+  box-shadow: 0 0 0 calc(var(--s-1) * 0.5) var(--c-accent);
 }
 
 .card[data-state="filtered"] .surface {
@@ -125,13 +125,14 @@
   height: 100%;
   font-family: var(--f-display);
   font-size: var(--t-5);
+  font-weight: 800;
   color: var(--c-ink-2);
 }
 
 .name {
   font-family: var(--f-display);
   font-size: var(--t-4);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.2;
 }
 

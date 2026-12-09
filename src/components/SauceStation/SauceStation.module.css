@@ -32,7 +32,7 @@
   margin: 0;
   font-family: var(--f-display);
   font-size: var(--t-4);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .title:focus {
@@ -149,7 +149,7 @@
   margin: 0;
   font-family: var(--f-display);
   font-size: var(--t-5);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .recipe {

@@ -32,7 +32,17 @@ export function Header() {
       )}
       <h1 className={styles["title"]}>
         <Link to={ROUTES.home} className={styles["logo"]} data-testid="header-logo">
-          Slop Bowl Club
+          {/* The brand lockup, as files so its outlined wordmark stays out of the initial JS. The
+              name stays as text, so the h1 still reads "Slop Bowl Club". */}
+          <img
+            className={styles["lockup"]}
+            src="/brand/logo-horizontal.svg"
+            alt=""
+            width={155}
+            height={28}
+          />
+          <img className={styles["mark"]} src="/brand/mark.svg" alt="" width={28} height={28} />
+          <span className={styles["name"]}>Slop Bowl Club</span>
         </Link>
       </h1>
       <nav className={styles["actions"]} aria-label="App">
