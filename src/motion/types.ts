@@ -1,6 +1,6 @@
 // Contract C7 (docs/factory/contracts.md): motion types.
 import type { Bowl, Form, Portion } from "../contracts/domain.ts";
-import type { PiecePlacement } from "../art/types.ts";
+import type { Spot } from "../art/types.ts";
 
 export type Timeline = gsap.core.Timeline;
 export type SauceStyle = "drizzle" | "dollop";
@@ -10,7 +10,8 @@ export type EntranceCtx = {
   itemId: string;
   form: Form;
   portion: Portion;
-  placements: PiecePlacement[];
+  /** The topping's placed spot (for the round entrance's roll from the rim); null for a base. */
+  spot: Spot | null;
   reduced: boolean;
 };
 // Labels "land" and "settle"; the timeline ends at the label "end".

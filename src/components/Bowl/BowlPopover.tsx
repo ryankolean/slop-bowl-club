@@ -1,4 +1,4 @@
-// The W18 wedge popover body: name and grams, macros, the portion control, Swap and Remove for a
+// The W18 spot popover body: name and grams, macros, the portion control, Swap and Remove for a
 // pick; name, style and components with Edit and Remove for a sauce line.
 import type { Portion } from "../../contracts/domain.ts";
 import { ingredientById } from "../../data/index.ts";

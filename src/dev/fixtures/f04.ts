@@ -1,6 +1,6 @@
 // F04 section 3, Portion as seen in the bowl: the same bowl (jasmine rice, chicken thigh) at Light,
-// Regular and Extra, side by side. Light leaves the base showing around a small pile; Extra heaps
-// past the wedge with a deeper shadow. Rendered by the primitives gallery.
+// Regular and Extra, side by side. Light sets a smaller portion in its spot; Extra sets a larger one
+// with a deeper shadow. The base fills the bowl at every portion. Rendered by the primitives gallery.
 import type { Fixture } from "../../contracts/ui.ts";
 import { initialState } from "../../state/reducer.ts";
 

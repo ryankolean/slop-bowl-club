@@ -21,8 +21,8 @@ const SAVED = {
   savedAt: Date.UTC(2026, 10, 30, 12),
 };
 
-// As in rapid-taps.spec.ts: each pick and sauce layer's computed opacity, and each pile and piece's
-// opacity and box in units of the bowl's width, opacity first. Mid-replay some of these differ from
+// As in rapid-taps.spec.ts: each pick and sauce layer's computed opacity, and each base and
+// portion group's opacity and box in units of the bowl's width, opacity first. Mid-replay some of these differ from
 // the finished bowl; once it ends none do. Layer boxes are left out: a sauce layer's box after the
 // replay's goo restore is not the box of a sauce drawn without motion.
 const SNAPSHOT = `(() => {
@@ -34,7 +34,7 @@ const SNAPSHOT = `(() => {
   const layers = [...svg.querySelectorAll('[data-layer^="floor-"], [data-layer^="wedge-"], [data-layer^="sauce-"]')];
   return layers.flatMap((g) => [
     op(g) + " " + g.getAttribute("data-layer"),
-    ...[...g.querySelectorAll('[data-part="pile"], [data-part="piece"]')].map((p) => {
+    ...[...g.querySelectorAll('[data-part="base"], [data-part="lift"], [data-part="portion"]')].map((p) => {
       const b = p.getBoundingClientRect();
       return [op(p), r(b.x - box.x), r(b.y - box.y), r(b.width), r(b.height)].join(" ");
     }),
@@ -164,6 +164,6 @@ test("Rebuild under reduced motion shows the finished bowl at once", async ({ pa
   await open(page, "reduce");
   await rebuild(page);
   expect((await snapshot(page)).length, "the bowl has layers").toBeGreaterThan(0);
-  expect(await hiddenEarly(page), "every piece shows from the first frame").toEqual([]);
+  expect(await hiddenEarly(page), "every portion shows from the first frame").toEqual([]);
   expect(errors).toEqual([]);
 });

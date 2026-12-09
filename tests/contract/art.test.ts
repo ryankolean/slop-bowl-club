@@ -9,19 +9,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Form, Portion } from "../../src/contracts/domain.ts";
+
 import * as placement from "../../src/art/placement.ts";
 import { manifest } from "../../src/art/manifest.ts";
 import { contractIt } from "./helpers.ts";
-import { BOWL, PIECE_BASE, SHARED_ART_IDS } from "../../src/art/types.ts";
-import type { Manifest, Wedge } from "../../src/art/types.ts";
+import { BOWL, RING, SHARED_ART_IDS } from "../../src/art/types.ts";
+import type { Manifest, Spot } from "../../src/art/types.ts";
 import schema from "../../src/art/kit.schema.json";
 
 const repo = join(import.meta.dirname, "../..");
 const script = join(repo, "scripts/art/build-manifest.mjs");
 const GENERATED = new Set(["manifest.ts", "credits.json", "version.ts"]);
-const FORMS: Form[] = ["grain", "chunk", "slice", "shred", "round", "floret"];
-const PORTIONS: Portion[] = ["light", "regular", "extra"];
 
 // A copy of src/art as a clean clone has it before any kit lands: no generated files, no kits.
 function cleanArtTree(): string {
@@ -123,8 +121,13 @@ describe("C6 manifest from a clean clone", () => {
       expect(entry?.dominant).toMatch(/^#[0-9a-f]{6}$/);
       expect(entry?.portion).toBeUndefined();
       expect(entry?.base).toBeUndefined();
-      expect(entry?.pile).toBeUndefined();
-      expect(entry?.pieces).toBeUndefined();
+      expect(Object.keys(entry ?? {}).sort()).toEqual([
+        "credit",
+        "dominant",
+        "hero",
+        "id",
+        "placeholder",
+      ]);
     }
     expect(built["tofu"]?.hero).toMatchObject({ w: 640, h: 640 });
     expect(built["s-soy"]?.hero).toMatchObject({ w: 320, h: 320 });
@@ -182,7 +185,7 @@ describe("C6 manifest from a clean clone", () => {
     }
   });
 
-  it("a topping kit adds its portion cutout, bridged to `pile` for the renderer until T56", async () => {
+  it("a topping kit adds its portion cutout and nothing else", async () => {
     try {
       writeKit(root, "tofu", { ...tofuKit, portion: { w: 384, h: 300 } }, [
         "hero.webp",
@@ -192,15 +195,15 @@ describe("C6 manifest from a clean clone", () => {
       const tofu = (await loadManifest(root))["tofu"];
       expect(tofu?.portion).toMatchObject({ w: 384, h: 300 });
       expect(tofu?.portion?.src).toContain("kits/tofu/portion.webp");
-      expect(tofu?.pile).toEqual(tofu?.portion);
       expect(tofu?.base).toBeUndefined();
-      expect(tofu?.pieces).toBeUndefined();
+      expect(Object.keys(tofu ?? {})).not.toContain("pile");
+      expect(Object.keys(tofu ?? {})).not.toContain("pieces");
     } finally {
       rmSync(join(root, "src/art/kits"), { recursive: true, force: true });
     }
   });
 
-  it("a base kit adds its base-in-bowl image and no pile", async () => {
+  it("a base kit adds its base-in-bowl image and no portion", async () => {
     const base = { ...tofuKit, id: "rice-jasmine", base: { w: 640, h: 640 } };
     try {
       writeKit(root, "rice-jasmine", base, ["hero.webp", "base.webp"]);
@@ -208,7 +211,7 @@ describe("C6 manifest from a clean clone", () => {
       const rice = (await loadManifest(root))["rice-jasmine"];
       expect(rice?.base?.src).toContain("kits/rice-jasmine/base.webp");
       expect(rice?.portion).toBeUndefined();
-      expect(rice?.pile).toBeUndefined();
+      expect(Object.keys(rice ?? {})).not.toContain("pile");
     } finally {
       rmSync(join(root, "src/art/kits"), { recursive: true, force: true });
     }
@@ -284,12 +287,15 @@ describe("C6 kit sidecar schema", () => {
 });
 
 describe("C6 geometry constants", () => {
-  it("bowl coordinate system: viewBox 1000, center 500, rim 470, floor 400, wedges 150 to 400", () => {
-    expect(BOWL).toEqual({ size: 1000, cx: 500, cy: 500, rim: 470, floor: 400, r0: 150, r1: 400 });
+  it("bowl coordinate system: viewBox 1000, center 500, rim 470, floor 400", () => {
+    expect(BOWL).toEqual({ size: 1000, cx: 500, cy: 500, rim: 470, floor: 400 });
   });
 
-  it("PIECE_BASE is 90 viewBox units", () => {
-    expect(PIECE_BASE).toBe(90);
+  it("the ring: the brand guide's 200-unit sizes and radii for 1 to 6 toppings, first spot at 30 degrees", () => {
+    expect(RING.unit).toBeCloseTo(470 / 98, 9);
+    expect(RING.size).toEqual([96, 90, 82, 76, 70, 66]);
+    expect(RING.radius).toEqual([36, 42, 46, 50, 52, 54]);
+    expect(RING.firstDeg).toBe(30);
   });
 
   it("SHARED_ART_IDS are bowl, linen, cup and bottle", () => {
@@ -315,26 +321,32 @@ describe("C6 getArt", () => {
 
 describe("C6 placement", () => {
   const TAU = 2 * Math.PI;
-  const close = (a: number, b: number) => {
-    expect(a).toBeCloseTo(b, 9);
-  };
 
   contractIt(
     placement,
-    "wedgeLayout: equal angles clockwise from 12 o'clock between radius 150 and 400",
+    "spotLayout: one spot per topping on the ring, clockwise from 60 degrees above three o'clock",
     () => {
-      expect(placement.wedgeLayout(0)).toEqual([]);
+      expect(placement.spotLayout(0)).toEqual([]);
+      expect(placement.spotLayout(7)).toHaveLength(6);
       for (let n = 1; n <= 6; n++) {
-        const wedges: Wedge[] = placement.wedgeLayout(n);
-        expect(wedges).toHaveLength(n);
-        wedges.forEach((w, i) => {
-          expect(w.index).toBe(i);
-          close(w.start, (i * TAU) / n);
-          close(w.end, ((i + 1) * TAU) / n);
-          expect(w.r0).toBe(150);
-          expect(w.r1).toBe(400);
+        const spots: Spot[] = placement.spotLayout(n);
+        expect(spots).toHaveLength(n);
+        const r = (RING.radius[n - 1] ?? 0) * RING.unit;
+        spots.forEach((s, i) => {
+          const deg = 30 + (i * 360) / n;
+          const theta = (deg * TAU) / 360;
+          expect(s.index).toBe(i);
+          expect(s.x).toBeCloseTo(500 + r * Math.sin(theta), 1);
+          expect(s.y).toBeCloseTo(500 - r * Math.cos(theta), 1);
+          // Each portion turns to follow the rim.
+          expect(s.rot).toBeCloseTo(deg, 1);
+          expect(s.size).toBeCloseTo((RING.size[n - 1] ?? 0) * RING.unit, 1);
         });
       }
+      // The first spot sits at the top right.
+      const [first] = placement.spotLayout(3);
+      expect(first?.x).toBeGreaterThan(500);
+      expect(first?.y).toBeLessThan(500);
     },
   );
 
@@ -347,35 +359,6 @@ describe("C6 placement", () => {
     },
   );
 
-  contractIt(
-    placement,
-    "pieceCount: regular counts per form, x0.5 and x1.5 rounded, clamped to 3..10",
-    () => {
-      const regular: Record<Form, number> = {
-        grain: 5,
-        chunk: 8,
-        slice: 6,
-        shred: 8,
-        round: 6,
-        floret: 6,
-      };
-      const expected: Record<Form, Record<Portion, number>> = {
-        grain: { light: 3, regular: 5, extra: 8 },
-        chunk: { light: 4, regular: 8, extra: 10 },
-        slice: { light: 3, regular: 6, extra: 9 },
-        shred: { light: 4, regular: 8, extra: 10 },
-        round: { light: 3, regular: 6, extra: 9 },
-        floret: { light: 3, regular: 6, extra: 9 },
-      };
-      for (const form of FORMS) {
-        expect(placement.pieceCount(form, "regular")).toBe(regular[form]);
-        for (const portion of PORTIONS) {
-          expect(placement.pieceCount(form, portion)).toBe(expected[form][portion]);
-        }
-      }
-    },
-  );
-
   contractIt(placement, "pileScale: light 0.7, regular 1, extra 1.15", () => {
     expect(placement.pileScale("light")).toBe(0.7);
     expect(placement.pileScale("regular")).toBe(1);
@@ -384,38 +367,28 @@ describe("C6 placement", () => {
 
   contractIt(
     placement,
-    "placePieces: seeded by item and area, inside its area, one per pieceCount",
+    "placePortion: the spot's position, seeded rotation and scale jitter only",
     () => {
-      const args = {
-        itemId: "chicken-breast",
-        areaIndex: 0,
-        area: { index: 0, start: 0, end: TAU / 3, r0: 150, r1: 400 },
-        form: "chunk",
-        portion: "regular",
-        frames: 5,
-      } as const;
-      const pieces = placement.placePieces(args);
-      expect(pieces).toHaveLength(placement.pieceCount("chunk", "regular"));
-      expect(placement.placePieces(args)).toEqual(pieces);
-      expect(placement.placePieces({ ...args, areaIndex: 1 })).not.toEqual(pieces);
-      expect(placement.placePieces({ ...args, itemId: "tofu" })).not.toEqual(pieces);
-      for (const p of pieces) {
-        expect(Number.isInteger(p.frame)).toBe(true);
-        expect(p.frame).toBeGreaterThanOrEqual(0);
-        expect(p.frame).toBeLessThan(5);
-        expect(p.scale).toBeGreaterThan(0);
-        const r = Math.hypot(p.x - 500, p.y - 500);
-        expect(r).toBeLessThanOrEqual(400);
-        // Inside the wedge's angle, measured clockwise from 12 o'clock.
-        const theta = (Math.atan2(p.x - 500, 500 - p.y) + TAU) % TAU;
-        expect(theta).toBeLessThanOrEqual(TAU / 3);
+      for (let n = 1; n <= 6; n++) {
+        for (const spot of placement.spotLayout(n)) {
+          const args = { itemId: "chicken-breast", spot };
+          const p = placement.placePortion(args);
+          expect(placement.placePortion(args)).toEqual(p);
+          expect(p.index).toBe(spot.index);
+          expect(p.x).toBe(spot.x);
+          expect(p.y).toBe(spot.y);
+          expect(Math.abs(p.rot - spot.rot)).toBeLessThanOrEqual(6);
+          expect(Math.abs(p.size / spot.size - 1)).toBeLessThanOrEqual(0.04 + 1e-9);
+        }
       }
-      const floor = placement.placePieces({ ...args, area: "floor-left", form: "grain" });
-      expect(floor).toHaveLength(placement.pieceCount("grain", "regular"));
-      for (const p of floor) {
-        expect(p.x).toBeLessThanOrEqual(500);
-        expect(Math.hypot(p.x - 500, p.y - 500)).toBeLessThanOrEqual(400);
-      }
+      const [spot] = placement.spotLayout(4);
+      if (!spot) throw new Error("no spot");
+      const a = placement.placePortion({ itemId: "chicken-breast", spot });
+      expect(placement.placePortion({ itemId: "tofu", spot })).not.toEqual(a);
+      const [, other] = placement.spotLayout(4);
+      if (!other) throw new Error("no spot");
+      const b = placement.placePortion({ itemId: "chicken-breast", spot: other });
+      expect(b.rot - other.rot).not.toBeCloseTo(a.rot - spot.rot, 6);
     },
   );
 });

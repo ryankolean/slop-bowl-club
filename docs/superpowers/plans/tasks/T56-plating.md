@@ -19,9 +19,9 @@ Goal: the bowl consumes the T55 kits under the brand guide's plating model (sect
 ## Steps
 
 - [x] Plan row (index and Wave 7) in the first commit.
-- [ ] Spec amendments per guide section 7, Departures (both tables).
-- [ ] C6, test first: `spotLayout`, `placePortion`, `portionScale`; remove `wedgeLayout`, `placePieces`, `pieceCount`, `PIECE_BASE`, `LegacyPlating` and the bridge. C7 `EntranceCtx.spot`.
-- [ ] Plating in `layers.tsx`, `Bowl.tsx`, `Hero.tsx`, `BowlThumb.tsx`; export `svg.ts`; video `draw.ts` (shadow and mask).
-- [ ] Entrances per form, reflow on spots, portion tween, limit wobble and flash.
+- [x] Spec amendments per guide section 7, Departures (both tables).
+- [x] C6, test first: `spotLayout`, `placePortion` (`pileScale` keeps its name); remove `wedgeLayout`, `placePieces`, `pieceCount`, `PIECE_BASE`, `LegacyPlating` and the bridge. C7 `EntranceCtx.spot`.
+- [x] Plating in `layers.tsx`, `Bowl.tsx`, `Hero.tsx`, `BowlThumb.tsx`; export `svg.ts`; video `draw.ts` (shadow and mask).
+- [x] Entrances per form, reflow on spots, portion tween, limit wobble and flash.
 - [ ] Unit, e2e and visual tests; baselines regenerated in CI and explained.
 - [ ] T56b: sauce wave, reveal, bottle tip, goo on dollop only.

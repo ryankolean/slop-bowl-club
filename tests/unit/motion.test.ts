@@ -30,48 +30,55 @@ function el<K extends keyof SVGElementTagNameMap>(
   return e;
 }
 
-const PLACEMENTS = [
-  { frame: 0, x: 500, y: 260, rot: 10, scale: 1 },
-  { frame: 1, x: 540, y: 300, rot: -20, scale: 1 },
-  { frame: 2, x: 470, y: 320, rot: 45, scale: 1 },
-];
+const SPOT = { index: 0, x: 600, y: 330, rot: 30, size: 400 };
 
-function pickLayer(key: string, id: string, layerId: string, pieces = PLACEMENTS): SVGGElement {
-  return el("g", { "data-layer": layerId, "data-key": key, "data-item": id, "data-portion": "regular" }, [
-    el("g", { "data-part": "pile" }, [
-      el("g", { "data-part": "pile-scale" }, [
-        el("path", { "data-part": "shadow" }),
-        el("image", { "data-part": "pile-image" }),
-      ]),
-    ]),
-    ...pieces.map((p) =>
-      el("use", {
-        "data-part": "piece",
-        transform: `translate(${String(p.x)} ${String(p.y)}) rotate(${String(p.rot)})`,
-      }),
-    ),
-  ]);
+// A topping layer as C6 draws it (layers.tsx `Topping`).
+function pickLayer(key: string, id: string, layerId: string): SVGGElement {
+  return el(
+    "g",
+    { "data-layer": layerId, "data-key": key, "data-item": id, "data-portion": "regular" },
+    [
+      el(
+        "g",
+        { "data-part": "spot", transform: `translate(${String(SPOT.x)} ${String(SPOT.y)})` },
+        [
+          el("g", { "data-part": "lift" }, [
+            el("g", { "data-part": "portion" }, [
+              el("g", { "data-part": "pose", transform: `rotate(${String(SPOT.rot)}) scale(1)` }, [
+                el("image", { "data-part": "portion-image" }),
+              ]),
+            ]),
+          ]),
+        ],
+      ),
+    ],
+  );
 }
 
 function sauceLayer(index: number, style: "drizzle" | "dollop"): SVGGElement {
-  const parts = style === "drizzle" ? ["hit", "edge", "color", "highlight"] : ["edge", "color", "highlight"];
+  const parts =
+    style === "drizzle" ? ["hit", "edge", "color", "highlight"] : ["edge", "color", "highlight"];
   return el(
     "g",
     { "data-layer": `sauce-${String(index)}`, "data-key": `sauce:${String(index)}` },
     parts.map((p) =>
       el(p === "highlight" && style === "dollop" ? "ellipse" : "path", {
         "data-part": p,
-        ...(p === "color" ? (style === "drizzle" ? { stroke: "#c8321f" } : { fill: "#c8321f" }) : {}),
+        ...(p === "color"
+          ? style === "drizzle"
+            ? { stroke: "#c8321f" }
+            : { fill: "#c8321f" }
+          : {}),
       }),
     ),
   );
 }
 
 function ctx(form: Form, layer: SVGGElement, reduced = false): EntranceCtx {
-  return { layer, itemId: "tofu", form, portion: "regular", placements: PLACEMENTS, reduced };
+  return { layer, itemId: "tofu", form, portion: "regular", spot: SPOT, reduced };
 }
 
-const pieces = (layer: Element) => [...layer.querySelectorAll<SVGElement>('[data-part="piece"]')];
+const portion = (layer: Element) => layer.querySelector('[data-part="portion"]') as SVGElement;
 const opacity = (e: Element) => (e as SVGElement).style.opacity;
 
 beforeEach(() => {
@@ -85,19 +92,16 @@ afterEach(() => {
 });
 
 describe("entrances", () => {
-  it.each(FORMS)("%s hides its pieces and pile at the start and shows them at the end", (form) => {
+  it.each(FORMS)("%s sets its portion down: hidden at the start, at rest at the end", (form) => {
     const layer = pickLayer("protein:tofu", "tofu", "wedge-0");
     const tl = ENTRANCES[form](ctx(form, layer)).pause(0);
-    const pile = layer.querySelector('[data-part="pile"]') as SVGElement;
-    expect(opacity(pile)).toBe("0");
-    for (const p of pieces(layer)) {
-      // Each piece is hidden or scaled to nothing until its turn.
-      const hidden = opacity(p) === "0" || /scale\(0[,)]/.test(p.style.transform);
-      expect(hidden, `${form} piece hidden`).toBe(true);
-    }
+    const p = portion(layer);
+    // Hidden, or scaled to nothing (the floret pop), until it starts.
+    const hidden = opacity(p) === "0" || /scale\(0[,)]/.test(p.style.transform);
+    expect(hidden, `${form} portion hidden`).toBe(true);
     tl.progress(1);
-    expect(opacity(pile)).toBe("1");
-    for (const p of pieces(layer)) expect(opacity(p)).not.toBe("0");
+    expect(opacity(p)).toBe("1");
+    expect(p.style.transform).not.toMatch(/translate\([^)]*[1-9]/);
   });
 
   it.each(FORMS)("%s lands before it settles, and lasts about a second at most", (form) => {
@@ -113,7 +117,7 @@ describe("entrances", () => {
     const layer = pickLayer("protein:tofu", "tofu", "wedge-0");
     const tl = ENTRANCES.chunk(ctx("chunk", layer, true)).pause(0);
     expect(opacity(layer)).toBe("0");
-    for (const p of pieces(layer)) expect(p.style.transform).toBe("");
+    expect(portion(layer).style.transform).toBe("");
     tl.progress(1);
     expect(opacity(layer)).toBe("1");
   });
@@ -248,7 +252,9 @@ describe("masterReplay", () => {
     const root = el("svg");
     root.appendChild(pickLayer("base:quinoa", "quinoa", "floor-0"));
     bowl.protein.concat(bowl.veg).forEach((p, i) => {
-      root.appendChild(pickLayer(`${i === 0 ? "protein" : "veg"}:${p.id}`, p.id, `wedge-${String(i)}`));
+      root.appendChild(
+        pickLayer(`${i === 0 ? "protein" : "veg"}:${p.id}`, p.id, `wedge-${String(i)}`),
+      );
     });
     root.appendChild(sauceLayer(0, "drizzle"));
     root.appendChild(sauceLayer(1, "dollop"));
@@ -269,7 +275,7 @@ describe("masterReplay", () => {
   it("starts with the bowl empty and ends with it whole", () => {
     const root = scene();
     const tl = masterReplay(root, bowl, { maxSeconds: 4, reduced: false }).pause(0);
-    const pile = root.querySelector('[data-layer="wedge-5"] [data-part="pile"]') as SVGElement;
+    const pile = root.querySelector('[data-layer="wedge-5"] [data-part="portion"]') as SVGElement;
     expect(opacity(pile)).toBe("0");
     tl.progress(1);
     expect(opacity(pile)).toBe("1");
@@ -374,8 +380,7 @@ describe("goo", () => {
 });
 
 describe("steam", () => {
-  const steam = () =>
-    el("g", { "data-layer": "steam" }, [el("path"), el("path"), el("path")]);
+  const steam = () => el("g", { "data-layer": "steam" }, [el("path"), el("path"), el("path")]);
 
   it("loops forever", () => {
     const tl = startSteam(steam(), false);
@@ -397,4 +402,3 @@ describe("navigation", () => {
     expect(tl.progress()).toBe(1);
   });
 });
-

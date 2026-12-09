@@ -1,6 +1,6 @@
 // One video frame of the bowl, drawn from the hidden export copy (spec: Export render; Video export).
 // Rasterizing the whole export SVG every frame is 2.6x too slow on a phone (T20 spike), so the photo
-// layers (surface, bowl, floors, wedges) are drawn straight onto the canvas from decoded images, at
+// layers (surface, bowl, bases, topping spots) are drawn straight onto the canvas from decoded images, at
 // the transforms and opacities GSAP has just written into the copy. Only the vector layers (sauces,
 // steam) go through SVG rasterizing, and only when they changed since the last frame. The motion is
 // still defined once: both paths read the same seeked timeline.
@@ -94,8 +94,23 @@ function fitImage(
   };
 }
 
+/** A portion's shared soft shadow (C6 `lift`), read from its filter's feDropShadow. */
+type Shadow = { dx: number; dy: number; blur: number; color: string; opacity: number };
+
+/** `#rrggbb` with an alpha, as a canvas color. */
+function withAlpha(hex: string, a: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m?.[1]) return `rgba(0,0,0,${String(a)})`;
+  const v = parseInt(m[1], 16);
+  return `rgba(${String((v >> 16) & 255)},${String((v >> 8) & 255)},${String(v & 255)},${String(a)})`;
+}
+
 export class FrameDrawer {
   private vectorKey = "";
+  // The shadow of the `lift` group being walked; walking is synchronous, so a field is enough.
+  private shadow: Shadow | null = null;
+  // Viewbox units to canvas pixels for the frame being drawn.
+  private unit = new DOMMatrix();
   private vectorImage: HTMLImageElement | null = null;
   private readonly serializer = new XMLSerializer();
 
@@ -107,6 +122,7 @@ export class FrameDrawer {
   /** Draw the copy as it stands now into `box` on `ctx`. */
   async draw(ctx: CanvasRenderingContext2D, box: Box): Promise<void> {
     const base = new DOMMatrix().translate(box.x, box.y).scale(box.w / VIEW, box.h / VIEW);
+    this.unit = base;
     ctx.save();
     ctx.beginPath();
     ctx.rect(box.x, box.y, box.w, box.h);
@@ -134,21 +150,21 @@ export class FrameDrawer {
     visit: (el: Element, m: DOMMatrix, alpha: number) => void,
   ): void {
     const tag = el.localName;
-    if (tag === "defs" || tag === "clipPath" || tag === "symbol" || tag === "radialGradient")
-      return;
+    if (tag !== "g" && tag !== "image" && tag !== "path" && tag !== "circle") return;
     if (el.getAttribute("data-part") === "hit") return;
     const alpha = parentAlpha * opacityOf(el);
     if (alpha <= 0) return;
     const m = parent.multiply(matrixOf(el));
     switch (tag) {
-      case "g":
+      case "g": {
+        const outer = this.shadow;
+        this.shadow = this.shadowFor(el) ?? outer;
         for (const child of el.children) visit(child, m, alpha);
+        this.shadow = outer;
         return;
+      }
       case "image":
         this.image(ctx, el, base.multiply(m), alpha);
-        return;
-      case "use":
-        this.use(ctx, el, base.multiply(m), alpha);
         return;
       case "path":
       case "circle":
@@ -157,10 +173,30 @@ export class FrameDrawer {
     }
   }
 
+  private shadowFor(el: Element): Shadow | null {
+    const id = /url\(#([^)]+)\)/.exec(el.getAttribute("filter") ?? "")?.[1];
+    const drop = id ? this.root.querySelector(`[id="${id}"] feDropShadow`) : null;
+    if (!drop) return null;
+    return {
+      dx: num(drop, "dx"),
+      dy: num(drop, "dy"),
+      blur: num(drop, "stdDeviation"),
+      color: drop.getAttribute("flood-color") ?? "#000",
+      opacity: num(drop, "flood-opacity", 1),
+    };
+  }
+
+  /**
+   * A clip path, or a mask drawn as a hard clip of its shape: the two bases' soft seam is 4 units of
+   * 1000, under a pixel on the video's bowl.
+   */
   private clipFor(el: Element): { path: Path2D; rule: CanvasFillRule } | null {
-    const id = /url\(#([^)]+)\)/.exec(el.getAttribute("clip-path") ?? "")?.[1];
+    const ref = el.getAttribute("clip-path") ?? el.getAttribute("mask") ?? "";
+    const id = /url\(#([^)]+)\)/.exec(ref)?.[1];
     if (!id) return null;
-    const shape = this.root.querySelector(`[id="${id}"]`)?.firstElementChild;
+    const node = this.root.querySelector(`[id="${id}"]`);
+    const shape =
+      node?.localName === "mask" ? node.querySelector("path, circle") : node?.firstElementChild;
     if (!shape) return null;
     return {
       path: this.shapePath(shape),
@@ -191,37 +227,16 @@ export class FrameDrawer {
     const clip = this.clipFor(el);
     if (clip) ctx.clip(clip.path, clip.rule);
     ctx.globalAlpha = alpha;
+    const sh = this.shadow;
+    if (sh) {
+      // Canvas shadows ignore the transform: scale the viewBox units to device pixels by hand.
+      const k = Math.hypot(this.unit.a, this.unit.b);
+      ctx.shadowOffsetX = sh.dx * k;
+      ctx.shadowOffsetY = sh.dy * k;
+      ctx.shadowBlur = sh.blur * 2 * k;
+      ctx.shadowColor = withAlpha(sh.color, sh.opacity);
+    }
     ctx.drawImage(img, fit.sx, fit.sy, fit.sw, fit.sh, fit.dx, fit.dy, fit.dw, fit.dh);
-    ctx.restore();
-  }
-
-  /** A piece: `<use>` of a frame symbol whose viewBox crops the item's atlas image. */
-  private use(ctx: CanvasRenderingContext2D, el: Element, m: DOMMatrix, alpha: number): void {
-    const ref = (el.getAttribute("href") ?? "").slice(1);
-    const symbol = ref ? this.root.querySelector(`[id="${ref}"]`) : null;
-    const vb = symbol
-      ?.getAttribute("viewBox")
-      ?.trim()
-      .split(/[\s,]+/)
-      .map(Number);
-    const atlasRef = (symbol?.querySelector("use")?.getAttribute("href") ?? "").slice(1);
-    const atlas = atlasRef ? this.root.querySelector(`[id="${atlasRef}"]`) : null;
-    const img = atlas ? this.images.get(atlas.getAttribute("href") ?? "") : undefined;
-    if (!vb || vb.length !== 4 || !atlas || !img) return;
-    const [vx = 0, vy = 0, vw = 1, vh = 1] = vb;
-    const w = num(el, "width");
-    const h = num(el, "height");
-    // The symbol's default preserveAspectRatio: xMidYMid meet.
-    const s = Math.min(w / vw, h / vh);
-    const at = m
-      .translate(num(el, "x") + (w - vw * s) / 2, num(el, "y") + (h - vh * s) / 2)
-      .scale(s);
-    const kx = img.naturalWidth / num(atlas, "width", img.naturalWidth);
-    const ky = img.naturalHeight / num(atlas, "height", img.naturalHeight);
-    ctx.save();
-    ctx.setTransform(at);
-    ctx.globalAlpha = alpha;
-    ctx.drawImage(img, vx * kx, vy * ky, vw * kx, vh * ky, 0, 0, vw, vh);
     ctx.restore();
   }
 

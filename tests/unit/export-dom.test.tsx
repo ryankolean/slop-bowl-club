@@ -1,37 +1,12 @@
 // T35: the export copy matches the live bowl's end state (spec: Sharing > Export render; C6 layer
 // ids). The live Bowl is mounted on the real store and finished with finishAll(); the export copy is
-// renderBowlSvg mounted by mountExportBowl. Two items get a mocked piece atlas, so pieces are
-// compared too (placeholder art has none). The master replay must run on the copy for video (T45).
+// renderBowlSvg mounted by mountExportBowl. T56: every topping is one portion image in a ring spot,
+// so the spot, shadow and pose transforms are compared too. The master replay must run on the copy
+// for video (T45).
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Manifest } from "../../src/art/types.ts";
 import type { Bowl } from "../../src/contracts/domain.ts";
-
-vi.mock("../../src/art/manifest.ts", async (load) => {
-  const real = await load<{ manifest: Manifest }>();
-  const atlas = {
-    atlas: { src: "/atlas-test.webp", w: 400, h: 200 },
-    frames: [
-      [0, 0, 120, 80],
-      [120, 0, 80, 120],
-      [200, 0, 100, 100],
-    ] as [number, number, number, number][],
-  };
-  const withPieces = (id: string) => {
-    const entry = real.manifest[id];
-    if (!entry) throw new Error(`no manifest entry ${id}`);
-    return { ...entry, pieces: atlas };
-  };
-  return {
-    manifest: {
-      ...real.manifest,
-      "chicken-thigh": withPieces("chicken-thigh"),
-      corn: withPieces("corn"),
-      quinoa: withPieces("quinoa"),
-    },
-  };
-});
 
 type BowlMod = typeof import("../../src/components/Bowl/index.ts");
 type StoreMod = typeof import("../../src/state/store.tsx");
@@ -95,12 +70,17 @@ const ATTRS = [
   "ry",
   "preserveAspectRatio",
   "href",
+  "filter",
+  "clip-path",
+  "mask",
 ];
 
 // Ids differ (the live bowl prefixes them with useId), so references are compared without prefix.
 function norm(name: string, v: string): string {
   if (name === "href" && v.startsWith("#")) return v.replace(/^#[^-]+-/, "#");
   if (name === "fill" && v.startsWith("url(")) return "url(gloss)";
+  if (v.startsWith("url(#"))
+    return v.replace(/^url\(#[^-]+-/, "url(#").replace(/clip-.*\)$/, "clip)");
   return v;
 }
 
@@ -113,7 +93,17 @@ function partSnapshot(el: Element, skip: string[] = []) {
   );
 }
 
-const PARTS = ["pile-scale", "shadow", "pile-image", "piece", "edge", "color", "highlight"];
+const PARTS = [
+  "base",
+  "base-image",
+  "spot",
+  "lift",
+  "pose",
+  "portion-image",
+  "edge",
+  "color",
+  "highlight",
+];
 
 /** What a viewer sees of each C6 layer: its item, portion and every drawn part's geometry. */
 function snapshot(root: Element) {
@@ -212,12 +202,11 @@ describe("export copy", () => {
       const copy = snapshot((await mountExport(bowl)).root);
       expect(copy.map((l) => l.layer)).toEqual(live.map((l) => l.layer));
       // Guards against an empty snapshot passing: every pick and sauce has its drawn parts.
-      for (const l of live.filter((x) => /^(floor|wedge)-/.test(x.layer))) {
-        expect(l.parts.map((p) => p.part).slice(0, 3)).toEqual([
-          "pile-scale",
-          "shadow",
-          "pile-image",
-        ]);
+      for (const l of live.filter((x) => x.layer.startsWith("floor-"))) {
+        expect(l.parts.map((p) => p.part)).toEqual(["base", "base-image"]);
+      }
+      for (const l of live.filter((x) => x.layer.startsWith("wedge-"))) {
+        expect(l.parts.map((p) => p.part)).toEqual(["spot", "lift", "pose", "portion-image"]);
       }
       for (const l of live.filter((x) => x.layer.startsWith("sauce-"))) {
         expect(l.parts.map((p) => p.part)).toEqual(["edge", "color", "highlight"]);
@@ -226,10 +215,11 @@ describe("export copy", () => {
     });
   }
 
-  it("draws the mocked pieces, so the comparison covers them", async () => {
+  it("draws one image per topping and per base, with no piece atlas", async () => {
     const copy = (await mountExport(BOWLS["full"] as Bowl)).root;
-    expect(copy.querySelectorAll('[data-part="piece"]').length).toBeGreaterThan(10);
-    expect(copy.querySelectorAll("symbol")).toHaveLength(3 * 3);
+    expect(copy.querySelectorAll('[data-part="portion-image"]')).toHaveLength(6);
+    expect(copy.querySelectorAll('[data-part="base-image"]')).toHaveLength(2);
+    expect(copy.querySelectorAll("symbol, use")).toHaveLength(0);
   });
 
   it("stays out of the accessibility tree, the tab order and the layout", async () => {
@@ -254,23 +244,19 @@ describe("export copy", () => {
     expect(snapshot(svg)).toEqual(before);
   });
 
-  it("inlines each piece atlas once, however many frames use it", async () => {
+  it("inlines each image once per drawn part, with the data it was given", async () => {
     const { renderBowlSvg, bowlImageSrcs } = await import("../../src/art/export/svg.ts");
     const { deriveBowl } = await import("../../src/lib/derive.ts");
     const bowl = BOWLS["full"] as Bowl;
-    const imageData = Object.fromEntries(
-      bowlImageSrcs(bowl).map((s) => [
-        s,
-        s === "/atlas-test.webp" ? "data:image/webp;base64,ATLAS" : "data:,x",
-      ]),
-    );
+    const srcs = bowlImageSrcs(bowl);
+    const imageData = Object.fromEntries(srcs.map((s, i) => [s, `data:,img${i}`]));
     const svg = renderBowlSvg(bowl, deriveBowl(bowl), {
       size: 1000,
       images: "data-uri",
       imageData,
     });
-    // Three items share the mocked atlas; each gets its own atlas image, never one per frame.
-    expect(svg.split("base64,ATLAS")).toHaveLength(3 + 1);
+    for (const [s, uri] of Object.entries(imageData)) expect(svg, s).toContain(uri);
+    expect(svg).not.toMatch(/href="\//);
   });
 
   it("keeps one copy at a time, since the copies share their ids", async () => {

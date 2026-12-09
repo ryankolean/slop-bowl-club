@@ -116,15 +116,21 @@ function key(el: Element, k: string) {
   });
 }
 
+/** The Portion scale on a topping's pose: `rotate(r) scale(s)`, or the matrix GSAP writes. */
 function scaleOf(g: Element): number {
-  const m = /matrix\(([\d.]+) /.exec(
-    g.querySelector('[data-part="pile-scale"]')?.getAttribute("transform") ?? "",
-  );
-  return Number(m?.[1]);
+  const t = g.querySelector('[data-part="pose"]')?.getAttribute("transform") ?? "";
+  const s = /scale\(([\d.]+)\)/.exec(t);
+  if (s) return Number(s[1]);
+  const m = /matrix\(([-\d.e]+)[ ,]+([-\d.e]+)/.exec(t);
+  return Math.round(Math.hypot(Number(m?.[1]), Number(m?.[2])) * 1000) / 1000;
 }
 
+/** How far the topping's shared drop shadow reaches: its blur plus its drop. */
 function shadowOf(g: Element): number {
-  return Number(g.querySelector('[data-part="shadow"]')?.getAttribute("opacity"));
+  const url = g.querySelector('[data-part="lift"]')?.getAttribute("filter") ?? "";
+  const id = /url\(#(.+)\)/.exec(url)?.[1] ?? "";
+  const drop = document.getElementById(id)?.querySelector("feDropShadow");
+  return Number(drop?.getAttribute("stdDeviation")) + Number(drop?.getAttribute("dy"));
 }
 
 beforeEach(async () => {
@@ -210,9 +216,12 @@ describe("portions read from the bowl alone", () => {
     expect(seen[1]?.shadow).toBeLessThan(seen[2]?.shadow ?? 0);
   });
 
-  it("a base portion scales the floor pile too", () => {
+  it("a base fills its floor at every portion: the portion reads from the popover and the label", () => {
     mount({ bowl: { ...FULL, base: [{ id: "rice-jasmine", portion: "light" }] } });
-    expect(scaleOf(layer("floor-0"))).toBe(0.7);
+    const g = layer("floor-0");
+    expect(g.dataset["portion"]).toBe("light");
+    expect(g.querySelector('[data-part="pose"]')).toBeNull();
+    expect(g.querySelector('[data-part="base-image"]')?.hasAttribute("transform")).toBe(false);
   });
 });
 

@@ -25,11 +25,7 @@ function ctx(form: Form, reduced: boolean): EntranceCtx {
     itemId: "test-item",
     form,
     portion: "regular",
-    placements: [
-      { frame: 0, x: 500, y: 300, rot: 10, scale: 1 },
-      { frame: 1, x: 520, y: 320, rot: -15, scale: 0.9 },
-      { frame: 2, x: 480, y: 340, rot: 30, scale: 1.1 },
-    ],
+    spot: { index: 0, x: 600, y: 330, rot: 30, size: 400 },
     reduced,
   };
 }
