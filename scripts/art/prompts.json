@@ -1,0 +1,760 @@
+{
+  "model": "mflux-community/flux-1-schnell-mflux-q4",
+  "baseModel": "schnell",
+  "steps": 4,
+  "maxT5Tokens": 256,
+  "style": "Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.",
+  "items": [
+    {
+      "id": "rice-jasmine",
+      "kind": "base",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, filled to just below the rim with fluffy steamed white jasmine rice, smooth even surface, centered, alone on a plain flat light grey background.",
+      "example": "base-rice",
+      "words": 114,
+      "t5Tokens": 168
+    },
+    {
+      "id": "rice-brown",
+      "kind": "base",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, filled to just below the rim with fluffy steamed tan brown rice with separate visible grains, smooth even surface, centered, alone on a plain flat light grey background.",
+      "words": 118,
+      "t5Tokens": 172
+    },
+    {
+      "id": "rice-sushi",
+      "kind": "base",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, filled to just below the rim with glossy sticky seasoned white sushi rice with soft clumped grains, smooth even surface, centered, alone on a plain flat light grey background.",
+      "words": 119,
+      "t5Tokens": 172
+    },
+    {
+      "id": "potato-crispy",
+      "kind": "base",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, filled to just below the rim with golden roasted potato cubes with crisp browned edges packed snugly in one even layer, smooth even surface, centered, alone on a plain flat light grey background.",
+      "words": 123,
+      "t5Tokens": 178
+    },
+    {
+      "id": "sweet-potato",
+      "kind": "base",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, filled to just below the rim with caramelized roasted orange sweet potato cubes with browned edges packed snugly in one even layer, smooth even surface, centered, alone on a plain flat light grey background.",
+      "words": 124,
+      "t5Tokens": 180
+    },
+    {
+      "id": "quinoa",
+      "kind": "base",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, filled to just below the rim with fluffy simmered tri-color quinoa, white, red and black grains, smooth even surface, centered, alone on a plain flat light grey background.",
+      "words": 118,
+      "t5Tokens": 176
+    },
+    {
+      "id": "noodle-rice",
+      "kind": "base",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, filled to just below the rim with glossy thin white rice noodles folded into one neat tidy nest, smooth even surface, centered, alone on a plain flat light grey background.",
+      "words": 120,
+      "t5Tokens": 170
+    },
+    {
+      "id": "couscous",
+      "kind": "base",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, filled to just below the rim with fluffy steamed pale golden couscous, smooth even surface, centered, alone on a plain flat light grey background.",
+      "words": 114,
+      "t5Tokens": 170
+    },
+    {
+      "id": "chicken-breast",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One grilled chicken breast, sliced across into five neat thick strips laid in a slightly fanned overlapping row, dark grill marks across the golden top, alone on a plain flat light grey background.",
+      "words": 108,
+      "t5Tokens": 153
+    },
+    {
+      "id": "chicken-thigh",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One seared chicken thigh, sliced across into six neat strips laid in a slightly fanned overlapping row, deep golden-brown caramelized edges, alone on a plain flat light grey background.",
+      "example": "chicken-thigh",
+      "words": 104,
+      "t5Tokens": 155
+    },
+    {
+      "id": "turkey-ground",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small neat rounded heap of browned seasoned ground turkey, fine golden-brown crumbles packed together into a tidy mound, alone on a plain flat light grey background.",
+      "words": 102,
+      "t5Tokens": 149
+    },
+    {
+      "id": "beef-ground",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small neat rounded heap of browned ground beef, fine dark-brown crumbles packed together into a tidy mound with glossy seared edges, alone on a plain flat light grey background.",
+      "words": 105,
+      "t5Tokens": 152
+    },
+    {
+      "id": "steak",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One seared steak, sliced across into six even slices fanned out in a neat overlapping arc, rosy pink centers and dark-brown seared crusts, alone on a plain flat light grey background.",
+      "words": 106,
+      "t5Tokens": 159
+    },
+    {
+      "id": "sausage-pork",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "Eight round coins of seared pork sausage laid in a neat overlapping fanned row, browned caramelized faces, alone on a plain flat light grey background.",
+      "words": 100,
+      "t5Tokens": 145
+    },
+    {
+      "id": "salmon",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One whole roasted salmon fillet portion, pink-orange flesh with pale fat lines and a lightly browned top, alone on a plain flat light grey background.",
+      "example": "salmon",
+      "words": 100,
+      "t5Tokens": 145
+    },
+    {
+      "id": "shrimp",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "Six plump sauteed pink shrimp, each curled into a C shape, nested together in a neat curved row, lightly browned edges, alone on a plain flat light grey background.",
+      "words": 104,
+      "t5Tokens": 153
+    },
+    {
+      "id": "tuna",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "Nine deep red raw tuna poke cubes set in a tidy square of three rows of three, glossy jewel-like surfaces, alone on a plain flat light grey background.",
+      "words": 103,
+      "t5Tokens": 146
+    },
+    {
+      "id": "tofu",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "Five crispy fried tofu slabs with golden-brown crisp sides and pale cream tops, laid in a neat overlapping row, alone on a plain flat light grey background.",
+      "example": "tofu",
+      "words": 102,
+      "t5Tokens": 149
+    },
+    {
+      "id": "tempeh",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "Five pan-fried tempeh slabs fanned out in a neat overlapping arc, golden-brown seared faces showing pressed whole soybeans, alone on a plain flat light grey background.",
+      "words": 101,
+      "t5Tokens": 155
+    },
+    {
+      "id": "seitan",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "Six seared seitan strips laid side by side in a neat slightly fanned row, browned glossy edges, alone on a plain flat light grey background.",
+      "words": 100,
+      "t5Tokens": 144
+    },
+    {
+      "id": "beans-black",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small neat rounded heap of glossy simmered black beans, alone on a plain flat light grey background.",
+      "example": "beans-black",
+      "words": 93,
+      "t5Tokens": 132
+    },
+    {
+      "id": "chickpeas",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small neat rounded heap of golden roasted chickpeas with crisp browned skins, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 140
+    },
+    {
+      "id": "lentils",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small neat rounded mound of simmered green-brown lentils, glossy and tender, alone on a plain flat light grey background.",
+      "words": 95,
+      "t5Tokens": 140
+    },
+    {
+      "id": "eggs",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "Two jammy soft-boiled eggs, each cut in half lengthwise, the four halves laid in a neat slightly overlapping row, deep orange jammy yolks and smooth white edges, alone on a plain flat light grey background.",
+      "words": 110,
+      "t5Tokens": 158
+    },
+    {
+      "id": "paneer",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "Six seared paneer cubes lined up in a neat double row, creamy white sides with golden-brown seared tops, alone on a plain flat light grey background.",
+      "words": 101,
+      "t5Tokens": 149
+    },
+    {
+      "id": "cucumber",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "Nine thin half-moon slices of fresh cucumber fanned out in a neat overlapping arc, dark green peel edges and pale green seeded centers, alone on a plain flat light grey background.",
+      "words": 106,
+      "t5Tokens": 155
+    },
+    {
+      "id": "avocado",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "Seven thin slices of ripe avocado fanned out in a neat overlapping arc like a hand of cards, bright green outer edge and pale yellow-green flesh, alone on a plain flat light grey background.",
+      "example": "avocado",
+      "words": 109,
+      "t5Tokens": 157
+    },
+    {
+      "id": "snap-peas",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "Seven bias-cut sugar snap pea pods fanned out in a neat overlapping arc, bright crisp green with small peas showing at the cut ends, alone on a plain flat light grey background.",
+      "words": 107,
+      "t5Tokens": 156
+    },
+    {
+      "id": "fajita-veg",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "Eight charred strips of red, yellow and green bell pepper and sliced onion laid side by side in a neat fanned bundle, blistered dark char marks, alone on a plain flat light grey background.",
+      "words": 109,
+      "t5Tokens": 157
+    },
+    {
+      "id": "carrot",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One neat tidy nest of finely shredded bright orange carrot, alone on a plain flat light grey background.",
+      "words": 93,
+      "t5Tokens": 131
+    },
+    {
+      "id": "cabbage-red",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One neat tidy nest of finely shredded purple red cabbage, alone on a plain flat light grey background.",
+      "example": "cabbage-red",
+      "words": 93,
+      "t5Tokens": 131
+    },
+    {
+      "id": "romaine",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One neat tidy nest of crisp chopped romaine lettuce ribbons, bright green with pale crunchy ribs, alone on a plain flat light grey background.",
+      "words": 99,
+      "t5Tokens": 141
+    },
+    {
+      "id": "onion-pickled",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One neat tidy nest of thin bright pink pickled red onion rings, glossy and translucent, alone on a plain flat light grey background.",
+      "words": 98,
+      "t5Tokens": 136
+    },
+    {
+      "id": "kimchi",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One neat tidy nest of napa cabbage kimchi, red chili-glazed leaves folded together, glossy and juicy, alone on a plain flat light grey background.",
+      "words": 99,
+      "t5Tokens": 142
+    },
+    {
+      "id": "tomato-cherry",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small neat rounded heap of eight halved cherry tomatoes, cut sides up showing glossy red flesh and seeds, alone on a plain flat light grey background.",
+      "words": 102,
+      "t5Tokens": 143
+    },
+    {
+      "id": "corn",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small neat rounded heap of charred sweet corn kernels, golden yellow with dark blistered char spots, alone on a plain flat light grey background.",
+      "words": 100,
+      "t5Tokens": 144
+    },
+    {
+      "id": "edamame",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small neat rounded heap of shelled bright green edamame beans, plump and glossy, alone on a plain flat light grey background.",
+      "words": 97,
+      "t5Tokens": 142
+    },
+    {
+      "id": "broccoli",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "Three whole roasted broccoli florets with charred tips nestled together in a neat small bunch, alone on a plain flat light grey background.",
+      "example": "broccoli",
+      "words": 98,
+      "t5Tokens": 142
+    },
+    {
+      "id": "pico",
+      "kind": "portion",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small neat rounded mound of fresh pico de gallo, finely diced red tomato, white onion and green cilantro mixed together, glossy and juicy, alone on a plain flat light grey background.",
+      "words": 107,
+      "t5Tokens": 152
+    },
+    {
+      "id": "s-mayo",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with smooth glossy creamy white mayonnaise, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 139
+    },
+    {
+      "id": "s-kewpie",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with rich smooth pale yellow Japanese egg-yolk mayonnaise, centered, alone on a plain flat light grey background.",
+      "words": 98,
+      "t5Tokens": 146
+    },
+    {
+      "id": "s-yogurt",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with thick creamy white Greek yogurt with soft swirled peaks, centered, alone on a plain flat light grey background.",
+      "words": 100,
+      "t5Tokens": 144
+    },
+    {
+      "id": "s-sour-cream",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with thick smooth white sour cream with a soft swirl, centered, alone on a plain flat light grey background.",
+      "words": 100,
+      "t5Tokens": 144
+    },
+    {
+      "id": "s-tahini",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with smooth pourable beige sesame tahini, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 145
+    },
+    {
+      "id": "s-peanut-butter",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with smooth glossy golden-brown peanut butter, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 140
+    },
+    {
+      "id": "s-olive-oil",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with golden-green extra virgin olive oil, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 139
+    },
+    {
+      "id": "s-soy",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with glossy dark brown soy sauce, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 138
+    },
+    {
+      "id": "s-honey-base",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with thick golden honey, centered, alone on a plain flat light grey background.",
+      "words": 94,
+      "t5Tokens": 135
+    },
+    {
+      "id": "s-salsa-verde",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with bright green tomatillo salsa verde with flecks of herbs, centered, alone on a plain flat light grey background.",
+      "words": 100,
+      "t5Tokens": 146
+    },
+    {
+      "id": "s-sriracha",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with glossy bright red sriracha chili sauce, centered, alone on a plain flat light grey background.",
+      "words": 97,
+      "t5Tokens": 143
+    },
+    {
+      "id": "s-gochujang",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with glossy red gochujang paste, centered, alone on a plain flat light grey background.",
+      "example": "ramekin-gochujang",
+      "words": 95,
+      "t5Tokens": 139
+    },
+    {
+      "id": "s-chipotle",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with smoky dark red chipotle peppers in adobo sauce, centered, alone on a plain flat light grey background.",
+      "words": 99,
+      "t5Tokens": 153
+    },
+    {
+      "id": "s-chili-crisp",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with dark red chili crisp oil with crunchy fried chili and garlic flakes, centered, alone on a plain flat light grey background.",
+      "words": 103,
+      "t5Tokens": 146
+    },
+    {
+      "id": "s-buffalo",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with glossy bright orange buffalo hot sauce, centered, alone on a plain flat light grey background.",
+      "words": 97,
+      "t5Tokens": 138
+    },
+    {
+      "id": "s-chili-flakes",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with dry crushed red chili flakes, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 138
+    },
+    {
+      "id": "s-jalapeno",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with thin rings of fresh green jalapeno pepper, centered, alone on a plain flat light grey background.",
+      "words": 98,
+      "t5Tokens": 142
+    },
+    {
+      "id": "s-lime",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with three juicy lime wedges with bright green rind and pale green flesh, centered, alone on a plain flat light grey background.",
+      "words": 103,
+      "t5Tokens": 146
+    },
+    {
+      "id": "s-lemon",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with three juicy lemon wedges with bright yellow rind and pale yellow flesh, centered, alone on a plain flat light grey background.",
+      "words": 103,
+      "t5Tokens": 146
+    },
+    {
+      "id": "s-rice-vinegar",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with clear pale golden rice vinegar, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 137
+    },
+    {
+      "id": "s-cider-vinegar",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with clear amber apple cider vinegar, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 138
+    },
+    {
+      "id": "s-pickle-brine",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with cloudy pale green pickle brine with a few dill seeds, centered, alone on a plain flat light grey background.",
+      "words": 101,
+      "t5Tokens": 148
+    },
+    {
+      "id": "s-honey",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with runny golden amber honey with a glossy surface, centered, alone on a plain flat light grey background.",
+      "words": 99,
+      "t5Tokens": 144
+    },
+    {
+      "id": "s-brown-sugar",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with soft packed light brown sugar, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 137
+    },
+    {
+      "id": "s-maple",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with glossy dark amber maple syrup, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 138
+    },
+    {
+      "id": "s-orange-juice",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with fresh bright orange juice, centered, alone on a plain flat light grey background.",
+      "words": 95,
+      "t5Tokens": 136
+    },
+    {
+      "id": "s-ketchup",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with glossy thick red tomato ketchup, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 140
+    },
+    {
+      "id": "s-garlic",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with finely minced fresh garlic, centered, alone on a plain flat light grey background.",
+      "words": 95,
+      "t5Tokens": 138
+    },
+    {
+      "id": "s-ginger",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with freshly grated pale yellow ginger, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 138
+    },
+    {
+      "id": "s-dill",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with finely chopped fresh green dill fronds, centered, alone on a plain flat light grey background.",
+      "words": 97,
+      "t5Tokens": 144
+    },
+    {
+      "id": "s-cilantro",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with chopped fresh green cilantro leaves, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 137
+    },
+    {
+      "id": "s-scallion",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with thinly sliced green scallion rings, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 142
+    },
+    {
+      "id": "s-sesame-oil",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with glossy dark amber toasted sesame oil, centered, alone on a plain flat light grey background.",
+      "words": 97,
+      "t5Tokens": 142
+    },
+    {
+      "id": "s-cumin",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with warm brown ground cumin powder, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 138
+    },
+    {
+      "id": "s-paprika",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with deep red smoked paprika powder, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 141
+    },
+    {
+      "id": "s-mirin",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with clear pale golden mirin rice wine, centered, alone on a plain flat light grey background.",
+      "words": 97,
+      "t5Tokens": 139
+    },
+    {
+      "id": "s-onion-powder",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with fine pale cream onion powder, centered, alone on a plain flat light grey background.",
+      "words": 96,
+      "t5Tokens": 137
+    },
+    {
+      "id": "s-cucumber",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with grated fresh cucumber, pale green and juicy, centered, alone on a plain flat light grey background.",
+      "words": 98,
+      "t5Tokens": 141
+    },
+    {
+      "id": "s-sesame-seeds",
+      "kind": "ramekin",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One small round ceramic ramekin filled with toasted golden sesame seeds, centered, alone on a plain flat light grey background.",
+      "words": 95,
+      "t5Tokens": 139
+    },
+    {
+      "id": "bowl",
+      "kind": "bowl",
+      "size": 1024,
+      "seeds": [2],
+      "framing": "One empty round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, centered, alone on a plain flat light grey background.",
+      "example": "bowl",
+      "words": 100,
+      "t5Tokens": 147
+    },
+    {
+      "id": "linen",
+      "kind": "linen",
+      "size": 1024,
+      "seeds": [1],
+      "framing": "A seamless texture of plain warm cream woven linen fabric seen close up, filling the entire frame edge to edge, very subtle fine weave lines, evenly lit, completely empty, nothing on it.",
+      "example": "linen",
+      "words": 107,
+      "t5Tokens": 148
+    },
+    {
+      "id": "sauce-cup",
+      "kind": "sauce-cup",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One empty round clear glass mixing cup, centered, alone on a plain flat light grey background.",
+      "example": "sauce-cup",
+      "words": 91,
+      "t5Tokens": 129
+    },
+    {
+      "id": "squeeze-bottle",
+      "kind": "squeeze-bottle",
+      "size": 768,
+      "seeds": [1],
+      "framing": "One empty clear plastic squeeze bottle with a pointed red cap lying flat, centered, alone on a plain flat light grey background.",
+      "example": "squeeze-bottle",
+      "words": 97,
+      "t5Tokens": 136
+    }
+  ]
+}
