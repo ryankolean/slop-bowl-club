@@ -219,7 +219,7 @@ The bowl is plated, not filled. Owner direction (2026-12-07): the eater mixes th
 - **The base fills the bowl** to just below the rim, and is generated in the bowl (one image per base).
 - **Each topping has its own spot.** Toppings share a ring evenly around the base: the first spot at the top right, then clockwise, proteins first and veggies after, in pick order. Each portion turns to follow the rim and gets the shared soft portion shadow. Portions may overlap a little at their edges, never stack.
 - **Spacing grows with fewer toppings.** One to six toppings get slightly larger portions and a tighter ring as they are fewer, so a two-topping bowl still looks generous, not empty.
-- **Sauce goes on last, as one squeeze-bottle wave across the bowl,** like ketchup on an omelette. One continuous line in a single pass from rim to rim: steep up and down strokes, about three and a half waves, every turn a long round curve (tops a little tighter than bottoms), a slight forward lean, tallest mid-bowl and shorter toward the rim. It crosses the portions. A second sauce runs the same way at a right angle, so the two cross. A dollop sauce still pools in the center. Never sharp zigzag corners, back-and-forth rows, a loose scribble, or a single straight stroke.
+- **Sauce goes on last, as one squeeze-bottle wave across the bowl,** like ketchup on an omelette. One continuous line in a single pass from rim to rim: steep up and down strokes, about three and a half waves, every turn a long round curve (tops a little tighter than bottoms), a slight forward lean, tallest mid-bowl and shorter toward the rim. It crosses the portions. A second sauce runs the same way at a right angle, so the two cross. The line rests on the food, not over it: where it rides up onto a portion it steps up and thins a little, it sits a touch wider where it lands on rice, a tight soft shadow lies just under it, and its shine breaks where it climbs an edge. No dark outline around it. A dollop sauce still pools in the center. Never a sauce that floats like a flat layer over the bowl, sharp zigzag corners, back-and-forth rows, a loose scribble, or a single straight stroke.
 - **Never** chopped bits scattered across the bowl, wedge-shaped piles, toppings hidden under each other, or a garnish that is not one of the picked items.
 
 **Never name a studio, film, director or artist** in a prompt, in kit sidecars or in public copy. The repo is public, and the goal is our own style described by its traits, not a lookalike of someone else's. The style block below describes the look in plain visual terms.
@@ -250,7 +250,7 @@ The spec (2026-12-01 revision) calls for photographic art, stock first. This gui
 | Approaches considered | photographic art as the chosen approach | painted generated art |
 | Bowl composition | "a photographed ceramic bowl", "photo cutout"; "each protein and each veg gets its own wedge"; the base "fills the bowl floor as a mound" | painted bowl and cutouts; each topping is one whole portion in its own spot on a ring (Plating), and "wedge" becomes "spot" in the editor rules (tap, outline, popover, the filter badge and Flip reflow are unchanged); the base fills the bowl, generated in the bowl |
 | Animation choreography | per-form entrances drop 4 to 6 piece cutouts per ingredient, then fade the wedge's pile in under them; Portion scales the piece count; node budget counts piece images | each form's entrance sets one portion down in its spot with that form's character (the Set down rows in Motion); Portion scales the one portion; no pieces, so about 8 `<image>` nodes in the bowl; sauce sits next to paint (sauce styling itself unchanged) |
-| Bowl composition: sauce | "Sauce 1 drizzles on one diagonal; sauce 2 on the opposite diagonal"; the bottle "swoops across the bowl" | sauce 1 is one squeeze-bottle wave in a single pass across the bowl (steep strokes, round turns); sauce 2 is the same wave at a right angle over it; the bottle tip follows the line; the dollop is unchanged |
+| Bowl composition: sauce | "Sauce 1 drizzles on one diagonal; sauce 2 on the opposite diagonal"; the bottle "swoops across the bowl" | sauce 1 is one squeeze-bottle wave in a single pass across the bowl (steep strokes, round turns); sauce 2 is the same wave at a right angle over it; the bottle tip follows the line; the dollop is unchanged. The drizzle styling also changes: no dark edge stroke; a soft contact shadow just under the bead, a darker underside, the live-color bead that drapes over the portions (steps up and thins on them), and a gloss that breaks at portion edges; a wide mask stroke reveals it along its centre line |
 | Cards and portions | "hero photo, full bleed, on the same linen surface" | painted hero on painted linen (the rule stands, the medium changes) |
 | Empty, loading and error states | "the empty bowl photo" | the empty painted bowl |
 | Catalog: ingredient table | "Photo brief" column | "Art brief" (the briefs stand) |
@@ -269,7 +269,7 @@ The spec (2026-12-01 revision) calls for photographic art, stock first. This gui
 | Bowl: photographed ceramic bowl. Surface: softly textured linen | Painted ceramic bowl and painted linen, same style | One style everywhere |
 | Kit sidecar with source, author, license or generator and prompt | Unchanged, and must include model, quantization, steps, size, seed and the full prompt | Reproducible reruns |
 
-Unchanged from the spec: sauce liquid, steam and allergen icons stay vector; the sauce's glossy styling (dark edge stroke, live-color stroke, thin offset white highlight stroke at 40% opacity, radial highlight on a dollop, goo filter after the draw); top-down, upper-left light, no hands or utensils, the asset kit shape, the pipeline, placement, determinism and size budgets. Two copy strings also come straight from the spec: "This bowl hit the floor" with "Build your own", and "Nothing yet" with "Build your slop".
+Unchanged from the spec: sauce liquid, steam and allergen icons stay vector; the dollop's styling (radial highlight) and the goo filter after the draw; top-down, upper-left light, no hands or utensils, the asset kit shape, the pipeline, placement, determinism and size budgets. Two copy strings also come straight from the spec: "This bowl hit the floor" with "Build your own", and "Nothing yet" with "Build your slop".
 
 ### Generator setup
 
@@ -412,7 +412,7 @@ Files in `assets/logos/`, built by `tools/logos.mjs` (wordmark outlined from M P
 - Bowl names and headlines in Rounded Black, solid ink.
 - Let the painted food be the only big color on screen.
 - Plate the bowl: each topping one whole or neatly cut portion in its own spot, like a ramen bowl.
-- Finish with sauce as one squeeze-bottle wave across the bowl: steep strokes, long round turns.
+- Finish with sauce as one squeeze-bottle wave across the bowl: steep strokes, long round turns, resting on the food with a tight shadow under it.
 - Use the wedge mark as the only decorative device.
 - Keep allergen icons vector, on neutral pills.
 - Build every prompt from the style block and record the seed.
@@ -426,7 +426,7 @@ Files in `assets/logos/`, built by `tools/logos.mjs` (wordmark outlined from M P
 - Food-filled letters, UI textures (paper, linen behind text, grain overlays), outlined wordmarks.
 - Recolored, rotated or reordered wedges in the mark.
 - Chopped bits scattered across the bowl, or toppings clipped into wedge-shaped piles.
-- Sauce with sharp zigzag corners, back-and-forth rows, a loose scribble, or a single straight stroke.
+- Sauce that floats over the food like a flat layer, a dark outline around it, sharp zigzag corners, back-and-forth rows, a loose scribble, or a single straight stroke.
 - Food shaming, exclamation pile-ups, emoji.
 - A second typeface, or faked italics.
 

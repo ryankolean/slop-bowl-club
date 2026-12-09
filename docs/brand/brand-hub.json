@@ -149,7 +149,7 @@
     "do": [
       "Use one primary terracotta action per screen.",
       "Plate the bowl: each topping is one whole or neatly cut portion in its own spot on the base, like a ramen bowl.",
-      "Finish with sauce as one squeeze-bottle wave in a single pass across the bowl, like ketchup on an omelette: steep strokes, long round turns, a slight lean; a second sauce crosses it at a right angle.",
+      "Finish with sauce as one squeeze-bottle wave in a single pass across the bowl, like ketchup on an omelette: steep strokes, long round turns, a slight lean; it rests on the food, stepping up over portions with a tight shadow under it and no outline; a second sauce crosses it at a right angle.",
       "Set bowl names and headlines in M PLUS Rounded 1c Black, solid ink.",
       "Let the painted food be the only big color on screen.",
       "Use the wedge mark as the only decorative device: favicon, section heads, loading outside the builder.",
@@ -160,7 +160,7 @@
     "dont": [
       "Put any text on yolk or scallion, white text on cream, or gochujang text on ink.",
       "Chop toppings into bits, scatter them across the bowl, or clip them into wedge-shaped piles.",
-      "Draw sauce with sharp zigzag corners, in back-and-forth rows, as a loose scribble, or as one straight stroke.",
+      "Draw sauce as a flat layer floating over the food, with a dark outline, or with sharp zigzag corners, in back-and-forth rows, as a loose scribble, or as one straight stroke.",
       "Mix stock photos or another illustration style with the painted art.",
       "Name a studio, film or artist in a prompt or in public copy.",
       "Fill letters with food images, add paper or linen textures to the UI, or outline the wordmark.",
