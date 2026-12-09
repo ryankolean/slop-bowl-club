@@ -29,15 +29,13 @@
 }
 
 /* Brand guide, Logo: the horizontal lockup at 28 tall (about 155 wide, over the 120 minimum). */
-.lockup {
+.logoImage {
   display: block;
-  width: auto;
-  height: calc(var(--tap-min) - var(--s-4));
 }
 
-.mark {
-  display: none;
-  width: calc(var(--tap-min) - var(--s-4));
+.logoImage > img {
+  display: block;
+  width: auto;
   height: calc(var(--tap-min) - var(--s-4));
 }
 
@@ -98,13 +96,3 @@
   white-space: nowrap;
 }
 
-/* Under 360 wide the lockup gives way to the mark. */
-@media (max-width: 359px) {
-  .lockup {
-    display: none;
-  }
-
-  .mark {
-    display: block;
-  }
-}

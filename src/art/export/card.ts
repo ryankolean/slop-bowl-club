@@ -3,8 +3,6 @@
 // allergen tags with their legend strip and the site URL drawn on the canvas in the site font.
 // Story 1080x1920 and square 1080x1080 are PNG; the 1200x630 link preview is JPEG. Browser only.
 // Type, footer and alignment follow the brand guide's section 9 (Share card, OG and video end card).
-import lockupSvg from "../../../public/brand/logo-horizontal.svg?raw";
-import stackedReverseSvg from "../../../public/brand/logo-stacked-reverse.svg?raw";
 import { ALLERGENS, ROUTES, SITE_ORIGIN } from "../../contracts/constants.ts";
 import type { Allergen, Bowl, DerivedBowl } from "../../contracts/domain.ts";
 import { ingredientById } from "../../data/index.ts";
@@ -12,7 +10,7 @@ import { encode } from "../../lib/codec.ts";
 import { roundMacros } from "../../lib/macros.ts";
 import { COLOR, FONT } from "../../styles/tokens.ts";
 import { inlineImages } from "./images.ts";
-import { canvasBlob, decodeSvg, drawSvgLayers, exportCanvas, nextTask } from "./raster.ts";
+import { canvasBlob, drawSvgLayers, exportCanvas, nextTask } from "./raster.ts";
 import { bowlImageSrcs, renderBowlSvgLayers } from "./svg.ts";
 
 export type CardKind = "story" | "square" | "preview";
@@ -20,6 +18,8 @@ export type CardKind = "story" | "square" | "preview";
 /** Cream for the cards; ink for the video's end card (brand guide, section 9). */
 export type CardTheme = "cream" | "ink";
 
+/** `lockup` is a served file (public/brand/), fetched when a card renders: bundled, the logo
+    outlines landed in a chunk the builder loads first and slowed its first paint. */
 type Palette = { ground: string; text: string; muted: string; lockup: string; lockupScale: number };
 
 const PALETTES: Readonly<Record<CardTheme, Palette>> = {
@@ -27,7 +27,7 @@ const PALETTES: Readonly<Record<CardTheme, Palette>> = {
     ground: COLOR.surface,
     text: COLOR.ink,
     muted: COLOR.ink2,
-    lockup: lockupSvg,
+    lockup: "/brand/logo-horizontal.svg",
     lockupScale: 1.4,
   },
   // The reversed stacked lockup takes the footer lockup's place; every word is cream.
@@ -35,7 +35,7 @@ const PALETTES: Readonly<Record<CardTheme, Palette>> = {
     ground: COLOR.ink,
     text: COLOR.surface,
     muted: COLOR.surface,
-    lockup: stackedReverseSvg,
+    lockup: "/brand/logo-stacked-reverse.svg",
     lockupScale: 3.5,
   },
 };
@@ -427,6 +427,14 @@ function drawText(
   if (l.legend) legend(ctx, derived.allergens, l, y + size.tag * 1.6, maxY, size.tag);
 }
 
+/** A same-origin image, decoded and ready for `drawImage` (it never taints the canvas). */
+async function loadImage(src: string): Promise<HTMLImageElement> {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  return img;
+}
+
 /** Render one card. Throws when an asset cannot load, so the caller can show its Retry toast. */
 export async function renderCard(
   kind: CardKind,
@@ -437,7 +445,7 @@ export async function renderCard(
   const l: Layout = { ...LAYOUTS[kind], pal: PALETTES[theme] };
   const [imageData, lockup] = await Promise.all([
     inlineImages(bowlImageSrcs(bowl)),
-    decodeSvg(l.pal.lockup),
+    loadImage(l.pal.lockup),
     fontsReady(),
   ]);
   const layers = renderBowlSvgLayers(bowl, derived, {
