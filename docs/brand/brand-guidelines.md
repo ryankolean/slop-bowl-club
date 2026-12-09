@@ -1,6 +1,6 @@
 # Slop Bowl Club: brand guidelines
 
-**Version:** 1.5, 2026-12-09 (review round 4 of 5). Owner intake answers from 2026-12-07; values measured or computed as stated. Companion files in this folder: `examples/index.html` (live include and leave-out mockups, and every creative element animated with its timing; open it in a browser), `site/brand.json` (tokens), `brand-hub.json` (logos, voice, imagery, rules), `brand-hub/index.html` (the built, interactive hub: open it in a browser), `assets/logos/*.svg`, `tools/logos.mjs` (rebuilds the logos).
+**Version:** 1.5, 2026-12-09 (review round 5 of 5). Owner intake answers from 2026-12-07; values measured or computed as stated. Companion files in this folder: `examples/index.html` (live include and leave-out mockups, and every creative element animated with its timing; open it in a browser), `site/brand.json` (tokens), `brand-hub.json` (logos, voice, imagery, rules), `brand-hub/index.html` (the built, interactive hub: open it in a browser), `assets/logos/*.svg`, `tools/logos.mjs` (rebuilds the logos).
 
 This guide drives two later tasks: restyling the site (font tokens, logo, components, share cards) and generating every ingredient image in two overnight local runs. It changes no code itself. Where it sets something the spec left to the builder (palette, type, easing and durations: spec, Left to the builder) it says so; where it changes something the spec decided, it is listed under Departures.
 
@@ -181,8 +181,8 @@ Cozy and deliberate: each portion is **set down** in its spot, like a cook plati
 | Round | rolls in from the rim with a quarter turn | 450 ms, power2.out | G |
 | Floret | pops from scale 0 | 380 ms, back.out(1.4) | G |
 | Reflow | other portions glide to their new spots and sizes (GSAP Flip); the new one is set down as they finish | 300 ms, power2.out | S (Flip), G |
-| Portion change | the portion scales (Light 0.7, Regular 1, Extra 1.15), shadow deepens at Extra | about 250 ms (S), power2.out | S |
-| Drizzle | one squeeze-bottle wave in a single pass, level across the middle of the bowl; the bottle tip rides the line at an even squeeze while it draws; a second sauce follows the same way, a little lower and to the right | 1000 ms, linear | G |
+| Portion change | the portion scales (Light 0.7, Regular 1, Extra 1.15), shadow deepens at Extra | about 250 ms (S), power2.out | S, G |
+| Drizzle | one squeeze-bottle wave in a single pass, level across the middle of the bowl; the bottle tip rides the line at an even squeeze while it draws; a second sauce follows the same way, a little thinner (about three-quarters of the first bead's width) and with shorter waves (about four-fifths as tall), offset half a wave spacing (about 5% of the bowl's width) to the right and about 5% lower | 1000 ms, linear | G |
 | Dollop | drop, squash to 0.8, spread | 450 ms, power2.out | G |
 | Meter | count-up and fill | 400 ms, power2.out | G |
 | Meter tick pop | scale 1.6 and back, tick turns card-white | 420 ms, back.out | G |
@@ -194,6 +194,7 @@ Cozy and deliberate: each portion is **set down** in its spot, like a cook plati
 | Steam | 3 wisps, cream, peak 75% opacity, rise 16 px, 1 s apart | 3 s loop | G |
 | Share sheet card | rise 24 px and fade in | 250 ms, power2.out | G |
 | Replay | whole build as one master timeline | 4 s cap (S) | S |
+| Video end card | name, macros, allergen tags and site URL on ink; holds at the end of the about 6 s video | 1.5 s hold | G |
 | Reduced motion | fade | 150 ms | S |
 
 ## 7. Imagery and art direction
@@ -216,9 +217,9 @@ Fixed visual rules for every asset:
 
 The bowl is plated, not filled. Owner direction (2026-12-07): the eater mixes the bowl, so the bowl does not need to arrive chopped and mixed. Each ingredient appears as **one whole or neatly cut portion placed with intent**, the way the toppings of a bowl of ramen sit in their own spots on the noodles: a seared thigh sliced into strips and laid in a row, a fan of avocado, a bunch of three florets, a tidy nest of cabbage, a neat heap of beans.
 
-- **The base fills the bowl** to just below the rim, and is generated in the bowl (one image per base).
-- **Each topping has its own spot.** Toppings share a ring evenly around the base: the first spot at the top right, then clockwise, proteins first and veggies after, in pick order. Each portion turns to follow the rim and gets the shared soft portion shadow. Portions may overlap a little at their edges, never stack.
-- **Spacing grows with fewer toppings.** One to six toppings get slightly larger portions and a tighter ring as they are fewer, so a two-topping bowl still looks generous, not empty.
+- **The base fills the bowl** to just below the rim, and is generated in the bowl (one image per base). Two bases split the floor in halves, as the spec says: each base image is clipped to its half (first pick on the left) with a soft 4 px seam, and the toppings ring sits over both.
+- **Each topping has its own spot.** Toppings share a ring evenly around the base: the first spot at the top right, 60 degrees above three o'clock (on purpose: the mark's wedges start at the top because the mark is a glyph), then clockwise, proteins first and veggies after, in pick order. Each portion turns to follow the rim and gets the shared soft portion shadow. Portions may overlap a little at their edges, never stack.
+- **Spacing grows with fewer toppings.** One to six toppings get slightly larger portions and a tighter ring as they are fewer, so a two-topping bowl still looks generous, not empty. On the 200-unit bowl, portion size by topping count 1 to 6 is 96, 90, 82, 76, 70, 66 and the ring radius is 36, 42, 46, 50, 52, 54.
 - **Sauce goes on last, as one squeeze-bottle wave across the bowl,** like ketchup on an omelette. The bowl must look delicious and composed when the sauce lands; the saucing rule below says how.
 - **Never** a sauce that floats over the food like a flat sticker, a thick dark outline, sharp zigzag corners, back-and-forth rows, a loose scribble, a single straight stroke, or two sauces tangled across each other.
 
@@ -230,9 +231,9 @@ Sauce is the last thing on and the first thing the eye reads, so it follows a fi
 2. **Path:** one continuous line in a single pass, traveling level from left to right across the middle of the bowl. The strokes stay upright (steep up and down), about three and a half waves, every turn a long round curve (tops a little tighter than bottoms), with a slight forward lean. The waves are tallest mid-bowl and shorter toward the rim, and the line stops a clean margin inside the rim.
 3. **What it crosses:** the wave tips dip onto the portions on either side of the middle band, so the sauce dresses the protein and touches the veg, but never buries a portion: no more than about half of the line lies on any one portion, and some rice shows on both sides of it. Do not rotate the wave to dodge portions; a rotated wave reads as a lightning bolt.
 4. **Weight:** a generous bead, about 3% of the bowl's width. It swells a little at the turns, where the hand slows, starts with a small blob and tapers where the squeeze stops. It thins a little where it rides over a portion.
-5. **Painted like the food:** the sauce follows the art style, not a vector tube. A fine warm-brown line, the sauce color in two tones with one hard-edged darker band to the lower right, and a few small crisp white shine marks on the upper-left side. The shines break where the line climbs a portion's edge.
+5. **Painted like the food:** the sauce follows the art style, not a plain tube. A fine warm-brown line, the sauce color in two tones with one hard-edged darker band to the lower right, and a few small crisp white shine marks on the upper-left side. The shines break where the line climbs a portion's edge.
 6. **Resting on the food:** the line steps up where it climbs onto a portion, sits on a tight soft contact shadow, and soaks faintly into the rice at its edge. No wide or floating shadow.
-7. **A second sauce** runs the same way, level, a little thinner and with shorter waves, offset a half-step lower and to the right, so the two lines weave as a pair and the second fills open rice instead of tangling over the first. It draws over sauce 1.
+7. **A second sauce** runs the same way, level, a little thinner (about three-quarters of the first bead's width) and with shorter waves (about four-fifths as tall), offset half a wave spacing (about 5% of the bowl's width) to the right and about 5% lower, so the two lines weave as a pair and the second fills open rice instead of tangling over the first. It draws over sauce 1.
 8. **A dollop sauce** pools in the center instead of drizzling.
 9. **Check it** at full size and as a 72 px thumbnail: the bowl reads as balanced, the protein stays visible, and the sauce looks glossy and wet, not flat.
 - **Never** chopped bits scattered across the bowl, wedge-shaped piles, toppings hidden under each other, or a garnish that is not one of the picked items.
@@ -264,8 +265,8 @@ The spec (2026-12-01 revision) calls for photographic art, stock first. This gui
 | Constraints | "Ingredient art is photographic: free stock photos first" | one generated painted style, no stock |
 | Approaches considered | photographic art as the chosen approach | painted generated art |
 | Bowl composition | "a photographed ceramic bowl", "photo cutout"; "each protein and each veg gets its own wedge"; the base "fills the bowl floor as a mound" | painted bowl and cutouts; each topping is one whole portion in its own spot on a ring (Plating), and "wedge" becomes "spot" in the editor rules (tap, outline, popover, the filter badge and Flip reflow are unchanged); the base fills the bowl, generated in the bowl |
-| Animation choreography | per-form entrances drop 4 to 6 piece cutouts per ingredient, then fade the wedge's pile in under them; Portion scales the piece count; node budget counts piece images | each form's entrance sets one portion down in its spot with that form's character (the Set down rows in Motion); Portion scales the one portion; no pieces, so about 8 `<image>` nodes in the bowl; sauce sits next to paint (sauce styling itself unchanged) |
-| Bowl composition: sauce | "Sauce 1 drizzles on one diagonal; sauce 2 on the opposite diagonal"; the bottle "swoops across the bowl"; drizzles are styled with a dark edge stroke, a live-color stroke and a thin offset white highlight | sauces follow "Saucing the bowl": sauce 1 is one squeeze-bottle wave traveling level across the middle of the bowl; sauce 2 is the same wave, thinner, a half-step lower and to the right; the bottle tip follows the line; the drizzle is painted like the food art (fine warm-brown line, two-tone cel shade, a few crisp shines) and rests on the food (steps up onto portions, contact shadow, faint soak into the rice), revealed by a wide mask stroke along its centre line; the dollop is unchanged |
+| Animation choreography | per-form entrances drop 4 to 6 piece cutouts per ingredient, then fade the wedge's pile in under them; Portion scales the piece count; node budget counts piece images | each form's entrance sets one portion down in its spot with that form's character (the Set down rows in Motion); Portion scales the one portion; no pieces, so about 8 `<image>` nodes in the bowl; sauce sits next to paint (drizzle styling per Saucing the bowl) |
+| Bowl composition: sauce | "Sauce 1 drizzles on one diagonal; sauce 2 on the opposite diagonal"; the bottle "swoops across the bowl"; drizzles are styled with a dark edge stroke, a live-color stroke and a thin offset white highlight | sauces follow "Saucing the bowl": sauce 1 is one squeeze-bottle wave traveling level across the middle of the bowl; sauce 2 is the same wave, a little thinner (about three-quarters of the first bead's width) and with shorter waves (about four-fifths as tall), offset half a wave spacing (about 5% of the bowl's width) to the right and about 5% lower; the bottle tip follows the line; the drizzle is painted like the food art (fine warm-brown line, two-tone cel shade, a few crisp shines) and rests on the food (steps up onto portions, contact shadow, faint soak into the rice), revealed by a wide mask stroke along its centre line; the goo filter applies to the dollop only, because on a drizzle it would erase the fine line and the shines; the dollop is unchanged |
 | Cards and portions | "hero photo, full bleed, on the same linen surface" | painted hero on painted linen (the rule stands, the medium changes) |
 | Empty, loading and error states | "the empty bowl photo" | the empty painted bowl |
 | Catalog: ingredient table | "Photo brief" column | "Art brief" (the briefs stand) |
@@ -280,11 +281,15 @@ The spec (2026-12-01 revision) calls for photographic art, stock first. This gui
 | True color, color normalized across photographers | Painted color, warm and saturated, consistent by prompt; normalization pass still runs | One generator and one style block replace cross-shoot normalization |
 | At least 1,500 px across the subject | Generated at 768 px for portions, bases and sauce gear, 1024 px for the empty bowl and linen; final sizes are 320 to 384 px at 2x (640 for the bowl and base) | A portion is about a third of the bowl on screen; 768 px is ample and twice as fast |
 | Asset kit: hero, pile, and 4 to 6 piece cutouts in an atlas | One portion cutout per topping, and one base-in-bowl image per base. No piles, no pieces, no atlas | Plating: the bowl is composed from whole portions |
+| Placement and determinism: a seeded random "picks piece frames, positions, rotations and scale jitter" | Positions are the fixed spots on the ring (Plating). The seed (item id and spot) picks only a small rotation and scale jitter for the one portion. There are no piece frames | Plating: one portion per spot |
+| Size budget: "pile 360 px, 45 KB or less; pieces atlas 35 KB or less" | Portion cutout 384 px, 45 KB or less; base-in-bowl image 640 px, 60 KB or less. Hero, bowl and linen budgets are unchanged | No piles or pieces; the base is generated in the bowl |
+| Goal 11: Portion changes "piece count and mound scale" | Portion scales the one portion (Light 0.7, Regular 1, Extra 1.15) | No pieces |
+| Goal 15 and Accessibility hover: limit feedback "flashes the wedges"; hovering a card "highlights its wedge" | The veg portions flash; hovering a selected card highlights its portion, and hovering a portion highlights its card | The bowl has spots, not wedges |
 | Hero: a top-down close crop of a full serving | Hero is composited, not generated: the portion cutout scaled to fill the square on a crop of the painted linen | Keeps card and bowl on one table (spec, Cards) and saves 39 generations |
 | Bowl: photographed ceramic bowl. Surface: softly textured linen | Painted ceramic bowl and painted linen, same style | One style everywhere |
 | Kit sidecar with source, author, license or generator and prompt | Unchanged, and must include model, quantization, steps, size, seed and the full prompt | Reproducible reruns |
 
-Unchanged from the spec: sauce liquid, steam and allergen icons stay vector; the dollop's styling (radial highlight) and the goo filter after the draw; top-down, upper-left light, no hands or utensils, the asset kit shape, the pipeline, placement, determinism and size budgets. Two copy strings also come straight from the spec: "This bowl hit the floor" with "Build your own", and "Nothing yet" with "Build your slop".
+Unchanged from the spec: sauce liquid, steam and allergen icons stay vector; the dollop's styling (radial highlight) and its goo filter; top-down, upper-left light, no hands or utensils, the generation pipeline, and the hero, bowl and linen size budgets. Two copy strings also come straight from the spec: "This bowl hit the floor" with "Build your own", and "Nothing yet" with "Build your slop".
 
 ### Generator setup
 
@@ -320,7 +325,7 @@ above, flat top-down view. No cast shadow."
 
 Heroes are not generated: the pipeline composites each portion cutout, scaled to fill about 85% of the square, onto a crop of the linen tile. Ramekin chips are composited onto linen the same way. A base's card hero is a crop of its base-in-bowl image.
 
-`{arranged portion}` is written per item from the catalog's art brief (the spec's "Photo brief" column) as **one whole or neatly cut serving, arranged the way a careful cook would place it**: name the count, the cut and the arrangement, then the prep that makes it appetizing. "One seared chicken thigh, sliced across into six neat strips laid in a slightly fanned overlapping row, deep golden-brown caramelized edges"; "Seven thin slices of ripe avocado fanned out in a neat overlapping arc like a hand of cards". Never "pieces", "chunks", "a heap of" or "scattered": those produce the chopped look the Plating rules forbid. The forms still matter for motion: chunk items are sliced or cut whole pieces in a row, slice items a fan, shred items a nest, round items a neat heap, florets a small bunch.
+`{arranged portion}` is written per item from the catalog's art brief (the spec's "Photo brief" column) as **one whole or neatly cut serving, arranged the way a careful cook would place it**: name the count, the cut and the arrangement, then the prep that makes it appetizing. "One seared chicken thigh, sliced across into six neat strips laid in a slightly fanned overlapping row, deep golden-brown caramelized edges"; "Seven thin slices of ripe avocado fanned out in a neat overlapping arc like a hand of cards". Never "pieces", "chunks", "scattered" or a loose "heap of" (a "neat" or "rounded heap" is fine): those produce the chopped look the Plating rules forbid. The forms still matter for motion: chunk items are sliced or cut whole pieces in a row, slice items a fan, shred items a nest, round items a neat heap, florets a small bunch.
 
 The prompt asks for a light grey ground, but in this style the model paints a near-white cream ground regardless. That is fine: cutout does not rely on the ground color. It flood-fills from the image border through ground-colored pixels and painted cast shadows (the ground color scaled down evenly), and stops at the fine brown outline that closes every piece, so white rice, pale tofu tops and the bowl glaze stay solid. ML segmentation (rembg, isnet-general-use) was tried first and left pale food half-transparent, so it is not used. `tools/process_examples.py` is the reference implementation.
 
@@ -362,7 +367,7 @@ To rebuild it: `python3 -I tools/generate_examples.py ~/slop-bowl-art/brand-exam
 
 - **Allergen and diet icons stay vector** (spec), redrawn to match the type: 24 px grid, 2 px rounded strokes, round caps and joins, ink on a neutral pill, the allergen color as a left border or a dot. No painted icons, no filled color icons.
 - UI icons (back, share, undo, sound, close) use the same stroke style. One icon set, drawn or chosen once (an OFL or MIT rounded line set), never mixed.
-- Sauce liquid and steam are vector and live-colored; sauce keeps the spec's glossy styling (Departures, Unchanged).
+- Sauce liquid and steam are vector and live-colored; the drizzle is drawn in vector to look painted (Saucing the bowl), and the dollop keeps the spec's radial highlight.
 
 ## 9. Share card, OG and video end card
 

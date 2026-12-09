@@ -1,7 +1,7 @@
 {
   "version": "1.5",
   "tagline": "Build your slop.",
-  "summary": "Slop Bowl Club is a toy for building the one-bowl meal: base, protein, veggies, a sauce you mix yourself, then a name and a card to share. The brand is a quiet kitchen around loud food. Every ingredient is drawn in one style, hand-drawn Japanese animated-film food: fine warm-brown line work, flat two-tone cel shading, small crisp shine marks, rich warm color. The interface stays out of the way: warm rice-paper cream, soy-brown ink, one terracotta accent, and one rounded typeface. The mark is the bowl as the builder makes it, seen from above: six wedges around a base mound. The voice is cozy and deadpan; the art carries the charm and the copy never oversells or judges anyone's food.",
+  "summary": "Slop Bowl Club is a toy for building the one-bowl meal: base, protein, veggies, a sauce you mix yourself, then a name and a card to share. The brand is a quiet kitchen around loud food. Every ingredient is drawn in one style, hand-drawn Japanese animated-film food: fine warm-brown line work, flat two-tone cel shading, small crisp shine marks, rich warm color. The interface stays out of the way: warm rice-paper cream, soy-brown ink, one terracotta accent, and one rounded typeface. The mark is the bowl as the builder makes it, seen from above: six wedges around the base. The voice is cozy and deadpan; the art carries the charm and the copy never oversells or judges anyone's food.",
   "logos": [
     {
       "name": "Primary lockup",
@@ -149,7 +149,7 @@
     "do": [
       "Use one primary terracotta action per screen.",
       "Plate the bowl: each topping is one whole or neatly cut portion in its own spot on the base, like a ramen bowl.",
-      "Finish with sauce by the saucing rule: after every portion has settled, one squeeze-bottle wave traveling level across the middle of the bowl, upright strokes and long round turns; the wave tips dip onto the portions without burying any; painted like the food (fine warm-brown line, two-tone shade, a few crisp shines) and resting on it with a tight shadow; a second sauce weaves a half-step lower and to the right.",
+      "Finish with sauce by the saucing rule: after every portion has settled, one squeeze-bottle wave traveling level across the middle of the bowl, upright strokes and long round turns; the wave tips dip onto the portions without burying any; painted like the food (fine warm-brown line, two-tone shade, a few crisp shines) and resting on it with a tight shadow; a second sauce weaves beside it, a little thinner (about three-quarters of the first bead's width) and with shorter waves (about four-fifths as tall), offset half a wave spacing (about 5% of the bowl's width) to the right and about 5% lower.",
       "Set bowl names and headlines in M PLUS Rounded 1c Black, solid ink.",
       "Let the painted food be the only big color on screen.",
       "Use the wedge mark as the only decorative device: favicon, section heads, loading outside the builder.",
@@ -169,5 +169,5 @@
       "Use more than one typeface, or weights other than 400, 500, 700, 800 and 900."
     ]
   },
-  "preparedBy": "Slop Bowl Club brand guide, 2026-12-07"
+  "preparedBy": "Slop Bowl Club brand guide, 2026-12-09"
 }

@@ -119,6 +119,7 @@
       "name": "Sauce cup",
       "size": 768,
       "cutout": true,
+      "round": true,
       "framing": "One empty round clear glass mixing cup, centered, alone on a plain flat light grey background.",
       "seeds": [
         1,

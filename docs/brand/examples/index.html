@@ -319,7 +319,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 </section>
 
 <h2><img src="../assets/logos/mark-mono.svg" alt="">Part two: creative elements and how they move</h2>
-<p class="muted">The character: food drops, squashes a little and settles, then rests. Overshoot is kept to the floret pop, the chunk bounce, the grain squash, the check pop and the three signature beats. Steam is the only loop. Every demo uses transform and opacity, plus a stroke draw for the sauce.</p>
+<p class="muted">The character: each portion is set down in its spot, lands with a small settle, then rests. Overshoot is kept to the floret pop, the chunk landing squash, the base squash and settle, the card check pop, the meter tick pop and the three signature beats. Steam is the only loop. Every demo uses transform and opacity, plus a stroke draw for the sauce.</p>
 
 <div class="els">
 
@@ -401,7 +401,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
     <g id="bottle" opacity="0"><image href="art/squeeze-bottle.webp" x="-52" y="-11" width="56" height="22" transform="rotate(25)"/></g>
   </svg></div>
   <div class="ctl"><button class="chip" data-play="drizzle">Drizzle</button><button class="chip" data-play="second">Second sauce</button><button class="chip" data-play="dollop">Dollop</button></div>
-  <table class="spec"><tr><th>Drizzle</th><td>Follows the saucing rule. After the portions settle, one squeeze-bottle wave in a single pass, level across the middle of the bowl: upright strokes, about three and a half waves, long round turns, a slight forward lean. The wave tips dip onto the chicken and the broccoli without burying either. It is painted like the food art: fine warm-brown line, two tones with a hard darker band to the lower right, and a few crisp shines that break where it climbs an edge. It rests on the food: it steps up onto portions, sits on a tight contact shadow and soaks faintly into the rice. The bottle tip rides the line at an even squeeze, 1000 ms; a wide mask stroke along the centre line reveals it. The goo filter fades in only after the draw finishes.</td></tr><tr><th>Second sauce</th><td>The second drizzle runs the same way, a little thinner, a half-step lower and to the right, so the two lines weave as a pair. It draws over sauce 1.</td></tr><tr><th>Dollop</th><td>The dollop drops from above, squashes and spreads to size, 450 ms. It has the spec's radial highlight.</td></tr><tr><th>Reduced</th><td>The finished sauce fades in over 150 ms</td></tr></table>
+  <table class="spec"><tr><th>Drizzle</th><td>Follows the saucing rule. After the portions settle, one squeeze-bottle wave in a single pass, level across the middle of the bowl: upright strokes, about three and a half waves, long round turns, a slight forward lean. The wave tips dip onto the chicken and the broccoli without burying either. It is painted like the food art: fine warm-brown line, two tones with a hard darker band to the lower right, and a few crisp shines that break where it climbs an edge. It rests on the food: it steps up onto portions, sits on a tight contact shadow and soaks faintly into the rice. The bottle tip rides the line at an even squeeze, 1000 ms; a wide mask stroke along the centre line reveals it. The goo filter is for the dollop only: on a drizzle it would erase the fine line and the shines.</td></tr><tr><th>Second sauce</th><td>The second drizzle runs the same way, a little thinner (about three-quarters of the first bead's width) and with shorter waves (about four-fifths as tall), offset half a wave spacing (about 5% of the bowl's width) to the right and about 5% lower, so the two lines weave as a pair. It draws over sauce 1.</td></tr><tr><th>Dollop</th><td>The dollop drops from above, squashes and spreads to size, 450 ms. It has the spec's radial highlight.</td></tr><tr><th>Reduced</th><td>The finished sauce fades in over 150 ms</td></tr></table>
 </div>
 
 <div class="el" data-demo="meter">
@@ -436,14 +436,14 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
   <h3>Limit feedback and toast</h3>
   <div class="stage"><svg id="wob-bowl" viewBox="0 0 200 200" width="150" aria-hidden="true"><use href="#bowl-full"/></svg><span class="toast" id="toast" style="position:absolute;bottom:12px;opacity:0">Bowl's full, chef.</span></div>
   <div class="ctl"><button class="chip" data-play>Add a fifth veg</button></div>
-  <table class="spec"><tr><th>Wobble</th><td>The bowl rotates -4, 4, -2, 0 degrees over 360 ms, and the veg portions flash</td></tr><tr><th>Toast</th><td>Slides up 200 ms, holds 2 s (5 s with Undo), slides down. One at a time. The timer pauses on hover and focus.</td></tr><tr><th>Reduced</th><td>No wobble. The toast fades in and out.</td></tr></table>
+  <table class="spec"><tr><th>Wobble</th><td>The bowl rotates -4, 4, -2, 0 degrees over 360 ms. In the app the veg portions also flash once; this demo shows the wobble and the toast</td></tr><tr><th>Toast</th><td>Slides up 200 ms, holds 2 s (5 s with Undo), slides down. One at a time. The timer pauses on hover and focus.</td></tr><tr><th>Reduced</th><td>No wobble. The toast fades in and out.</td></tr></table>
 </div>
 
 <div class="el" data-demo="sharecard">
   <h3>Share card render</h3>
   <div class="stage tall"><div class="share" id="sc"><svg viewBox="0 0 200 200" style="width:100%" aria-hidden="true"><use href="#bowl-full"/></svg><div class="nm">The Gochujang Goblin</div><div class="ingr">jasmine rice · chicken thigh · broccoli · gochujang mayo</div><div class="nums">775 kcal · 47 P · 52 C · 41 F</div><div class="tags" style="gap:3px;justify-content:center"><span class="tag mini" style="--b:var(--c-allergen-egg)">Egg</span><span class="tag mini" style="--b:var(--c-allergen-soy)">Soy</span><span class="tag mini" style="--b:var(--c-allergen-gluten)">Gluten</span><span class="tag mini" style="--b:var(--c-allergen-sesame)">Sesame</span></div><div class="legend">Contains egg, soy, gluten, sesame</div><div class="foot"><img src="../assets/logos/logo-horizontal.svg" alt=""><span>slop-bowl-club.ryan-kolean.workers.dev/s/x7Qa</span></div></div></div>
   <div class="ctl"><button class="chip" data-play>Share image</button></div>
-  <table class="spec"><tr><th>Motion</th><td>The card is rendered before Share is tapped, so sharing is instant. In the sheet the card rises 24 px and fades in over 250 ms. The exported image itself is static.</td></tr><tr><th>Video end card</th><td>The same layout on ink with the reversed stacked lockup. It holds 1.5 s at the end of the 6 s replay.</td></tr><tr><th>Reduced</th><td>The sheet fades in</td></tr></table>
+  <table class="spec"><tr><th>Motion</th><td>The card is rendered before Share is tapped, so sharing is instant. In the sheet the card rises 24 px and fades in over 250 ms. The exported image itself is static.</td></tr><tr><th>Video end card</th><td>The same layout on ink with the reversed stacked lockup. It holds 1.5 s at the end of the 6 s video.</td></tr><tr><th>Reduced</th><td>The sheet fades in</td></tr></table>
 </div>
 
 </div>
@@ -455,9 +455,9 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 <h2><img src="../assets/logos/mark-mono.svg" alt="">Element inventory</h2>
 <table class="tbl">
 <tr><th>Element</th><th>Made from</th><th>Moves?</th></tr>
-<tr><td>Ingredient hero, pile, pieces</td><td>Painted (FLUX.1-schnell), cut out</td><td>Pieces and pile: form entrances</td></tr>
+<tr><td>Ingredient hero, portion</td><td>Painted (FLUX.1-schnell), cut out</td><td>Portion: set-down entrances</td></tr>
 <tr><td>Bowl, linen</td><td>Painted</td><td>Bowl: wobble, Reveal scale. Linen: never</td></tr>
-<tr><td>Sauce cup, bottle, ramekins</td><td>Painted</td><td>Bottle swoop, cup swirl</td></tr>
+<tr><td>Sauce cup, bottle, ramekins</td><td>Painted</td><td>Bottle tip rides the drizzle line, cup swirl</td></tr>
 <tr><td>Sauce liquid, steam</td><td>Vector, live color</td><td>Stroke draw, dollop, steam loop</td></tr>
 <tr><td>Allergen, diet and UI icons</td><td>Vector line icons, 2 px rounded</td><td>Never, beyond press</td></tr>
 <tr><td>Logo and mark</td><td>Vector, outlined</td><td>Only the loading mark</td></tr>
@@ -538,7 +538,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
   /* Steam */
   var wisps=[].slice.call(document.querySelectorAll('#wisps path'));
   function startSteam(){wisps.forEach(function(w){w.getAnimations().forEach(function(a){a.cancel()})});if(reduced()){wisps.forEach(function(w){w.style.opacity=0});return}
-    wisps.forEach(function(w,i){w.style.opacity='';w.animate([{opacity:0,transform:'translateY(6px)'},{opacity:.75,offset:.4},{opacity:0,transform:'translateY(-16px)'}],{duration:3000,delay:i*1000,iterations:Infinity,easing:'ease-in-out'})})}
+    wisps.forEach(function(w,i){w.style.opacity='';w.animate([{opacity:0,transform:'translateY(0)'},{opacity:.75,offset:.4},{opacity:0,transform:'translateY(-16px)'}],{duration:3000,delay:i*1000,iterations:Infinity,easing:'ease-in-out'})})}
 
   /* Placing portions */
   var base=document.getElementById('layer-base'),topLayer=document.getElementById('layer-top');

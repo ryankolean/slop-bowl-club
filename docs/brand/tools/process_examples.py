@@ -61,6 +61,27 @@ def cutout(img):
     return rgba
 
 
+def round_clip(rgba):
+    """Clips a round item (the sauce cup) to its rim circle.
+
+    The painted cast shadow of a glass hugs the rim on the lower right and survives the flood
+    fill there. The circle is fitted to the upper-left rim, which light keeps shadow-free.
+    """
+    a = np.asarray(rgba).copy()
+    solid = a[:, :, 3] > 40
+    h, w = solid.shape
+    pts = [(np.nonzero(row)[0][0], y) for y, row in enumerate(solid) if row.any()]
+    pts += [(x, np.nonzero(col)[0][0]) for x, col in enumerate(solid.T) if col.any()]
+    p = np.array(pts, float)
+    ang = np.degrees(np.arctan2(p[:, 1] - h * .48, p[:, 0] - w * .45))
+    p = p[(ang < -60) | (ang > 120)]
+    cx, cy, c = np.linalg.lstsq(np.c_[2 * p, np.ones(len(p))], (p ** 2).sum(1), rcond=None)[0]
+    r = np.sqrt(c + cx * cx + cy * cy) * 1.009
+    yy, xx = np.mgrid[0:h, 0:w]
+    a[:, :, 3] = (a[:, :, 3] * np.clip((r - np.hypot(xx - cx, yy - cy)) / (r * .008), 0, 1)).astype(np.uint8)
+    return Image.fromarray(a)
+
+
 def trim(rgba, pad=8):
     rgba = rgba.crop(rgba.getbbox())
     canvas = Image.new("RGBA", (rgba.width + 2 * pad, rgba.height + 2 * pad), (0, 0, 0, 0))
@@ -90,6 +111,8 @@ for id_, item in cfg.items():
         img = img.crop(tuple(item["crop"]))
     if item["cutout"]:
         cut[id_] = trim(cutout(img))
+        if item.get("round"):
+            cut[id_] = trim(round_clip(cut[id_]))
         save(fit(cut[id_], 640 if id_ in ("base-rice", "bowl") else 384), id_, 82)
     else:
         if "normalize" in item:  # the spec's color normalization: match the tile's mean to the brand linen
