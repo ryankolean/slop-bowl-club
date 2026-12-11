@@ -1,0 +1,31 @@
+{
+  "id": "s-cucumber",
+  "placeholder": false,
+  "hero": {
+    "w": 320,
+    "h": 320
+  },
+  "dominant": "#beb573",
+  "credit": {
+    "kind": "generated",
+    "source": "FLUX.1-schnell",
+    "author": "Slop Bowl Club",
+    "license": "Apache-2.0",
+    "prompt": "One small round ceramic ramekin filled with grated fresh cucumber, pale green and juicy, centered, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow."
+  },
+  "generation": {
+    "model": "mflux-community/flux-1-schnell-mflux-q4",
+    "baseModel": "black-forest-labs/FLUX.1-schnell",
+    "quantize": 4,
+    "steps": 4,
+    "width": 768,
+    "height": 768,
+    "seed": 1,
+    "prompt": "One small round ceramic ramekin filled with grated fresh cucumber, pale green and juicy, centered, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.",
+    "date": "2026-12-10",
+    "source": "s-cucumber/seed-1.png",
+    "pipeline": {
+      "kind": "ramekin"
+    }
+  }
+}

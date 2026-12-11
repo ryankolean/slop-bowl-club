@@ -77,12 +77,19 @@ function morph(m, w, h, erode) {
   return out;
 }
 
-/** Keeps the largest 4-connected part of `m`. @param {Uint8Array} m @param {number} w @param {number} h */
-function largestPart(m, w, h) {
+/**
+ * Keeps every 4-connected part of `m` at least `KEEP_SHARE` the size of the largest. A portion
+ * may be several separate pieces (halved eggs, tuna cubes, shrimp); stray drips and crumbs are
+ * far smaller than any piece.
+ */
+const KEEP_SHARE = 0.15;
+
+/** @param {Uint8Array} m @param {number} w @param {number} h */
+function mainParts(m, w, h) {
   const label = new Int32Array(w * h);
   const stack = new Int32Array(w * h);
-  let best = 0;
-  let bestSize = 0;
+  /** @type {number[]} */
+  const sizes = [0];
   let next = 0;
   for (let start = 0; start < w * h; start++) {
     if (!m[start] || label[start]) continue;
@@ -102,12 +109,10 @@ function largestPart(m, w, h) {
         }
       }
     }
-    if (size > bestSize) {
-      best = next;
-      bestSize = size;
-    }
+    sizes.push(size);
   }
-  return label.map((l) => (l === best && best > 0 ? 1 : 0));
+  const floor = Math.max(...sizes) * KEEP_SHARE;
+  return label.map((l) => (l > 0 && sizes[l] >= floor ? 1 : 0));
 }
 
 /** Separable Gaussian, scipy's default reflect mode and truncate 4. */
@@ -142,7 +147,7 @@ function gaussian(v, w, h, sigma) {
  * Removes the flat ground and any painted cast shadow by flood fill from the border. The style's
  * fine outline closes every element, so a fill that may only cross ground-colored or
  * shadow-colored pixels stops at it, and light food inside (rice, tofu tops, the bowl glaze) is
- * never reached. Only the largest shape is kept: stray crumbs and props are dropped.
+ * never reached. Every piece of the portion is kept; stray crumbs and drips are dropped.
  * @param {Image} img @returns {Image}
  */
 export function cutout(img) {
@@ -168,7 +173,7 @@ export function cutout(img) {
     h,
   );
   fg = background.map((v) => 1 - v);
-  fg = largestPart(fg, w, h);
+  fg = mainParts(fg, w, h);
   const soft = gaussian(Float64Array.from(morph(fg, w, h, true)), w, h, 0.7);
   const out = blank(w, h);
   out.data.set(img.data);

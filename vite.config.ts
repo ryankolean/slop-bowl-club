@@ -14,6 +14,12 @@ export default defineConfig(({ mode, command }) => ({
     target: "es2022",
     rolldownOptions: {
       output: {
+        // Kit files share names (hero, portion), so the item id goes in front: a kit's URL says
+        // which item it is, as a placeholder's does.
+        assetFileNames: (asset) => {
+          const kit = /src\/art\/kits\/([^/]+)\//.exec(asset.originalFileNames[0] ?? "");
+          return kit ? `assets/${kit[1]}-[name]-[hash][extname]` : "assets/[name]-[hash][extname]";
+        },
         codeSplitting: {
           groups: [{ name: "gsap", test: /node_modules[\\/](gsap|@gsap)[\\/]/ }],
         },
