@@ -317,6 +317,33 @@ describe("T55 cutout and linen", () => {
     expect(alphaAt(out, 100, 180)).toBe(0);
   });
 
+  it("keeps every piece of a multi-piece portion and drops only small strays", () => {
+    // Four outlined squares (eggs, tuna cubes) and one small outlined dot (a stray drip).
+    const n = 200;
+    const img = image.blank(n, n);
+    const boxes: [number, number, number][] = [
+      [20, 20, 60],
+      [120, 20, 60],
+      [20, 120, 60],
+      [120, 120, 60],
+      [92, 92, 12],
+    ];
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        let rgb = [244, 239, 229];
+        for (const [bx, by, s] of boxes)
+          if (x >= bx && x < bx + s && y >= by && y < by + s)
+            rgb =
+              x < bx + 3 || x >= bx + s - 3 || y < by + 3 || y >= by + s - 3
+                ? [110, 70, 40]
+                : [230, 120, 60];
+        img.data.set([...rgb, 255], (y * n + x) * 4);
+      }
+    const out = cut.cutout(img);
+    for (const [bx, by, s] of boxes.slice(0, 4)) expect(alphaAt(out, bx + s / 2, by + s / 2)).toBe(255);
+    expect(alphaAt(out, 98, 98)).toBe(0);
+  });
+
   it("makes a tile wrap: its opposite edges match as closely as neighbouring pixels", () => {
     const n = 128;
     const img = image.blank(n, n);
