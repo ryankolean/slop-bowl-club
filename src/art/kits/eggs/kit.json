@@ -6,10 +6,10 @@
     "h": 320
   },
   "portion": {
-    "w": 384,
-    "h": 343
+    "w": 366,
+    "h": 384
   },
-  "dominant": "#f3bd88",
+  "dominant": "#f5c98b",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -24,10 +24,10 @@
     "steps": 4,
     "width": 768,
     "height": 768,
-    "seed": 1,
+    "seed": 3,
     "prompt": "Two jammy soft-boiled eggs, each cut in half lengthwise, the four halves laid in a neat slightly overlapping row, deep orange jammy yolks and smooth white edges, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.",
-    "date": "2026-12-09",
-    "source": "eggs/seed-1.png",
+    "date": "2026-12-11",
+    "source": "eggs/seed-3.png",
     "pipeline": {
       "kind": "portion"
     }
