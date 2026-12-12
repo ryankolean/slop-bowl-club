@@ -1,6 +1,6 @@
 # Slop Bowl Club: brand guidelines
 
-**Version:** 1.6, 2026-12-11 (art catalog and run results added to 1.5 of 2026-12-09). Owner intake answers from 2026-12-07; values measured or computed as stated. Companion files in this folder: `examples/index.html` (live include and leave-out mockups, and every creative element animated with its timing; open it in a browser), `site/brand.json` (tokens), `brand-hub.json` (logos, voice, imagery, rules), `brand-hub/index.html` (the built, interactive hub: open it in a browser), `assets/logos/*.svg`, `tools/logos.mjs` (rebuilds the logos).
+**Version:** 1.7, 2026-12-12 (anime set-down motion and ramen plating added to 1.6 of 2026-12-11). Owner intake answers from 2026-12-07; values measured or computed as stated. Companion files in this folder: `examples/index.html` (live include and leave-out mockups, and every creative element animated with its timing; open it in a browser), `site/brand.json` (tokens), `brand-hub.json` (logos, voice, imagery, rules), `brand-hub/index.html` (the built, interactive hub: open it in a browser), `assets/logos/*.svg`, `tools/logos.mjs` (rebuilds the logos).
 
 This guide drives two later tasks: restyling the site (font tokens, logo, components, share cards) and generating every ingredient image in two overnight local runs. It changes no code itself. Where it sets something the spec left to the builder (palette, type, easing and durations: spec, Left to the builder) it says so; where it changes something the spec decided, it is listed under Departures.
 
@@ -50,6 +50,7 @@ C8 token names are frozen; values may change. **No color, space, shape or motion
 | `--c-allergen-*`, `--c-diet-*` | unchanged | | | Allergen and diet tags, per the spec's tag-contrast rule |
 | (art only, no token) | `#e8a33d` | `yolk` | Yolk | Mark wedges, illustration |
 | (art only, no token) | `#4f7d3a` | `leaf` | Scallion | Mark wedges, illustration |
+| `--c-art-line` (new in 1.7; T60 adds it to `tokens.css`) | `#7a4f1e` | `artLine` | Soy glaze | Motion effects only: contact ticks, glint outline, focus lines. Never text or UI |
 
 Yolk and scallion have no C8 token on purpose: they are never UI colors, never text and never a background for text. They live in the logo SVGs and the art.
 
@@ -158,13 +159,19 @@ Never add other motifs, patterns or textures to the UI.
 
 ## 6. Motion character
 
-Cozy and deliberate: each portion is **set down** in its spot, like a cook plating a bowl by hand, lands with a small settle, then rests. Nothing is thrown or rained in. No looping bounce, spin or strobe. The idle steam is the only loop. A single sway or quarter turn inside an entrance (the cabbage nest, the rolling beans) and the one-off flash of the veg portions on limit feedback are fine.
+**Set down like a cook plating ramen, timed like hand-drawn animation.** Each portion is placed in its spot by an unseen hand, lands with one small contact drawing, holds still for a beat, then rests. Nothing is thrown or rained in. No looping bounce, spin or strobe. The idle steam is the only loop. Design and reasoning: `docs/superpowers/specs/2026-12-11-anime-plating-motion-design.md`.
 
+- **Drawings, not curves.** Set-downs move in held drawings, the way hand-drawn anime does: travel changes the picture every 83 ms ("on 2s", 12 a second), settles every 125 ms ("on 3s", 8 a second). The easing curve still decides where each drawing lands; the stepping only decides when the picture changes. The snap comes from leaving out in-betweens. Everything else on the site (press, toasts, meter, step changes) stays smooth.
+- **Contact is one drawing.** At most an 8% squash, held for a single drawing. Rigid food (slices) does not squash. Soft food (eggs, tofu, paneer) adds a short jiggle after contact.
+- **The still beat (ma).** After a portion settles, 150 ms of stillness before any glint. Stillness is what makes the motion read.
+- **Never slower to build.** A set-down's move lasts at most 700 ms. Its tail (jiggle, still beat, glint) adds at most 600 ms and never blocks input. Any new pick, removal, Portion change or step change first jumps a running set-down to its end. This replaces the spec's "jumps to 90% progress" rule; T60 amends the spec.
+- **No two picks stamped alike.** Each set-down gets a seeded ±8% duration and ±4 degree start rotation, seeded from the item and its spot, so a replay matches the live build.
+- **Feedback in the art's own line.** Effects are drawn in the art line color `--c-art-line` (#7a4f1e: a warm brown a step darker than the median kit outline, #8e5f1d, so it reads on white rice), at the stroke width of the kit outlines at bowl scale. They are vector, sit above the portions, follow their spot, never cover food, never outlast their beat and are never exported. No screen shake, confetti, full-screen flash or flash above 0.6 opacity.
+- **Overshoot is allowed only on:** the floret pop, the chunk settle, the slice's 1 degree overshoot, the soft jiggle, the base scoop, the card check pop, the meter tick pop, the "Named it" stamp, the Reveal opening and the Reveal name slam. The three signature beats (meter pop, stamp, name slam) and the Reveal opening stay under 600 ms (spec).
+- Reduced motion: every entrance is a 150 ms fade, with no effects, no steam, no wobble and no overshoot; the hero shows the finished bowl; the loading mark is static. This is a requirement, not a preference.
+- Transform and opacity only (plus stroke draw-on for sauce and line effects), per the repo's motion rules. No SVG blur filter on an animated layer.
 - The spec sets the vocabulary (press, swap, toast, error, signature beats, reduced motion) and leaves exact easing and durations to the builder (spec, Left to the builder). The table below sets them, and `examples/index.html` runs exactly these numbers.
-- Easing: entrances `power2.out`; exits are the entrance reversed at 1.5x speed, ending in a fade (spec).
-- **Overshoot is allowed only on:** the floret pop, the chunk landing squash, the base squash and settle, the card check pop, the meter tick pop, the "Named it" stamp and the Reveal name slam. Everything else settles without overshoot. The three signature beats (meter pop, stamp, name slam) stay under 600 ms (spec).
-- Reduced motion: every entrance is a 150 ms fade, no steam, no wobble, no overshoot, the hero shows the finished bowl, the loading mark is static. This is a requirement, not a preference.
-- Transform and opacity only (plus DrawSVG for sauce), per the repo's motion rules.
+- Easing: smooth entrances `power2.out`; exits are the entrance reversed at 1.5x speed, ending in a fade (spec).
 
 ### Durations and easing
 
@@ -175,21 +182,27 @@ Cozy and deliberate: each portion is **set down** in its spot, like a cook plati
 | Press | scale 0.96 and back | 80 ms | S |
 | Card check | pop 0 to 1.15, settle at 1 | 200 ms, power2.out | G |
 | Step or filter change | out: fade; in: fade and rise 8 px, 30 ms stagger, max 8 staggered | out 100 ms (S); in 200 ms, power2.out (G) | S, G |
-| Base | fills the bowl: fade, scale 0.9 to 1 via a 0.94 squash | 450 ms, power2.out | G |
-| Set down (every topping) | lowered from 24 px above, scale 1.1 to 1, fade in; portion shadow tightens | 380 ms, power2.out | G |
-| Chunk | set down plus a landing squash (scaleY 0.96 at 70%) | 380 ms, power2.out | G |
-| Slice | set down while the fan opens: scaleX 0.7 and -14 degrees to flat | 420 ms, power2.out | G |
-| Shred | set down with a sway: -6, 4, 0 degrees | 520 ms, ease-out | G |
-| Round | rolls in from the rim with a quarter turn | 450 ms, power2.out | G |
-| Floret | pops from scale 0 | 380 ms, back.out(1.4) | G |
+| Base (grain): scoop | settles into the bowl from scale 0.94 with a 3% squash; base puff on contact | 450 ms on 3s | G |
+| Chunk: chopsticks place | starts at scale 1.12, 8 u above, transparent; fades in on the first drawing, lowers to its spot; contact scaleX 1.04, scaleY 0.96 for one drawing; settles | lower 250 ms, power2.in, on 2s; settle 160 ms, back.out(1.4), smooth | G |
+| Slice: fan lay | starts 8 u back along the fan axis at -6 degrees, slides flat in 3 drawings, overshoots 1 degree, settles in 2 drawings; no squash | 375 ms on 3s, then 2 drawings | G |
+| Shred: nest drop | lowers with a sway of -6, 4, 0 degrees; contact squash 2% for one drawing | about 500 ms; lower on 2s, sway on 3s | G |
+| Round: pour and settle | arrives from the rim side of its spot, 20 u, with a quarter turn; contact jitter x ±1 u for 2 drawings | about 420 ms on 2s | G |
+| Floret: pop | grows 0.01 to 1.08, then 1 | 380 ms, back.out(1.4), on 2s | G |
+| Soft jiggle (eggs, tofu, paneer) | after contact: scaleY 1.03, 0.99, 1 | 375 ms on 3s (tail) | G |
+| Still beat | hold after the settle, before any glint | 150 ms (tail) | G |
+| Contact ticks | 3 to 5 short strokes of `--c-art-line` radiating from the portion's outer edge; draw on at the contact drawing, then fade | 80 ms draw, 120 ms fade | G |
+| Glint (eggs, salmon, tuna, chicken thigh, steak, avocado, cherry tomatoes) | one four-point white star, thin `--c-art-line` outline; scale 0, 1, 0, once | 200 ms on 3s, after the still beat (tail) | G |
+| Base puff | 3 cream curls at the rim rise 6 u and fade | 300 ms on 3s | G |
+| Bowl full | when a veg pick brings veg to its limit (4): 6 focus lines around the rim draw on and fade, then 2 steam wisps rise; not on the protein limit | 160 ms, then the wisps | G |
+| Rapid input | a running set-down jumps to its end before the next pick, removal, Portion or step change | instant | G (replaces the spec's 90% rule) |
 | Reflow | other portions glide to their new spots and sizes (GSAP Flip); the new one is set down as they finish | 300 ms, power2.out | S (Flip), G |
-| Portion change | the portion scales (Light 0.7, Regular 1, Extra 1.15), shadow deepens at Extra | about 250 ms (S), power2.out | S, G |
+| Portion change | the portion scales (Light 0.7, Regular 1, Extra 1.15); the contact shadow scales with it | about 250 ms (S), power2.out | S, G |
 | Drizzle | one squeeze-bottle wave in a single pass, level across the middle of the bowl; the bottle tip rides the line at an even squeeze while it draws; a second sauce follows the same way, a little thinner (about three-quarters of the first bead's width) and with shorter waves (about four-fifths as tall), offset half a wave spacing (about 5% of the bowl's width) to the right and about 5% lower | 1000 ms, linear | G |
 | Dollop | drop, squash to 0.8, spread | 450 ms, power2.out | G |
 | Meter | count-up and fill | 400 ms, power2.out | G |
 | Meter tick pop | scale 1.6 and back, tick turns card-white | 420 ms, back.out | G |
 | "Named it" stamp | scale 1.6 to 1 at -6 degrees, 2 px shake, hold, fade | 220 ms in, back.out; 1.5 s hold | G |
-| Reveal | bowl scale 1.08, turn 4 degrees; name types 35 ms per letter, then slams 1.25 to 1; recipe card rises 40 px | 400 ms; slam 300 ms back.out; card 350 ms | G |
+| Reveal | opening: 150 ms hold, then the bowl scales 1, 1.04, 1 with a ±3 degree wobble while 6 four-point sparkles pop around the rim at a 40 ms stagger; then the name types 35 ms per letter and slams 1.25 to 1; the recipe card rises 40 px | opening 450 ms (wobble 300 ms on 2s); slam 300 ms back.out; card 350 ms | G |
 | Limit wobble | rotate -4, 4, -2, 0 degrees; veg portions flash once | 360 ms | G |
 | Toast | slide up, hold, slide down | 200 ms; 2 s hold, 5 s with Undo | S |
 | Loading mark | wedges fill clockwise, 120 ms apart | 200 ms each, power2.out | G |
@@ -220,8 +233,13 @@ Fixed visual rules for every asset:
 The bowl is plated, not filled. Owner direction (2026-12-07): the eater mixes the bowl, so the bowl does not need to arrive chopped and mixed. Each ingredient appears as **one whole or neatly cut portion placed with intent**, the way the toppings of a bowl of ramen sit in their own spots on the noodles: a seared thigh sliced into strips and laid in a row, a fan of avocado, a bunch of three florets, a tidy nest of cabbage, a neat heap of beans.
 
 - **The base fills the bowl** to just below the rim, and is generated in the bowl (one image per base). Two bases split the floor in halves, as the spec says: each base image is clipped to its half (first pick on the left) with a soft 4 px seam, and the toppings ring sits over both.
-- **Each topping has its own spot.** Toppings share a ring evenly around the base: the first spot at the top right, 60 degrees above three o'clock (on purpose: the mark's wedges start at the top because the mark is a glyph), then clockwise, proteins first and veggies after, in pick order. Each portion turns to follow the rim and gets the shared soft portion shadow. Portions may overlap a little at their edges, never stack.
-- **Spacing grows with fewer toppings.** One to six toppings get slightly larger portions and a tighter ring as they are fewer, so a two-topping bowl still looks generous, not empty. On the 200-unit bowl, portion size by topping count 1 to 6 is 96, 90, 82, 76, 70, 66 and the ring radius is 36, 42, 46, 50, 52, 54.
+- **Each topping has its own spot.** Toppings share a ring evenly around the base: the first spot at the top right, 60 degrees above three o'clock (on purpose: the mark's wedges start at the top because the mark is a glyph), then clockwise, proteins first and veggies after, in pick order. Each portion turns to follow the rim, so its long edge faces the center.
+- **Tucked into the rice, not sitting on it.** Each portion gets a tight contact shadow: a darker, low-opacity ellipse under its lower-right edge, in bowl space so the light stays upper left whatever the portion's turn. It replaces the soft drop shadow. The rice may lap slightly over a portion's outer edge.
+- **Inside the bowl.** The limit is the food's edge inside the lip (`BOWL.floor`, 400 of the 1000 viewBox, 80 of the 200-unit bowl), not the bowl's outer rim. A portion may rest on the lip by at most 8 viewBox units of its bounding circle (1.6 on the 200-unit bowl), as ramen toppings sometimes do. This holds at Extra (1.15) with maximum jitter.
+- **Shingled.** Neighbors may overlap by up to about 10% of a portion's size, never more. Spots draw clockwise, so each portion sits over the one before it. Never stacked.
+- **Spacing grows with fewer toppings.** One to six toppings get larger portions and a tighter ring as they are fewer, so a two-topping bowl still looks generous. On the 200-unit bowl the ring radius by topping count 1 to 6 stays 36, 42, 46, 50, 52, 54. Portion size becomes the largest that keeps the Extra portion inside the floor: 76, 66, 59, 52, 49, 46 (was 96, 90, 82, 76, 70, 66). These are proposed by the demo page; T59 confirms them on the live preview.
+- **The table fades into the page.** The linen under the bowl fades at its edges with a static radial mask, so it never shows a hard square edge against the cream page.
+- **The "Your bowl" label** beside the bowl wraps instead of truncating.
 - **Sauce goes on last, as one squeeze-bottle wave across the bowl,** like ketchup on an omelette. The bowl must look delicious and composed when the sauce lands; the saucing rule below says how.
 - **Never** a sauce that floats over the food like a flat sticker, a thick dark outline, sharp zigzag corners, back-and-forth rows, a loose scribble, a single straight stroke, or two sauces tangled across each other.
 
