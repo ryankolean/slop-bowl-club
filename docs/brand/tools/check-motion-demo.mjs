@@ -1,3 +1,5 @@
+/* global window, document, location, Image */
+// The page.evaluate bodies run in the browser, hence the globals above.
 // Checks the set-down demos on docs/brand/examples/index.html against the
 // motion rules in brand-guidelines.md section 6. Run: node docs/brand/tools/check-motion-demo.mjs
 import { chromium } from 'playwright';
