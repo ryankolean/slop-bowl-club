@@ -321,7 +321,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 </section>
 
 <h2><img src="../assets/logos/mark-mono.svg" alt="">Part two: creative elements and how they move</h2>
-<p class="muted">The character: each portion is set down in its spot, lands with a small settle, then rests. Overshoot is kept to the floret pop, the chunk landing squash, the base squash and settle, the card check pop, the meter tick pop and the three signature beats. Steam is the only loop. Every demo uses transform and opacity, plus a stroke draw for the sauce.</p>
+<p class="muted">The character: each portion is set down like a cook plating ramen, timed like hand-drawn animation. Set-downs move in held drawings (a new picture every 83 ms while moving, every 125 ms while settling), land on one contact drawing, hold still for a beat, then rest. Small line-art ticks and glints in the art line color mark the contact. Any new pick jumps a running set-down to its end. Steam is the only loop. Every demo uses transform and opacity, plus a stroke draw for the sauce and the line effects.</p>
 
 <div class="els">
 
@@ -357,39 +357,46 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 </div>
 
 <div class="el" data-demo="forms" style="grid-column:1/-1">
-  <h3>Picks: each portion is set down in its own spot</h3>
-  <div class="stage tall"><svg id="bowl" viewBox="0 0 200 200" width="300" aria-label="Bowl"><image id="bowl-empty-img" href="art/bowl.webp" x="2" y="2" width="196" height="196"/><g id="layer-base"></g><g id="layer-top"></g></svg></div>
+  <h3>Picks: each portion is set down in its own spot, in held drawings</h3>
+  <div class="stage tall"><svg id="bowl" viewBox="-24 -24 248 248" width="340" style="max-width:100%;height:auto" aria-label="Bowl"><defs><radialGradient id="linen-fade"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="linen-mask" maskUnits="userSpaceOnUse" x="-24" y="-24" width="248" height="248"><rect x="-24" y="-24" width="248" height="248" fill="url(#linen-fade)"/></mask></defs><image href="../../../src/art/kits/linen/hero@1x.webp" x="-24" y="-24" width="248" height="248" preserveAspectRatio="xMidYMid slice" mask="url(#linen-mask)"/><image id="bowl-empty-img" href="../../../src/art/kits/bowl/hero@1x.webp" x="2" y="2" width="196" height="196"/><g id="layer-base"></g><g id="layer-shadow"></g><g id="layer-top"></g><g id="layer-fx" fill="none"></g></svg></div>
   <div class="ctl" id="form-btns">
     <button class="chip" data-form="grain">Base: jasmine rice</button>
     <button class="chip" data-form="chicken-thigh">Chunk: chicken thigh</button>
-    <button class="chip" data-form="tofu">Chunk: tofu</button>
+    <button class="chip" data-form="tofu">Chunk: tofu (soft)</button>
+    <button class="chip" data-form="eggs">Slice: eggs (soft, glossy)</button>
+    <button class="chip" data-form="salmon">Slice: salmon</button>
     <button class="chip" data-form="avocado">Slice: avocado</button>
     <button class="chip" data-form="cabbage-red">Shred: red cabbage</button>
     <button class="chip" data-form="beans-black">Round: black beans</button>
     <button class="chip" data-form="broccoli">Floret: broccoli</button>
     <button class="chip" data-form="all">Replay a full bowl</button>
+    <button class="chip" data-form="extra" aria-pressed="false">Extra portions</button>
     <button class="chip" data-form="clear">Empty</button>
   </div>
   <table class="spec">
     <tr><th>Plating</th><td>Nothing is chopped into the bowl. Each ingredient is one whole or neatly cut portion (a sliced thigh, a fan of avocado, a bunch of florets), set in its own spot on the base like the toppings of a ramen bowl. Toppings share the ring evenly, first spot at the top right, proteins first, then veggies, in pick order, each turned to follow the rim. The eater mixes it; the bowl arrives composed.</td></tr>
-    <tr><th>Base</th><td>The base fills the bowl: it fades in and scales from 0.9 through a squash (scaleY 0.94) to 1, 450 ms</td></tr>
-    <tr><th>Set down</th><td>Every topping is lowered into its spot: from 24 px above, scale 1.1 and transparent, to rest, 380 ms. The portion shadow tightens as it lands.</td></tr>
-    <tr><th>Chunk</th><td>Set down, with a small landing squash (scaleY 0.96 at 70%)</td></tr>
-    <tr><th>Slice</th><td>Set down while the fan opens: from scaleX 0.7 and -14 degrees to flat, 420 ms</td></tr>
-    <tr><th>Shred</th><td>Set down with a soft sway: -6, then 4, then 0 degrees, 520 ms, ease-out</td></tr>
-    <tr><th>Round</th><td>Rolls in from the rim with a quarter turn and settles, 450 ms</td></tr>
-    <tr><th>Floret</th><td>Pops in from scale 0 with back.out(1.4), 380 ms</td></tr>
-    <tr><th>Reflow</th><td>When a topping is added or removed, the others glide to their new spots and sizes over 300 ms (GSAP Flip in the app), and the new one is set down as they finish</td></tr>
-    <tr><th>All</th><td>Easing is power2.out unless noted. Exits are the entrance reversed at 1.5x speed, ending in a fade. A rapid tap jumps the earlier entrance to 90%.</td></tr>
-    <tr><th>Reduced</th><td>Portions appear in place with a 150 ms fade; reflow snaps</td></tr>
+    <tr><th>Drawings</th><td>Moves step on 2s (a new drawing every 83 ms) and settles step on 3s (every 125 ms). The eased curve decides where each drawing lands; the steps decide when the picture changes.</td></tr>
+    <tr><th>Base</th><td>Scoop: settles from 0.94 through a 3% squash, 450 ms on 3s. Three cream puff curls rise 6 u from the rim on contact and fade, 300 ms on 3s.</td></tr>
+    <tr><th>Chunk</th><td>Chopsticks place: from scale 1.12 and 8 u above, fades in on the first drawing and lowers over 250 ms (power2.in, on 2s); one contact drawing at scaleX 1.04, scaleY 0.96; settles smoothly with back.out(1.4), 160 ms</td></tr>
+    <tr><th>Slice</th><td>Fan lay: from 8 u back along the fan axis at -6 degrees, slides flat in 3 drawings on 3s (375 ms), overshoots 1 degree, settles in 2 drawings. No squash.</td></tr>
+    <tr><th>Shred</th><td>Nest drop: lowers on 2s while swaying -6, 4, 0 degrees on 3s; a 2% squash for one drawing on contact</td></tr>
+    <tr><th>Round</th><td>Pour and settle: arrives 20 u from the rim side with a quarter turn on 2s, then jitters 1 u left and right for 2 drawings</td></tr>
+    <tr><th>Floret</th><td>Pop: grows from 0.01 to 1.08, then 1, 380 ms on 2s</td></tr>
+    <tr><th>Tail</th><td>Soft food (eggs, tofu, paneer) jiggles scaleY 1.03, 0.99, 1 on 3s. Then a 150 ms still beat. Then glossy food (eggs, salmon, tuna, chicken thigh, steak, avocado, cherry tomatoes) gets one four-point glint, 200 ms. The tail adds at most 600 ms and never blocks input.</td></tr>
+    <tr><th>Contact</th><td>On the contact drawing, 4 short ticks of the art line color (#7a4f1e) radiate from the portion's outer edge: drawn on in 80 ms, faded over 120 ms. The contact shadow appears on the same drawing.</td></tr>
+    <tr><th>Variation</th><td>Each set-down gets a seeded ±8% duration and ±4 degree start rotation, seeded from the item and its spot, so a replay matches</td></tr>
+    <tr><th>Plating</th><td>Each portion stays inside the food edge (80 of the 200-unit bowl) with at most 1.6 units resting on the lip, at Extra with maximum jitter. Proposed sizes by topping count 1 to 6: 76, 66, 59, 52, 49, 46, on ring radii 36, 42, 46, 50, 52, 54; T59 confirms them. Spots draw clockwise, so each portion sits over the one before. A tight contact shadow in bowl space tucks each portion into the rice. The linen fades into the page. Tick "Extra portions" to see the largest case.</td></tr>
+    <tr><th>Reflow</th><td>When a topping is added or removed, the others glide to their new spots and sizes over 300 ms (smooth: this is layout, GSAP Flip in the app), and the new one is set down as they finish</td></tr>
+    <tr><th>Input</th><td>Any new pick, removal, Portion change or step change first jumps a running set-down to its end. A set-down's move lasts at most 700 ms.</td></tr>
+    <tr><th>Reduced</th><td>Portions appear in place with a 150 ms fade; no ticks, puffs or glints; reflow snaps</td></tr>
   </table>
 </div>
 
 <div class="el" data-demo="portion">
   <h3>Portion</h3>
-  <div class="stage"><svg viewBox="0 0 200 200" width="200" aria-hidden="true"><image href="art/base-rice.webp" x="2" y="2" width="196" height="196"/><g transform="translate(100 100)"><g id="portion-pile" style="transform-box:fill-box;transform-origin:center"><image href="art/chicken-thigh.webp" x="-48" y="-48" width="96" height="96" filter="url(#portion-shadow)"/></g></g></svg></div>
+  <div class="stage"><svg viewBox="0 0 200 200" width="200" aria-hidden="true"><image href="../../../src/art/kits/rice-jasmine/base@1x.webp" x="2" y="2" width="196" height="196"/><g transform="translate(100 100)"><g id="portion-pile" style="transform-origin:0 0"><ellipse cx="4" cy="6" rx="32" ry="24" fill="#5f5346" opacity=".2"/><image href="../../../src/art/kits/chicken-thigh/portion@1x.webp" x="-48" y="-48" width="96" height="96"/></g></g></svg></div>
   <div class="ctl" id="portion-btns"><button class="chip" data-p=".7">Light</button><button class="chip" data-p="1" aria-pressed="true">Regular</button><button class="chip" data-p="1.15">Extra</button></div>
-  <table class="spec"><tr><th>Motion</th><td>The portion scales to its new size over 250 ms with power2.out: Light (0.7) shows more base around it, Extra (1.15) sits fuller with a deeper shadow. It stays one whole portion; nothing is added piece by piece.</td></tr><tr><th>Reduced</th><td>The size snaps</td></tr></table>
+  <table class="spec"><tr><th>Motion</th><td>The portion scales to its new size over 250 ms with power2.out: Light (0.7) shows more base around it, Extra (1.15) sits fuller; the contact shadow scales with it. It stays one whole portion; nothing is added piece by piece.</td></tr><tr><th>Reduced</th><td>The size snaps</td></tr></table>
 </div>
 
 <div class="el" data-demo="sauce">
@@ -426,19 +433,19 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 <div class="el" data-demo="reveal">
   <h3>Reveal: name slam and recipe card</h3>
   <div class="stage tall"><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:16px;gap:6px">
-    <svg id="rv-bowl" viewBox="0 0 200 200" width="140" aria-hidden="true"><use href="#bowl-full"/></svg>
+    <svg id="rv-bowl" viewBox="-20 -20 240 240" width="160" aria-hidden="true"><use href="#bowl-full"/><g id="rv-fx"></g></svg>
     <p class="reveal-name" id="rv-name">The Gochujang Goblin</p>
   </div>
   <div class="recipe" id="rv-card"><b>Recipe</b> · jasmine rice 150 g · chicken thigh 160 g · broccoli 120 g · gochujang mayo 40 g</div></div>
   <div class="ctl"><button class="chip" data-play>Reveal</button></div>
-  <table class="spec"><tr><th>Motion</th><td>The bowl scales to 1.08 and turns 4 degrees (400 ms). The name types in at 35 ms per letter, then slams from 1.25 to 1 (back.out, 300 ms). The recipe card slides up 40 px and fades in (350 ms). Actions work from the first frame, and a tap finishes everything.</td></tr><tr><th>Reduced</th><td>Everything appears in its final state with a 150 ms fade</td></tr></table>
+  <table class="spec"><tr><th>Opening</th><td>A 150 ms hold, then the bowl scales 1, 1.04, 1 with a ±3 degree wobble over 300 ms on 2s, while 6 four-point sparkles pop around the rim at a 40 ms stagger. 450 ms in all, under the 600 ms signature-beat limit.</td></tr><tr><th>Motion</th><td>Then the name types in at 35 ms per letter, then slams from 1.25 to 1 (back.out, 300 ms). The recipe card slides up 40 px and fades in (350 ms). Actions work from the first frame, and a tap finishes everything.</td></tr><tr><th>Reduced</th><td>Everything appears in its final state with a 150 ms fade</td></tr></table>
 </div>
 
 <div class="el" data-demo="toast">
-  <h3>Limit feedback and toast</h3>
-  <div class="stage"><svg id="wob-bowl" viewBox="0 0 200 200" width="150" aria-hidden="true"><use href="#bowl-full"/></svg><span class="toast" id="toast" style="position:absolute;bottom:12px;opacity:0">Bowl's full, chef.</span></div>
-  <div class="ctl"><button class="chip" data-play>Add a fifth veg</button></div>
-  <table class="spec"><tr><th>Wobble</th><td>The bowl rotates -4, 4, -2, 0 degrees over 360 ms. In the app the veg portions also flash once; this demo shows the wobble and the toast</td></tr><tr><th>Toast</th><td>Slides up 200 ms, holds 2 s (5 s with Undo), slides down. One at a time. The timer pauses on hover and focus.</td></tr><tr><th>Reduced</th><td>No wobble. The toast fades in and out.</td></tr></table>
+  <h3>Bowl full, limit feedback and toast</h3>
+  <div class="stage"><svg id="wob-bowl" viewBox="0 0 200 200" width="150" aria-hidden="true"><use href="#bowl-full"/><g id="full-fx" fill="none" stroke-linecap="round"></g></svg><span class="toast" id="toast" style="position:absolute;bottom:12px;opacity:0">Bowl's full, chef.</span></div>
+  <div class="ctl"><button class="chip" data-play="full">Add the fourth veg</button><button class="chip" data-play="limit">Add a fifth veg</button></div>
+  <table class="spec"><tr><th>Bowl full</th><td>When a veg pick brings veg to its limit (4): 6 focus lines of the art line color draw on around the rim and fade over 160 ms, then 2 cream steam wisps rise. Once per pick that reaches the limit; the protein limit does not trigger it.</td></tr><tr><th>Wobble</th><td>The bowl rotates -4, 4, -2, 0 degrees over 360 ms. In the app the veg portions also flash once; this demo shows the wobble and the toast</td></tr><tr><th>Toast</th><td>Slides up 200 ms, holds 2 s (5 s with Undo), slides down. One at a time. The timer pauses on hover and focus.</td></tr><tr><th>Reduced</th><td>No wobble. The toast fades in and out.</td></tr></table>
 </div>
 
 <div class="el" data-demo="sharecard">
@@ -555,46 +562,112 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
   function startSteam(){wisps.forEach(function(w){w.getAnimations().forEach(function(a){a.cancel()})});if(reduced()){wisps.forEach(function(w){w.style.opacity=0});return}
     wisps.forEach(function(w,i){w.style.opacity='';w.animate([{opacity:0,transform:'translateY(0)'},{opacity:.75,offset:.4},{opacity:0,transform:'translateY(-16px)'}],{duration:3000,delay:i*1000,iterations:Infinity,easing:'ease-in-out'})})}
 
-  /* Placing portions */
-  var base=document.getElementById('layer-base'),topLayer=document.getElementById('layer-top');
-  var FORM={'chicken-thigh':'chunk',tofu:'chunk',avocado:'slice','cabbage-red':'shred','beans-black':'round',broccoli:'floret'};
-  var PROTEIN={'chicken-thigh':1,tofu:1};
-  var SIZE=[0,96,90,82,76,70,66],RING=[0,36,42,46,50,52,54];
-  function spots(n){var out=[];for(var k=0;k<n;k++){var a=-60+k*360/n,r=RING[n];out.push({x:100+r*Math.cos(a*Math.PI/180),y:100+r*Math.sin(a*Math.PI/180),rot:a+90,size:SIZE[n]})}return out}
-  function tf(s){return 'translate('+s.x.toFixed(1)+'px,'+s.y.toFixed(1)+'px) rotate('+s.rot.toFixed(0)+'deg) scale('+(s.size/66).toFixed(3)+')'}
-  var onBowl=[],baseNode=null;
+  /* Placing portions: the anime set-down (brand-guidelines.md section 6) and ramen plating (section 7) */
+  var KIT='../../../src/art/kits/';
+  var base=document.getElementById('layer-base'),shadowLayer=document.getElementById('layer-shadow'),topLayer=document.getElementById('layer-top'),fxLayer=document.getElementById('layer-fx');
+  var FORM={'chicken-thigh':'chunk',tofu:'chunk',eggs:'slice',salmon:'slice',avocado:'slice','cabbage-red':'shred','beans-black':'round',broccoli:'floret'};
+  var PROTEIN={'chicken-thigh':1,tofu:1,eggs:1,salmon:1};
+  var SOFT={eggs:1,tofu:1,paneer:1};
+  var GLOSSY={eggs:1,salmon:1,tuna:1,'chicken-thigh':1,steak:1,avocado:1,'tomato-cherry':1};
+  var LINE='#7a4f1e',CREAM='#fffdf8';
+  var U=0.96;            // RING.unit on the 200-unit bowl
+  var D2=83,D3=125;      // one drawing on 2s and on 3s
+  var FLOOR=81.6,JIT=1.04,EXTRA=1.15;
+  var RING=[0,36,42,46,50,52,54],OLD=[0,96,90,82,76,70,66];
+  var IN='cubic-bezier(0.55,0.085,0.68,0.53)'; // power2.in
+  // The largest portion that keeps an Extra portion at maximum jitter inside the food edge.
+  function sizeFor(n){return Math.min(OLD[n],Math.floor(2*(FLOOR-RING[n])/(EXTRA*JIT)))}
+  function spots(n){var out=[];for(var k=0;k<n;k++){var a=-60+k*360/n,r=RING[n];out.push({x:100+r*Math.cos(a*Math.PI/180),y:100+r*Math.sin(a*Math.PI/180),a:a,rot:a+90,size:sizeFor(n)})}return out}
+  function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h}
+  var extra=false;
+  function k(it){return it.spot.size/66*(extra?EXTRA:1)}
+  function poseTf(it){return 'rotate('+it.spot.rot.toFixed(0)+'deg) scale('+k(it).toFixed(3)+')'}
+  function at(it){return 'translate('+it.spot.x.toFixed(1)+'px,'+it.spot.y.toFixed(1)+'px)'}
+  /* One stepped phase: the keyframes carry the eased curve, the steps decide when the picture changes. */
+  function stepped(node,frames,o){var n=Math.max(1,Math.round(o.duration/o.rate));
+    return node.animate(frames,{duration:o.duration,delay:o.delay||0,easing:'steps('+n+','+(o.jump||'jump-start')+')',fill:o.fill||'forwards',id:o.id||'move'})}
+  function smooth(node,frames,o){return node.animate(frames,{duration:o.duration,delay:o.delay||0,easing:o.easing||P2,fill:o.fill||'forwards',id:o.id||'move'})}
+  function curve(frames,e){return frames.map(function(f){var c={};for(var x in f)c[x]=f[x];if(c.easing===undefined)c.easing=e;return c})}
+  function gone(a,node){a.onfinish=function(){node.remove()}}
+  var onBowl=[],baseNode=null,tick=0;
   function order(){onBowl.sort(function(a,b){return(PROTEIN[b.id]?1:0)-(PROTEIN[a.id]?1:0)||a.t-b.t})}
-  function reflow(skip){var sp=spots(onBowl.length);onBowl.forEach(function(it,i){var to=tf(sp[i]);if(it===skip||reduced()||!it.at){it.outer.style.transform=to;it.at=to;return}
-    it.outer.animate([{transform:it.at},{transform:to}],{duration:300,easing:P2,fill:'forwards'});it.at=to;it.outer.style.transform=to})}
+  // Spots draw clockwise, so each portion sits over the one before it (shingled).
+  function restack(){onBowl.forEach(function(it){topLayer.appendChild(it.outer)})}
+  function reflow(skip){var sp=spots(onBowl.length);onBowl.forEach(function(it,i){var was=it.spot&&{t:at(it),p:poseTf(it)};it.spot=sp[i];var t=at(it),p=poseTf(it);
+    it.shadow.style.transform=t+' scale('+k(it).toFixed(3)+')';it.fx.style.transform=t;
+    if(it!==skip&&!reduced()&&was){it.outer.animate([{transform:was.t},{transform:t}],{duration:300,easing:P2,id:'reflow'});it.pose.animate([{transform:was.p},{transform:p}],{duration:300,easing:P2,id:'reflow'})}
+    it.outer.style.transform=t;it.pose.style.transform=p})}
+  function finishAll(){document.getAnimations().forEach(function(a){var t=a.effect&&a.effect.target;if(t&&t.closest&&t.closest('#bowl'))a.finish()});fxLayer.innerHTML=''}
   var emptyImg=document.getElementById('bowl-empty-img');
-  // The base is generated in its own bowl, so the empty bowl steps out as the base comes in.
-  function placeBase(){if(baseNode)baseNode.remove();emptyImg.style.opacity=0;baseNode=el('g',{style:'transform-box:fill-box;transform-origin:center'},base);el('image',{href:'art/base-rice.webp',x:2,y:2,width:196,height:196},baseNode);
+  function puff(){var g=el('g',{'data-for':'grain'},fxLayer);[-150,-90,-30].forEach(function(deg,i){var r=88,x=100+r*Math.cos(deg*Math.PI/180),y=100+r*Math.sin(deg*Math.PI/180);
+      var c=el('g',{transform:'translate('+x.toFixed(1)+' '+y.toFixed(1)+')'},g),p=el('g',{},c);
+      el('path',{d:'M0 0c-3-3 3-5 0-8',fill:'none',stroke:LINE,'stroke-width':3.4,'stroke-linecap':'round'},p);el('path',{d:'M0 0c-3-3 3-5 0-8',fill:'none',stroke:CREAM,'stroke-width':1.8,'stroke-linecap':'round'},p);
+      var an=stepped(p,[{opacity:.95,transform:'translateY(0)'},{opacity:0,transform:'translateY('+(-6*U)+'px)'}],{duration:300,rate:D3,delay:225+i*40,id:'fx',fill:'both'});if(i===2)gone(an,g)})}
+  function placeBase(){if(baseNode)baseNode.remove();emptyImg.style.opacity=0;baseNode=el('g',{'data-id':'grain',style:'transform-box:fill-box;transform-origin:center'},base);el('image',{href:KIT+'rice-jasmine/base@1x.webp',x:2,y:2,width:196,height:196},baseNode);
     if(reduced()){fadeIn(baseNode);return}
-    baseNode.animate([{opacity:0,transform:'scale(.9)'},{opacity:1,transform:'scale(1.01,.94)',offset:.6},{opacity:1,transform:'scale(1)'}],{duration:450,easing:P2,fill:'both'})}
-  function remove(id){onBowl=onBowl.filter(function(it){if(it.id===id){it.outer.remove();return false}return true})}
-  var tick=0;
-  function place(id){if(id==='grain'){placeBase();return}remove(id);if(onBowl.length>=6)return;
-    var outer=el('g',{},topLayer),inner=el('g',{style:'transform-box:fill-box;transform-origin:center'},outer);
-    el('image',{href:'art/'+id+'.webp',x:-33,y:-33,width:66,height:66,filter:'url(#portion-shadow)'},inner);
-    var it={id:id,t:tick++,outer:outer};onBowl.push(it);order();reflow(it);
-    if(reduced()){fadeIn(inner);return}
-    var f=FORM[id],d=onBowl.length>1?300:0,dur=380,ease=P2,frames;
-    if(f==='chunk')frames=[{opacity:0,transform:'translateY(-24px) scale(1.1)'},{opacity:1,transform:'translateY(0) scale(1,.96)',offset:.7},{opacity:1,transform:'none'}];
-    else if(f==='slice'){frames=[{opacity:0,transform:'translateY(-24px) rotate(-14deg) scale(.7,1)'},{opacity:1,transform:'none'}];dur=420}
-    else if(f==='shred'){frames=[{opacity:0,transform:'translateY(-24px) rotate(-6deg)'},{opacity:1,transform:'translateY(-6px) rotate(4deg)',offset:.6},{opacity:1,transform:'none'}];dur=520;ease='ease-out'}
-    else if(f==='round')frames=[{opacity:0,transform:'translateY(-30px) rotate(-90deg)'},{opacity:1,transform:'none'}],dur=450;
-    else{frames=[{opacity:0,transform:'scale(0)'},{opacity:1,transform:'scale(1)'}];ease=BACK}
-    inner.animate(frames,{duration:dur,delay:d,easing:ease,fill:'both'})}
-  function clearAll(){onBowl.forEach(function(it){it.outer.remove()});onBowl=[];if(baseNode){baseNode.remove();baseNode=null}emptyImg.style.opacity=1}
-  function playAll(){clearAll();var seq=['grain','chicken-thigh','tofu','broccoli','avocado','cabbage-red','beans-black'];var each=reduced()?0:700;seq.forEach(function(id,i){setTimeout(function(){place(id)},i*each)})}
-  document.getElementById('form-btns').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var f=b.dataset.form;if(f==='all')playAll();else if(f==='clear')clearAll();else place(f)});
+    // Scoop: settles from 0.94 through a 3% squash, on 3s. Contact is the squash drawing.
+    stepped(baseNode,curve([{opacity:0,transform:'scale(.94)'},{opacity:1,transform:'scale(1.03,.97)',offset:.5},{opacity:1,transform:'scale(1)'}],P2),{duration:450,rate:D3,fill:'both'});
+    puff()}
+  function remove(id){onBowl=onBowl.filter(function(it){if(it.id===id){it.outer.remove();it.shadow.remove();it.fx.remove();return false}return true})}
+  function contactTicks(it,delay){var g=el('g',{'data-for':it.id},it.fx);
+    var r0=it.spot.size*(extra?EXTRA:1)/2*0.86;
+    [-24,-8,8,24].forEach(function(d){var a=(it.spot.a+d)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+      var ln=el('path',{d:'M'+(c*r0).toFixed(1)+' '+(s*r0).toFixed(1)+'L'+(c*(r0+5)).toFixed(1)+' '+(s*(r0+5)).toFixed(1),stroke:LINE,'stroke-width':1.2,'stroke-linecap':'round','stroke-dasharray':6,'stroke-dashoffset':6},g);
+      ln.animate([{strokeDashoffset:6},{strokeDashoffset:0}],{duration:80,delay:delay,fill:'forwards',id:'fx'});
+      gone(ln.animate([{opacity:1},{opacity:0}],{duration:120,delay:delay+80,fill:'forwards',id:'fx'}),ln)})}
+  function star(parent,x,y,r){var g=el('g',{transform:'translate('+x.toFixed(1)+' '+y.toFixed(1)+')'},parent),s=el('g',{style:'transform:scale(0)'},g);
+    el('path',{d:'M0 '+(-r)+'Q'+(r*.14)+' '+(-r*.14)+' '+r+' 0Q'+(r*.14)+' '+(r*.14)+' 0 '+r+'Q'+(-r*.14)+' '+(r*.14)+' '+(-r)+' 0Q'+(-r*.14)+' '+(-r*.14)+' 0 '+(-r)+'Z',fill:'#fff',stroke:LINE,'stroke-width':.8,'stroke-linejoin':'round'},s);return s}
+  function glint(it,delay){var o=-it.spot.size*(extra?EXTRA:1)*0.2,s=star(it.fx,o,o,4.5);s.parentNode.setAttribute('data-for',it.id);
+    gone(stepped(s,[{transform:'scale(0)'},{transform:'scale(1)',offset:.5},{transform:'scale(0)'}],{duration:200,rate:100,delay:delay,id:'tail'}),s.parentNode)}
+  function setDown(it){var f=FORM[it.id],m=it.mover,sw=it.sway,r=rng(hash(it.id)+onBowl.indexOf(it)),v=1+(r()*2-1)*.08,r0=(r()*2-1)*4,
+      d=onBowl.length>1?300:0,T=function(ms){return Math.round(ms*v)},contact,end,a=it.spot.a*Math.PI/180;
+    if(f==='chunk'){ // chopsticks place
+      stepped(m,curve([{opacity:0,transform:'translate(0,'+(-8*U)+'px) rotate('+r0+'deg) scale(1.12)'},{opacity:1,offset:.34},{opacity:1,transform:'none'}],IN),{duration:T(250),rate:D2,delay:d,fill:'both'});
+      contact=d+T(250);stepped(m,[{transform:'scale(1.04,.96)'},{transform:'scale(1.04,.96)'}],{duration:D2,rate:D2,delay:contact});
+      smooth(m,[{transform:'scale(1.04,.96)'},{transform:'none'}],{duration:T(160),delay:contact+D2,easing:BACK});end=contact+D2+T(160)}
+    else if(f==='slice'){ // fan lay: slides flat along the fan axis, overshoots 1 degree, no squash
+      var ax=Math.cos((it.spot.rot)*Math.PI/180)*-8*U,ay=Math.sin((it.spot.rot)*Math.PI/180)*-8*U;
+      stepped(m,curve([{opacity:0,transform:'translate('+ax.toFixed(1)+'px,'+ay.toFixed(1)+'px) rotate('+(-6+r0)+'deg)'},{opacity:1,offset:.34},{opacity:1,transform:'rotate(1deg)'}],P2),{duration:T(375),rate:D3,delay:d,fill:'both'});
+      contact=d+T(375);stepped(m,[{transform:'rotate(1deg)'},{transform:'none'}],{duration:2*D3,rate:D3,delay:contact});end=contact+2*D3}
+    else if(f==='shred'){ // nest drop: lowers on 2s, sways on 3s, 2% squash for one drawing
+      stepped(m,curve([{opacity:0,transform:'translate(0,'+(-8*U)+'px) scale(1.08)'},{opacity:1,offset:.2},{opacity:1,transform:'none'}],IN),{duration:T(420),rate:D2,delay:d,fill:'both'});
+      stepped(sw,[{transform:'rotate('+(-6+r0)+'deg)'},{transform:'rotate(4deg)',offset:.5},{transform:'none'}],{duration:T(420),rate:D3,delay:d,fill:'both'});
+      contact=d+T(420);stepped(m,[{transform:'scale(1.02,.98)'},{transform:'none'}],{duration:2*D2,rate:D2,delay:contact,jump:'jump-none'});end=contact+2*D2}
+    else if(f==='round'){ // pour and settle: from the rim side with a quarter turn, then a 2-drawing jitter
+      var rx=Math.cos(a)*20*U,ry=Math.sin(a)*20*U;
+      stepped(m,curve([{opacity:0,transform:'translate('+rx.toFixed(1)+'px,'+ry.toFixed(1)+'px) rotate('+(-90+r0)+'deg)'},{opacity:1,offset:.25},{opacity:1,transform:'none'}],P2),{duration:T(380),rate:D2,delay:d,fill:'both'});
+      contact=d+T(380);stepped(m,[{transform:'translateX('+U+'px)'},{transform:'translateX('+(-U)+'px)'},{transform:'none'}],{duration:3*D2,rate:D2,delay:contact,jump:'jump-none'});end=contact+3*D2}
+    else{ // floret: pop
+      stepped(m,curve([{opacity:0,transform:'scale(.01)'},{opacity:1,offset:.3},{opacity:1,transform:'scale(1.08)',offset:.7},{opacity:1,transform:'scale(1)'}],P2),{duration:T(380),rate:D2,delay:d,fill:'both'});
+      contact=d+Math.round(T(380)*.7);end=d+T(380)}
+    it.shadow.animate([{opacity:0},{opacity:1}],{duration:D2,delay:contact,fill:'both',easing:'steps(1,jump-start)',id:'shadow'});
+    contactTicks(it,contact);
+    // Tail: soft jiggle, then the still beat, then one glint on glossy food.
+    var still=end;
+    if(SOFT[it.id]){stepped(it.pose.parentNode,[{transform:'none'},{transform:'scale(1,1.03)',offset:.33},{transform:'scale(1,.99)',offset:.67},{transform:'none'}],{duration:3*D3,rate:D3,delay:end,id:'tail',jump:'jump-start'});still=end+2*D3}
+    if(GLOSSY[it.id])glint(it,still+150)}
+  function place(id){if(id==='grain'){finishAll();placeBase();return}finishAll();remove(id);if(onBowl.length>=6)return;
+    var outer=el('g',{'data-id':id},topLayer),mover=el('g',{style:'transform-box:view-box;transform-origin:0 0'},outer),sway=el('g',{},mover),squash=el('g',{},sway),pose=el('g',{},squash);
+    el('image',{href:KIT+id+'/portion@1x.webp',x:-33,y:-33,width:66,height:66},pose);
+    var shadow=el('g',{'data-for':id,style:'opacity:0'},shadowLayer);el('ellipse',{cx:3,cy:4,rx:22,ry:16,fill:'#5f5346',opacity:.2},shadow);
+    var fx=el('g',{'data-for':id},fxLayer);
+    var it={id:id,t:tick++,outer:outer,mover:mover,sway:sway,pose:pose,shadow:shadow,fx:fx};onBowl.push(it);order();restack();reflow(it);
+    if(reduced()){shadow.style.opacity=1;fadeIn(mover);return}
+    setDown(it)}
+  function clearAll(){finishAll();onBowl.forEach(function(it){it.outer.remove();it.shadow.remove();it.fx.remove()});onBowl=[];if(baseNode){baseNode.remove();baseNode=null}fxLayer.innerHTML='';emptyImg.style.opacity=1}
+  var seqTimers=[];
+  function playAll(){seqTimers.forEach(clearTimeout);clearAll();var seq=['grain','chicken-thigh','eggs','broccoli','avocado','cabbage-red','beans-black'];var each=reduced()?0:900;seq.forEach(function(id,i){seqTimers.push(setTimeout(function(){place(id)},i*each))})}
+  function setExtra(on){finishAll();extra=on;reflow(null)}
+  document.getElementById('form-btns').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var f=b.dataset.form;
+    if(f==='extra'){var on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);setExtra(on);return}
+    seqTimers.forEach(clearTimeout);if(f==='all')playAll();else if(f==='clear')clearAll();else place(f)});
+  window.__demo={place:place,clear:function(){seqTimers.forEach(clearTimeout);clearAll()},spots:spots,setExtra:setExtra};
 
   /* Portion */
   var pp=document.getElementById('portion-pile'),cur=1;
   document.getElementById('portion-btns').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;[].forEach.call(this.children,function(c){c.setAttribute('aria-pressed',c===b)});var to=+b.dataset.p;
-    var sh=to>1?'drop-shadow(2px 4px 4px rgb(42 33 24 / .35))':'none';
-    if(reduced()){pp.style.transform='scale('+to+')';pp.style.filter=sh;cur=to;return}
-    pp.animate([{transform:'scale('+cur+')'},{transform:'scale('+to+')'}],{duration:250,easing:P2,fill:'forwards'});pp.style.filter=sh;cur=to});
+    if(reduced()){pp.style.transform='scale('+to+')';cur=to;return}
+    pp.animate([{transform:'scale('+cur+')'},{transform:'scale('+to+')'}],{duration:250,easing:P2,fill:'forwards'});cur=to});
 
   /* Sauce */
   var dz=document.getElementById('drizzle'),dl=document.getElementById('dollop'),bt=document.getElementById('bottle');
@@ -624,15 +697,25 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
     st.animate([{opacity:0,transform:'rotate(-6deg) scale(1.6)',easing:BACK},{opacity:1,transform:'rotate(-6deg) scale(1)',offset:.12},{transform:'rotate(-6deg) translateX(2px)',offset:.15},{transform:'rotate(-6deg) translateX(-2px)',offset:.17},{transform:'rotate(-6deg)',opacity:1,offset:.85},{opacity:0,transform:'rotate(-6deg)'}],{duration:1900,easing:'linear'})}
 
   /* Reveal */
-  var rb=document.getElementById('rv-bowl'),rn=document.getElementById('rv-name'),rc=document.getElementById('rv-card'),full=rn.textContent,typer;
+  var rvfx=document.getElementById('rv-fx'),rb=document.getElementById('rv-bowl'),rn=document.getElementById('rv-name'),rc=document.getElementById('rv-card'),full=rn.textContent,typer;
   function playReveal(){clearInterval(typer);[rb,rn,rc].forEach(function(n){n.getAnimations().forEach(function(a){a.cancel()})});
-    if(reduced()){rn.textContent=full;[rb,rn,rc].forEach(function(n){fadeIn(n)});rb.style.transform='scale(1.08) rotate(4deg)';return}
-    rb.style.transform='';rb.animate([{transform:'scale(1) rotate(0)'},{transform:'scale(1.08) rotate(4deg)'}],{duration:400,easing:P2,fill:'forwards'});
+    rvfx.innerHTML='';rb.style.transform='';
+    if(reduced()){rn.textContent=full;[rb,rn,rc].forEach(function(n){fadeIn(n)});return}
+    rb.animate([{transform:'none'},{transform:'scale(1.04) rotate(3deg)',offset:.33},{transform:'scale(1.02) rotate(-3deg)',offset:.67},{transform:'none'}],{duration:300,delay:150,easing:'steps(4,jump-start)'});
+    for(var q=0;q<6;q++){var an=(q*60-60)*Math.PI/180,sp=star(rvfx,100+Math.cos(an)*104,100+Math.sin(an)*104,10);
+      sp.animate([{transform:'scale(0)'},{transform:'scale(1)',offset:.5},{transform:'scale(0)'}],{duration:200,delay:150+q*40,easing:'steps(2,jump-start)',fill:'forwards'})}
     rn.textContent='';rc.style.opacity=0;var i=0;
-    setTimeout(function(){typer=setInterval(function(){i++;rn.textContent=full.slice(0,i);if(i>=full.length){clearInterval(typer);rn.animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:300,easing:BACK});rc.style.opacity='';rc.animate([{transform:'translateY(40px)',opacity:0},{transform:'none',opacity:1}],{duration:350,easing:P2,fill:'both'})}},35)},300)}
+    setTimeout(function(){typer=setInterval(function(){i++;rn.textContent=full.slice(0,i);if(i>=full.length){clearInterval(typer);rn.animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:300,easing:BACK});rc.style.opacity='';rc.animate([{transform:'translateY(40px)',opacity:0},{transform:'none',opacity:1}],{duration:350,easing:P2,fill:'both'})}},35)},450)}
 
   /* Toast + wobble */
   var wb=document.getElementById('wob-bowl'),ts=document.getElementById('toast');
+  var ffx=document.getElementById('full-fx');
+  function playFull(){ffx.innerHTML='';if(reduced())return;
+    for(var i=0;i<6;i++){var a=(i*60-90)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+      var ln=el('path',{d:'M'+(100+c*86).toFixed(1)+' '+(100+s*86).toFixed(1)+'L'+(100+c*97).toFixed(1)+' '+(100+s*97).toFixed(1),stroke:'#7a4f1e','stroke-width':2,'stroke-dasharray':12,'stroke-dashoffset':12},ffx);
+      ln.animate([{strokeDashoffset:12,opacity:1},{strokeDashoffset:0,opacity:1,offset:.5},{strokeDashoffset:0,opacity:0}],{duration:160,easing:'steps(2,jump-start)',fill:'forwards'})}
+    [[86,62],[114,60]].forEach(function(p,i){var w=el('g',{opacity:0},ffx),dd='M'+p[0]+' '+p[1]+'c-6-9 6-13 0-24';el('path',{d:dd,stroke:'#7a4f1e','stroke-width':6.5},w);el('path',{d:dd,stroke:'#fffdf8','stroke-width':4.5},w);
+      w.animate([{opacity:0,transform:'translateY(0)'},{opacity:.75,offset:.35},{opacity:0,transform:'translateY(-14px)'}],{duration:900,delay:160+i*120,easing:'steps(7,jump-start)',fill:'forwards'})})}
   function playToast(){ts.getAnimations().forEach(function(a){a.cancel()});
     if(!reduced())wb.animate([{transform:'rotate(0)'},{transform:'rotate(-4deg)'},{transform:'rotate(4deg)'},{transform:'rotate(-2deg)'},{transform:'rotate(0)'}],{duration:360,easing:'ease-in-out'});
     var frames=reduced()?[{opacity:0},{opacity:1,offset:.07},{opacity:1,offset:.93},{opacity:0}]:[{opacity:0,transform:'translateY(30px)'},{opacity:1,transform:'none',offset:.08},{opacity:1,transform:'none',offset:.92},{opacity:0,transform:'translateY(30px)'}];
@@ -644,7 +727,7 @@ h3{font-weight:800;font-size:20px;margin:0 0 4px}
 
   document.addEventListener('click',function(e){var b=e.target.closest('[data-play],[data-reset]');if(!b)return;var demo=b.closest('[data-demo]').dataset.demo;
     if(b.hasAttribute('data-reset')){setMeter(0);return}
-    ({mark:startMark,swap:playSwap,meter:function(){setMeter(Math.min(g+40,80))},stamp:playStamp,reveal:playReveal,toast:playToast,sharecard:playShare,sauce:function(){({dollop:playDollop,second:playSecond,drizzle:playDrizzle})[b.dataset.play]()}})[demo]()});
+    ({mark:startMark,swap:playSwap,meter:function(){setMeter(Math.min(g+40,80))},stamp:playStamp,reveal:playReveal,toast:function(){(b.dataset.play==='full'?playFull:playToast)()},sharecard:playShare,sauce:function(){({dollop:playDollop,second:playSecond,drizzle:playDrizzle})[b.dataset.play]()}})[demo]()});
 
   function boot(){startMark();startSteam();playAll();playDrizzle()}
   rmBox.addEventListener('change',boot);
