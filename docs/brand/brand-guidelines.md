@@ -1,6 +1,6 @@
 # Slop Bowl Club: brand guidelines
 
-**Version:** 1.5, 2026-12-09 (review round 5 of 5). Owner intake answers from 2026-12-07; values measured or computed as stated. Companion files in this folder: `examples/index.html` (live include and leave-out mockups, and every creative element animated with its timing; open it in a browser), `site/brand.json` (tokens), `brand-hub.json` (logos, voice, imagery, rules), `brand-hub/index.html` (the built, interactive hub: open it in a browser), `assets/logos/*.svg`, `tools/logos.mjs` (rebuilds the logos).
+**Version:** 1.6, 2026-12-11 (art catalog and run results added to 1.5 of 2026-12-09). Owner intake answers from 2026-12-07; values measured or computed as stated. Companion files in this folder: `examples/index.html` (live include and leave-out mockups, and every creative element animated with its timing; open it in a browser), `site/brand.json` (tokens), `brand-hub.json` (logos, voice, imagery, rules), `brand-hub/index.html` (the built, interactive hub: open it in a browser), `assets/logos/*.svg`, `tools/logos.mjs` (rebuilds the logos).
 
 This guide drives two later tasks: restyling the site (font tokens, logo, components, share cards) and generating every ingredient image in two overnight local runs. It changes no code itself. Where it sets something the spec left to the builder (palette, type, easing and durations: spec, Left to the builder) it says so; where it changes something the spec decided, it is listed under Departures.
 
@@ -25,9 +25,11 @@ Intake answers (owner, 2026-12-07): art style hand-drawn Japanese animated-film 
 - **Part one, include and leave out:** eight pairs, each a mockup of what ships next to a mistake that is easy to make, with the reasons: landing hero, selected ingredient card, allergen tags, copy in the moment, story share card, decoration, Reveal screen, feed card.
 - **Part two, creative elements and how they move:** a live demo for every moving element, each with its trigger, motion, timing, easing and reduced-motion behavior: loading mark, press and select, step change, idle steam, picks by ingredient form (grain, chunk, slice, shred, round, floret), portion, sauce drizzle and dollop, protein meter pop, "Named it" stamp, Reveal, limit wobble and toast, share card.
 - **Show reduced motion** switches every demo to what reduced-motion users get.
+- **Example art:** the style-test images the demos use, with prompts.
+- **Art catalog:** every kit the site ships, grouped by step, loaded straight from `src/art/kits/` (Imagery, Art catalog).
 - **Element inventory:** what each element is made from (painted, vector, tokens) and whether it moves.
 
-Food in the examples is vector stand-ins: flat shapes with one white highlight. They show placement and motion only. The painted art replaces them after the style test.
+Food in the demos is the painted example art from the style test. Sauce liquid, steam and icons stay vector.
 
 ## 1. Color
 
@@ -333,11 +335,22 @@ The prompt asks for a light grey ground, but in this style the model paints a ne
 
 The 78 catalog entries in `tests/contract/registry.lock.json` are 39 ingredients and 39 sauce components. Each ingredient needs one image: a portion for a topping, or a base-in-bowl image for a base (39 prompts; the hero is composited). Each sauce component needs one ramekin (39). Shared assets are the empty bowl, linen, sauce cup and squeeze bottle (4). That is 82 prompts. At the measured 2 to 2.5 minutes each, one seed of everything runs in about 3 hours; generate one seed, review, and reroll only failures with the next seed (in the example set the empty bowl took a second seed, and the linen needed a stronger framing, a crop and color normalization).
 
-1. **Style test** (before anything else): the 11 prompts below. The owner approves the sheet. Lock quantization and the style block.
-2. **Run 1:** every portion, base, ramekin and shared asset, seed 1.
-3. **Review and cull:** check each against the Plating rules and the pass list, flag rerolls.
-4. **Run 2:** rerolls on seed 2, then 3.
-5. **Pipeline** (`scripts/art/`, per spec): cutout, normalize, trim, hero and chip compositing onto linen, WebP 2x and 1x, manifest. No atlas: there are no pieces.
+1. **Style test** (2026-12-07): the 11 prompts below. The owner approved the sheet; quantization and the style block are locked.
+2. **Run 1** (2026-12-09): every portion, base, ramekin and shared asset, seed 1. 73 passed review.
+3. **Review and cull:** each checked against the Plating rules and the pass list; failures flagged for reroll.
+4. **Run 2** (2026-12-10): 7 rerolls on seed 2. Salmon and steak passed. The linen (cookies in the corners), sauce cup, cumin and paprika failed; the linen keeps its style-test proof and the sauce cup is drawn in vector instead (`SauceStation/Cup.tsx`).
+5. **Run 3** (2026-12-11): cumin and paprika on seeds 3 and 4, plus eggs, red cabbage, carrot and romaine, whose run 1 cutouts kept a white paper disc or lost a piece (see Lessons).
+6. **Pipeline** (`npm run art:pipeline`): cutout, normalize, trim, hero and chip compositing onto linen, WebP 2x and 1x, manifest. No atlas: there are no pieces. PR 113 shipped 75 kits on 2026-12-11.
+
+### Lessons from the runs
+
+Add these to the pass list for any reroll or new item.
+
+- **Multi-piece portions keep every piece.** Four eggs, a row of shrimp and a fan of tuna are several separate shapes. The cutout keeps every shape at least 15% the size of the largest and drops only crumbs (`scripts/art/pipeline/cutout.mjs`, `mainParts`). Check the count on the sheet: a portion that lost a piece fails.
+- **No paper, plate or board under a portion.** Shredded and leafy items (red cabbage, carrot, romaine) sometimes come back on a white paper disc. The outline closes around it, so the cutout keeps it, and it shows as a white halo in the bowl. Check every portion composited on a dark color, not on cream, where white hides.
+- **No lettering on ramekins.** Spice ramekins can bake in a label ("CUMIN"). Reroll any image with letters, even faint ones.
+- **The rim stays clean.** A splatter over a ramekin rim fails; it reads as a mess, not as sauce.
+- **Seamless textures need checking at the tile edge.** The linen reroll put cookies in its corners. Tile it 2 by 2 before accepting it.
 
 ### Style-test prompts
 
@@ -362,6 +375,12 @@ Each line below is the full FRAMING; append the STYLE block verbatim. Subjects f
 `examples/index.html` (section "Example art") shows every image this guide uses as an example, generated with the template above and processed into WebP, with the model, quantization, steps, size, seed, seconds and full prompt for each; `examples/art/credits.json` holds the same record. The demos (cards, the plated sample bowl, the placing entrances, portion, sauce, step change) all use this art. It is a sample, not the catalog: the 11 style-test prompts plus the squeeze bottle and sauce cup, and the three composited card heroes.
 
 To rebuild it: `python3 -I tools/generate_examples.py ~/slop-bowl-art/brand-examples` (reads `tools/examples-art.json`, skips images that exist), then `python3 -I tools/process_examples.py ~/slop-bowl-art/brand-examples/raw` (cutout, trim, compose heroes, write the gallery; needs numpy, scipy and Pillow). Seed picks live in `tools/examples-picks.json`. Originals stay outside the repo.
+
+### Art catalog
+
+`examples/index.html` (section "Art catalog") shows every kit the site ships, grouped as the builder groups them: bases (base in the bowl and its card hero), proteins and veggies (portion and card hero on linen), sauce components (ramekin chip) and the shared bowl and linen. Each card shows the item id, seed, size, date and the framing half of its prompt. Images load from `src/art/kits/` and are never copied, so the catalog always matches the site. An item still on a placeholder says so.
+
+Rebuild it after any kit lands or changes: `node docs/brand/tools/catalog.mjs`. It reads the catalog order from `src/data` and each `kit.json`.
 
 ## 8. Iconography
 
