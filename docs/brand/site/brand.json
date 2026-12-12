@@ -11,7 +11,8 @@
     "yolk": "#e8a33d",
     "leaf": "#4f7d3a",
     "focus": "#1d5fd1",
-    "danger": "#b3261e"
+    "danger": "#b3261e",
+    "artLine": "#7a4f1e"
   },
   "fonts": {
     "display": {
