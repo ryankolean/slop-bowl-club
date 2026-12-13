@@ -127,7 +127,7 @@ function scaleOf(g: Element): number {
 
 /** How far the topping's contact shadow reaches, weighted by how dark it is. */
 function shadowOf(g: Element): number {
-  const e = g.querySelector('[data-part="lift"] > [data-part="shadow"]');
+  const e = g.querySelector('[data-part="portion"] > [data-part="shadow"]');
   return Number(e?.getAttribute("rx")) * Number(e?.getAttribute("opacity"));
 }
 

@@ -197,7 +197,7 @@ function toppingSvg(item: Item & { kind: "spot" }, href: (src: string) => string
   return el(
     "g",
     { "data-part": "spot", transform: spotTransform(item.spot) },
-    el("g", { "data-part": "lift" }, contact + el("g", { "data-part": "portion" }, pose)),
+    el("g", { "data-part": "lift" }, el("g", { "data-part": "portion" }, contact + pose)),
   );
 }
 
@@ -238,7 +238,7 @@ function surfaceSvg(href: (src: string) => string): string {
   return el(
     "g",
     { "data-layer": "surface" },
-    mask +
+    el("defs", {}, mask) +
       el("image", {
         href: href(getArt("linen").hero.src),
         x: 0,

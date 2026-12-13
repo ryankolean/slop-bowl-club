@@ -86,8 +86,9 @@ function watchArt(src: string) {
 type Drawn = ReturnType<typeof Surface>;
 
 /**
- * One topping (brand guide section 7, Plating): `spot` (a reflow moves it) > `lift` (the contact
- * shadow first, in bowl space so the light stays upper left) > `portion` (the entrance moves it, unturned,
+ * One topping (brand guide section 7, Plating): `spot` (a reflow moves it) > `lift` > `portion`
+ * (the contact shadow first, unturned so the light stays upper left; it enters and leaves with
+ * the portion) (the entrance moves it, unturned,
  * so "lowered from above" is screen up) > `pose` (the turn and the Portion scale; a reflow or a
  * portion change tweens it) > the fallback, the image and the outline. `children` go in the spot,
  * above the shadow: the filter badge.
@@ -106,16 +107,16 @@ export function Topping(p: {
   return (
     <g data-part="spot" transform={spotTransform(p.spot)}>
       <g data-part="lift">
-        <ellipse
-          cx={f(sh.cx)}
-          cy={f(sh.cy)}
-          rx={f(sh.rx)}
-          ry={f(sh.ry)}
-          fill={CONTACT_SHADOW_FILL}
-          opacity={sh.opacity}
-          data-part="shadow"
-        />
         <g data-part="portion">
+          <ellipse
+            cx={f(sh.cx)}
+            cy={f(sh.cy)}
+            rx={f(sh.rx)}
+            ry={f(sh.ry)}
+            fill={CONTACT_SHADOW_FILL}
+            opacity={sh.opacity}
+            data-part="shadow"
+          />
           <g data-part="pose" transform={poseTransform(p.spot.rot, pileScale(p.portion))}>
             {img.round !== null && (
               <clipPath id={p.clipId} clipPathUnits="userSpaceOnUse">
@@ -206,13 +207,22 @@ export function Base(p: { clipId: string; half: FloorHalf; art: ManifestEntry })
 export function Surface({ art, maskId }: { art: ManifestEntry; maskId: string }) {
   return (
     <g data-layer="surface">
-      <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={BOWL.size} height={BOWL.size}>
-        <radialGradient id={`${maskId}-fade`}>
-          <stop offset={LINEN_FADE.opaque} stopColor="white" />
-          <stop offset="1" stopColor="black" />
-        </radialGradient>
-        <rect width={BOWL.size} height={BOWL.size} fill={`url(#${maskId}-fade)`} />
-      </mask>
+      <defs>
+        <mask
+          id={maskId}
+          maskUnits="userSpaceOnUse"
+          x="0"
+          y="0"
+          width={BOWL.size}
+          height={BOWL.size}
+        >
+          <radialGradient id={`${maskId}-fade`}>
+            <stop offset={LINEN_FADE.opaque} stopColor="white" />
+            <stop offset="1" stopColor="black" />
+          </radialGradient>
+          <rect width={BOWL.size} height={BOWL.size} fill={`url(#${maskId}-fade)`} />
+        </mask>
+      </defs>
       <image
         mask={`url(#${maskId})`}
         href={art.hero.src}
