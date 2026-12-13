@@ -142,6 +142,17 @@ describe("renderBowlSvg", () => {
     expect(layers(render(EMPTY))).toEqual(["surface", "bowl", "steam"]);
   });
 
+  it("fades the linen into the page with a static radial mask (T59)", () => {
+    const svg = render(EMPTY);
+    const surface = /<g data-layer="surface">.*?<\/g>/.exec(svg)?.[0] ?? "";
+    const id = /<image[^>]* mask="url\(#([^)]+)\)"/.exec(surface)?.[1];
+    expect(id).toBeTruthy();
+    expect(surface).toContain(`<mask id="${id ?? ""}"`);
+    expect(surface).toMatch(
+      /<radialGradient[^>]*>.*offset="0.55"[^>]*stop-color="white".*offset="1"[^>]*stop-color="black"/,
+    );
+  });
+
   it("escapes attribute values", () => {
     const svg = renderBowlSvg(EMPTY, derive(EMPTY), {
       size: 1000,

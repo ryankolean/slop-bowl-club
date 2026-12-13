@@ -33,8 +33,8 @@
 
 **Files:** Modify `src/art/types.ts` (RING.size), `docs/factory/contracts.md` (C6 ring line), `tests/contract/art.test.ts`.
 
-- [ ] Update the C6 constant test to `[76, 66, 59, 52, 49, 46]`; add `"every portion stays inside the floor at Extra with maximum jitter"`: for n 1..6, `(RING.radius[n-1] + RING.size[n-1] * 1.15 * 1.04 / 2) * RING.unit <= BOWL.floor + 8`; add `"neighbors shingle by at most 10%"`: for n 2..6, `w - chord <= 0.1 * w` where `w = size * 1.15 * 1.04`, `chord = 2 * radius * sin(PI / n)`. Run, expect FAIL.
-- [ ] Change `RING.size`, the C6 contract line and the comment. Run, expect PASS.
+- [x] Update the C6 constant test to `[76, 66, 59, 52, 49, 46]`; add `"every portion stays inside the floor at Extra with maximum jitter"`: for n 1..6, `(RING.radius[n-1] + RING.size[n-1] * 1.15 * 1.04 / 2) * RING.unit <= BOWL.floor + 8`; add `"neighbors shingle by at most 10%"`: for n 2..6, `w - chord <= 0.1 * w` where `w = size * 1.15 * 1.04`, `chord = 2 * radius * sin(PI / n)`. Run, expect FAIL.
+- [x] Change `RING.size`, the C6 contract line and the comment. Run, expect PASS.
 
 ### Task 2: Contact shadow replaces the drop shadow
 
@@ -42,25 +42,25 @@
 
 **Interfaces:** Produces `contactShadow(size: number, portion: Portion): { cx, cy, rx, ry, opacity }` and `CONTACT_SHADOW_FILL` in `geometry.ts`. Removes `PORTION_SHADOW`, `shadowId`, `PortionShadows`. The `lift` group stays (motion targets it), with no filter; the ellipse is its first child, `data-part="contact"`, before `portion`, so it does not turn with the pose and does not fall with the entrance.
 
-- [ ] Tests: `contactShadow` scales with size and Portion (Light < Regular < Extra in rx and opacity; regular rx = size/3); the bowl test's `shadowOf` reads the contact ellipse instead of `feDropShadow`; export-dom part list becomes `["spot", "lift", "contact", "portion", "pose", "portion-image"]` order as drawn and the export copy matches live; no `feDropShadow` anywhere in the live or export bowl. Run, expect FAIL.
-- [ ] Implement. Opacities: light 0.15, regular 0.2, extra 0.26. `draw.ts` walks `ellipse` (fill path) and drops the shadow-filter code. Run, expect PASS.
+- [x] Tests: `contactShadow` scales with size and Portion (Light < Regular < Extra in rx and opacity; regular rx = size/3); the bowl test's `shadowOf` reads the contact ellipse instead of `feDropShadow`; export-dom part list becomes `["spot", "lift", "contact", "portion", "pose", "portion-image"]` order as drawn and the export copy matches live; no `feDropShadow` anywhere in the live or export bowl. Run, expect FAIL.
+- [x] Implement. Opacities: light 0.15, regular 0.2, extra 0.26. `draw.ts` walks `ellipse` (fill path) and drops the shadow-filter code. Run, expect PASS.
 
 ### Task 3: Linen fades into the page
 
 **Files:** Modify `src/art/geometry.ts` (`LINEN_FADE = { opaque: 0.55 }`), `src/art/layers.tsx` (`Surface` takes `maskId`), `src/art/export/svg.ts`, `src/share/video/draw.ts`, `src/components/Bowl/Bowl.tsx`; tests in `tests/unit/bowl.test.tsx` and `tests/unit/export-dom.test.tsx`.
 
-- [ ] Tests: the surface image carries `mask="url(#<prefix>-linen)"`; the mask holds a radial gradient with stops at 0.55 (white) and 1 (black); two bowls on one page have different mask ids; the export SVG has the same mask. Run, expect FAIL.
-- [ ] Implement. `draw.ts` draws a masked image through a cached offscreen canvas with the same radial gradient (`destination-in`). Run, expect PASS.
+- [x] Tests: the surface image carries `mask="url(#<prefix>-linen)"`; the mask holds a radial gradient with stops at 0.55 (white) and 1 (black); two bowls on one page have different mask ids; the export SVG has the same mask. Run, expect FAIL.
+- [x] Implement. `draw.ts` draws a masked image through a cached offscreen canvas with the same radial gradient (`destination-in`). Run, expect PASS.
 
 ### Task 4: The label wraps
 
 **Files:** Modify `src/components/Shell/BuilderLayout.module.css` (`.summaryText`: no `nowrap`, no ellipsis, `overflow-wrap: anywhere`).
 
-- [ ] Check in the preview at 375 with a six-topping bowl scrolled: the summary wraps and `scrollWidth === clientWidth`.
+- [x] Check in the preview at 375 with a six-topping bowl scrolled: the summary wraps and `scrollWidth === clientWidth`.
 
 ### Task 5: Verify and baselines
 
 - [ ] `npm run verify`; `npx playwright test --project e2e` where it touches the bowl.
-- [ ] Preview `/dev/fixture/*` bowls at 375, 768, 1280 with kits; screenshots to the owner.
+- [x] Preview `/dev/fixture/*` bowls at 375, 768, 1280 with kits; screenshots to the owner.
 - [ ] Push, run `npm run test:visual:update`, commit the new bowl baselines and list each changed one in the PR body with the reason (smaller portions, contact shadow, linen fade).
 - [ ] PR with the `contract-change` label; merge when green; Jira SUMMIT-553 Done.

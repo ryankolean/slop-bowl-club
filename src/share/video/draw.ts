@@ -94,25 +94,12 @@ function fitImage(
   };
 }
 
-/** A portion's shared soft shadow (C6 `lift`), read from its filter's feDropShadow. */
-type Shadow = { dx: number; dy: number; blur: number; color: string; opacity: number };
-
-/** `#rrggbb` with an alpha, as a canvas color. */
-function withAlpha(hex: string, a: number): string {
-  const m = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (!m?.[1]) return `rgba(0,0,0,${String(a)})`;
-  const v = parseInt(m[1], 16);
-  return `rgba(${String((v >> 16) & 255)},${String((v >> 8) & 255)},${String(v & 255)},${String(a)})`;
-}
-
 export class FrameDrawer {
   private vectorKey = "";
-  // The shadow of the `lift` group being walked; walking is synchronous, so a field is enough.
-  private shadow: Shadow | null = null;
-  // Viewbox units to canvas pixels for the frame being drawn.
-  private unit = new DOMMatrix();
   private vectorImage: HTMLImageElement | null = null;
   private readonly serializer = new XMLSerializer();
+  // Faded copies of masked images (the linen), keyed by href and pixel width: built once per export.
+  private readonly faded = new Map<string, HTMLCanvasElement>();
 
   constructor(
     private readonly root: SVGSVGElement,
@@ -122,7 +109,6 @@ export class FrameDrawer {
   /** Draw the copy as it stands now into `box` on `ctx`. */
   async draw(ctx: CanvasRenderingContext2D, box: Box): Promise<void> {
     const base = new DOMMatrix().translate(box.x, box.y).scale(box.w / VIEW, box.h / VIEW);
-    this.unit = base;
     ctx.save();
     ctx.beginPath();
     ctx.rect(box.x, box.y, box.w, box.h);
@@ -150,40 +136,72 @@ export class FrameDrawer {
     visit: (el: Element, m: DOMMatrix, alpha: number) => void,
   ): void {
     const tag = el.localName;
-    if (tag !== "g" && tag !== "image" && tag !== "path" && tag !== "circle") return;
+    if (tag !== "g" && tag !== "image" && tag !== "path" && tag !== "circle" && tag !== "ellipse")
+      return;
     if (el.getAttribute("data-part") === "hit") return;
     const alpha = parentAlpha * opacityOf(el);
     if (alpha <= 0) return;
     const m = parent.multiply(matrixOf(el));
     switch (tag) {
-      case "g": {
-        const outer = this.shadow;
-        this.shadow = this.shadowFor(el) ?? outer;
+      case "g":
         for (const child of el.children) visit(child, m, alpha);
-        this.shadow = outer;
         return;
-      }
       case "image":
         this.image(ctx, el, base.multiply(m), alpha);
         return;
       case "path":
       case "circle":
+      case "ellipse":
         this.fill(ctx, el, base.multiply(m), alpha);
         return;
     }
   }
 
-  private shadowFor(el: Element): Shadow | null {
-    const id = /url\(#([^)]+)\)/.exec(el.getAttribute("filter") ?? "")?.[1];
-    const drop = id ? this.root.querySelector(`[id="${id}"] feDropShadow`) : null;
-    if (!drop) return null;
-    return {
-      dx: num(drop, "dx"),
-      dy: num(drop, "dy"),
-      blur: num(drop, "stdDeviation"),
-      color: drop.getAttribute("flood-color") ?? "#000",
-      opacity: num(drop, "flood-opacity", 1),
-    };
+  /** The opaque share of a radial fade mask (the linen, C6 `LINEN_FADE`), or null for none. */
+  private fadeFor(el: Element): number | null {
+    const id = /url\(#([^)]+)\)/.exec(el.getAttribute("mask") ?? "")?.[1];
+    const stop = id ? this.root.querySelector(`[id="${id}"] radialGradient stop`) : null;
+    return stop ? num(stop, "offset") : null;
+  }
+
+  /** The image drawn into its box, then faded to clear at the box's edge, at `px` pixels wide. */
+  private fadedImage(
+    el: Element,
+    img: HTMLImageElement,
+    fit: ReturnType<typeof fitImage>,
+    box: Box,
+    opaque: number,
+    px: number,
+  ): HTMLCanvasElement {
+    const key = `${el.getAttribute("href") ?? ""}@${String(px)}`;
+    const hit = this.faded.get(key);
+    if (hit) return hit;
+    const c = document.createElement("canvas");
+    const k = px / box.w;
+    c.width = px;
+    c.height = Math.max(1, Math.round(box.h * k));
+    const g = c.getContext("2d");
+    if (g) {
+      g.setTransform(k, 0, 0, k, -box.x * k, -box.y * k);
+      g.drawImage(img, fit.sx, fit.sy, fit.sw, fit.sh, fit.dx, fit.dy, fit.dw, fit.dh);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      const r = Math.min(c.width, c.height) / 2;
+      const fade = g.createRadialGradient(
+        c.width / 2,
+        c.height / 2,
+        0,
+        c.width / 2,
+        c.height / 2,
+        r,
+      );
+      fade.addColorStop(opaque, "rgba(0,0,0,1)");
+      fade.addColorStop(1, "rgba(0,0,0,0)");
+      g.globalCompositeOperation = "destination-in";
+      g.fillStyle = fade;
+      g.fillRect(0, 0, c.width, c.height);
+    }
+    this.faded.set(key, c);
+    return c;
   }
 
   /**
@@ -205,6 +223,19 @@ export class FrameDrawer {
   }
 
   private shapePath(shape: Element): Path2D {
+    if (shape.localName === "ellipse") {
+      const p = new Path2D();
+      p.ellipse(
+        num(shape, "cx"),
+        num(shape, "cy"),
+        num(shape, "rx"),
+        num(shape, "ry"),
+        0,
+        0,
+        2 * Math.PI,
+      );
+      return p;
+    }
     if (shape.localName === "circle") {
       const p = new Path2D();
       p.arc(num(shape, "cx"), num(shape, "cy"), num(shape, "r"), 0, 2 * Math.PI);
@@ -224,18 +255,16 @@ export class FrameDrawer {
     );
     ctx.save();
     ctx.setTransform(m);
+    ctx.globalAlpha = alpha;
+    const fade = this.fadeFor(el);
+    if (fade !== null) {
+      const px = Math.max(1, Math.round(box.w * Math.hypot(m.a, m.b)));
+      ctx.drawImage(this.fadedImage(el, img, fit, box, fade, px), box.x, box.y, box.w, box.h);
+      ctx.restore();
+      return;
+    }
     const clip = this.clipFor(el);
     if (clip) ctx.clip(clip.path, clip.rule);
-    ctx.globalAlpha = alpha;
-    const sh = this.shadow;
-    if (sh) {
-      // Canvas shadows ignore the transform: scale the viewBox units to device pixels by hand.
-      const k = Math.hypot(this.unit.a, this.unit.b);
-      ctx.shadowOffsetX = sh.dx * k;
-      ctx.shadowOffsetY = sh.dy * k;
-      ctx.shadowBlur = sh.blur * 2 * k;
-      ctx.shadowColor = withAlpha(sh.color, sh.opacity);
-    }
     ctx.drawImage(img, fit.sx, fit.sy, fit.sw, fit.sh, fit.dx, fit.dy, fit.dw, fit.dh);
     ctx.restore();
   }

@@ -3,6 +3,8 @@
 // (T37) and the export can use it without React.
 import type { Portion } from "../contracts/domain.ts";
 import { mulberry32, seedFrom } from "../lib/rng.ts";
+import { COLOR } from "../styles/tokens.ts";
+import { pileScale } from "./placement.ts";
 import { BOWL, RING, type FloorHalf, type ManifestEntry, type Spot } from "./types.ts";
 
 export type Point = { x: number; y: number };
@@ -84,21 +86,27 @@ export function scaleAround(c: Point, s: number): string {
   return `matrix(${fmt(s)} 0 0 ${fmt(s)} ${fmt(c.x * (1 - s))} ${fmt(c.y * (1 - s))})`;
 }
 
-/**
- * The shared soft portion shadow, light from the upper left (brand guide section 3). A Light
- * portion sits low with a faint shadow; Extra sits fuller with a deeper one (spec: Light / Regular /
- * Extra must be readable from the bowl alone).
- */
-export const PORTION_SHADOW: Readonly<
-  Record<Portion, { dx: number; dy: number; blur: number; opacity: number }>
-> = {
-  light: { dx: 5, dy: 8, blur: 6, opacity: 0.22 },
-  regular: { dx: 6, dy: 10, blur: 8, opacity: 0.28 },
-  extra: { dx: 9, dy: 15, blur: 10, opacity: 0.38 },
+const CONTACT_OPACITY: Readonly<Record<Portion, number>> = {
+  light: 0.15,
+  regular: 0.2,
+  extra: 0.26,
 };
 
-export function shadowId(prefix: string, portion: Portion): string {
-  return `${prefix}-shadow-${portion}`;
+/** The contact shadow's paint: the warm ink, so it reads as shade on rice, not a grey smudge. */
+export const CONTACT_SHADOW_FILL = COLOR.ink2;
+
+/**
+ * A portion's tight contact shadow (brand guide section 7, Plating: tucked into the rice), in the
+ * spot's unturned frame so the light stays upper left whatever the portion's turn. It grows with the
+ * Portion scale and darkens from Light to Extra, so the portion reads from the bowl alone. No blur:
+ * a filter would cost a repaint on every moving frame.
+ */
+export function contactShadow(
+  size: number,
+  portion: Portion,
+): { cx: number; cy: number; rx: number; ry: number; opacity: number } {
+  const s = size * pileScale(portion);
+  return { cx: s / 24, cy: s / 16, rx: s / 3, ry: s / 4, opacity: CONTACT_OPACITY[portion] };
 }
 
 /** A placeholder hero is a full square photo, so it is cropped round at this share of the spot. */
@@ -288,6 +296,12 @@ export function sauceEdge(hex: string, k = 0.72): string {
   const ch = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map((c) => Math.round(c * k));
   return `#${ch.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
+
+/**
+ * The linen fades into the page (brand guide section 7, Plating): a static radial mask, opaque to
+ * `opaque` of the half-width, clear at the edge, so no hard square edge shows on the cream page.
+ */
+export const LINEN_FADE = { opaque: 0.55 } as const;
 
 /** Three faint steam wisps over the bowl: path and stroke width. */
 export const STEAM_WISPS: readonly { d: string; width: number }[] = [

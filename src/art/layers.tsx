@@ -5,9 +5,11 @@
 import type { Portion } from "../contracts/domain.ts";
 import { COLOR } from "../styles/tokens.ts";
 import {
-  PORTION_SHADOW,
+  CONTACT_SHADOW_FILL,
+  LINEN_FADE,
   STEAM_WISPS,
   baseImage,
+  contactShadow,
   fmt as f,
   floorPath,
   halfMaskPath,
@@ -15,7 +17,6 @@ import {
   portionRadius,
   poseTransform,
   seamGradient,
-  shadowId,
   spotTransform,
 } from "./geometry.ts";
 import { pileScale } from "./placement.ts";
@@ -24,7 +25,6 @@ import { BOWL, type FloorHalf, type ManifestEntry, type Spot } from "./types.ts"
 // The pure helpers live in geometry.ts so the export render (T35) can use them without JSX; they
 // stay exported from here for the live bowl and its tests.
 export {
-  PORTION_SHADOW,
   badgePoint,
   floorCentroid,
   floorPath,
@@ -32,37 +32,9 @@ export {
   portionRadius,
   poseTransform,
   scaleAround,
-  shadowId,
   spotTransform,
   type Point,
 } from "./geometry.ts";
-
-const PORTIONS: readonly Portion[] = ["light", "regular", "extra"];
-
-/** The three shared portion shadows, one per Portion. Goes inside `<defs>`. */
-export function PortionShadows({ prefix }: { prefix: string }) {
-  return PORTIONS.map((portion) => {
-    const s = PORTION_SHADOW[portion];
-    return (
-      <filter
-        key={portion}
-        id={shadowId(prefix, portion)}
-        x="-30%"
-        y="-30%"
-        width="160%"
-        height="160%"
-      >
-        <feDropShadow
-          dx={s.dx}
-          dy={s.dy}
-          stdDeviation={s.blur}
-          floodColor={COLOR.ink}
-          floodOpacity={s.opacity}
-        />
-      </filter>
-    );
-  });
-}
 
 /** How long an image may take before its dominant color stands in (Review Focus 5). */
 export const PILE_FALLBACK_MS = 300;
@@ -114,14 +86,13 @@ function watchArt(src: string) {
 type Drawn = ReturnType<typeof Surface>;
 
 /**
- * One topping (brand guide section 7, Plating): `spot` (a reflow moves it) > `lift` (the shared
- * shadow, in bowl space so the light stays upper left) > `portion` (the entrance moves it, unturned,
+ * One topping (brand guide section 7, Plating): `spot` (a reflow moves it) > `lift` (the contact
+ * shadow first, in bowl space so the light stays upper left) > `portion` (the entrance moves it, unturned,
  * so "lowered from above" is screen up) > `pose` (the turn and the Portion scale; a reflow or a
  * portion change tweens it) > the fallback, the image and the outline. `children` go in the spot,
  * above the shadow: the filter badge.
  */
 export function Topping(p: {
-  prefix: string;
   clipId: string;
   spot: Spot;
   portion: Portion;
@@ -131,9 +102,19 @@ export function Topping(p: {
 }) {
   const img = portionImage(p.art, p.spot.size);
   const r = portionRadius(p.spot.size);
+  const sh = contactShadow(p.spot.size, p.portion);
   return (
     <g data-part="spot" transform={spotTransform(p.spot)}>
-      <g data-part="lift" filter={`url(#${shadowId(p.prefix, p.portion)})`}>
+      <g data-part="lift">
+        <ellipse
+          cx={f(sh.cx)}
+          cy={f(sh.cy)}
+          rx={f(sh.rx)}
+          ry={f(sh.ry)}
+          fill={CONTACT_SHADOW_FILL}
+          opacity={sh.opacity}
+          data-part="shadow"
+        />
         <g data-part="portion">
           <g data-part="pose" transform={poseTransform(p.spot.rot, pileScale(p.portion))}>
             {img.round !== null && (
@@ -221,11 +202,19 @@ export function Base(p: { clipId: string; half: FloorHalf; art: ManifestEntry })
   );
 }
 
-/** Layer 1: the linen the bowl sits on. */
-export function Surface({ art }: { art: ManifestEntry }) {
+/** Layer 1: the linen the bowl sits on, faded at its edges into the page. */
+export function Surface({ art, maskId }: { art: ManifestEntry; maskId: string }) {
   return (
     <g data-layer="surface">
+      <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={BOWL.size} height={BOWL.size}>
+        <radialGradient id={`${maskId}-fade`}>
+          <stop offset={LINEN_FADE.opaque} stopColor="white" />
+          <stop offset="1" stopColor="black" />
+        </radialGradient>
+        <rect width={BOWL.size} height={BOWL.size} fill={`url(#${maskId}-fade)`} />
+      </mask>
       <image
+        mask={`url(#${maskId})`}
         href={art.hero.src}
         x="0"
         y="0"

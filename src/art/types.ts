@@ -18,11 +18,12 @@ export const BOWL = {
 
 // The brand guide's ring (section 7, Plating), on its 200-unit bowl, whose bowl art spans 196
 // units: `unit` maps one of those onto this viewBox. `size` is a portion's long edge and `radius`
-// the ring radius, both by topping count 1 to 6. The first spot is 60 degrees above three
+// the ring radius, both by topping count 1 to 6. Each size is the largest that keeps an Extra
+// portion at maximum jitter inside the floor (T59). The first spot is 60 degrees above three
 // o'clock, which is 30 degrees clockwise from 12.
 export const RING = {
   unit: BOWL.rim / 98,
-  size: [96, 90, 82, 76, 70, 66],
+  size: [76, 66, 59, 52, 49, 46],
   radius: [36, 42, 46, 50, 52, 54],
   firstDeg: 30,
 } as const;

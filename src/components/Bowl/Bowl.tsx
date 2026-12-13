@@ -16,7 +16,6 @@ import {
 import {
   Base,
   BowlPhoto,
-  PortionShadows,
   Steam,
   Surface,
   Topping,
@@ -202,7 +201,6 @@ export function Bowl(p: BowlComponentProps) {
     return (
       <g key={key} data-layer={`wedge-${String(i.index)}`} {...common}>
         <Topping
-          prefix={uid}
           clipId={clipId(i, gone)}
           spot={i.spot}
           portion={i.portion}
@@ -259,9 +257,8 @@ export function Bowl(p: BowlComponentProps) {
       >
         <defs>
           <DollopGloss id={glossId} />
-          <PortionShadows prefix={uid} />
         </defs>
-        <Surface art={getArt("linen")} />
+        <Surface art={getArt("linen")} maskId={`${uid}-linen`} />
         <g data-part="stage">
           <BowlPhoto art={getArt("bowl")} clipId={`${uid}-rim`} />
           {floors.map((i) => renderItem(i, false))}

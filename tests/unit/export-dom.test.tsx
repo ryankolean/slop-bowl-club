@@ -98,6 +98,7 @@ const PARTS = [
   "base-image",
   "spot",
   "lift",
+  "shadow",
   "pose",
   "portion-image",
   "edge",
@@ -206,7 +207,13 @@ describe("export copy", () => {
         expect(l.parts.map((p) => p.part)).toEqual(["base", "base-image"]);
       }
       for (const l of live.filter((x) => x.layer.startsWith("wedge-"))) {
-        expect(l.parts.map((p) => p.part)).toEqual(["spot", "lift", "pose", "portion-image"]);
+        expect(l.parts.map((p) => p.part)).toEqual([
+          "spot",
+          "lift",
+          "shadow",
+          "pose",
+          "portion-image",
+        ]);
       }
       for (const l of live.filter((x) => x.layer.startsWith("sauce-"))) {
         expect(l.parts.map((p) => p.part)).toEqual(["edge", "color", "highlight"]);

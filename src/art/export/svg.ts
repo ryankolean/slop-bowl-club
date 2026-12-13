@@ -11,9 +11,11 @@ import {
   BOTTLE_TIP,
   DOLLOP_R,
   DRIZZLE_PAINT,
-  PORTION_SHADOW,
+  CONTACT_SHADOW_FILL,
+  LINEN_FADE,
   STEAM_WISPS,
   baseImage,
+  contactShadow,
   dollopCenter,
   dollopPath,
   drizzleBead,
@@ -27,7 +29,6 @@ import {
   poseTransform,
   sauceEdge,
   seamGradient,
-  shadowId,
   spotTransform,
 } from "../geometry.ts";
 import { floorLayout, getArt, pileScale, placePortion, spotLayout } from "../placement.ts";
@@ -44,7 +45,6 @@ export type BowlSvgOpts = {
 
 /** Ids inside the export SVG. One export copy exists at a time, so a fixed prefix is enough. */
 const ID = "sbx";
-const PORTIONS: readonly Portion[] = ["light", "regular", "extra"];
 
 type Item =
   | {
@@ -184,14 +184,20 @@ function toppingSvg(item: Item & { kind: "spot" }, href: (src: string) => string
     { "data-part": "pose", transform: poseTransform(item.spot.rot, pileScale(item.portion)) },
     clip + image,
   );
+  const sh = contactShadow(item.spot.size, item.portion);
+  const contact = el("ellipse", {
+    cx: sh.cx,
+    cy: sh.cy,
+    rx: sh.rx,
+    ry: sh.ry,
+    fill: CONTACT_SHADOW_FILL,
+    opacity: sh.opacity,
+    "data-part": "shadow",
+  });
   return el(
     "g",
     { "data-part": "spot", transform: spotTransform(item.spot) },
-    el(
-      "g",
-      { "data-part": "lift", filter: `url(#${shadowId(ID, item.portion)})` },
-      el("g", { "data-part": "portion" }, pose),
-    ),
+    el("g", { "data-part": "lift" }, contact + el("g", { "data-part": "portion" }, pose)),
   );
 }
 
@@ -213,43 +219,35 @@ function glossDef(): string {
   );
 }
 
-/** One shared portion shadow, as `PortionShadows` draws it (layers.tsx). */
-function shadowDef(portion: Portion): string {
-  const s = PORTION_SHADOW[portion];
-  return el(
-    "filter",
-    { id: shadowId(ID, portion), x: "-30%", y: "-30%", width: "160%", height: "160%" },
-    el("feDropShadow", {
-      dx: s.dx,
-      dy: s.dy,
-      stdDeviation: s.blur,
-      "flood-color": COLOR.ink,
-      "flood-opacity": s.opacity,
-    }),
-  );
-}
-
 function defs(): string {
-  return el("defs", {}, glossDef() + PORTIONS.map(shadowDef).join(""));
-}
-
-/** The defs one item's layer uses: a topping's shadow. */
-function itemDefs(item: Item): string {
-  return item.kind === "spot" ? el("defs", {}, shadowDef(item.portion)) : "";
+  return el("defs", {}, glossDef());
 }
 
 function surfaceSvg(href: (src: string) => string): string {
+  const id = `${ID}-linen`;
+  const mask = el(
+    "mask",
+    { id, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: BOWL.size, height: BOWL.size },
+    el(
+      "radialGradient",
+      { id: `${id}-fade` },
+      el("stop", { offset: String(LINEN_FADE.opaque), "stop-color": "white" }) +
+        el("stop", { offset: "1", "stop-color": "black" }),
+    ) + el("rect", { width: BOWL.size, height: BOWL.size, fill: `url(#${id}-fade)` }),
+  );
   return el(
     "g",
     { "data-layer": "surface" },
-    el("image", {
-      href: href(getArt("linen").hero.src),
-      x: 0,
-      y: 0,
-      width: BOWL.size,
-      height: BOWL.size,
-      preserveAspectRatio: "xMidYMid slice",
-    }),
+    mask +
+      el("image", {
+        href: href(getArt("linen").hero.src),
+        x: 0,
+        y: 0,
+        width: BOWL.size,
+        height: BOWL.size,
+        preserveAspectRatio: "xMidYMid slice",
+        mask: `url(#${id})`,
+      }),
   );
 }
 
@@ -476,7 +474,7 @@ export function renderBowlSvgLayers(bowl: Bowl, derived: DerivedBowl, opts: Bowl
   return [
     svgRoot(opts, surfaceSvg(href)),
     staged(bowlSvg(href)),
-    ...items(bowl).map((i) => staged(itemSvg(i, href), itemDefs(i))),
+    ...items(bowl).map((i) => staged(itemSvg(i, href))),
     ...sauces.map((s, i) =>
       staged(sauceSvg(s, i, bothDollops), s.style === "dollop" ? el("defs", {}, glossDef()) : ""),
     ),
