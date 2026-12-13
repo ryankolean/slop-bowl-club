@@ -62,5 +62,5 @@
 
 - [ ] `npm run verify`; `npx playwright test --project e2e` where it touches the bowl.
 - [x] Preview `/dev/fixture/*` bowls at 375, 768, 1280 with kits; screenshots to the owner.
-- [ ] Push, run `npm run test:visual:update`, commit the new bowl baselines and list each changed one in the PR body with the reason (smaller portions, contact shadow, linen fade).
+- [x] Push, run `npm run test:visual:update`, commit the new bowl baselines and list each changed one in the PR body with the reason (smaller portions, contact shadow, linen fade).
 - [ ] PR with the `contract-change` label; merge when green; Jira SUMMIT-553 Done.
