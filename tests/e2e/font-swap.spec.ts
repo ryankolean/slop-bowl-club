@@ -10,7 +10,7 @@ const TOLERANCE_PX = 8;
 
 type Box = { id: string; x: number; y: number; w: number; h: number };
 
-async function layout(browser: Browser, fonts: boolean): Promise<Box[]> {
+async function layout(browser: Browser, fonts: boolean): Promise<{ boxes: Box[]; faces: unknown }> {
   const context = await browser.newContext({
     viewport: { width: 412, height: 823 },
     reducedMotion: "reduce",
@@ -24,7 +24,12 @@ async function layout(browser: Browser, fonts: boolean): Promise<Box[]> {
     await expect
       .poll(() => page.evaluate(`document.fonts.check('700 16px "M PLUS Rounded 1c"')`))
       .toBe(true);
+    await page.evaluate("document.fonts.ready");
   }
+  // Which fallback faces resolved (a local() miss reports "error"), for the failure message.
+  const faces = await page.evaluate(
+    `[...document.fonts].filter((f) => f.family.includes("Fallback")).map((f) => f.weight + ":" + f.status).join(" ")`,
+  );
   const boxes: Box[] = [];
   for (const [i, el] of (
     await page.locator('[data-testid^="reveal-"], header h1').all()
@@ -35,16 +40,21 @@ async function layout(browser: Browser, fonts: boolean): Promise<Box[]> {
     boxes.push({ id, x: r.x, y: r.y, w: r.width, h: r.height });
   }
   await context.close();
-  return boxes;
+  return { boxes, faces };
 }
 
 test("the brand font swapping in does not move the share page's Reveal", async ({ browser }) => {
-  const fallback = await layout(browser, false);
-  const brand = await layout(browser, true);
+  const { boxes: fallback, faces } = await layout(browser, false);
+  const { boxes: brand } = await layout(browser, true);
   expect(brand.map((b) => b.id)).toEqual(fallback.map((b) => b.id));
-  const moved = brand.filter((b, i) => {
+  const moved = brand.flatMap((b, i) => {
     const f = fallback[i];
-    return !f || Math.abs(b.x - f.x) > TOLERANCE_PX || Math.abs(b.y - f.y) > TOLERANCE_PX;
+    if (!f) return [b.id];
+    const dx = b.x - f.x;
+    const dy = b.y - f.y;
+    return Math.abs(dx) > TOLERANCE_PX || Math.abs(dy) > TOLERANCE_PX
+      ? [`${b.id} dx ${dx.toFixed(1)} dy ${dy.toFixed(1)} dw ${(b.w - f.w).toFixed(1)}`]
+      : [];
   });
-  expect(moved.map((b) => b.id)).toEqual([]);
+  expect(moved, `fallback faces: ${String(faces)}`).toEqual([]);
 });
