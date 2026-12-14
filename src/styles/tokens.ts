@@ -8,6 +8,8 @@ export const COLOR = {
   card: "#fffdf8",
   ink: "#2a2118",
   ink2: "#5f5346",
+  /** The art's line (brand guide section 6): set-down effects (T60). */
+  artLine: "#7a4f1e",
   accent: "#b8401a",
   accentInk: "#ffffff",
   focus: "#1d5fd1",
@@ -108,6 +110,7 @@ export function cssVars(): Record<string, string> {
     "--c-card": COLOR.card,
     "--c-ink": COLOR.ink,
     "--c-ink-2": COLOR.ink2,
+    "--c-art-line": COLOR.artLine,
     "--c-accent": COLOR.accent,
     "--c-accent-ink": COLOR.accentInk,
     "--c-focus": COLOR.focus,

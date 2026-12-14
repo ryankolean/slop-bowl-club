@@ -1,4 +1,4 @@
-// Shared pieces of the C7 entrances (brand guide section 6, Set down rows). A topping's entrance
+// Shared pieces of the C7 entrances (brand guide section 6, Durations and easing). A topping's entrance
 // animates its `portion` group (C6: inside the spot's translate and outside the turned `pose`, so
 // "lowered from above" is screen up); a base's animates its `base` group around the bowl center.
 // Transform and opacity only, and every timeline ends with the labels land, settle and end. Each
@@ -30,15 +30,12 @@ export function parts(layer: Element, name: string): SVGElement[] {
 
 /** The guide's motion distances are in the 200-unit demo bowl; this is one of them here. */
 export const U = RING.unit;
-/** Set down starts this far above the spot (guide: 24 px on the 200-unit bowl). */
-export const LIFT = 24 * U;
 /**
  * The portion group scales and turns around the spot's center, its parent's origin. GSAP's
  * smoothOrigin would add an x/y offset each time a tween sets svgOrigin on an element it has already
  * transformed, so an entrance built twice (a replay, a rapid repick) would end off its spot.
  */
 export const AT_SPOT = { svgOrigin: "0 0", smoothOrigin: false } as const;
-export const EASE = "power2.out";
 
 /**
  * Adds the C7 labels. A zero-length spacer at `end` keeps the timeline at its planned length even
@@ -74,17 +71,4 @@ export function pickEntrance(
   const tl = gsap.timeline();
   const at = build(tl, portionOf(ctx));
   return remember(seal(tl, at), { kind: "pick", ctx });
-}
-
-/** The plain set down: lowered from LIFT above, scale 1.1 to 1, fade in (guide: 380 ms). */
-export function setDown(tl: Timeline, targets: SVGElement[], duration = 0.38) {
-  if (targets.length) {
-    tl.fromTo(
-      targets,
-      { ...AT_SPOT, y: -LIFT, scale: 1.1, opacity: 0 },
-      { ...AT_SPOT, y: 0, scale: 1, opacity: 1, duration, ease: EASE },
-      0,
-    );
-  }
-  return { land: duration * 0.85, settle: duration, end: duration };
 }

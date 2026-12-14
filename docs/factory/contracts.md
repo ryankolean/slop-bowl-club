@@ -326,15 +326,16 @@ export function renderBowlSvg(bowl: Bowl, derived: DerivedBowl, opts: { size: nu
 ```ts
 export type EntranceCtx = { layer: SVGGElement; itemId: string; form: Form; portion: Portion; spot: Spot | null; reduced: boolean };  // spot: null for a base
 export type EntranceFn = (ctx: EntranceCtx) => gsap.core.Timeline;    // labels "land" and "settle"; ends at "end"
+// T60: "land" is the contact drawing, "settle" ends the move (<= 0.7 s), "end" ends the tail (<= 0.6 s after settle)
 export const ENTRANCES: Record<Form, EntranceFn>;
 export const SAUCE_ENTRANCE: Record<"drizzle" | "dollop", (layer: SVGGElement, color: string, reduced: boolean) => gsap.core.Timeline>;
-export function play(key: string, tl: gsap.core.Timeline): void;      // a running entrance jumps to progress 0.9 first
+export function play(key: string, tl: gsap.core.Timeline): void;      // running pick and sauce entrances jump to their end first (T60)
 export function exit(key: string): Promise<void>;                     // reverse at 1.5x, then fade; kills if mid-entrance
 export function masterReplay(root: SVGSVGElement, bowl: Bowl, opts: { maxSeconds: 4; reduced: boolean }): gsap.core.Timeline;
 export function finishAll(): void;                                    // interruptibility: everything to progress 1
 ```
 
-Keys are `<step>:<id>` and `sauce:<index>`. Under `reduced`, every entrance is a single 150 ms opacity fade.
+Keys are `<step>:<id>` and `sauce:<index>`. Under `reduced`, every entrance is a single 150 ms opacity fade. `finishEntrances()` jumps running pick and sauce entrances to their end (a removal, Portion change or step change calls it). Effects (`src/motion/effects.ts`) play only where the svg has a `data-fx-host` group, so exports never get them.
 
 ## C8. Design tokens (task T11)
 

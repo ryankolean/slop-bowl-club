@@ -204,6 +204,8 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
             </g>
           ))}
           <Steam />
+          {/* T60: transient set-down effects (motion/effects.ts); never in an export. */}
+          <g data-fx-host="" pointerEvents="none" />
         </svg>
       </div>
       <button

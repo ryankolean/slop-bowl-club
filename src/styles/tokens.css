@@ -67,6 +67,8 @@
   --c-card: #fffdf8;
   --c-ink: #2a2118;
   --c-ink-2: #5f5346;
+  /* The art's line (brand guide section 6): set-down effects, a step darker than the kit outlines. */
+  --c-art-line: #7a4f1e;
   --c-accent: #b8401a;
   --c-accent-ink: #ffffff;
   --c-focus: #1d5fd1;

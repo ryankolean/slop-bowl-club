@@ -286,6 +286,8 @@ export function Bowl(p: BowlComponentProps) {
             );
           })}
           <Steam />
+          {/* T60: transient set-down effects (motion/effects.ts); never in an export. */}
+          <g data-fx-host="" pointerEvents="none" />
         </g>
       </svg>
       <span ref={anchor} className={styles["anchor"]} style={anchorBox?.style} aria-hidden="true" />

@@ -1,112 +1,236 @@
-// The per-form set downs (brand guide section 6, Durations and easing). Every topping is set down
-// in its spot and lands with its form's small character; overshoot only where the guide allows it
-// (the chunk's landing squash, the floret pop, the base squash and settle).
-import type { EntranceFn } from "../types.ts";
-import { AT_SPOT, EASE, LIFT, U, parts, pickEntrance, setDown } from "./shared.ts";
+// The per-form set-downs (design section 2; brand guide section 6, Durations and easing). Each
+// recipe is an ordinary eased timeline on the topping's `portion` group, played in held drawings by
+// `drive`: travel on 2s, one contact drawing, the settle. The tail follows: a soft jiggle, the
+// still beat (ma) and one glint on glossy food. Labels: `land` is the contact drawing, `settle`
+// ends the move (at most 700 ms), `end` ends the tail (at most 600 ms more).
+import { effectsOn, glint, puff, ticks } from "../effects.ts";
+import { gsap } from "../gsap.ts";
+import { DRAWING, drive, variation, type Phase } from "../stepped.ts";
+import type { EntranceCtx, EntranceFn, Timeline } from "../types.ts";
+import { GLOSSY, SOFT } from "./lists.ts";
+import { AT_SPOT, U, parts, pickEntrance } from "./shared.ts";
 
-/** Chunk: set down, with a landing squash (scaleY 0.96 at 70%), 380 ms. */
-export const chunk: EntranceFn = (ctx) =>
-  pickEntrance(ctx, (tl, el) => {
-    const land = 0.38 * 0.7;
-    if (el.length) {
-      tl.fromTo(
-        el,
-        { ...AT_SPOT, y: -LIFT, scaleX: 1.1, scaleY: 1.1, opacity: 0 },
-        { ...AT_SPOT, y: 0, scaleX: 1, scaleY: 0.96, opacity: 1, duration: land, ease: EASE },
-        0,
-      );
-      tl.to(el, { ...AT_SPOT, scaleY: 1, duration: 0.38 - land, ease: EASE }, land);
-    }
-    return { land, settle: 0.38, end: 0.38 };
-  });
+const D2 = DRAWING.on2;
+const D3 = DRAWING.on3;
+/** The still beat after the settle, before any glint. */
+const STILL = 0.15;
+const GLINT = 0.2;
+/** Every move starts this far above (or back from) its spot (guide: 8 u). */
+const LIFT = 8 * U;
 
-/** Slice: set down while the fan opens, scaleX 0.7 and -14 degrees to flat, 420 ms. */
-export const slice: EntranceFn = (ctx) =>
-  pickEntrance(ctx, (tl, el) => {
-    if (el.length) {
-      tl.fromTo(
-        el,
-        { ...AT_SPOT, y: -LIFT, rotation: -14, scaleX: 0.7, scaleY: 1, opacity: 0 },
-        { ...AT_SPOT, y: 0, rotation: 0, scaleX: 1, opacity: 1, duration: 0.42, ease: EASE },
-        0,
-      );
-    }
-    return { land: 0.36, settle: 0.42, end: 0.42 };
-  });
+type Recipe = (
+  inner: Timeline,
+  el: SVGElement[],
+  v: { k: number; rot: number },
+  ctx: EntranceCtx,
+) => { land: number; phases: Phase[] };
 
-/** Shred: set down with a sway, -6 then 4 then 0 degrees, 520 ms, ease-out. */
-export const shred: EntranceFn = (ctx) =>
-  pickEntrance(ctx, (tl, el) => {
-    const sway = 0.52 * 0.6;
-    if (el.length) {
-      tl.fromTo(
-        el,
-        { ...AT_SPOT, y: -LIFT, rotation: -6, opacity: 0 },
-        { ...AT_SPOT, y: -6 * U, rotation: 4, opacity: 1, duration: sway, ease: "power1.out" },
-        0,
-      );
-      tl.to(el, { ...AT_SPOT, y: 0, rotation: 0, duration: 0.52 - sway, ease: "power1.out" }, sway);
-    }
-    return { land: sway, settle: 0.52, end: 0.52 };
-  });
+/**
+ * The contact shadow appears on the contact drawing (a portion in the air casts none). Its inline
+ * opacity is cleared once the move has settled, so a later Portion change shows the shadow's own
+ * opacity again.
+ */
+function shadowAt(tl: Timeline, inner: Timeline, layer: Element, land: number, settle: number) {
+  const shadows = parts(layer, "shadow");
+  if (!shadows.length) return;
+  const to = shadows.map((s) => Number(s.getAttribute("opacity") ?? 1));
+  inner.fromTo(shadows, { opacity: 0 }, { opacity: (i: number) => to[i] ?? 1, duration: 0.001 }, land);
+  tl.call(() => {
+    gsap.set(shadows, { clearProps: "opacity" });
+  }, [], settle);
+}
 
-/** Round: rolls in from the rim side of its spot with a quarter turn and settles, 450 ms. */
-export const round: EntranceFn = (ctx) =>
-  pickEntrance(ctx, (tl, el) => {
-    const s = ctx.spot;
-    const dx = s ? s.x - 500 : 0;
-    const dy = s ? s.y - 500 : -1;
-    const len = Math.hypot(dx, dy) || 1;
-    const travel = 30 * U;
-    if (el.length) {
-      tl.fromTo(
-        el,
-        { ...AT_SPOT, x: (dx / len) * travel, y: (dy / len) * travel, rotation: -90, opacity: 0 },
-        { ...AT_SPOT, x: 0, y: 0, rotation: 0, opacity: 1, duration: 0.45, ease: EASE },
-        0,
-      );
-    }
-    return { land: 0.36, settle: 0.45, end: 0.45 };
-  });
+/** Builds a topping's set-down from its recipe, then adds the tail and the effects. */
+function setDown(recipe: Recipe): EntranceFn {
+  return (ctx) =>
+    pickEntrance(ctx, (tl, el) => {
+      const v = variation(ctx.itemId, ctx.spot?.index ?? 0);
+      const inner = gsap.timeline({ paused: true });
+      const { land, phases } = recipe(inner, el, v, ctx);
+      const settle = phases[phases.length - 1]?.until ?? land;
+      let still = settle;
+      if (SOFT.has(ctx.itemId) && el.length) {
+        // The jiggle's last drawing (back at rest) opens the still beat, as in the demo.
+        inner.set(el, { ...AT_SPOT, scaleY: 1.03 }, settle);
+        inner.set(el, { ...AT_SPOT, scaleY: 0.99 }, settle + D3);
+        inner.set(el, { ...AT_SPOT, scaleY: 1 }, settle + 2 * D3);
+        phases.push({ until: settle + 3 * D3, rate: null });
+        still = settle + 2 * D3;
+      }
+      shadowAt(tl, inner, ctx.layer, land, settle);
+      drive(inner, phases, tl);
+      const glossy = GLOSSY.has(ctx.itemId);
+      if (effectsOn(ctx.layer, ctx.reduced)) {
+        ticks(tl, ctx.layer, land);
+        if (glossy) glint(tl, ctx.layer, still + STILL);
+      }
+      const end = Math.max(phases[phases.length - 1]?.until ?? 0, still + STILL + (glossy ? GLINT : 0));
+      return { land, settle, end };
+    });
+}
 
-/** Floret: pops in from (all but) scale 0, back.out(1.4), 380 ms. */
-export const floret: EntranceFn = (ctx) =>
-  pickEntrance(ctx, (tl, el) => {
-    if (el.length) {
-      tl.fromTo(
-        el,
-        // Not 0: an svgOrigin cannot be mapped through a singular matrix.
-        { ...AT_SPOT, scale: 0.01 },
-        { ...AT_SPOT, scale: 1, duration: 0.38, ease: "back.out(1.4)" },
-        0,
-      );
-      tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "none" }, 0);
-    }
-    // The overshoot peaks at about 60% of the pop: that is when it "lands".
-    return { land: 0.38 * 0.6, settle: 0.38, end: 0.38 };
-  });
+/** Chunk, chopsticks place: lowered on 2s, one squashed contact drawing, a smooth settle. */
+const chopsticks: Recipe = (inner, el, v) => {
+  const lower = 0.25 * v.k;
+  const settle = 0.16 * v.k;
+  if (el.length) {
+    inner.fromTo(
+      el,
+      { ...AT_SPOT, y: -LIFT, rotation: v.rot, scaleX: 1.12, scaleY: 1.12 },
+      { ...AT_SPOT, y: 0, rotation: 0, scaleX: 1, scaleY: 1, duration: lower, ease: "power2.in" },
+      0,
+    );
+    inner.fromTo(el, { opacity: 0 }, { opacity: 1, duration: lower * 0.34, ease: "none" }, 0);
+    inner.set(el, { ...AT_SPOT, scaleX: 1.04, scaleY: 0.96 }, lower);
+    inner.to(el, { ...AT_SPOT, scaleX: 1, scaleY: 1, duration: settle, ease: "back.out(1.4)" }, lower + D2);
+  }
+  return {
+    land: lower,
+    phases: [
+      { until: lower, rate: D2 },
+      { until: lower + D2, rate: null },
+      { until: lower + D2 + settle, rate: null },
+    ],
+  };
+};
+
+/** Slice, fan lay: slides flat along the fan axis in 3 drawings, overshoots 1 degree, no squash. */
+const fanLay: Recipe = (inner, el, v, ctx) => {
+  const lay = 0.375 * v.k;
+  const a = ((ctx.spot?.rot ?? 0) * Math.PI) / 180;
+  if (el.length) {
+    inner.fromTo(
+      el,
+      { ...AT_SPOT, x: -Math.cos(a) * LIFT, y: -Math.sin(a) * LIFT, rotation: -6 + v.rot },
+      { ...AT_SPOT, x: 0, y: 0, rotation: 1, duration: lay, ease: "power2.out" },
+      0,
+    );
+    inner.fromTo(el, { opacity: 0 }, { opacity: 1, duration: lay * 0.34, ease: "none" }, 0);
+    inner.to(el, { ...AT_SPOT, rotation: 0, duration: 2 * D3, ease: "none" }, lay);
+  }
+  return {
+    land: lay,
+    phases: [
+      { until: lay, rate: D3 },
+      { until: lay + 2 * D3, rate: D3 },
+    ],
+  };
+};
+
+/** Shred, nest drop: lowers on 2s while the `lift` group sways on 3s; a 2% contact squash. */
+const nestDrop: Recipe = (inner, el, v, ctx) => {
+  const drop = 0.42 * v.k;
+  if (el.length) {
+    inner.fromTo(
+      el,
+      { ...AT_SPOT, y: -LIFT, scale: 1.08 },
+      { ...AT_SPOT, y: 0, scale: 1, duration: drop, ease: "power2.in" },
+      0,
+    );
+    inner.fromTo(el, { opacity: 0 }, { opacity: 1, duration: drop * 0.2, ease: "none" }, 0);
+    inner.set(el, { ...AT_SPOT, scaleX: 1.02, scaleY: 0.98 }, drop);
+    inner.set(el, { ...AT_SPOT, scaleX: 1, scaleY: 1 }, drop + D2);
+  }
+  const lift = parts(ctx.layer, "lift");
+  if (lift.length) {
+    // The sway runs at its own rate (on 3s), so it has its own stepped driver.
+    const sway = gsap.timeline({ paused: true });
+    sway.fromTo(
+      lift,
+      { ...AT_SPOT, rotation: -6 + v.rot },
+      {
+        keyframes: [{ ...AT_SPOT, rotation: 4 }, { ...AT_SPOT, rotation: 0 }],
+        duration: drop,
+        ease: "none",
+      },
+      0,
+    );
+    drive(sway, [{ until: drop, rate: D3 }], inner);
+  }
+  return {
+    land: drop,
+    phases: [
+      { until: drop, rate: D2 },
+      { until: drop + 2 * D2, rate: null },
+    ],
+  };
+};
+
+/** Round, pour and settle: from the rim side with a quarter turn on 2s, then a 2-drawing jitter. */
+const pour: Recipe = (inner, el, v, ctx) => {
+  const roll = 0.38 * v.k;
+  const s = ctx.spot;
+  const dx = s ? s.x - 500 : 0;
+  const dy = s ? s.y - 500 : -1;
+  const len = Math.hypot(dx, dy) || 1;
+  const travel = 20 * U;
+  if (el.length) {
+    inner.fromTo(
+      el,
+      { ...AT_SPOT, x: (dx / len) * travel, y: (dy / len) * travel, rotation: -90 + v.rot },
+      { ...AT_SPOT, x: 0, y: 0, rotation: 0, duration: roll, ease: "power2.out" },
+      0,
+    );
+    inner.fromTo(el, { opacity: 0 }, { opacity: 1, duration: roll * 0.25, ease: "none" }, 0);
+    inner.set(el, { ...AT_SPOT, x: U }, roll);
+    inner.set(el, { ...AT_SPOT, x: -U }, roll + D2);
+    inner.set(el, { ...AT_SPOT, x: 0 }, roll + 2 * D2);
+  }
+  return {
+    land: roll,
+    phases: [
+      { until: roll, rate: D2 },
+      { until: roll + 3 * D2, rate: null },
+    ],
+  };
+};
+
+/** Floret, pop: grows from (all but) nothing past full size and back, back.out(1.4), on 2s. */
+const pop: Recipe = (inner, el, v) => {
+  const grow = 0.38 * v.k;
+  if (el.length) {
+    // Not 0: an svgOrigin cannot be mapped through a singular matrix.
+    inner.fromTo(
+      el,
+      { ...AT_SPOT, scale: 0.01, rotation: v.rot },
+      { ...AT_SPOT, scale: 1, rotation: 0, duration: grow, ease: "back.out(1.4)" },
+      0,
+    );
+    inner.fromTo(el, { opacity: 0 }, { opacity: 1, duration: grow * 0.3, ease: "none" }, 0);
+  }
+  // The overshoot peaks at about 70% of the pop: that is when it lands.
+  return { land: grow * 0.7, phases: [{ until: grow, rate: D2 }] };
+};
 
 const BASE_ORIGIN = { svgOrigin: "500 500", smoothOrigin: false } as const;
 
+export const chunk: EntranceFn = setDown(chopsticks);
+export const slice: EntranceFn = setDown(fanLay);
+export const shred: EntranceFn = setDown(nestDrop);
+export const round: EntranceFn = setDown(pour);
+export const floret: EntranceFn = setDown(pop);
+
 /**
- * Grain: a base fills the bowl, fading in and scaling from 0.9 through a 0.94 squash to 1, 450 ms.
- * A grain topping (lentils) has no base group and is set down like any portion.
+ * Grain, scoop: a base settles into the bowl from 0.94 with a 3% squash, 450 ms on 3s, and puffs
+ * at the rim on contact. A grain topping (lentils) has no base group and is placed like a chunk.
  */
-export const grain: EntranceFn = (ctx) =>
-  pickEntrance(ctx, (tl, el) => {
-    const base = parts(ctx.layer, "base");
-    if (!base.length) return setDown(tl, el);
-    const squash = 0.45 * 0.6;
-    tl.fromTo(
+export const grain: EntranceFn = (ctx) => {
+  const base = parts(ctx.layer, "base");
+  if (!base.length) return chunk(ctx);
+  return pickEntrance(ctx, (tl) => {
+    const v = variation(ctx.itemId, 0);
+    const scoop = 0.45 * v.k;
+    const inner = gsap.timeline({ paused: true });
+    inner.fromTo(
       base,
-      { ...BASE_ORIGIN, scale: 0.9, opacity: 0 },
-      { ...BASE_ORIGIN, scaleX: 1.01, scaleY: 0.94, opacity: 1, duration: squash, ease: EASE },
+      { ...BASE_ORIGIN, scale: 0.94, opacity: 0 },
+      { ...BASE_ORIGIN, scaleX: 1.03, scaleY: 0.97, opacity: 1, duration: scoop / 2, ease: "power2.out" },
       0,
     );
-    tl.to(
-      base,
-      { ...BASE_ORIGIN, scaleX: 1, scaleY: 1, duration: 0.45 - squash, ease: EASE },
-      squash,
-    );
-    return { land: squash, settle: 0.45, end: 0.45 };
+    inner.to(base, { ...BASE_ORIGIN, scaleX: 1, scaleY: 1, duration: scoop / 2, ease: "power2.out" }, scoop / 2);
+    drive(inner, [{ until: scoop, rate: D3 }], tl);
+    const land = scoop / 2;
+    if (effectsOn(ctx.layer, ctx.reduced)) puff(tl, ctx.layer, land);
+    return { land, settle: scoop, end: Math.max(scoop, land + 0.3 + 0.08) };
   });
+};
