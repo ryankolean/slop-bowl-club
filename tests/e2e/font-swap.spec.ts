@@ -4,7 +4,10 @@ import { expect, test, type Page } from "@playwright/test";
 // still looking at the page. Lighthouse counted the Reveal's action buttons moving as a layout
 // shift on /s/. The metric-matched fallback face in tokens.css keeps that swap from reflowing the
 // page: lines may drift sideways by a few pixels (the faces' glyph widths differ slightly per
-// platform), but nothing changes rows.
+// platform), but nothing changes rows. How far an unmatched fallback moves things depends on the
+// machine's system fonts (the CI Lighthouse runner wraps a row; the Playwright image does not), so
+// the test also requires the matched face to resolve, which holds on every machine with Arial or
+// its metric twins.
 const SHARE = "/s/ARAEQlMcSNH0WKjM4PUJIA";
 /** A reflow moves rows; sub-pixel rounding does not. */
 const MAX_DY_PX = 1;
@@ -81,6 +84,7 @@ test("the brand font swapping in does not reflow the share page's Reveal", async
       ? [`${b.id} dx ${dx.toFixed(1)} dy ${dy.toFixed(1)}`]
       : [];
   });
+  expect(faces, "the matched regular fallback face resolves").toContain("400:loaded");
   expect(moved, `fallback faces: ${faces}`).toEqual([]);
   // WebKit reports no layout-shift entries, so its score stays 0 and the geometry above decides.
   expect(swapCls, `fallback faces: ${faces}`).toBeLessThan(MAX_SWAP_CLS);
