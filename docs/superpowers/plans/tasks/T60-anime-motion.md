@@ -1,6 +1,6 @@
 # T60 Anime set-down motion and effects layer Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Every pick is set down the way the approved T58 demo sets it down: held drawings, one contact drawing, a still beat, small effects in the art's line, and never slower to build.
 
@@ -38,8 +38,8 @@
 
 **Produces:** `DRAWING = { on2: 1/12, on3: 1/8 }`; `stepped(inner: Timeline, rate: number): Tween` (pauses `inner`, returns a tween of its playhead over `inner.duration()` with `ease: steps(round(d / rate))`); `variation(itemId: string, index: number): { k: number; rot: number }` with `k` in [0.92, 1.08] and `rot` in [-4, 4].
 
-- [ ] Tests: a 0.25 s inner tween stepped on 2s holds its start value until the first drawing, changes only at 83 ms boundaries (sample 0.05 and 0.08 equal, 0.09 differs), ends exactly at 1. `variation` is deterministic per (item, index), within range, and differs across indexes. Run, expect FAIL.
-- [ ] Implement. Run, expect PASS.
+- [x] Tests: a 0.25 s inner tween stepped on 2s holds its start value until the first drawing, changes only at 83 ms boundaries (sample 0.05 and 0.08 equal, 0.09 differs), ends exactly at 1. `variation` is deterministic per (item, index), within range, and differs across indexes. Run, expect FAIL.
+- [x] Implement. Run, expect PASS.
 
 ### Task 2: Per-form set-downs with labels and tail
 
@@ -47,8 +47,8 @@
 
 **Consumes:** Task 1. **Produces:** entrances with `land` (contact drawing), `settle` (<= 0.7), `end` (= settle + tail, tail <= 0.6). `SOFT` and `GLOSSY` id lists in `src/motion/entrances/lists.ts`.
 
-- [ ] Contract test: for every form, item and index sample (soft and glossy ids, 8 indexes), `settle <= 0.7` and `end - settle <= 0.6`. Unit tests: each form hidden at the start and at rest at the end (existing); chunk scaleY is 0.96 at `land` + half a drawing; slice never scales; tofu has a jiggle and no glint, chicken-thigh a glint, eggs both with tail exactly 0.6; the shadow is hidden until `land`. Run, expect FAIL.
-- [ ] Rebuild the six entrances on `stepped`, add the tail, seal the labels. Run, expect PASS.
+- [x] Contract test: for every form, item and index sample (soft and glossy ids, 8 indexes), `settle <= 0.7` and `end - settle <= 0.6`. Unit tests: each form hidden at the start and at rest at the end (existing); chunk scaleY is 0.96 at `land` + half a drawing; slice never scales; tofu has a jiggle and no glint, chicken-thigh a glint, eggs both with tail exactly 0.6; the shadow is hidden until `land`. Run, expect FAIL.
+- [x] Rebuild the six entrances on `stepped`, add the tail, seal the labels. Run, expect PASS.
 
 ### Task 3: Effects layer
 
@@ -56,8 +56,8 @@
 
 **Produces:** `fxHost(layer: Element): SVGGElement | null`; `ticks(tl, ctx, at)`, `glint(tl, ctx, at)`, `puff(tl, layer, at)`, `bowlFull(root: SVGSVGElement, reduced: boolean): Timeline | null`. Each effect group is removed when its tween completes or is interrupted.
 
-- [ ] Tests: with a host, a chunk entrance adds 3 to 5 tick paths in a `data-part="fx"` group inside `spot` and none remain after `progress(1)`; without a host (export copy), none at any progress; never under reduced motion; never on a `data-leaving` copy; the base adds 3 puff curls; `bowlFull` adds 6 lines and 2 wisps, gone at the end, null under reduced. Stroke uses `var(--c-art-line)`. Run, expect FAIL.
-- [ ] Implement; Bowl calls `bowlFull` when a new veg pick makes veg reach `SELECTION.veg.max`. Run, expect PASS.
+- [x] Tests: with a host, a chunk entrance adds 3 to 5 tick paths in a `data-part="fx"` group inside `spot` and none remain after `progress(1)`; without a host (export copy), none at any progress; never under reduced motion; never on a `data-leaving` copy; the base adds 3 puff curls; `bowlFull` adds 6 lines and 2 wisps, gone at the end, null under reduced. Stroke uses `var(--c-art-line)`. Run, expect FAIL.
+- [x] Implement; Bowl calls `bowlFull` when a new veg pick makes veg reach `SELECTION.veg.max`. Run, expect PASS.
 
 ### Task 4: Skip-to-end and the exit
 
@@ -65,18 +65,18 @@
 
 **Produces:** `finishEntrances(except?: string): void`; `play` calls it for picks and sauces; `exit` calls it and reverses from `min(progress time, labels.settle)`.
 
-- [ ] Tests: replace "jumps to 90%" with "jumps to its end"; a removal finishes other running set-downs; the exit takes `settle / 1.5 + 0.15`; card motion is still not jumped. Run, expect FAIL.
-- [ ] Implement, amend the spec line and C7 `play`. Run, expect PASS.
+- [x] Tests: replace "jumps to 90%" with "jumps to its end"; a removal finishes other running set-downs; the exit takes `settle / 1.5 + 0.15`; card motion is still not jumped. Run, expect FAIL.
+- [x] Implement, amend the spec line and C7 `play`. Run, expect PASS.
 
 ### Task 5: Reveal opening
 
 **Files:** Modify `src/components/Reveal/Reveal.tsx`, `src/components/Reveal/Reveal.module.css` (sparkle overlay only), `tests/unit/reveal.test.tsx`.
 
-- [ ] Tests: the timeline holds the art still for 0.15 s, the art reaches scale 1.04 inside 0.15 to 0.45 and ends at 1 and 0 degrees; 6 sparkles end at scale 0; the type-in starts at 0.45; reduced motion is the fade only with sparkles hidden. Run, expect FAIL.
-- [ ] Implement. Run, expect PASS.
+- [x] Tests: the timeline holds the art still for 0.15 s, the art reaches scale 1.04 inside 0.15 to 0.45 and ends at 1 and 0 degrees; 6 sparkles end at scale 0; the type-in starts at 0.45; reduced motion is the fade only with sparkles hidden. Run, expect FAIL.
+- [x] Implement. Run, expect PASS.
 
 ### Task 6: Verify and ship
 
-- [ ] `npm run verify`; `npm run test:e2e` locally for motion, rapid-taps and export specs; preview `/build` at 375, 768, 1280 (picks to 4 veg, a Reveal), no console errors, scrollWidth at 375.
+- [x] `npm run verify`; `npm run test:e2e` locally for motion, rapid-taps and export specs; preview `/build` at 375, 768, 1280 (picks to 4 veg, a Reveal), no console errors, scrollWidth at 375.
 - [ ] Regenerate visual baselines in CI if any changed; explain each.
 - [ ] PR with `contract-change`; merge when green; Jira SUMMIT-554 Done.
