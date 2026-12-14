@@ -9,5 +9,6 @@ export type SeedOptions = {
   log?: (line: string) => void;
   healthTries?: number;
   putTries?: number;
+  rolloutTries?: number;
 };
 export function seed(o: SeedOptions): Promise<number>;

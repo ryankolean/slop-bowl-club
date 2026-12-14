@@ -2,7 +2,10 @@
 // Seeding (spec: "Archetype images are seeded"; C11 admin PUT /api/admin/img/:key): runs in the
 // deploy job after `wrangler deploy`. It first waits until /api/health reports this build's
 // ART_VERSION (so the new Worker, whose deny list uses that version, is the one answering), then
-// writes each image. 5xx and network errors are retried; anything else fails the job. The admin
+// writes each image. 5xx and network errors are retried. A 403 is retried on its own, slower
+// budget: during a gradual rollout one health check can reach the new version while the next PUT
+// still reaches the old one, whose seed keys carry the previous ART_VERSION. Any other 4xx fails
+// the job. The admin
 // key goes only into the request header, never into a log line or an error.
 
 /** A stalled request counts as a network error, so the step fails in minutes, not at the job timeout. */
@@ -22,6 +25,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * @property {(line: string) => void} [log]
  * @property {number} [healthTries] health polls, 5 s apart (default 24, two minutes)
  * @property {number} [putTries] attempts per image (default 4)
+ * @property {number} [rolloutTries] attempts per image while it gets 403, 5 s apart (default 24, two minutes)
  */
 
 /** @param {SeedOptions} o @returns {Promise<number>} the number of images written */
@@ -57,7 +61,9 @@ export async function seed(o) {
   }
 
   const putTries = o.putTries ?? 4;
+  const rolloutTries = o.rolloutTries ?? 24;
   for (const img of o.images) {
+    let forbidden = 0;
     for (let attempt = 1; ; attempt++) {
       let status = 0;
       let problem = "network error";
@@ -74,6 +80,13 @@ export async function seed(o) {
         if (e instanceof Error) problem = e.message;
       }
       if (status >= 200 && status < 300) break;
+      if (status === 403) {
+        if (++forbidden >= rolloutTries) throw new Error(`seed: ${img.key} failed with ${problem}`);
+        log(`seed: ${img.key} ${problem}, waiting for the rollout`);
+        await wait(5000);
+        attempt--;
+        continue;
+      }
       // A 4xx (wrong key, a key off the deny list, too large) will not change on a retry.
       if ((status >= 400 && status < 500) || attempt >= putTries) {
         throw new Error(`seed: ${img.key} failed with ${problem}`);

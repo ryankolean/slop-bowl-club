@@ -87,18 +87,51 @@ describe("seed", () => {
     expect(puts).toBe(4);
   });
 
-  it("fails fast on a 4xx, naming the key but never the admin key", async () => {
+  it("fails fast on a 4xx other than 403, naming the key but never the admin key", async () => {
+    const { fn, calls } = mockFetch((c) =>
+      c.method === "GET"
+        ? health(VER)
+        : Response.json({ error: { code: "unauthorized", message: "no" } }, { status: 401 }),
+    );
+    const err = await seed({ ...base, fetch: fn }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect(String(err)).toContain("401");
+    expect(String(err)).toContain(IMAGES[0]?.key);
+    expect(String(err)).not.toContain(KEY);
+    expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1);
+  });
+
+  it("retries a 403 while an old Worker version still answers during rollout, then succeeds", async () => {
+    let puts = 0;
+    const waits: number[] = [];
+    const { fn } = mockFetch((c) => {
+      if (c.method === "GET") return health(VER);
+      puts++;
+      return puts <= 5
+        ? Response.json({ error: { code: "forbidden", message: "no" } }, { status: 403 })
+        : new Response(null, { status: 201 });
+    });
+    const wait = (ms: number) => {
+      waits.push(ms);
+      return Promise.resolve();
+    };
+    await expect(seed({ ...base, fetch: fn, wait })).resolves.toBe(2);
+    expect(puts).toBe(7);
+    expect(waits).toEqual(Array(5).fill(5000));
+  });
+
+  it("fails on a 403 that outlasts the rollout window, never naming the admin key", async () => {
     const { fn, calls } = mockFetch((c) =>
       c.method === "GET"
         ? health(VER)
         : Response.json({ error: { code: "forbidden", message: "no" } }, { status: 403 }),
     );
-    const err = await seed({ ...base, fetch: fn }).catch((e: unknown) => e);
+    const err = await seed({ ...base, fetch: fn, rolloutTries: 3 }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(Error);
     expect(String(err)).toContain("403");
     expect(String(err)).toContain(IMAGES[0]?.key);
     expect(String(err)).not.toContain(KEY);
-    expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1);
+    expect(calls.filter((c) => c.method === "PUT")).toHaveLength(3);
   });
 
   it("refuses to run without an origin or an admin key", async () => {
