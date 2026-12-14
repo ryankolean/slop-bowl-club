@@ -33,9 +33,10 @@
   display: block;
 }
 
+/* No CSS width: the width and height attributes (the mark's under 360 px) size the box before the
+   SVG loads, so the header never reflows around it. */
 .logoImage > img {
   display: block;
-  width: auto;
   height: calc(var(--tap-min) - var(--s-4));
 }
 

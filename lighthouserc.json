@@ -12,7 +12,7 @@
         "http://localhost:8787/my",
         "http://localhost:8787/bowls/chipotle-style"
       ],
-      "numberOfRuns": 3,
+      "numberOfRuns": 5,
       "settings": {
         "chromeFlags": "--no-sandbox"
       }

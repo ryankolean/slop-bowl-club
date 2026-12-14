@@ -126,6 +126,7 @@ M2      T48 -> {T49, T50} -> {T51, T52}
 | T19 | Art and motion spike on emulated phones (throwaway + findings) | 2 | motion | T10 | [SUMMIT-469](https://ryan-kolean.atlassian.net/browse/SUMMIT-469) |
 | T20 | Video export spike (throwaway + findings) | 2 | share | T10 | [SUMMIT-470](https://ryan-kolean.atlassian.net/browse/SUMMIT-470) |
 | T46 | Visual, a11y and Lighthouse harness | 2 | quality | T11 | [SUMMIT-471](https://ryan-kolean.atlassian.net/browse/SUMMIT-471) |
+| T46a | Lighthouse headroom: font-swap shift, logo size, 5 runs | 7 | quality | T46 | [SUMMIT-556](https://ryan-kolean.atlassian.net/browse/SUMMIT-556) |
 | T21a | Sheet, Popover, Scrim primitives and history adapter | 2 | ui-primitives | T11, T12, T17 | [SUMMIT-472](https://ryan-kolean.atlassian.net/browse/SUMMIT-472) |
 | T21 | App shell, router, layout zones, step tabs | 3 | ui-shell | T11, T17 | [SUMMIT-473](https://ryan-kolean.atlassian.net/browse/SUMMIT-473) |
 | T21b | Lift `/s/` and `/build` mobile Performance clear of 90 (T47 finding 2) | 6 | quality | T21, T22, T47 | [SUMMIT-540](https://ryan-kolean.atlassian.net/browse/SUMMIT-540) |
@@ -327,6 +328,7 @@ Edit scopes after merge (Ownership rules, rule 2) are recorded on the receiving 
 | T20 | `docs/spikes/video.md` (profile, timings, playback proof per app), `spikes/video/*` | C7 | 180 frames encode in 10 s or less under the emulated `iPhone 13` WebKit profile with 4x CPU throttle (or the fallback is chosen); the file passes an `ffprobe` check for the Instagram and TikTok upload specs (H.264, yuv420p, 1080x1920, 30 fps) |
 | T21a | `src/components/{Sheet,Popover,Scrim}/`, `src/platform/history.ts` | C9, C10, T17 | focus trap and return; drag past 30% or flick closes; scrim, Esc and swipe call `history.pop()`; Back closes the top overlay first; fixture `primitives-sheet` with `harness: "primitives"` |
 | T46 | `tests/visual/*`, `lighthouserc.json`, `tests/a11y/*`, `scripts/visual/*` | C9 | the harness from [visual-checks.md](../../factory/visual-checks.md) runs in CI; baselines exist for the fixtures that already render |
+| T46a | new `tests/e2e/font-swap.spec.ts`, new `docs/superpowers/plans/tasks/T46a-lighthouse-headroom.md`. Edit scopes (owners merged): `src/styles/tokens.css` and `src/styles/tokens.ts` (C8 values only, as C8 allows: the "M PLUS Rounded 1c Fallback" faces and that family added to `--f-display`, `--f-body` and `FONT` before `ui-rounded`; no name changes), `src/components/Header/Header.module.css` (the logo image loses `width: auto` so its attributes size it), `lighthouserc.json` (`numberOfRuns` 3 to 5; assertions unchanged) | `font-swap.spec.ts` fails in CI on main and passes with the fix; every lighthouserc URL passes in CI with the before and after reports linked in the PR; `npm run verify`, e2e and visual green with no baseline change |
 
 ## Wave 3: UI (parallel lanes; each task adds its fixture baselines and a11y checks)
 
