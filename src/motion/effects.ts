@@ -164,6 +164,9 @@ export function puff(tl: Timeline, layer: Element, at: number): void {
     rise.fromTo(p, { y: 0, opacity: 0.95 }, { y: -6, opacity: 0, duration: 0.3, ease: "power1.out" });
     b.add(stepped(rise, DRAWING.on3), i * 0.04);
   });
+  // The curls' start state renders as the beat is built; the group stays shut until contact.
+  gsap.set(g, { opacity: 0 });
+  b.set(g, { opacity: 1, immediateRender: false }, 0);
   tl.add(b, at);
 }
 

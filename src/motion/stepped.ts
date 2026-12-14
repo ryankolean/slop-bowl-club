@@ -29,19 +29,9 @@ export function stepped(inner: Timeline, rate: number): gsap.core.Tween {
   own(inner);
   const d = inner.duration();
   const n = Math.max(1, Math.round(d / rate));
-  const head = { p: 0 };
-  return gsap.fromTo(
-    head,
-    { p: 0 },
-    {
-      p: 1,
-      duration: d,
-      ease: jumpStart(n),
-      onUpdate: () => {
-        inner.progress(head.p);
-      },
-    },
-  );
+  // The tween writes the inner timeline's own progress, so a seek with events suppressed (the
+  // video encoder's `time(t, true)`) still draws the right picture; an onUpdate would not run.
+  return gsap.fromTo(inner, { progress: 0 }, { progress: 1, duration: d, ease: jumpStart(n) });
 }
 
 /**
@@ -67,20 +57,12 @@ export function drive(inner: Timeline, phases: readonly Phase[], outer: Timeline
   for (const ph of phases) {
     const len = ph.until - from;
     if (len <= 0) continue;
-    const head = { t: from };
     const ease = ph.rate === null ? "none" : jumpStart(Math.max(1, Math.round(len / ph.rate)));
+    // Tweens the inner timeline's own time (see `stepped`): it holds under suppressed events.
     outer.fromTo(
-      head,
-      { t: from },
-      {
-        t: ph.until,
-        duration: len,
-        ease,
-        immediateRender: false,
-        onUpdate: () => {
-          inner.time(head.t);
-        },
-      },
+      inner,
+      { time: from },
+      { time: ph.until, duration: len, ease, immediateRender: false },
       from,
     );
     from = ph.until;

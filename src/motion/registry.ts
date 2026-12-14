@@ -132,7 +132,10 @@ export function exit(key: string): Promise<void> {
   finishEntrances();
   const recipe = tl ? recipeOf(tl) : undefined;
   const progress = tl ? tl.progress() : 1;
-  // Mid-entrance, the entrance stops where it is; the exit plays back from that point.
+  // Mid-entrance, the entrance stops where it is; the exit plays back from that point. Its nested
+  // effect beats are killed one by one first: `kill()` interrupts only the timeline it is called
+  // on, and an interrupted beat removes its effect nodes.
+  for (const child of tl?.getChildren(true, false, true) ?? []) child.kill();
   tl?.kill();
   const layer = leavingLayer(key);
   roots.delete(key);

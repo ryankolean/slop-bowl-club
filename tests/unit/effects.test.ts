@@ -3,7 +3,7 @@
 // every effect node is gone once its beat ends.
 import { afterEach, describe, expect, it } from "vitest";
 import { bowlFull } from "../../src/motion/effects";
-import { ENTRANCES, finishAll } from "../../src/motion/registry";
+import { ENTRANCES, exit, finishAll, play } from "../../src/motion/registry";
 import type { EntranceCtx } from "../../src/motion/types";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -106,6 +106,33 @@ describe("effects", () => {
     const tl = ENTRANCES.grain({ ...ctx(layer, "rice-jasmine"), form: "grain", spot: null }).pause(0);
     expect(fx(svg, "puff")[0]?.children).toHaveLength(3);
     tl.progress(1);
+    expect(fx(svg, "puff")).toHaveLength(0);
+  });
+
+  it("the puff curls stay hidden until the base lands", () => {
+    const svg = bowl(true);
+    const layer = el("g", { "data-layer": "floor-0", "data-item": "rice-jasmine" }, [
+      el("g", { "data-part": "base" }),
+    ]);
+    svg.insertBefore(layer, svg.firstChild);
+    const tl = ENTRANCES.grain({ ...ctx(layer, "rice-jasmine"), form: "grain", spot: null }).pause(0);
+    const g = fx(svg, "puff")[0] as SVGGElement;
+    const shown = () => Number(getComputedStyle(g).opacity || 1) > 0 && [...g.querySelectorAll<SVGGElement>(":scope > g > g")].some((c) => c.style.opacity !== "0");
+    expect(shown()).toBe(false);
+    tl.time((tl.labels["land"] ?? 0) - 0.02);
+    expect(shown()).toBe(false);
+  });
+
+  it("removing a base mid-entrance leaves no puff behind", async () => {
+    const svg = bowl(true);
+    const layer = el("g", { "data-layer": "floor-0", "data-item": "rice-jasmine", "data-key": "base:rice-jasmine" }, [
+      el("g", { "data-part": "base" }),
+    ]);
+    svg.insertBefore(layer, svg.firstChild);
+    const tl = ENTRANCES.grain({ ...ctx(layer, "rice-jasmine"), form: "grain", spot: null });
+    play("base:rice-jasmine", tl);
+    tl.time(0.1);
+    await exit("base:rice-jasmine");
     expect(fx(svg, "puff")).toHaveLength(0);
   });
 

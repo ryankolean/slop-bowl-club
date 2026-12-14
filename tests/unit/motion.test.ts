@@ -231,6 +231,19 @@ describe("anime set-downs", () => {
     expect(shadow.style.opacity).toBe("");
   });
 
+  it("seeks with events suppressed (the video encoder) still draw the move and end at rest", () => {
+    const layer = pickLayer("protein:q", "chicken-breast", "wedge-0");
+    const tl = ENTRANCES.chunk({ ...ctx("chunk", layer), itemId: "chicken-breast" }).pause(0);
+    tl.time(0.2, true);
+    const mid = portion(layer).style.transform;
+    expect(opacity(portion(layer))).toBe("1");
+    tl.time(0.21, true);
+    tl.progress(1, true);
+    expect(portion(layer).style.transform).not.toBe(mid);
+    expect(sy(portion(layer))).toBeCloseTo(1, 3);
+    expect(portion(layer).style.transform).not.toMatch(/scale\(1\.04/);
+  });
+
   it("the same pick in the same spot moves the same way; another spot varies", () => {
     const build = (index: number) =>
       ENTRANCES.chunk({ ...ctx("chunk", pickLayer("protein:v", "tofu", "wedge-0")), spot: { ...SPOT, index } })
