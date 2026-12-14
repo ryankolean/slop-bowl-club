@@ -64,6 +64,20 @@ describe("C7 entrances", () => {
     }
   });
 
+  it("a set-down's move settles within 700 ms and its tail adds at most 600 ms", () => {
+    // Soft, glossy, both and neither, across spots, so the seeded ±8% is covered.
+    for (const form of FORMS) {
+      for (const itemId of ["eggs", "tofu", "chicken-thigh", "broccoli"]) {
+        for (let index = 0; index < 8; index++) {
+          const c = { ...ctx(form, false), itemId, spot: { index, x: 600, y: 330, rot: 30, size: 400 } };
+          const { settle, end } = ENTRANCES[form](c).pause().labels;
+          expect(settle, `${form} ${itemId} ${String(index)} settle`).toBeLessThanOrEqual(0.7);
+          expect((end ?? 0) - (settle ?? 0), `${form} ${itemId} tail`).toBeLessThanOrEqual(0.6 + 1e-9);
+        }
+      }
+    }
+  });
+
   it("under reduced motion every entrance is a single 150 ms fade", () => {
     for (const form of FORMS) {
       const tl = ENTRANCES[form](ctx(form, true)).pause();

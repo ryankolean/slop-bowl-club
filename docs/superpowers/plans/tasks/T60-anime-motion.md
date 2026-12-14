@@ -4,7 +4,7 @@
 
 **Goal:** Every pick is set down the way the approved T58 demo sets it down: held drawings, one contact drawing, a still beat, small effects in the art's line, and never slower to build.
 
-**Architecture:** A stepping helper in `src/motion/stepped.ts` scrubs a paused, eased timeline with `steps(n)`. The six C7 entrances are rebuilt from it with the labels `land`, `settle` and `end`, plus a tail (jiggle, still beat, glint). Effects (`src/motion/effects.ts`) are transient SVG nodes, made only when the bowl's svg has a `data-layer="fx"` host. Only the live Bowl and the Hero render that host, so the export, the share card, the OG image and the video (draw.ts, untouched) never get effects. They are removed when their beat ends, so the 150-node bowl budget holds at rest.
+**Architecture:** A stepping helper in `src/motion/stepped.ts` scrubs a paused, eased timeline with `steps(n)`. The six C7 entrances are rebuilt from it with the labels `land`, `settle` and `end`, plus a tail (jiggle, still beat, glint). Effects (`src/motion/effects.ts`) are transient SVG nodes, made only when the bowl's svg has a `data-fx-host` group. Only the live Bowl and the Hero render that host, so the export, the share card, the OG image and the video (draw.ts, untouched) never get effects. They are removed when their beat ends, so the 150-node bowl budget holds at rest.
 
 **Tech Stack:** GSAP core (`steps(n)` ease, no new plugin), React 19, Vitest (jsdom), Playwright e2e and visual.
 
@@ -52,7 +52,7 @@
 
 ### Task 3: Effects layer
 
-**Files:** Create `src/motion/effects.ts`, `tests/unit/effects.test.ts`; modify `src/motion/entrances/forms.ts` (ticks, glint, puff calls), `src/styles/tokens.css` (`--c-art-line`), `src/components/Bowl/Bowl.tsx` and `src/components/Hero/Hero.tsx` (the `<g data-layer="fx" />` host only), `src/components/Bowl/useBowlMotion.ts` (bowl full).
+**Files:** Create `src/motion/effects.ts`, `tests/unit/effects.test.ts`; modify `src/motion/entrances/forms.ts` (ticks, glint, puff calls), `src/styles/tokens.css` (`--c-art-line`), `src/components/Bowl/Bowl.tsx` and `src/components/Hero/Hero.tsx` (the `<g data-fx-host>` group only), `src/components/Bowl/useBowlMotion.ts` (bowl full).
 
 **Produces:** `fxHost(layer: Element): SVGGElement | null`; `ticks(tl, ctx, at)`, `glint(tl, ctx, at)`, `puff(tl, layer, at)`, `bowlFull(root: SVGSVGElement, reduced: boolean): Timeline | null`. Each effect group is removed when its tween completes or is interrupted.
 

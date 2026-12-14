@@ -9,6 +9,7 @@ import { ARCHETYPES } from "../../src/data";
 import { encode } from "../../src/lib/codec";
 import { deriveBowl } from "../../src/lib/derive";
 import { sauceRecipe } from "../../src/lib/fractions";
+import { gsap } from "gsap";
 import { finishAll } from "../../src/motion/registry";
 import { getPlatform } from "../../src/platform";
 
@@ -285,6 +286,42 @@ describe("reveal", () => {
     expect(q("reveal-name").querySelector("[data-char]")?.closest('[aria-hidden="true"]')).not.toBe(
       null,
     );
+  });
+
+  it("opens with a held beat, a stepped wobble and 6 sparkles before the name types in", () => {
+    render(props());
+    const tl = gsap.globalTimeline.getChildren(false, false, true).at(-1);
+    expect(tl).toBeDefined();
+    tl?.pause();
+    const art = q("reveal-art");
+    const chars = [...q("reveal-name").querySelectorAll<HTMLElement>("[data-char]")];
+    const sparkles = [...art.querySelectorAll<HTMLElement>("[data-reveal-sparkle]")];
+    expect(sparkles).toHaveLength(6);
+    const scale = () => Number(gsap.getProperty(art, "scale"));
+    tl?.time(0.1);
+    expect(scale()).toBe(1);
+    expect(gsap.getProperty(art, "rotation")).toBe(0);
+    let peak = 1;
+    for (let t = 0.16; t < 0.45; t += 0.02) {
+      tl?.time(t);
+      peak = Math.max(peak, scale());
+    }
+    expect(peak).toBeCloseTo(1.04, 2);
+    tl?.time(0.44);
+    expect(chars[0]?.style.opacity).toBe("0");
+    tl?.progress(1);
+    expect(scale()).toBe(1);
+    expect(gsap.getProperty(art, "rotation")).toBe(0);
+    expect(sparkles.every((s) => Number(gsap.getProperty(s, "scale")) === 0)).toBe(true);
+    expect(chars.every((c) => c.style.opacity === "1")).toBe(true);
+  });
+
+  it("keeps the sparkles hidden and still under reduced motion", () => {
+    document.documentElement.dataset["reducedMotion"] = "true";
+    render(props());
+    for (const s of q("reveal-art").querySelectorAll<HTMLElement>("[data-reveal-sparkle]")) {
+      expect(s.style.transform).toBe("");
+    }
   });
 
   it("registers its timeline so navigation can finish it", () => {

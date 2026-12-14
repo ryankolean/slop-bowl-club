@@ -8,6 +8,7 @@ import {
   SAUCE_ENTRANCE,
   exit,
   finishAll,
+  finishEntrances,
   lastExit,
   masterReplay,
   play,
@@ -168,14 +169,97 @@ describe("entrances", () => {
   });
 });
 
+describe("anime set-downs", () => {
+  const D2 = 1 / 12;
+  const sy = (e: Element) => {
+    const m = /scale\(([-\d.]+)(?:,\s*([-\d.]+))?\)/.exec((e as SVGElement).style.transform);
+    return Number(m?.[2] ?? m?.[1] ?? 1);
+  };
+  const withShadow = (layer: SVGGElement) => {
+    const shadow = el("ellipse", { "data-part": "shadow", rx: "20", opacity: "0.2" });
+    portion(layer).prepend(shadow);
+    return shadow;
+  };
+
+  it("a chunk holds one squashed contact drawing at land, then settles to rest", () => {
+    const layer = pickLayer("protein:x", "chicken-breast", "wedge-0");
+    const tl = ENTRANCES.chunk({ ...ctx("chunk", layer), itemId: "chicken-breast" }).pause();
+    const land = tl.labels["land"] ?? 0;
+    tl.time(land + D2 / 2);
+    expect(sy(portion(layer))).toBeCloseTo(0.96, 3);
+    tl.progress(1);
+    expect(sy(portion(layer))).toBeCloseTo(1, 3);
+  });
+
+  it("a slice never squashes", () => {
+    const layer = pickLayer("protein:s", "salmon", "wedge-0");
+    const tl = ENTRANCES.slice({ ...ctx("slice", layer), itemId: "salmon" }).pause();
+    for (let t = 0; t <= tl.duration(); t += 0.02) {
+      tl.time(t);
+      expect(portion(layer).style.transform).not.toMatch(/scale\(/);
+    }
+  });
+
+  it("moves in held drawings: the picture does not change inside a drawing", () => {
+    const layer = pickLayer("protein:h", "chicken-breast", "wedge-0");
+    const tl = ENTRANCES.chunk({ ...ctx("chunk", layer), itemId: "chicken-breast" }).pause();
+    tl.time(0.01);
+    const first = portion(layer).style.transform;
+    tl.time(0.06);
+    expect(portion(layer).style.transform).toBe(first);
+  });
+
+  it("soft food jiggles, glossy food glints, eggs do both in exactly 600 ms of tail", () => {
+    const tail = (form: Form, itemId: string) => {
+      const { settle, end } = ENTRANCES[form]({ ...ctx(form, pickLayer("veg:t", itemId, "wedge-0")), itemId }).pause().labels;
+      return (end ?? 0) - (settle ?? 0);
+    };
+    expect(tail("slice", "eggs")).toBeCloseTo(0.6, 6);
+    expect(tail("chunk", "tofu")).toBeCloseTo(0.4, 6);
+    expect(tail("chunk", "chicken-thigh")).toBeCloseTo(0.35, 6);
+    expect(tail("chunk", "chicken-breast")).toBeCloseTo(0.15, 6);
+  });
+
+  it("the contact shadow appears on the contact drawing and keeps its own opacity at rest", () => {
+    const layer = pickLayer("protein:sh", "chicken-breast", "wedge-0");
+    const shadow = withShadow(layer);
+    const tl = ENTRANCES.chunk({ ...ctx("chunk", layer), itemId: "chicken-breast" }).pause(0);
+    expect(shadow.style.opacity).toBe("0");
+    tl.time((tl.labels["land"] ?? 0) + 0.01);
+    expect(Number(shadow.style.opacity)).toBeCloseTo(0.2, 3);
+    tl.progress(1);
+    expect(shadow.style.opacity).toBe("");
+  });
+
+  it("the same pick in the same spot moves the same way; another spot varies", () => {
+    const build = (index: number) =>
+      ENTRANCES.chunk({ ...ctx("chunk", pickLayer("protein:v", "tofu", "wedge-0")), spot: { ...SPOT, index } })
+        .pause()
+        .labels["settle"];
+    expect(build(2)).toBe(build(2));
+    expect(new Set([0, 1, 2, 3, 4].map(build)).size).toBeGreaterThan(1);
+  });
+});
+
 describe("registry", () => {
-  it("rapid taps: a running entrance jumps to 90% when the next starts", () => {
+  it("rapid taps: a running set-down jumps to its end, tail included, when the next starts", () => {
     const a = ENTRANCES.chunk(ctx("chunk", pickLayer("protein:a", "tofu", "wedge-0")));
     play("protein:a", a);
     const b = ENTRANCES.floret(ctx("floret", pickLayer("veg:b", "broccoli", "wedge-1")));
     play("veg:b", b);
-    expect(a.progress()).toBeCloseTo(0.9, 6);
+    expect(a.progress()).toBe(1);
     expect(b.progress()).toBe(0);
+  });
+
+  it("a removal, Portion change or step change finishes running set-downs first", () => {
+    const a = ENTRANCES.chunk(ctx("chunk", pickLayer("protein:a", "tofu", "wedge-0")));
+    play("protein:a", a);
+    void exit("veg:other");
+    expect(a.progress()).toBe(1);
+    const b = ENTRANCES.chunk(ctx("chunk", pickLayer("protein:b", "tofu", "wedge-1")));
+    play("protein:b", b);
+    finishEntrances();
+    expect(b.progress()).toBe(1);
   });
 
   it("other motion (cards, meter, reflow) is not jumped by a new pick", () => {
@@ -215,7 +299,7 @@ describe("registry", () => {
     expect(opacity(out)).toBe("0");
   });
 
-  it("exit takes 1/1.5 of the entrance plus the fade", () => {
+  it("exit plays back only the move (to settle) at 1.5x, plus the fade", () => {
     const root = el("svg");
     document.body.appendChild(root);
     const live = pickLayer("veg:corn", "corn", "wedge-0");
@@ -228,7 +312,7 @@ describe("registry", () => {
     const spy = vi.spyOn(console, "warn");
     void exit("veg:corn");
     const exiting = lastExit();
-    expect(exiting?.duration()).toBeCloseTo(entrance.duration() / 1.5 + 0.15, 2);
+    expect(exiting?.duration()).toBeCloseTo((entrance.labels["settle"] ?? 0) / 1.5 + 0.15, 2);
     expect(spy).not.toHaveBeenCalled();
   });
 

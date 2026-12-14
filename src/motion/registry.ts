@@ -13,8 +13,6 @@ import type { MasterReplayFn, Timeline } from "./types.ts";
 
 export { ENTRANCES, SAUCE_ENTRANCE };
 
-/** Spec, rapid taps: a running entrance jumps here when the next one starts. */
-const RAPID_TAP_PROGRESS = 0.9;
 /** Spec: the exit is the entrance reversed at 1.5x, then a fade. */
 const EXIT_SPEED = 1.5;
 const PICK_OR_SAUCE = /^(base|protein|veg|sauce):/;
@@ -71,6 +69,18 @@ export function release(key: string, layer: Element, reduced: boolean): boolean 
   return true;
 }
 
+/**
+ * Never slower to build (design section 2, Input): a new pick, removal, Portion change or step
+ * change first jumps every running set-down and sauce draw to its end, tail included. Nothing
+ * waits on a tail. Other motion (cards, meter, reflow, the replay) is left alone.
+ */
+export function finishEntrances(except?: string): void {
+  for (const [k, tl] of running) {
+    if (k === except || !PICK_OR_SAUCE.test(k)) continue;
+    if (!tl.paused() && tl.progress() < 1) tl.progress(1);
+  }
+}
+
 export function play(key: string, tl: Timeline): void {
   const prev = running.get(key);
   running.set(key, tl);
@@ -79,14 +89,7 @@ export function play(key: string, tl: Timeline): void {
   if (svg) roots.set(key, svg);
   // Set before finishing the earlier timeline, so its completion sees it was replaced.
   if (prev && prev !== tl) prev.progress(1);
-  if (PICK_OR_SAUCE.test(key)) {
-    for (const [k, other] of running) {
-      if (k === key || !PICK_OR_SAUCE.test(k)) continue;
-      if (!other.paused() && other.progress() < RAPID_TAP_PROGRESS) {
-        other.progress(RAPID_TAP_PROGRESS);
-      }
-    }
-  }
+  if (PICK_OR_SAUCE.test(key)) finishEntrances(key);
   const restore = suspendGoo(targetsOf(tl));
   chain(tl, () => {
     restore();
@@ -126,6 +129,7 @@ function reducedOf(recipe: Recipe | undefined): boolean {
 export function exit(key: string): Promise<void> {
   const tl = running.get(key);
   running.delete(key);
+  finishEntrances();
   const recipe = tl ? recipeOf(tl) : undefined;
   const progress = tl ? tl.progress() : 1;
   // Mid-entrance, the entrance stops where it is; the exit plays back from that point.
@@ -147,7 +151,8 @@ export function exit(key: string): Promise<void> {
     const out = gsap.timeline({ onComplete: done, onInterrupt: done });
     const back = !reducedOf(recipe) && progress > 0 ? rebuild(recipe, layer) : null;
     if (back) {
-      const from = back.duration() * progress;
+      // Only the move plays back: the tail (jiggle, still beat, glint) leaves nothing to undo.
+      const from = Math.min(back.duration() * progress, back.labels["settle"] ?? back.duration());
       back.pause(from);
       out.add(back.tweenFromTo(from, 0, { duration: from / EXIT_SPEED, ease: "none" }), 0);
     }

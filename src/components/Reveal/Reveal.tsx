@@ -12,6 +12,7 @@ import { ingredientById } from "../../data/index.ts";
 import { sauceRecipe } from "../../lib/fractions.ts";
 import { roundMacros } from "../../lib/macros.ts";
 import { play } from "../../motion/registry.ts";
+import { DRAWING } from "../../motion/stepped.ts";
 import { REDUCED_FADE_SECONDS, type Timeline } from "../../motion/types.ts";
 import { getPlatform } from "../../platform/index.ts";
 import { schedulePreviewUpload } from "../../share/index.ts";
@@ -54,8 +55,28 @@ const ALLERGEN_LABEL: Record<Allergen, string> = {
 
 // The whole type-in stays well under the 600 ms signature-beat cap.
 const TYPE_SECONDS = 0.45;
-const ART_SECONDS = 0.4;
 const CARD_SECONDS = 0.3;
+// The opening (anime motion design section 3, Reveal): a 150 ms still hold, then a 300 ms wobble
+// on 2s with 6 sparkles popping around the rim. The existing beats follow it.
+const HOLD_SECONDS = 0.15;
+const WOBBLE_SECONDS = 0.3;
+const OPENING_SECONDS = HOLD_SECONDS + WOBBLE_SECONDS;
+// The wobble's drawings: scale 1, 1.04, 1 with a ±3 degree turn, ending at rest.
+const WOBBLE = [
+  { scale: 1.04, rotation: 3 },
+  { scale: 1.02, rotation: -3 },
+  { scale: 1.01, rotation: 1.5 },
+  { scale: 1, rotation: 0 },
+] as const;
+const SPARKLE_STAGGER = 0.04;
+const SPARKLE_SECONDS = 0.1;
+// Six sparkles around the bowl's rim, as percentages of the art box.
+const SPARKLES = Array.from({ length: 6 }, (_, i) => {
+  const a = ((i * 60 - 90) * Math.PI) / 180;
+  return { x: 50 + 47 * Math.cos(a), y: 50 + 47 * Math.sin(a) };
+});
+const STAR =
+  "M0 -4.5Q0.63 -0.63 4.5 0Q0.63 0.63 0 4.5Q-0.63 0.63 -4.5 0Q-0.63 -0.63 0 -4.5Z";
 
 // One span per user-perceived character, so the type-in never splits an accented letter.
 const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
@@ -138,23 +159,26 @@ export function Reveal(p: RevealProps & RevealExtraProps) {
         // Fades only: no turn, no type-in, no slide.
         t.fromTo([art, card], { opacity: 0 }, { opacity: 1, duration: REDUCED_FADE_SECONDS });
       } else {
-        t.fromTo(
-          art,
-          { scale: 0.85, rotation: -6, opacity: 0 },
-          { scale: 1, rotation: 0, opacity: 1, duration: ART_SECONDS, ease: "back.out(1.6)" },
-          0,
-        );
+        // The wobble is drawn on 2s, so each drawing is its own held pose.
+        WOBBLE.forEach((pose, i) => {
+          t.set(art, pose, HOLD_SECONDS + i * DRAWING.on2);
+        });
+        root.querySelectorAll("[data-reveal-sparkle]").forEach((s, i) => {
+          const at = HOLD_SECONDS + i * SPARKLE_STAGGER;
+          t.fromTo(s, { scale: 0 }, { scale: 1, duration: SPARKLE_SECONDS * 0.4, ease: "power2.out" }, at);
+          t.to(s, { scale: 0, duration: SPARKLE_SECONDS * 0.6, ease: "power2.in" }, at + SPARKLE_SECONDS * 0.4);
+        });
         t.fromTo(
           chars,
           { opacity: 0 },
           { opacity: 1, duration: 0.01, stagger: TYPE_SECONDS / Math.max(chars.length, 1) },
-          0.15,
+          OPENING_SECONDS,
         );
         t.fromTo(
           card,
           { y: 32, opacity: 0 },
           { y: 0, opacity: 1, duration: CARD_SECONDS, ease: "power2.out" },
-          0.3,
+          OPENING_SECONDS + 0.15,
         );
       }
       tl.current = t;
@@ -171,6 +195,19 @@ export function Reveal(p: RevealProps & RevealExtraProps) {
     <div className={styles["reveal"]} data-testid="reveal" ref={scope} onPointerDown={finish}>
       <div className={styles["hero"]}>
         <div className={styles["art"]} data-reveal-art="" data-testid="reveal-art">
+          {SPARKLES.map((p, i) => (
+            <span
+              key={i}
+              aria-hidden="true"
+              className={styles["sparkle"]}
+              data-reveal-sparkle=""
+              style={{ "--x": `${p.x.toFixed(1)}%`, "--y": `${p.y.toFixed(1)}%` } as CSSProperties}
+            >
+              <svg viewBox="-5 -5 10 10">
+                <path d={STAR} />
+              </svg>
+            </span>
+          ))}
           {p.art ?? (
             <div
               role="img"

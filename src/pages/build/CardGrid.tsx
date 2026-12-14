@@ -7,6 +7,7 @@ import { IngredientCard, cardGrams } from "../../components/IngredientCard/index
 import type { Bowl, Filters, Step } from "../../contracts/domain.ts";
 import { INGREDIENTS } from "../../data/index.ts";
 import { itemAllowed } from "../../lib/filters.ts";
+import { finishEntrances } from "../../motion/registry.ts";
 import type { BowlAction, Rejection } from "../../state/types.ts";
 import styles from "./Build.module.css";
 
@@ -90,6 +91,10 @@ export function CardGrid({
 }: CardGridProps) {
   const [active, setActive] = useState<string | null>(null);
   useRovingCards(setActive);
+  // Never slower to build (T60): a step change lands any running set-down first.
+  useEffect(() => {
+    finishEntrances();
+  }, [step]);
   const picks = bowl[step];
 
   if (stepOptionCount(step, filters) === 0 && picks.length === 0) {

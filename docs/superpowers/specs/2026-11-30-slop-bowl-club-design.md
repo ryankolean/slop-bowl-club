@@ -216,7 +216,7 @@ Node budget: about 150 SVG nodes in the bowl, and about 8 `<image>` nodes (linen
 
 Global motion rules:
 - Every entrance is a GSAP timeline kept in a registry by ingredient id, so the exit can reverse or kill it if the user deselects mid-animation.
-- Rapid taps: if an entrance is still running when the next starts, the earlier one jumps to 90% progress.
+- Rapid input: a new pick, removal, Portion change or step change first jumps any running entrance to its end, tail included; nothing waits on a tail (amended by T60, anime motion design section 2).
 - Replay (shared link, Surprise me, landing): one master timeline, seekable, capped at about 4 s (per-item durations compress to fit). "Skip" and tap-anywhere jump to the end.
 - Idle detail: a faint steam wisp loop above the bowl.
 - `prefers-reduced-motion`: entrances become a 150 ms fade; full coverage in Interaction details.

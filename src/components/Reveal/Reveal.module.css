@@ -27,9 +27,37 @@
   aspect-ratio: 1;
 }
 
+.art {
+  position: relative;
+}
+
 .art > * {
   width: 100%;
   height: 100%;
+}
+
+/* The Reveal opening's sparkles (T60): hidden until GSAP pops them, so reduced motion never shows one. */
+.art > .sparkle {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  z-index: 1;
+  width: var(--s-5);
+  height: var(--s-5);
+  translate: -50% -50%;
+  transform: scale(0);
+  pointer-events: none;
+}
+
+.sparkle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--c-card);
+  stroke: var(--c-art-line);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
 }
 
 .placeholder {

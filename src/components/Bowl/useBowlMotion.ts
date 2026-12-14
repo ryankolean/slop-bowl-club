@@ -1,7 +1,8 @@
 // The bowl's motion wiring (spec, Animation choreography, Cards and portions, Motion vocabulary):
 // C7 entrances for new picks and sauces (after their images decode), the spot reflow (a new
 // topping is set down as the others finish gliding), the portion tween on a portion change, and
-// the wobble and portion flash when a step is full. Transform and opacity only.
+// the wobble and portion flash when a step is full, and the bowl-full beat when veg reaches its
+// limit (T60). Transform and opacity only.
 // Sauce layers only ever get the C7 sauce entrance, so a goo filter applied after it (T25) is never
 // animated by the bowl. Under reduced motion, layout and portion changes snap.
 import { useGSAP } from "@gsap/react";
@@ -11,7 +12,16 @@ import { fmt, poseTransform } from "../../art/geometry.ts";
 import { pileScale } from "../../art/placement.ts";
 import type { ManifestEntry } from "../../art/types.ts";
 import type { Portion } from "../../contracts/domain.ts";
-import { ENTRANCES, SAUCE_ENTRANCE, hold, play, release } from "../../motion/registry.ts";
+import { SELECTION } from "../../contracts/constants.ts";
+import { bowlFull } from "../../motion/effects.ts";
+import {
+  ENTRANCES,
+  SAUCE_ENTRANCE,
+  finishEntrances,
+  hold,
+  play,
+  release,
+} from "../../motion/registry.ts";
 import { startSteam } from "../../motion/steam.ts";
 import type { MotionKey } from "../../motion/types.ts";
 import type { LiveBowl, Rejection } from "../../state/types.ts";
@@ -157,7 +167,17 @@ export function useBowlMotion(a: {
           if (layer) enter(item, layer);
           continue;
         }
-        if (!reduced && old.portion !== item.portion) tweenPortion(root, item, old.portion);
+        if (old.portion !== item.portion) {
+          finishEntrances();
+          if (!reduced) tweenPortion(root, item, old.portion);
+        }
+      }
+
+      // Bowl full (design section 3): a veg pick that brings veg to its limit. Not the protein limit.
+      const veg = a.items.filter((i) => i.step === "veg");
+      if (veg.length === SELECTION.veg.max && veg.some((i) => !prev.items.has(i.key))) {
+        const full = bowlFull(root, reduced);
+        if (full) play("bowl:full", full);
       }
 
       if (!reduced) {
