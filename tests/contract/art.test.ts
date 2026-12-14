@@ -293,9 +293,28 @@ describe("C6 geometry constants", () => {
 
   it("the ring: the brand guide's 200-unit sizes and radii for 1 to 6 toppings, first spot at 30 degrees", () => {
     expect(RING.unit).toBeCloseTo(470 / 98, 9);
-    expect(RING.size).toEqual([96, 90, 82, 76, 70, 66]);
+    expect(RING.size).toEqual([76, 66, 59, 52, 49, 46]);
     expect(RING.radius).toEqual([36, 42, 46, 50, 52, 54]);
     expect(RING.firstDeg).toBe(30);
+  });
+
+  // Worst case: Extra (1.15) with the jitter at its +4% edge.
+  const WORST = 1.15 * 1.04;
+
+  it("every portion stays inside the floor at Extra with maximum jitter, 8 units of lip at most", () => {
+    for (let n = 1; n <= 6; n++) {
+      const r = RING.radius[n - 1] ?? 0;
+      const half = ((RING.size[n - 1] ?? 0) * WORST) / 2;
+      expect((r + half) * RING.unit).toBeLessThanOrEqual(BOWL.floor + 8);
+    }
+  });
+
+  it("neighbors shingle by at most 10% of a portion's size", () => {
+    for (let n = 2; n <= 6; n++) {
+      const w = (RING.size[n - 1] ?? 0) * WORST;
+      const chord = 2 * (RING.radius[n - 1] ?? 0) * Math.sin(Math.PI / n);
+      expect(w - chord).toBeLessThanOrEqual(0.1 * w);
+    }
   });
 
   it("SHARED_ART_IDS are bowl, linen, cup and bottle", () => {

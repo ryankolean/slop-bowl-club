@@ -18,7 +18,8 @@ function mount(bowl) {
   return mountExportBowl(renderBowlSvg(bowl, deriveBowl(bowl), { size: 1080, images: "href" }));
 }
 
-// Alpha at a point on the rice in the floor and one on the linen in the corner.
+// Alpha at a point on the rice in the floor and one on the linen just outside the rim. T59 fades
+// the linen to nothing toward the edges, so the corner is empty either way.
 async function alphas(svg) {
   const img = await decodeSvg(svg);
   const c = document.createElement("canvas");
@@ -26,7 +27,7 @@ async function alphas(svg) {
   c.height = 1000;
   const ctx = c.getContext("2d");
   ctx.drawImage(img, 0, 0);
-  return [ctx.getImageData(500, 420, 1, 1).data[3], ctx.getImageData(10, 10, 1, 1).data[3]];
+  return [ctx.getImageData(500, 420, 1, 1).data[3], ctx.getImageData(500, 24, 1, 1).data[3]];
 }
 
 // The card layouts' bowl boxes (card.ts), for comparing a card's bowl with the one-shot draw.

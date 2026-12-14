@@ -5,7 +5,7 @@
 // it fades in already finished. The bowl is decorative: no part of it is a button.
 import { useGSAP } from "@gsap/react";
 import { useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
-import { Base, BowlPhoto, PortionShadows, Steam, Topping } from "../../art/layers.tsx";
+import { Base, BowlPhoto, Steam, Topping } from "../../art/layers.tsx";
 import { getArt } from "../../art/placement.ts";
 import { DollopGloss, SauceStrokes } from "../../art/sauce.tsx";
 import { BOWL } from "../../art/types.ts";
@@ -169,7 +169,6 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
         >
           <defs>
             <DollopGloss id={glossId} />
-            <PortionShadows prefix={uid} />
           </defs>
           <BowlPhoto art={getArt("bowl")} clipId={`${uid}-rim`} />
           {floors.map((i) => (
@@ -189,13 +188,7 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
               data-item={i.id}
               data-portion={i.portion}
             >
-              <Topping
-                prefix={uid}
-                clipId={clipId(i)}
-                spot={i.spot}
-                portion={i.portion}
-                art={i.art}
-              />
+              <Topping clipId={clipId(i)} spot={i.spot} portion={i.portion} art={i.art} />
             </g>
           ))}
           {sauces.map((s, i) => (

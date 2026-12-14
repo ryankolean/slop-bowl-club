@@ -79,11 +79,9 @@
 }
 
 .summaryText {
-  overflow: hidden;
   color: var(--c-ink-2);
   font-size: var(--t-3);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .meter {

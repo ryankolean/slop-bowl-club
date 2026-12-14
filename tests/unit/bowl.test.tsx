@@ -125,12 +125,10 @@ function scaleOf(g: Element): number {
   return Math.round(Math.hypot(Number(m?.[1]), Number(m?.[2])) * 1000) / 1000;
 }
 
-/** How far the topping's shared drop shadow reaches: its blur plus its drop. */
+/** How far the topping's contact shadow reaches, weighted by how dark it is. */
 function shadowOf(g: Element): number {
-  const url = g.querySelector('[data-part="lift"]')?.getAttribute("filter") ?? "";
-  const id = /url\(#(.+)\)/.exec(url)?.[1] ?? "";
-  const drop = document.getElementById(id)?.querySelector("feDropShadow");
-  return Number(drop?.getAttribute("stdDeviation")) + Number(drop?.getAttribute("dy"));
+  const e = g.querySelector('[data-part="portion"] > [data-part="shadow"]');
+  return Number(e?.getAttribute("rx")) * Number(e?.getAttribute("opacity"));
 }
 
 beforeEach(async () => {
@@ -192,6 +190,19 @@ describe("C6 layer ids", () => {
     expect(layer("surface")).toBeTruthy();
     expect(layer("steam")).toBeTruthy();
   });
+
+  it("fades the linen into the page with a static radial mask, ids scoped to this bowl (T59)", () => {
+    mount({ bowl: FULL });
+    const img = layer("surface").querySelector("image");
+    const id = /url\(#([^)]+)\)/.exec(img?.getAttribute("mask") ?? "")?.[1] ?? "";
+    const rim = document.querySelector('[data-layer="bowl"] clipPath')?.id ?? "";
+    expect(id).toBe(rim.replace(/-rim$/, "-linen"));
+    const stops = [...(document.getElementById(id)?.querySelectorAll("radialGradient stop") ?? [])];
+    expect(stops.map((s) => [s.getAttribute("offset"), s.getAttribute("stop-color")])).toEqual([
+      ["0.55", "white"],
+      ["1", "black"],
+    ]);
+  });
 });
 
 describe("portions read from the bowl alone", () => {
@@ -206,6 +217,8 @@ describe("portions read from the bowl alone", () => {
       const g = layer("wedge-0");
       expect(g.dataset["portion"]).toBe(portion);
       seen.push({ scale: scaleOf(g), shadow: shadowOf(g) });
+      // The contact shadow replaces the blurred drop shadow (T59).
+      expect(document.querySelector("feDropShadow")).toBeNull();
       act(() => {
         root?.unmount();
       });
