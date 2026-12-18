@@ -42,6 +42,9 @@ function OverlayReset() {
 beforeAll(loadBuildPage, BUILD_PAGE_LOAD_MS);
 
 beforeEach(() => {
+  // jsdom 31.3 ships matchMedia; these tests cover the narrow layout, which the page picks when
+  // matchMedia is missing. Tests that need a media query stub their own.
+  vi.stubGlobal("matchMedia", undefined);
   sessionStorage.clear();
   localStorage.clear();
   vi.spyOn(getPlatform().history, "push").mockImplementation(() => undefined);
