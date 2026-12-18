@@ -34,7 +34,7 @@ jobs:
     name: e2e
     runs-on: ubuntu-latest
     # Must match the @playwright/test version in package.json.
-    container: mcr.microsoft.com/playwright:v1.66.0-noble
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,7 +65,7 @@ jobs:
     name: visual
     runs-on: ubuntu-latest
     # Baselines are only valid from this exact image; see docs/factory/visual-checks.md.
-    container: mcr.microsoft.com/playwright:v1.66.0-noble
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
