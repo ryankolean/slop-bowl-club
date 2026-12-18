@@ -50,6 +50,9 @@ let push: MockInstance;
 beforeAll(loadBuildPage, BUILD_PAGE_LOAD_MS);
 
 beforeEach(() => {
+  // jsdom 31.3 ships matchMedia; these tests cover the narrow layout, which the page picks when
+  // matchMedia is missing.
+  vi.stubGlobal("matchMedia", undefined);
   sessionStorage.clear();
   localStorage.clear();
   push = vi.spyOn(getPlatform().history, "push").mockImplementation(() => undefined);
@@ -57,6 +60,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   act(() => {
     closeOverlay();
     clearToast();

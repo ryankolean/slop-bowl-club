@@ -16,6 +16,9 @@ updates:
     ignore:
       - dependency-name: typescript
         update-types: [version-update:semver-major]
+      # A Playwright bump moves the CI container and re-renders every visual baseline, so it
+      # lands as its own reviewed PR, never inside the grouped one.
+      - dependency-name: "@playwright/test"
     commit-message:
       prefix: chore
       include: scope
