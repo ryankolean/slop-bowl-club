@@ -24,7 +24,8 @@ const roots = new Map<string, SVGSVGElement>();
 const exiting = new Set<Timeline>();
 let latestExit: Timeline | null = null;
 // Picks drawn but hidden until their entrance starts, by key, with the layer that is hidden.
-const held = new Map<string, Element>();
+// `skipped` runs if `finishAll` ends the wait, since no entrance will play then.
+const held = new Map<string, { layer: Element; skipped: (() => void) | undefined }>();
 
 function targetsOf(tl: Timeline): Element[] {
   return tl
@@ -50,8 +51,8 @@ function chain(tl: Timeline, fn: () => void): void {
  * Hides a just-drawn pick until its entrance starts (spec, Ingredient art: up to 300 ms of decode),
  * so it never paints at its end state first. Called before paint.
  */
-export function hold(key: string, layer: Element): void {
-  held.set(key, layer);
+export function hold(key: string, layer: Element, skipped?: () => void): void {
+  held.set(key, { layer, skipped });
   gsap.set(layer, { opacity: 0 });
 }
 
@@ -63,7 +64,7 @@ export function hold(key: string, layer: Element): void {
  * whole until GSAP writes the fade's lazily rendered start value.
  */
 export function release(key: string, layer: Element, reduced: boolean): boolean {
-  if (held.get(key) !== layer) return false;
+  if (held.get(key)?.layer !== layer) return false;
   held.delete(key);
   if (!reduced) gsap.set(layer, { opacity: 1 });
   return true;
@@ -205,7 +206,10 @@ export function afterReplay(fn: () => void): void {
 export function finishAll(): void {
   for (const tl of [...running.values(), ...exiting]) tl.progress(1);
   // A pick still waiting on its art jumps to its end state too; its entrance is then skipped.
-  for (const layer of held.values()) gsap.set(layer, { opacity: 1 });
+  for (const { layer, skipped } of held.values()) {
+    gsap.set(layer, { opacity: 1 });
+    skipped?.();
+  }
   held.clear();
   running.clear();
   roots.clear();

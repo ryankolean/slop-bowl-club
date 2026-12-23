@@ -8,7 +8,7 @@
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { useRef, type RefObject } from "react";
-import { fmt, poseTransform } from "../../art/geometry.ts";
+import { baseArtUnder, fmt, poseTransform } from "../../art/geometry.ts";
 import { pileScale } from "../../art/placement.ts";
 import { BOWL, type ManifestEntry } from "../../art/types.ts";
 import type { Portion } from "../../contracts/domain.ts";
@@ -124,6 +124,55 @@ function reflowLeft(root: Element | null): number {
   return tl?.isActive() ? tl.duration() - tl.time() : 0;
 }
 
+// Each bowl's bases that are drawn but have not landed, by key, with their layer. The strip of base in
+// front of a topping's foot is drawn with the topping, so it would show before its base does.
+const arrivals = new WeakMap<Element, Map<string, Element>>();
+
+function arrivalsOf(layer: SVGGElement): Map<string, Element> | undefined {
+  const root = layer.ownerSVGElement;
+  if (!root) return undefined;
+  const map = arrivals.get(root) ?? new Map<string, Element>();
+  arrivals.set(root, map);
+  return map;
+}
+
+function showStrip(strip: Element): void {
+  strip.removeAttribute("visibility");
+  strip.removeAttribute("data-waits");
+}
+
+/**
+ * Holds back the front strip of each topping whose base has not landed, and shows all the others. By
+ * `visibility`, since the topping's own entrance sets the strip's opacity.
+ */
+function syncStrips(root: Element, items: readonly BowlItem[]): void {
+  const arriving = arrivals.get(root);
+  if (!arriving) return;
+  const bases = items.filter((i) => i.kind === "floor").map((i) => i.key);
+  for (const key of arriving.keys()) if (!bases.some((b) => b === key)) arriving.delete(key);
+  for (const item of items) {
+    if (item.kind !== "spot") continue;
+    const strip = layerOf(root, item.key)?.querySelector('[data-part="front"]');
+    const under = baseArtUnder(item.spot, bases);
+    if (!strip) continue;
+    if (under === undefined || !arriving.has(under)) showStrip(strip);
+    else {
+      strip.setAttribute("visibility", "hidden");
+      strip.setAttribute("data-waits", under);
+    }
+  }
+}
+
+/** A base has landed: the strips that waited for it show. */
+function landed(key: string, layer: SVGGElement): void {
+  const arriving = arrivalsOf(layer);
+  // Not when the base was removed and picked again meanwhile: the new layer has yet to land.
+  if (arriving?.get(key) !== layer) return;
+  arriving.delete(key);
+  const waiting = layer.ownerSVGElement?.querySelectorAll(`[data-waits="${CSS.escape(key)}"]`);
+  waiting?.forEach(showStrip);
+}
+
 export function useBowlMotion(a: {
   scope: RefObject<SVGSVGElement | null>;
   items: BowlItem[];
@@ -148,7 +197,10 @@ export function useBowlMotion(a: {
   // A new layer is held hidden (before paint) until its entrance starts, so it never shows its end
   // state during the decode wait. Reduced motion has no wait: its fade starts on the first frame.
   const enter = contextSafe((item: BowlItem, layer: SVGGElement) => {
-    hold(item.key, layer);
+    if (item.kind === "floor") arrivalsOf(layer)?.set(item.key, layer);
+    hold(item.key, layer, () => {
+      landed(item.key, layer);
+    });
     const start = contextSafe(() => {
       const now = a.scope.current ? layerOf(a.scope.current, item.key) : null;
       const reduced = reducedMotion();
@@ -162,6 +214,8 @@ export function useBowlMotion(a: {
         spot: item.kind === "spot" ? item.spot : null,
         reduced,
       });
+      // The reduced fade "lands" at its start, so there the strips wait for its end.
+      if (item.kind === "floor") tl.call(landed, [item.key, now], reduced ? "settle" : "land");
       const wait = reduced ? 0 : reflowLeft(a.scope.current);
       if (wait > 0) tl.delay(wait);
       play(item.key satisfies MotionKey, tl);
@@ -201,6 +255,8 @@ export function useBowlMotion(a: {
           if (!reduced) tweenPortion(root, item, old.portion);
         }
       }
+
+      syncStrips(root, a.items);
 
       // Bowl full (design section 3): a veg pick that brings veg to its limit. Not the protein limit.
       const veg = a.items.filter((i) => i.step === "veg");

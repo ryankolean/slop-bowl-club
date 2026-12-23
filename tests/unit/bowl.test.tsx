@@ -675,3 +675,124 @@ describe("full motion: the limit wobble", () => {
     to.mockRestore();
   });
 });
+
+describe("full motion: the strip of base in front of a topping waits for that base", () => {
+  const TOPPED: Bowl = {
+    base: [],
+    protein: [{ id: "tofu", portion: "regular" }],
+    veg: [
+      { id: "corn", portion: "regular" },
+      { id: "kimchi", portion: "regular" },
+      { id: "carrot", portion: "regular" },
+    ],
+    sauces: [],
+  };
+  // Four toppings: tofu and corn rest on the right half, kimchi and carrot on the left.
+  const RIGHT = ["protein:tofu", "veg:corn"];
+  const LEFT = ["veg:kimchi", "veg:carrot"];
+  const ALL = [...RIGHT, ...LEFT].sort();
+  /** The toppings whose strip is held back now. */
+  const held = () =>
+    [...document.querySelectorAll<SVGElement>('[data-part="front"][visibility="hidden"]')]
+      .map((e) => e.closest("[data-key]")?.getAttribute("data-key") ?? "")
+      .sort();
+  const strips = () => document.querySelectorAll('[data-part="front"]').length;
+  /** Lets the art decode, so the held base starts its entrance. */
+  const decoded = async () => {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+  };
+  const wait = async (ms: number) => {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, ms));
+    });
+  };
+
+  beforeEach(() => {
+    delete document.documentElement.dataset["reducedMotion"];
+  });
+
+  it("when the first base comes after the toppings, until it lands", async () => {
+    mount({ bowl: TOPPED });
+    toggle("base", "quinoa");
+    expect(strips()).toBe(4);
+    expect(held()).toEqual(ALL);
+    await decoded();
+    expect(held(), "still rising").toEqual(ALL);
+    await wait(700);
+    expect(held()).toEqual([]);
+  });
+
+  it("only over the half that a second base fills", async () => {
+    mount({ bowl: { ...TOPPED, base: [{ id: "quinoa", portion: "regular" }] } });
+    expect(held()).toEqual([]);
+    toggle("base", "rice-jasmine");
+    expect(held()).toEqual(RIGHT);
+    await wait(700);
+    expect(held()).toEqual([]);
+  });
+
+  it("when a base is swapped in the middle of its entrance", async () => {
+    mount({ bowl: TOPPED });
+    toggle("base", "quinoa");
+    await decoded();
+    toggle("base", "quinoa");
+    expect(strips()).toBe(0);
+    toggle("base", "rice-jasmine");
+    expect(held()).toEqual(ALL);
+    await wait(900);
+    expect(held()).toEqual([]);
+  });
+
+  it("when a base is picked, unpicked and picked again before its art decodes", async () => {
+    mount({ bowl: TOPPED });
+    // The first pick's decode then starts the entrance of the layer the last pick drew.
+    for (let i = 0; i < 3; i++) toggle("base", "quinoa");
+    expect(held()).toEqual(ALL);
+    await wait(900);
+    expect(held()).toEqual([]);
+  });
+
+  it("shows every strip at once when the bowl is skipped to its end, decoded or not", async () => {
+    for (const until of [() => Promise.resolve(), decoded]) {
+      mount({ bowl: TOPPED });
+      toggle("base", "quinoa");
+      await until();
+      act(() => {
+        motion.finishAll();
+      });
+      expect(held()).toEqual([]);
+      act(() => {
+        root?.unmount();
+      });
+    }
+  });
+
+  it("stays held through a rapid pick on top, also for the new topping", async () => {
+    mount({ bowl: TOPPED });
+    toggle("veg", "broccoli");
+    toggle("base", "quinoa");
+    expect(held()).toHaveLength(5);
+    await wait(900);
+    expect(held()).toEqual([]);
+  });
+
+  it("shows no strip under a base that is removed again before it lands", async () => {
+    mount({ bowl: { ...TOPPED, base: [{ id: "quinoa", portion: "regular" }] } });
+    toggle("base", "rice-jasmine");
+    toggle("base", "rice-jasmine");
+    expect(held(), "the base that stayed fills the bowl").toEqual([]);
+    await wait(700);
+    expect(held()).toEqual([]);
+  });
+
+  it("waits for the fade under reduced motion", async () => {
+    document.documentElement.dataset["reducedMotion"] = "true";
+    mount({ bowl: TOPPED });
+    toggle("base", "quinoa");
+    expect(held()).toEqual(ALL);
+    await wait(300);
+    expect(held()).toEqual([]);
+  });
+});

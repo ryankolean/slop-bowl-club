@@ -2,6 +2,7 @@
 // `data-fx-host` group), never in an export copy, under reduced motion or on a leaving copy, and
 // every effect node is gone once its beat ends.
 import { afterEach, describe, expect, it } from "vitest";
+import { VECTOR_BOWL } from "../../src/art/geometry";
 import { BOWL, MOTION_UNIT } from "../../src/art/types";
 import { bowlFull } from "../../src/motion/effects";
 import { ENTRANCES, exit, finishAll, play } from "../../src/motion/registry";
@@ -157,6 +158,18 @@ describe("effects", () => {
   const onRim = (x: number, y: number) =>
     Math.hypot((x - BOWL.cx) / BOWL.rim.rx, (y - BOWL.rim.cy) / BOWL.rim.ry);
 
+  const LIP = VECTOR_BOWL.rim;
+  /** How far a point is from the lip's outer edge, and on which side. */
+  const fromLip = (x: number, y: number) => ({
+    outside: Math.hypot((x - LIP.cx) / LIP.rx, (y - LIP.cy) / LIP.ry) > 1,
+    d: Math.min(
+      ...Array.from({ length: 720 }, (_, i) => {
+        const a = (i * Math.PI) / 360;
+        return Math.hypot(x - LIP.cx - LIP.rx * Math.cos(a), y - LIP.cy - LIP.ry * Math.sin(a));
+      }),
+    ),
+  });
+
   it("contact ticks fan out along the front of the foot, whatever side the spot is on", () => {
     const svg = bowl(true);
     for (const x of [297, 703]) {
@@ -213,11 +226,13 @@ describe("effects", () => {
     bowlFull(svg, false);
     const g = fx(svg, "full")[0];
     const drawn = lines(g);
-    const starts = drawn.map(([x = 0, y = 0]) => onRim(x, y));
-    for (const k of starts) {
-      expect(k).toBeCloseTo(starts[0] ?? 0, 2);
-      expect(k).toBeGreaterThan(1.05);
-      expect(k).toBeLessThan(1.15);
+    expect(drawn).toHaveLength(6);
+    // Off the lip's outer edge, which is not the inner rim scaled: the lip is as thick front and back.
+    for (const [x = 0, y = 0] of drawn) {
+      const { d, outside } = fromLip(x, y);
+      expect(outside).toBe(true);
+      expect(d).toBeGreaterThan(1.2 * MOTION_UNIT);
+      expect(d).toBeLessThan(3 * MOTION_UNIT);
     }
     for (const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] of drawn) {
       expect(onRim(x1, y1)).toBeGreaterThan(onRim(x0, y0));
@@ -240,6 +255,7 @@ describe("effects", () => {
     const curls = [...(fx(svg, "puff")[0]?.children ?? [])].map((c) =>
       numbers(c.getAttribute("transform")),
     );
+    expect(curls).toHaveLength(3);
     for (const [x = 0, y = 0] of curls) {
       expect(onRim(x, y)).toBeGreaterThan(0.85);
       expect(onRim(x, y)).toBeLessThanOrEqual(1);

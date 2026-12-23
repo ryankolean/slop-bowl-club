@@ -4,7 +4,7 @@
 // video drawer never sees one. Every effect is a transient node, removed when its beat ends, so the
 // bowl's node budget holds at rest. Never under reduced motion, never on a leaving copy.
 import { BOWL, MOTION_UNIT } from "../art/types.ts";
-import { MOUND, restShadow } from "../art/geometry.ts";
+import { MOUND, VECTOR_BOWL, restShadow } from "../art/geometry.ts";
 import { gsap } from "./gsap.ts";
 import { DRAWING, stepped } from "./stepped.ts";
 import type { Timeline } from "./types.ts";
@@ -22,6 +22,12 @@ type Point = { x: number; y: number };
 function onRim(a: number, k: number): Point {
   const { cx, rim } = BOWL;
   return { x: cx + k * rim.rx * Math.cos(a), y: rim.cy + k * rim.ry * Math.sin(a) };
+}
+
+/** The point at angle `a` that is `off` units outside the lip's outer edge. */
+export function offLip(a: number, off: number): Point {
+  const { cx, cy, rx, ry } = VECTOR_BOWL.rim;
+  return { x: cx + (rx + off) * Math.cos(a), y: cy + (ry + off) * Math.sin(a) };
 }
 
 /** A `len` long stroke from `from`, pointing away from `center`. */
@@ -186,8 +192,6 @@ export function puff(tl: Timeline, layer: Element, at: number): void {
 }
 
 const WISP = "M0 0c-4-5 4-9 0-14";
-/** Just outside the lip's outer edge, as a share of the inner rim. */
-const OFF_LIP = (BOWL.image.w / 2 + 2 * U) / BOWL.rim.rx;
 
 /**
  * Bowl full: 6 focus lines around the rim draw on and fade over 160 ms, then 2 steam wisps rise.
@@ -200,7 +204,7 @@ export function bowlFull(root: SVGSVGElement, reduced: boolean): Timeline | null
   const b = beat(g);
   const len = 8 * U;
   const lines = Array.from({ length: 6 }, (_, i) => {
-    const from = onRim(((i * 60 - 60) * Math.PI) / 180, OFF_LIP);
+    const from = offLip(((i * 60 - 60) * Math.PI) / 180, 2 * U);
     return node(
       "path",
       {

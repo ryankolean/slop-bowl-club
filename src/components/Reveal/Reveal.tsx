@@ -4,6 +4,7 @@
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from "react";
+import { BOWL } from "../../art/types.ts";
 import { createFeedback } from "../../audio/feedback.ts";
 import { CATEGORY_GRAMS } from "../../contracts/constants.ts";
 import type { Allergen, Diet, Step } from "../../contracts/domain.ts";
@@ -11,6 +12,7 @@ import type { RevealProps } from "../../contracts/ui.ts";
 import { ingredientById } from "../../data/index.ts";
 import { sauceRecipe } from "../../lib/fractions.ts";
 import { roundMacros } from "../../lib/macros.ts";
+import { offLip } from "../../motion/effects.ts";
 import { play } from "../../motion/registry.ts";
 import { DRAWING } from "../../motion/stepped.ts";
 import { REDUCED_FADE_SECONDS, type Timeline } from "../../motion/types.ts";
@@ -70,10 +72,12 @@ const WOBBLE = [
 ] as const;
 const SPARKLE_STAGGER = 0.04;
 const SPARKLE_SECONDS = 0.1;
-// Six sparkles around the bowl's rim, as percentages of the art box.
+// Six sparkles around the bowl's rim, as percentages of the art box, which the bowl's canvas fills. They
+// stand just far enough off the lip that a full star clears it on the smallest bowl.
+const SPARKLE_OFF = 48;
 const SPARKLES = Array.from({ length: 6 }, (_, i) => {
-  const a = ((i * 60 - 90) * Math.PI) / 180;
-  return { x: 50 + 47 * Math.cos(a), y: 50 + 47 * Math.sin(a) };
+  const { x, y } = offLip(((i * 60 - 90) * Math.PI) / 180, SPARKLE_OFF);
+  return { x: (x / BOWL.size) * 100, y: (y / BOWL.size) * 100 };
 });
 const STAR = "M0 -4.5Q0.63 -0.63 4.5 0Q0.63 0.63 0 4.5Q-0.63 0.63 -4.5 0Q-0.63 -0.63 0 -4.5Z";
 
