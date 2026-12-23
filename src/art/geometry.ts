@@ -201,9 +201,12 @@ export function crowdedHitBox(box: Box): Box {
 /** The corner radius of the hit box. */
 export const HIT_RADIUS = 48;
 
-/** The strip's top edge, as shares of the foot's width: uneven, like grains pushed up against it. */
+/**
+ * The strip's top edge, as shares of the foot's width: uneven, like grains pushed up against it. The
+ * ends lie just below the resting line, by what a tilted portion's foot dips there.
+ */
 const STRIP_TOP = [
-  [-0.38, -0.1],
+  [-0.4, 0.015],
   [-0.3, -0.045],
   [-0.23, -0.075],
   [-0.15, -0.04],
@@ -213,12 +216,15 @@ const STRIP_TOP = [
   [0.18, -0.04],
   [0.25, -0.08],
   [0.31, -0.05],
-  [0.38, -0.1],
+  [0.4, 0.015],
 ] as const;
+/** The strip's lower edge in the middle. */
+const STRIP_FOOT = 0.04;
 
 /**
- * The strip of food in front of a foot `size` wide, around the resting point: a thin crescent with an
- * uneven top edge. Filled with the base, it sets the portion into the food instead of on it.
+ * The strip of food in front of a foot `size` wide, around the resting point: a low mound with an
+ * uneven top edge. Filled with the base, it sets the portion into the food instead of on it. Its lower
+ * edge never rises above the resting line, or food beside the middle would show again below it.
  */
 export function frontStrip(size: number): string {
   const p = (x: number, y: number) => `${fmt(x * size)} ${fmt(y * size)}`;
@@ -227,7 +233,7 @@ export function frontStrip(size: number): string {
     const [nx, ny] = STRIP_TOP[i + 2] ?? [x, y];
     return `Q${p(x, y)} ${p((x + nx) / 2, (y + ny) / 2)}`;
   });
-  return `M${p(-0.38, -0.1)}${top.join("")}L${p(0.38, -0.1)}Q${p(0.24, 0.04)} ${p(0, 0.04)}T${p(-0.38, -0.1)}Z`;
+  return `M${p(...STRIP_TOP[0])}${top.join("")}L${p(...STRIP_TOP[10])}Q${p(0.28, STRIP_FOOT)} ${p(0, STRIP_FOOT)}T${p(...STRIP_TOP[0])}Z`;
 }
 
 /** The spot's position: the outer group a reflow moves. Matches GSAP's x and y. */
