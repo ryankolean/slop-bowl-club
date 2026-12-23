@@ -69,6 +69,12 @@
   --c-ink-2: #5f5346;
   /* The art's line (brand guide section 6): set-down effects, a step darker than the kit outlines. */
   --c-art-line: #7a4f1e;
+  /* Drawn frames (T66): the outline, and the hard shade on paper and on the accent, a
+     picked fill. */
+  --c-line: #3d2614;
+  --c-card-shade: #eadcc2;
+  --c-accent-shade: #96300f;
+  --c-selected: #fff3e4;
   --c-accent: #b8401a;
   --c-accent-ink: #ffffff;
   --c-focus: #1d5fd1;
