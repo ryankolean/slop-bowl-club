@@ -32,12 +32,43 @@ function countDocuments(page: Page): () => number {
   return () => n;
 }
 
-/** Page files fail for this document only: the reload gets the new release. */
-async function release(page: Page, file: RegExp, documents: () => number): Promise<void> {
+/**
+ * A new release: `file` is gone for good, and from the next document on, the site is served with new
+ * asset addresses under `/<dir>/`, as new hashes would be. Bringing the old address back instead
+ * would not do: WebKit reuses the HTML it was answered there without asking again.
+ */
+async function release(
+  page: Page,
+  file: RegExp,
+  documents: () => number,
+  dir = "assets2",
+): Promise<void> {
   const before = documents();
-  await page.route(file, (route) =>
-    documents() === before ? goneAfterRelease(route) : route.continue(),
+  await page.unrouteAll();
+  const moved = async (route: Route, url: string) => {
+    const response = await route.fetch({ url });
+    await route.fulfill({
+      response,
+      body: (await response.text()).replaceAll("assets/", `${dir}/`),
+    });
+  };
+  await page.route(
+    (url) => url.pathname.startsWith(`/${dir}/`) && url.pathname.endsWith(".js"),
+    (route) => moved(route, route.request().url().replace(`/${dir}/`, "/assets/")),
   );
+  await page.route(
+    (url) => url.pathname.startsWith(`/${dir}/`) && !url.pathname.endsWith(".js"),
+    async (route) => {
+      const url = route.request().url().replace(`/${dir}/`, "/assets/");
+      await route.fulfill({ response: await route.fetch({ url }) });
+    },
+  );
+  await page.route("**/*", (route) =>
+    route.request().isNavigationRequest() && documents() > before
+      ? moved(route, route.request().url())
+      : route.fallback(),
+  );
+  await page.route(file, goneAfterRelease);
 }
 
 test("a page file gone after a release reloads once at the address asked for", async ({ page }) => {
@@ -53,8 +84,7 @@ test("a page file gone after a release reloads once at the address asked for", a
   await page.getByTestId("header-logo").click();
   await expect(page.getByTestId("page-landing")).toBeVisible();
   await page.goto("/");
-  await page.unroute(ABOUT);
-  await release(page, ABOUT, documents);
+  await release(page, ABOUT, documents, "assets3");
   await page.getByTestId("landing-about").click();
   await expect(page.getByTestId("page-about")).toBeVisible();
   expect(documents()).toBe(4);
@@ -62,6 +92,7 @@ test("a page file gone after a release reloads once at the address asked for", a
 
 test("a page file still missing after the reload shows the error screen, not a loop", async ({
   page,
+  browserName,
 }) => {
   const documents = countDocuments(page);
   await page.goto("/");
@@ -79,9 +110,10 @@ test("a page file still missing after the reload shows the error screen, not a l
     ),
   ).toBe(true);
 
-  // By keyboard: the button is the next stop, and it recovers once the file is back.
-  await page.unroute(ABOUT);
-  await page.keyboard.press("Tab");
+  // By keyboard: the button is the next stop, and it recovers once a release has the page again.
+  // Safari's Tab skips buttons unless a setting is on; Option+Tab reaches them.
+  await release(page, ABOUT, documents);
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
   await expect(page.getByTestId("page-error-reload")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("page-about")).toBeVisible();

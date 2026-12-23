@@ -91,6 +91,46 @@ describe("PageBoundary", () => {
     expect(sessionStorage.getItem(recovery.RELOADED_KEY)).toBeNull();
   });
 
+  it("still reloads for a second missing page tapped while the site is being asked", async () => {
+    let answerFirst: (yes: boolean) => void = () => undefined;
+    let answerSecond: (yes: boolean) => void = () => undefined;
+    answers
+      .mockReturnValueOnce(new Promise((r) => (answerFirst = r)))
+      .mockReturnValueOnce(new Promise((r) => (answerSecond = r)));
+    const { rerender } = render(show(missingPage()));
+    await settle();
+    rerender(show(missingPage(), "/my"));
+    await settle();
+    answerFirst(true);
+    await settle();
+    expect(reload).not.toHaveBeenCalled();
+    answerSecond(true);
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("page-error")).toBeNull();
+  });
+
+  it.each([
+    ["broken to broken", () => Broken, () => Broken],
+    ["broken to missing", () => Broken, missingPage],
+    ["missing to broken", missingPage, () => Broken],
+    ["missing to missing", missingPage, missingPage],
+  ])(
+    "focuses the new title going straight from one failing page to another: %s",
+    async (_, a, b) => {
+      answers.mockResolvedValue(false);
+      const { rerender } = render(show(a()));
+      await settle();
+      const first = screen.getByRole("heading", { level: 2 });
+      screen.getByRole("button", { name: "Reload" }).focus();
+      rerender(show(b(), "/my"));
+      await settle();
+      const second = screen.getByRole("heading", { level: 2 });
+      expect(second).not.toBe(first);
+      expect(document.activeElement).toBe(second);
+    },
+  );
+
   it("shows the error screen, with no reload, when a page fails to render", async () => {
     render(show(Broken));
     await settle();
