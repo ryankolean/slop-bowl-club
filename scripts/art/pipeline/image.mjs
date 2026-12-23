@@ -182,16 +182,38 @@ export function alphaBox(img) {
 }
 
 /**
- * Crops to the visible pixels plus a transparent margin. A portion passes `bottom` 0, so its last
- * row of pixels is the line it rests on.
- * @param {Image} img @param {number} pad @param {number} bottom
+ * Crops to the visible pixels plus a transparent margin.
+ * @param {Image} img @param {number} pad
  */
-export function trim(img, pad = 8, bottom = pad) {
+export function trim(img, pad = 8) {
   const box = alphaBox(img);
   if (!box) throw new Error("nothing left after cutout");
   const inner = crop(img, box);
-  const out = blank(inner.w + 2 * pad, inner.h + pad + bottom);
+  const out = blank(inner.w + 2 * pad, inner.h + 2 * pad);
   composite(out, inner, pad, pad);
+  return out;
+}
+
+// A row counts as solid from this alpha on. The pipeline cuts at the higher one, so encoding and the
+// 1x twin's averaged rows still pass the lower one in art:lint.
+export const SOLID = { cut: 200, lint: 128 };
+
+/** The most opaque pixel of the last row, 0 to 255. @param {Image} img */
+export function lastRowAlpha(img) {
+  let most = 0;
+  for (let x = 0; x < img.w; x++)
+    most = Math.max(most, img.data[((img.h - 1) * img.w + x) * 4 + 3] ?? 0);
+  return most;
+}
+
+/**
+ * Cuts clear and faint rows off the bottom, so the last row is the line the art rests on. It runs
+ * after the final resize, whose filter leaves a faint row of its own.
+ * @param {Image} img @returns {Image}
+ */
+export function rest(img) {
+  let out = img;
+  while (out.h > 1 && lastRowAlpha(out) < SOLID.cut) out = crop(out, [0, 0, out.w, out.h - 1]);
   return out;
 }
 

@@ -26,10 +26,10 @@ export function groundColor(img) {
 }
 
 /**
- * Pixels reachable from the border through `pass` (4-connected).
- * @param {Uint8Array} pass @param {number} w @param {number} h
+ * Pixels reachable through `pass` (4-connected) from the pixels in `starts`.
+ * @param {ArrayLike<number>} pass @param {number} w @param {number} h @param {Iterable<number>} starts
  */
-function floodFromBorder(pass, w, h) {
+function flood(pass, w, h, starts) {
   const seen = new Uint8Array(w * h);
   const stack = new Int32Array(w * h);
   let top = 0;
@@ -39,14 +39,7 @@ function floodFromBorder(pass, w, h) {
       stack[top++] = i;
     }
   };
-  for (let x = 0; x < w; x++) {
-    seed(x);
-    seed((h - 1) * w + x);
-  }
-  for (let y = 0; y < h; y++) {
-    seed(y * w);
-    seed(y * w + w - 1);
-  }
+  for (const i of starts) seed(i);
   while (top > 0) {
     const i = stack[--top];
     const x = i % w;
@@ -56,6 +49,18 @@ function floodFromBorder(pass, w, h) {
     if (i < w * (h - 1)) seed(i + w);
   }
   return seen;
+}
+
+/** The index of every pixel on the picture's edge. @param {number} w @param {number} h */
+function* border(w, h) {
+  for (let x = 0; x < w; x++) {
+    yield x;
+    yield (h - 1) * w + x;
+  }
+  for (let y = 0; y < h; y++) {
+    yield y * w;
+    yield y * w + w - 1;
+  }
 }
 
 /** Binary erosion or dilation with the 3x3 cross; outside the image counts as 0. */
@@ -84,14 +89,8 @@ function morph(m, w, h, erode) {
  */
 const KEEP_SHARE = 0.15;
 
-/** @param {Uint8Array} m @param {number} w @param {number} h */
+/** @param {ArrayLike<number>} m @param {number} w @param {number} h */
 function mainParts(m, w, h) {
-  return partsOver(m, w, h, (largest) => largest * KEEP_SHARE);
-}
-
-/** The 4-connected parts of `m` whose area reaches `floorOf(area of the largest)`. */
-/** @param {ArrayLike<number>} m @param {number} w @param {number} h @param {(largest: number) => number} floorOf */
-function partsOver(m, w, h, floorOf) {
   const label = new Int32Array(w * h);
   const stack = new Int32Array(w * h);
   /** @type {number[]} */
@@ -117,12 +116,9 @@ function partsOver(m, w, h, floorOf) {
     }
     sizes.push(size);
   }
-  const floor = floorOf(Math.max(...sizes));
+  const floor = Math.max(...sizes) * KEEP_SHARE;
   return label.map((l) => (l > 0 && sizes[l] >= floor ? 1 : 0));
 }
-
-/** Paper seen through a gap in the food is larger than this, in px; a shine mark is smaller. */
-const PAPER_GAP = 150;
 
 /** Separable Gaussian, scipy's default reflect mode and truncate 4. */
 /** @param {Float64Array} v @param {number} w @param {number} h @param {number} sigma */
@@ -157,19 +153,22 @@ function gaussian(v, w, h, sigma) {
  * fine outline closes every element, so a fill that may only cross ground-colored or
  * shadow-colored pixels stops at it, and light food inside (rice, tofu tops, the bowl glaze) is
  * never reached. Every piece of the portion is kept; stray crumbs and drips are dropped.
- * @param {Image} img @returns {Image}
+ *
+ * Paper or shadow that the food closes in has the same colors as shine marks and pale flesh, so no
+ * rule can tell them apart: `open` names each such gap by a point inside it, and the same fill
+ * runs from there.
+ * @param {Image} img
+ * @param {{ drop?: string[] | undefined, open?: [number, number][] | undefined, repaint?: boolean }} [marks]
+ *   `drop`: colors (#rrggbb) of painted shadows that are not an even darkening of the ground; a
+ *   fill may cross them too. `open`: [x, y] in this image's pixels. `repaint`: clean the rim by
+ *   color (`repaintRim`) instead of shaving a pixel off it, so a fine outline stays whole.
+ * @returns {Image}
  */
-export function cutout(img, drop = []) {
+export function cutout(img, { drop = [], open = [], repaint = false } = {}) {
   const { w, h } = img;
   const ground = groundColor(img);
-  // Painted shadows the ratio test misses, by their recorded color.
   const extra = drop.map((hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)));
   const pass = new Uint8Array(w * h);
-  /** @type {ArrayLike<number>} */
-  let holes = new Uint8Array(w * h);
-  const paper = new Uint8Array(w * h);
-  // A recorded color that is the ground itself is also the color of the shine marks.
-  const isPaper = extra.map((e) => Math.max(...e.map((v, c) => Math.abs(v - ground[c]))) < 22);
   for (let i = 0; i < w * h; i++) {
     const p = [img.data[i * 4], img.data[i * 4 + 1], img.data[i * 4 + 2]];
     const near = Math.max(...p.map((v, c) => Math.abs(v - ground[c]))) < 22;
@@ -178,35 +177,71 @@ export function cutout(img, drop = []) {
     const ratio = p.map((v, c) => v / Math.max(ground[c], 1));
     const shadow =
       Math.max(...ratio) - Math.min(...ratio) < 0.12 && (ratio[0] + ratio[1] + ratio[2]) / 3 > 0.55;
-    const matches = extra.map((e) => Math.max(...p.map((v, c) => Math.abs(v - e[c]))) < 16);
-    const dropped = matches.some((m, k) => m && !isPaper[k]);
-    paper[i] = matches.some((m, k) => m && isPaper[k]) ? 1 : 0;
+    const dropped = extra.some((e) => Math.max(...p.map((v, c) => Math.abs(v - e[c]))) < 16);
     pass[i] = near || shadow || dropped ? 1 : 0;
-    holes[i] = dropped ? 1 : 0;
   }
-  const outside = floodFromBorder(pass, w, h);
+  const places = open.map(([x, y]) => {
+    if (x < 0 || y < 0 || x >= w || y >= h) throw new Error(`open [${x}, ${y}] is outside the art`);
+    if (!pass[y * w + x])
+      throw new Error(`open [${x}, ${y}] is on food, not on the ground or its shadow`);
+    return y * w + x;
+  });
+  const outside = flood(pass, w, h, border(w, h));
   let fg = outside.map((v) => 1 - v);
   for (const erode of [true, true, false, false]) fg = morph(fg, w, h, erode);
-  const background = floodFromBorder(
+  const background = flood(
     fg.map((v) => 1 - v),
     w,
     h,
+    border(w, h),
   );
-  fg = background.map((v) => 1 - v);
-  // The same shadow seen between strands is closed in by food, so the flood never reaches it.
-  for (const erode of [true, false]) holes = morph(holes, w, h, erode);
-  const gaps = partsOver(paper, w, h, () => PAPER_GAP);
+  // Gaps open after that smoothing, which would eat the thin strands around them.
+  const gaps = flood(pass, w, h, places);
   fg = mainParts(
-    fg.map((v, i) => (holes[i] || gaps[i] ? 0 : v)),
+    background.map((v, i) => (v || gaps[i] ? 0 : 1)),
     w,
     h,
   );
-  const soft = gaussian(Float64Array.from(morph(fg, w, h, true)), w, h, 0.7);
+  const soft = gaussian(Float64Array.from(repaint ? fg : morph(fg, w, h, true)), w, h, 0.7);
   const out = blank(w, h);
   out.data.set(img.data);
   for (let i = 0; i < w * h; i++)
     out.data[i * 4 + 3] = Math.floor(Math.min(1, Math.max(0, soft[i])) * 255);
+  if (repaint) repaintRim(out, fg, ground);
   return out;
+}
+
+// How deep paper can show through the paint at a cut edge, and how far to look for clean paint.
+const RIM = { depth: 3, reach: 2 };
+
+/**
+ * Repaints the rim of a cutout, in place. Its outermost pixels are part food and part paper (or
+ * painted shadow), which shows as a pale line on a dark bowl. Each takes the color least like the
+ * ground among itself and its deeper neighbors: the outline, or the food where it has none.
+ * @param {Image} cut @param {ArrayLike<number>} mask what was kept @param {number[]} ground
+ */
+function repaintRim(cut, mask, ground) {
+  const { w, h } = cut;
+  const src = cut.data.slice();
+  const depth = new Uint8Array(w * h);
+  for (let k = 0, m = mask; k <= RIM.depth; k++) {
+    for (let i = 0; i < w * h; i++) depth[i] += m[i] ? 1 : 0;
+    m = morph(m, w, h, true);
+  }
+  const far = (/** @type {number} */ i) =>
+    ground.reduce((sum, g, c) => sum + Math.abs(src[i * 4 + c] - g), 0);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (depth[i] > RIM.depth || src[i * 4 + 3] === 0) continue;
+      let best = i;
+      for (let v = Math.max(0, y - RIM.reach); v <= Math.min(h - 1, y + RIM.reach); v++)
+        for (let u = Math.max(0, x - RIM.reach); u <= Math.min(w - 1, x + RIM.reach); u++) {
+          const j = v * w + u;
+          if (depth[j] > depth[i] && far(j) > far(best)) best = j;
+        }
+      for (let c = 0; c < 3; c++) cut.data[i * 4 + c] = src[best * 4 + c];
+    }
 }
 
 /**

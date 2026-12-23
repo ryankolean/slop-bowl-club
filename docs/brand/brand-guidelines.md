@@ -282,12 +282,12 @@ The style block was tuned by direct comparison with official promotional stills 
 Every prompt is `FRAMING` (with the subject filled in) followed by the fixed `STYLE` block. The subject goes first so CLIP's 77 tokens see the food; STYLE (about 70 words) fits inside T5's 256. Only FRAMING changes per asset.
 
 ```text
-STYLE = "Classic hand-drawn anime food illustration from a 1990s Japanese animated
-film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly
-darker warm shadow on the lower right of each piece, rounded solid volume, rich warm
-natural food colors, small crisp white shine marks on oily and wet surfaces. Flat
-painted look, no texture noise, no realism, no faces, no text. Three-quarter view
-from slightly above, camera tilted down about 35 degrees. No cast shadow."
+STYLE = "Three-quarter view from slightly above, camera tilted down about 35
+degrees. Classic hand-drawn anime food illustration from a 1990s Japanese animated
+film. Fine thin warm-brown line art, cel shading in two tones with a clearly darker
+warm shadow on the lower right, rounded solid volume with real depth, rich warm
+natural food colors, small crisp white shine marks. Flat painted look, no realism,
+no faces, no text."
 ```
 
 | Asset | FRAMING | Size |
@@ -295,16 +295,20 @@ from slightly above, camera tilted down about 35 degrees. No cast shadow."
 | **Portion** (one per topping: the bowl spot and the card hero) | "{arranged portion}, centered, alone on a plain flat light grey background." | 768 x 768 |
 | **Base** (one per base; the pipeline keeps only the food surface) | "One deep round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, filled to just below the rim with {base}, centered, alone on a plain flat light grey background." | 768 x 768 |
 | **Bowl** | "One empty deep round ceramic ramen bowl with a warm off-white glaze, a thin soy-brown rim line and a small round foot at the bottom, smooth bare inside, the whole curved outside wall and the foot visible, centered, alone on a plain flat light grey background." | 1024 x 1024 |
-| **Empty ramekin** (the shell for every chip) | "One empty small round ceramic ramekin with a warm off-white glaze and a thin soy-brown rim line, smooth bare inside, straight outside wall visible, centered, alone on a plain flat light grey background." | 768 x 768 |
+| **Empty ramekin** (the shell for every chip; painted full, and each chip's own surface covers what is in it) | "One small round ceramic dipping sauce cup with straight sides, a warm off-white glaze and a thin soy-brown rim line, the whole outside wall and base visible, filled with smooth creamy white sauce, centered, alone on a plain flat light grey background." | 768 x 768 |
 | **Sauce cup** (station) | "One empty round clear glass mixing cup, centered, alone on a plain flat light grey background." | 768 x 768 |
-| **Sauce ramekin** (one per component, the station chip) | "One small round ceramic ramekin filled with {sauce component}, centered, alone on a plain flat light grey background." | 768 x 768 |
+| **Sauce ramekin** (one per component, the station chip) | "One small round ceramic dipping sauce cup with straight sides, a warm off-white glaze and a thin soy-brown rim line, the whole outside wall and base visible, filled with {sauce component}, centered, alone on a plain flat light grey background." | 768 x 768 |
 | **Squeeze bottle** | "One empty clear plastic squeeze bottle with a pointed red cap lying flat, centered, alone on a plain flat light grey background." | 768 x 768 |
+
+This is the wording the drawn look's originals (2026-12-22) were painted with, and a test holds `scripts/art/prompts.json` to it. Four of them (the bowl, cucumber, ground beef and kimchi) come from a first run whose STYLE also said "like an item in a cozy video game" after the camera angle, and that bowl was painted full of rice and emptied by the pipeline. The kits kept from before the drawn look were painted with older words, from straight above. Each kit's `generation.prompt` is the exact text used.
 
 Heroes are not generated, and their ground is transparent: the card supplies the background. A topping's hero is its portion. A base's hero is a small deep bowl filled with that base, composited by the pipeline from the bowl asset. A sauce chip is the sauce surface cropped from its ramekin, squashed and set into the new empty ramekin; a chip that fails review gets its own repaint.
 
 `{arranged portion}` is written per item from the catalog's art brief (the spec's "Art brief" column) as **one whole or neatly cut serving, arranged the way a careful cook would place it**: name the count, the cut and the arrangement, then the prep that makes it appetizing. "One seared chicken thigh, sliced across into six neat strips laid in a slightly fanned overlapping row, deep golden-brown caramelized edges"; "Seven thin slices of ripe avocado fanned out in a neat overlapping arc like a hand of cards". Never "pieces", "chunks", "scattered" or a loose "heap of" (a "neat" or "rounded heap" is fine): those produce the chopped look the Plating rules forbid. The forms still matter for motion: chunk items are sliced or cut whole pieces stacked in a small mound, slice items a standing row or fan, shred items a tall nest, round items a neat heap, florets a small bunch. A portion that reads as laid flat fails.
 
-The prompt asks for a light grey ground, but in this style the model paints a near-white cream ground regardless. That is fine: cutout does not rely on the ground color. It flood-fills from the image border through ground-colored pixels and painted cast shadows (the ground color scaled down evenly), and stops at the fine brown outline that closes every piece, so white rice, pale tofu tops and the bowl glaze stay solid. ML segmentation (rembg, isnet-general-use) was tried first and left pale food half-transparent, so it is not used. `tools/process_examples.py` is the reference implementation.
+The prompt asks for a light grey ground, but in this style the model paints a near-white cream ground regardless. That is fine: cutout does not rely on the ground color. It flood-fills from the image border through ground-colored pixels and painted cast shadows (the ground color scaled down evenly), and stops at the fine brown outline that closes every piece, so white rice, pale tofu tops and the bowl glaze stay solid. ML segmentation (rembg, isnet-general-use) was tried first and left pale food half-transparent, so it is not used. The pipeline (`scripts/art/pipeline/cutout.mjs`) holds the current version of it.
+
+Two things the fill cannot decide are looked up by eye and recorded in the kit. `drop` lists shadow colors that are not an even darkening of the ground. `open` lists a point in each patch of ground or shadow that the food closes in (between broccoli stems, inside a shrimp's curl): no rule can tell those from a shine mark or pale flesh of the same color, so the fill starts from the recorded point, and a point that lands on food stops the build. A portion's rim is then repainted from the color just inside it, so no pale line is left where paint blended into paper.
 
 ### Run plan
 
@@ -315,7 +319,7 @@ Keep, repaint or reuse is decided per item in the [design](../superpowers/specs/
 Add these to the pass list for any reroll or new item.
 
 - **Multi-piece portions keep every piece.** Four eggs, a row of shrimp and a fan of tuna are several separate shapes. The cutout keeps every shape at least 15% the size of the largest and drops only crumbs (`scripts/art/pipeline/cutout.mjs`, `mainParts`). Check the count on the sheet: a portion that lost a piece fails.
-- **No paper, plate or board under a portion.** Shredded and leafy items (red cabbage, carrot, romaine) sometimes come back on a white paper disc. The outline closes around it, so the cutout keeps it, and it shows as a white halo in the bowl. Check every portion composited on a dark color, not on cream, where white hides.
+- **No paper, plate or board under a portion.** Shredded and leafy items (red cabbage, carrot, romaine) sometimes come back on a white paper disc. The outline closes around it, so the cutout keeps it, and it shows as a white halo in the bowl. The same goes for gaps between pieces. Check every portion on ink and on a saturated red as well as on cream, where white hides, and record each closed-in gap in `open`.
 - **No lettering on ramekins.** Spice ramekins can bake in a label ("CUMIN"). Reroll any image with letters, even faint ones.
 - **The rim stays clean.** A splatter over a ramekin rim fails; it reads as a mess, not as sauce.
 

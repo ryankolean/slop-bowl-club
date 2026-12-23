@@ -1,8 +1,8 @@
 // @ts-check
 // Size budgets per kit file (2x WebP), shared by the pipeline and `npm run art:lint`.
-// Spec, Ingredient art: hero 320 px 25 KB, at the card's 4:3 for food and square for a sauce chip. Drawn look design, Art: the empty bowl is the
-// largest thing on screen, so it gets 960 px and 80 KB. Portion cutout 384 px 45 KB, base food
-// surface 640 px 60 KB.
+// Spec, Ingredient art: hero 320 px 25 KB, at the card's 4:3 for food and square for a sauce chip.
+// Portion cutout 384 px 45 KB, base food surface 640 px 60 KB. Drawn look design, Art: the empty
+// bowl is the largest thing on screen, so it gets 960 px and 80 KB.
 // Each 2x file has an @1x twin at half the size, held to the same byte budget.
 
 /** @typedef {"portion" | "base" | "ramekin" | "bowl" | "gear"} Kind */

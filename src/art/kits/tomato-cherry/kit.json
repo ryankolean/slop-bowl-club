@@ -7,9 +7,9 @@
   },
   "portion": {
     "w": 384,
-    "h": 380
+    "h": 375
   },
-  "dominant": "#b4482c",
+  "dominant": "#b3462a",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -30,7 +30,11 @@
     "source": "tomato-cherry/seed-1.png",
     "pipeline": {
       "kind": "portion",
-      "tilt": 1
+      "tilt": 1,
+      "drop": [
+        "#d7aa9a",
+        "#ccb09b"
+      ]
     }
   }
 }

@@ -29,7 +29,10 @@ type ImageApi = {
   composite(dst: Image, src: Image, x: number, y: number): void;
 };
 type CutoutApi = {
-  cutout(img: Image, drop?: string[]): Image;
+  cutout(
+    img: Image,
+    marks?: { drop?: string[]; open?: [number, number][]; repaint?: boolean },
+  ): Image;
   REFERENCE_GROUND: number[];
 };
 type Ellipse = [number, number, number, number];
@@ -45,6 +48,9 @@ type Pick = {
   rim?: Ellipse;
   empty?: boolean;
   drop?: string[];
+  open?: [number, number][];
+  crop?: [number, number, number, number];
+  vessel?: { id: string; seed: number };
 };
 type RunApi = {
   picksFromKits(out: string): Map<string, Pick>;
@@ -52,9 +58,17 @@ type RunApi = {
     run: string;
     picks: Map<string, Pick>;
     out: string;
+    only?: string[];
     vessels?: Record<string, { seed: number; rim: Ellipse; empty?: boolean }>;
     log?: (line: string) => void;
   }): Promise<void>;
+};
+type KitApi = {
+  buildKit(a: {
+    id: string;
+    original: Image;
+    generation: Record<string, unknown> & { pipeline: Record<string, unknown> };
+  }): Promise<{ files: Map<string, Uint8Array>; sidecar: Record<string, unknown> }>;
 };
 type LintApi = { lintKits(kits: string): Promise<Map<string, string[]>> };
 
@@ -68,6 +82,7 @@ let cut: CutoutApi;
 let pipeline: RunApi;
 let lint: LintApi;
 let vessels: VesselApi;
+let kits: KitApi;
 
 // Kit id -> the example it is staged from, and the pick.
 const STAGED: Record<string, { from: string; pick: Pick }> = {
@@ -75,6 +90,18 @@ const STAGED: Record<string, { from: string; pick: Pick }> = {
   "rice-jasmine": { from: "base-rice", pick: { seed: 1 } },
   "s-gochujang": { from: "ramekin-gochujang", pick: { seed: 1 } },
   cup: { from: "sauce-cup", pick: { seed: 1, round: true } },
+};
+
+const GENERATION = {
+  model: "test-model",
+  baseModel: "test-base",
+  quantize: 4,
+  steps: 4,
+  width: 300,
+  height: 300,
+  seed: 1,
+  prompt: "A drawing made by this test.",
+  date: "2026-12-22",
 };
 
 // A bowl seen from the drawn look's camera, drawn here: the committed examples predate it.
@@ -94,6 +121,20 @@ function drawBowl(food: number[]): Image {
       // The food sits below the lip, so the back wall shows above it.
       if (Math.hypot((x - cx) / (rx * 0.85), (y - cy - ry * 0.12) / (ry * 0.85)) < 1) rgb = food;
       img.data.set([rgb[0] ?? 0, rgb[1] ?? 0, rgb[2] ?? 0, 255], (y * img.w + x) * 4);
+    }
+  return img;
+}
+/** An outlined onion ring on cream paper: a 40 px hole, and a 48 px highlight of the paper's color. */
+function drawRing(n: number, [cx, cy]: [number, number]): Image {
+  const img = image.blank(n, n);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const d = Math.hypot(x - cx, y - cy);
+      const shine = Math.hypot(x - cx, y - cy + 50) < 24;
+      const food = d < 80 && d >= 20;
+      const line = food && (d >= 76 || d < 24);
+      const rgb = line ? [160, 40, 60] : food && !shine ? [240, 110, 140] : [249, 239, 229];
+      img.data.set([...rgb, 255], (y * n + x) * 4);
     }
   return img;
 }
@@ -174,6 +215,7 @@ describe("T55 art pipeline on the approved example art", () => {
     cut = await load<CutoutApi>("scripts/art/pipeline/cutout.mjs");
     pipeline = await load<RunApi>("scripts/art/pipeline/run.mjs");
     lint = await load<LintApi>("scripts/art/lint.mjs");
+    kits = await load<KitApi>("scripts/art/pipeline/kit.mjs");
     root = mkdtempSync(join(tmpdir(), "sbc-pipeline-"));
     run = join(root, "run");
     out = join(root, "kits");
@@ -224,7 +266,7 @@ describe("T55 art pipeline on the approved example art", () => {
     };
     const portion = await image.readImage(join(out, "chicken-thigh/portion.webp"));
     expect(box(portion).ratio / box(original).ratio).toBeCloseTo(0.8, 1);
-    expect(box(portion).bottom).toBeGreaterThanOrEqual(portion.h - 4);
+    expect(box(portion).bottom).toBe(portion.h - 1);
   });
 
   it("a base kit is its food surface alone plus a hero of a small filled bowl", async () => {
@@ -252,6 +294,69 @@ describe("T55 art pipeline on the approved example art", () => {
     };
     expect(kit.base).toBeDefined();
     expect(kit.portion).toBeUndefined();
+  });
+
+  it("a kit set into the empty bowl or ramekin records which one", () => {
+    const vesselOf = (id: string) =>
+      (
+        JSON.parse(readFileSync(join(out, id, "kit.json"), "utf8")) as {
+          generation: { pipeline: Pick };
+        }
+      ).generation.pipeline.vessel;
+    expect(vesselOf("rice-jasmine")).toEqual({ id: "bowl", seed: 1 });
+    expect(vesselOf("s-gochujang")).toEqual({ id: "ramekin", seed: 1 });
+    expect(vesselOf("chicken-thigh")).toBeUndefined();
+  });
+
+  it("stops a rerun when the vessel is not the one the kit was built with", async () => {
+    await expect(
+      pipeline.runPipeline({
+        run,
+        picks: pipeline.picksFromKits(out),
+        out: join(root, "other-vessel"),
+        only: ["s-gochujang"],
+        vessels: { ...VESSELS, ramekin: { seed: 2, rim: RIM } },
+        log: () => undefined,
+      }),
+    ).rejects.toThrow(/s-gochujang.*ramekin seed 1.*seed 2/);
+  });
+
+  it("builds the empty bowl at 960 px, within 80 KB", async () => {
+    const { files, sidecar } = await kits.buildKit({
+      id: "bowl",
+      original: drawBowl([90, 160, 40]),
+      generation: {
+        ...GENERATION,
+        source: "bowl/seed-1.png",
+        pipeline: { kind: "bowl", rim: RIM, empty: true },
+      },
+    });
+    const dir = join(root, "bowl-kit", "bowl");
+    mkdirSync(dir, { recursive: true });
+    for (const [name, bytes] of files) writeFileSync(join(dir, name), bytes);
+    writeFileSync(join(dir, "kit.json"), JSON.stringify(sidecar));
+    const hero = await image.readImage(join(dir, "hero.webp"));
+    expect(Math.max(hero.w, hero.h)).toBe(960);
+    expect(corners(hero)).toEqual([0, 0, 0, 0]);
+    expect(files.get("hero.webp")?.length).toBeLessThanOrEqual(80 * 1024);
+    expect(await lint.lintKits(join(root, "bowl-kit"))).toEqual(new Map());
+  });
+
+  it("reads a gap's place in original pixels, also when the pick has a crop", async () => {
+    const original = drawRing(300, [150, 140]);
+    const { files } = await kits.buildKit({
+      id: "onion-pickled",
+      original,
+      generation: {
+        ...GENERATION,
+        source: "onion-pickled/seed-1.png",
+        pipeline: { kind: "portion", tilt: 1, crop: [40, 30, 260, 250], open: [[150, 140]] },
+      },
+    });
+    const at = join(root, "ring.webp");
+    writeFileSync(at, files.get("portion.webp") ?? new Uint8Array());
+    const portion = await image.readImage(at);
+    expect(alphaAt(portion, portion.w >> 1, portion.h >> 1)).toBe(0);
   });
 
   it("the sidecar records model, quantization, steps, size, seed, full prompt and date", () => {
@@ -285,6 +390,30 @@ describe("T55 art pipeline on the approved example art", () => {
       log: () => undefined,
     });
     expect(listFiles(out)).toEqual(before);
+  }, 120_000);
+
+  it("the --rerun command rebuilds the same files from the kit records", () => {
+    const dir = join(root, "rerun");
+    cpSync(out, dir, { recursive: true });
+    const before = listFiles(dir);
+    const ids = ["chicken-thigh", "cup"];
+    for (const id of ids)
+      for (const f of readdirSync(join(dir, id)))
+        if (f.endsWith(".webp")) writeFileSync(join(dir, id, f), "");
+    const rerun = (...args: string[]) =>
+      spawnSync(
+        process.execPath,
+        [join(repo, "scripts/art/pipeline/run.mjs"), "--rerun", "--out", dir, ...args],
+        { encoding: "utf8" },
+      );
+    // No picks.json is staged, so only the records can say what to build.
+    const r = rerun("--run", run, "--only", ids.join(","));
+    expect(r.stderr).toBe("");
+    expect(r.status).toBe(0);
+    expect(listFiles(dir)).toEqual(before);
+    const lost = rerun("--run", join(root, "nowhere"), "--only", "cup");
+    expect(lost.status).toBe(1);
+    expect(lost.stderr).toContain("cup/seed-1.png is missing");
   }, 120_000);
 
   it("fails with a clear message when a picked original is missing", () => {
@@ -350,10 +479,102 @@ describe("T55 art pipeline on the approved example art", () => {
       expect(problems.get("rice-jasmine")?.join("\n")).toContain("kit.json says");
     });
 
+    const edited = async (id: string, edit: (pipeline: Record<string, unknown>) => void) => {
+      const dir = broken();
+      const path = join(dir, id, "kit.json");
+      const kit = JSON.parse(readFileSync(path, "utf8")) as {
+        generation: { pipeline: Record<string, unknown> };
+      };
+      edit(kit.generation.pipeline);
+      writeFileSync(path, JSON.stringify(kit));
+      return (await lint.lintKits(dir)).get(id)?.join("\n") ?? "";
+    };
+
+    it("rejects a portion without a tilt, and a tilt that is not above 0", async () => {
+      expect(
+        await edited("chicken-thigh", (p) => {
+          delete p["tilt"];
+        }),
+      ).toContain("needs generation.pipeline.tilt");
+      for (const tilt of [0, -1])
+        expect(
+          await edited("chicken-thigh", (p) => {
+            p["tilt"] = tilt;
+          }),
+        ).toContain("tilt must be above 0");
+    });
+
+    it("rejects a sauce chip that does not say which ramekin it sits in", async () => {
+      expect(
+        await edited("s-gochujang", (p) => {
+          delete p["vessel"];
+        }),
+      ).toContain("needs generation.pipeline.vessel");
+    });
+
+    it("rejects a bowl without its rim", async () => {
+      const dir = broken();
+      cpSync(join(dir, "cup"), join(dir, "bowl"), { recursive: true });
+      const path = join(dir, "bowl/kit.json");
+      const kit = JSON.parse(readFileSync(path, "utf8")) as {
+        id: string;
+        generation: { source: string; pipeline: unknown };
+      };
+      kit.id = "bowl";
+      kit.generation.source = "bowl/seed-1.png";
+      kit.generation.pipeline = { kind: "bowl" };
+      writeFileSync(path, JSON.stringify(kit));
+      expect((await lint.lintKits(dir)).get("bowl")).toEqual([
+        "a bowl kit needs generation.pipeline.rim",
+      ]);
+    });
+
+    it("rejects a portion whose last row is only a faint edge", async () => {
+      const dir = broken();
+      for (const name of ["portion.webp", "portion@1x.webp"]) {
+        const path = join(dir, "chicken-thigh", name);
+        const img = await image.readImage(path);
+        for (let x = 0; x < img.w; x++) {
+          const i = ((img.h - 1) * img.w + x) * 4 + 3;
+          img.data[i] = Math.min(img.data[i] ?? 0, 14);
+        }
+        writeFileSync(path, await image.encodeWebp(img, 80));
+      }
+      const problems = (await lint.lintKits(dir)).get("chicken-thigh")?.join("\n") ?? "";
+      expect(problems).toContain("portion.webp must end on a solid row");
+      expect(problems).toContain("portion@1x.webp must end on a solid row");
+    });
+
+    it("the vessels on record are complete, and are the ones the committed kits used", () => {
+      const record = JSON.parse(
+        readFileSync(join(repo, "scripts/art/pipeline/vessels.json"), "utf8"),
+      ) as Record<string, Record<string, unknown> & { seed: number }>;
+      const kitsDir = join(repo, "src/art/kits");
+      const generationOf = (id: string) =>
+        (
+          JSON.parse(readFileSync(join(kitsDir, id, "kit.json"), "utf8")) as {
+            generation: Record<string, unknown> & { pipeline: Pick };
+          }
+        ).generation;
+      const { pipeline: bowlPick, ...bowl } = generationOf("bowl");
+      expect(record["bowl"]).toEqual({ ...bowl, rim: bowlPick.rim, empty: true });
+      expect(Object.keys(record["ramekin"] ?? {}).sort()).toEqual(
+        [...Object.keys(bowl), "rim", "tilt"].sort(),
+      );
+      let used = 0;
+      for (const id of readdirSync(kitsDir)) {
+        const { vessel } = generationOf(id).pipeline;
+        if (!vessel) continue;
+        used += 1;
+        expect(vessel.seed, id).toBe(record[vessel.id]?.seed);
+      }
+      expect(used).toBe(47);
+    });
+
     it("passes on the committed kits", async () => {
-      const kits = join(repo, "src/art/kits");
-      if (!existsSync(kits)) return;
-      expect(await lint.lintKits(kits)).toEqual(new Map());
+      const committed = join(repo, "src/art/kits");
+      if (!existsSync(committed)) return;
+      expect(await lint.lintKits(committed)).toEqual(new Map());
     });
   });
 });
@@ -382,25 +603,20 @@ describe("T55 cutout, T65 vessels", () => {
     expect(alphaAt(out, 100, 180)).toBe(0);
   });
 
-  it("opens a paper gap the food closes in, and keeps the shine marks of the same color", () => {
-    // An outlined onion ring on cream paper: a 40 px hole in the middle and a 6 px shine mark.
-    const n = 200;
-    const paper = [249, 239, 229];
-    const img = image.blank(n, n);
-    for (let y = 0; y < n; y++)
-      for (let x = 0; x < n; x++) {
-        const d = Math.hypot(x - 100, y - 100);
-        const shine = Math.hypot(x - 100, y - 45) < 3;
-        const food = d < 80 && d >= 20;
-        const line = food && (d >= 76 || d < 24);
-        const rgb = line ? [160, 40, 60] : food && !shine ? [240, 110, 140] : paper;
-        img.data.set([...rgb, 255], (y * n + x) * 4);
-      }
-    expect(alphaAt(cut.cutout(img), 100, 100), "closed in, so kept unless asked").toBe(255);
-    const out = cut.cutout(img, ["#f9efe5"]);
+  it("opens a gap at its recorded place and keeps a larger highlight of the same color", () => {
+    const img = drawRing(200, [100, 100]);
+    expect(alphaAt(cut.cutout(img), 100, 100), "closed in, so kept unless marked").toBe(255);
+    const out = cut.cutout(img, { open: [[95, 104]] });
     expect(alphaAt(out, 100, 100)).toBe(0);
-    expect(alphaAt(out, 100, 45)).toBe(255);
+    expect(alphaAt(out, 100, 84)).toBe(0);
+    expect(alphaAt(out, 100, 50)).toBe(255);
     expect(alphaAt(out, 100, 150)).toBe(255);
+  });
+
+  it("refuses a place that is on food or outside the picture", () => {
+    const img = drawRing(200, [100, 100]);
+    expect(() => cut.cutout(img, { open: [[100, 150]] })).toThrow(/open \[100, 150\] is on food/);
+    expect(() => cut.cutout(img, { open: [[100, 200]] })).toThrow(/open \[100, 200\] is outside/);
   });
 
   it("keeps every piece of a multi-piece portion and drops only small strays", () => {
@@ -431,19 +647,79 @@ describe("T55 cutout, T65 vessels", () => {
     expect(alphaAt(out, 98, 98)).toBe(0);
   });
 
-  it("cuts away a recorded shadow color, also where food closes it in", () => {
-    // An orange ring on the ground, its hole full of painted shadow.
+  it("leaves no pale rim where the paint blends into the paper", () => {
+    // An orange disc whose edge fades into cream over 2 px, as the painter leaves it.
+    const n = 120;
+    const paper = [254, 248, 237];
+    const orange = [240, 130, 20];
+    const img = image.blank(n, n);
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const t = Math.min(1, Math.max(0, (Math.hypot(x - 60, y - 60) - 40) / 2));
+        const rgb = orange.map((v, c) => Math.round(v + ((paper[c] ?? 0) - v) * t));
+        img.data.set([...rgb, 255], (y * n + x) * 4);
+      }
+    const palest = (art: Image) => {
+      let blue = 0;
+      for (let i = 0; i < n * n; i++)
+        if ((art.data[i * 4 + 3] ?? 0) > 40) blue = Math.max(blue, art.data[i * 4 + 2] ?? 0);
+      return blue;
+    };
+    expect(palest(cut.cutout(img))).toBeGreaterThan(120);
+    const out = cut.cutout(img, { repaint: true });
+    expect(palest(out)).toBeLessThan(80);
+    expect(pixel(out, 60, 60)).toEqual([...orange, 255]);
+  });
+
+  it("keeps a fine outline whole when it repaints the rim", () => {
+    // A 2 px brown line around orange food, with one blended pixel between line and paper.
+    const n = 120;
+    const img = image.blank(n, n);
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const d = Math.hypot(x - 60, y - 60);
+        const rgb =
+          d < 40
+            ? [240, 130, 20]
+            : d < 42
+              ? [110, 60, 30]
+              : d < 43
+                ? [200, 170, 150]
+                : [254, 248, 237];
+        img.data.set([...rgb, 255], (y * n + x) * 4);
+      }
+    const out = cut.cutout(img, { repaint: true });
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const [r = 0, , , a = 0] = pixel(out, x, y);
+        if (Math.hypot(x - 60, y - 60) >= 40 && a > 10)
+          expect(r, `${String(x)},${String(y)}`).toBe(110);
+      }
+    expect(pixel(out, 60, 22)).toEqual([240, 130, 20, 255]);
+  });
+
+  it("cuts a recorded shadow color only where the ground or an opened gap reaches it", () => {
+    // An orange ring with painted shadow outside its lower edge, a hole that is part shadow and
+    // part paper, and a patch of food in the shadow's own color.
     const n = 200;
     const img = image.blank(n, n);
     for (let y = 0; y < n; y++)
       for (let x = 0; x < n; x++) {
         const d = Math.hypot(x - 100, y - 100);
-        const rgb = d < 30 ? [186, 150, 120] : d < 70 ? [240, 130, 20] : [244, 239, 229];
-        img.data.set([...rgb, 255], (y * n + x) * 4);
+        const patch = Math.hypot(x - 100, y - 50) < 12;
+        const shade = [186, 150, 120];
+        const paper = [244, 239, 229];
+        const rgb =
+          d < 30 ? (x < 100 ? shade : paper) : d < 70 ? (patch ? shade : [240, 130, 20]) : paper;
+        const cast = d >= 70 && Math.hypot(x - 100, y - 108) < 70;
+        img.data.set([...(cast ? shade : rgb), 255], (y * n + x) * 4);
       }
-    expect(alphaAt(cut.cutout(img), 100, 100)).toBe(255);
-    const out = cut.cutout(img, ["#ba9678"]);
-    expect(alphaAt(out, 100, 100)).toBe(0);
+    expect(alphaAt(cut.cutout(img), 100, 172)).toBe(255);
+    const out = cut.cutout(img, { drop: ["#ba9678"], open: [[85, 100]] });
+    expect(alphaAt(out, 100, 172)).toBe(0);
+    expect(alphaAt(out, 85, 100)).toBe(0);
+    expect(alphaAt(out, 115, 100)).toBe(0);
+    expect(alphaAt(out, 100, 50)).toBe(255);
     expect(alphaAt(out, 150, 100)).toBe(255);
   });
 

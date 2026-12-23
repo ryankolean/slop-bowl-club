@@ -7,9 +7,9 @@
   },
   "portion": {
     "w": 384,
-    "h": 298
+    "h": 294
   },
-  "dominant": "#e8a98f",
+  "dominant": "#e7a68b",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -30,7 +30,41 @@
     "source": "shrimp/seed-1.png",
     "pipeline": {
       "kind": "portion",
-      "tilt": 1
+      "tilt": 1,
+      "drop": [
+        "#caa799",
+        "#cc9d8f"
+      ],
+      "open": [
+        [
+          315,
+          438
+        ],
+        [
+          568,
+          412
+        ],
+        [
+          208,
+          396
+        ],
+        [
+          328,
+          317
+        ],
+        [
+          369,
+          375
+        ],
+        [
+          481,
+          280
+        ],
+        [
+          457,
+          422
+        ]
+      ]
     }
   }
 }

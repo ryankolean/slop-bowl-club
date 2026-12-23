@@ -9,7 +9,7 @@
     "w": 640,
     "h": 344
   },
-  "dominant": "#fcecb0",
+  "dominant": "#fdedb1",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -29,7 +29,17 @@
     "date": "2026-12-09",
     "source": "couscous/seed-1.png",
     "pipeline": {
-      "kind": "base"
+      "kind": "base",
+      "area": [
+        382,
+        385,
+        218,
+        210
+      ],
+      "vessel": {
+        "id": "bowl",
+        "seed": 2
+      }
     }
   }
 }

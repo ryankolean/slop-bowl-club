@@ -6,10 +6,10 @@
     "h": 240
   },
   "portion": {
-    "w": 336,
-    "h": 246
+    "w": 338,
+    "h": 243
   },
-  "dominant": "#d0582d",
+  "dominant": "#cf572c",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -30,7 +30,11 @@
     "source": "kimchi/seed-1.png",
     "pipeline": {
       "kind": "portion",
-      "tilt": 0.8
+      "tilt": 0.8,
+      "drop": [
+        "#ecb8a9",
+        "#fad4c4"
+      ]
     }
   }
 }

@@ -7,9 +7,9 @@
   },
   "portion": {
     "w": 384,
-    "h": 228
+    "h": 226
   },
-  "dominant": "#ee9441",
+  "dominant": "#ed9340",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -30,7 +30,10 @@
     "source": "chicken-thigh/seed-1.png",
     "pipeline": {
       "kind": "portion",
-      "tilt": 0.8
+      "tilt": 0.8,
+      "drop": [
+        "#e2bba6"
+      ]
     }
   }
 }

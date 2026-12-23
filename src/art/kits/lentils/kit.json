@@ -7,9 +7,9 @@
   },
   "portion": {
     "w": 321,
-    "h": 241
+    "h": 236
   },
-  "dominant": "#7c5715",
+  "dominant": "#7b5514",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -30,7 +30,21 @@
     "source": "lentils/seed-1.png",
     "pipeline": {
       "kind": "portion",
-      "tilt": 0.8
+      "tilt": 0.8,
+      "drop": [
+        "#b8a18a",
+        "#ab8f77"
+      ],
+      "open": [
+        [
+          448,
+          461
+        ],
+        [
+          458,
+          348
+        ]
+      ]
     }
   }
 }

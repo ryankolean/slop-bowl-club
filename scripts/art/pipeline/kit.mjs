@@ -4,17 +4,19 @@
 import { INGREDIENTS, SAUCE_COMPONENTS } from "../../../src/data/index.ts";
 import { BUDGETS, KIT_FILES } from "./budgets.mjs";
 import { balance, cutout, roundClip } from "./cutout.mjs";
-import { blank, composite, crop, dominant, encodeWebp, fit, resize, trim } from "./image.mjs";
+import { blank, composite, crop, dominant, encodeWebp, fit, resize, rest, trim } from "./image.mjs";
 import { emptied, filled, surface } from "./vessel.mjs";
 
 /** @typedef {import("./image.mjs").Image} Image */
 /** @typedef {import("./budgets.mjs").Kind} Kind */
 /**
  * @typedef {import("./vessel.mjs").Ellipse} Ellipse
- * @typedef {{ seed: number, rim: Ellipse, empty?: boolean, tilt?: number }} VesselPick
+ * @typedef {{ seed: number, rim: Ellipse, empty?: boolean, tilt?: number }} VesselPick the part of
+ *   a vessels.json record that shapes the vessel; the rest is its generation record
  * @typedef {{ img: Image, rim: Ellipse }} Vessel cut out, in the original's pixels
  * @typedef {{ kind: Kind, crop?: [number, number, number, number], round?: boolean, tilt?: number,
- *   area?: Ellipse, rim?: Ellipse, empty?: boolean, drop?: string[] }} Pipeline
+ *   area?: Ellipse, rim?: Ellipse, empty?: boolean, drop?: string[], open?: [number, number][],
+ *   vessel?: { id: "bowl" | "ramekin", seed: number } }} Pipeline
  * @typedef {{ model: string, baseModel: string, quantize: number, steps: number, width: number,
  *   height: number, seed: number, prompt: string, date: string, source: string,
  *   pipeline: Pipeline }} Generation
@@ -127,10 +129,12 @@ export async function buildKit({ id, original, generation, into }) {
   /** @type {Image} */
   let art;
   if (p.kind === "portion") {
-    const cut = cutout(img, p.drop);
+    const [left, top] = p.crop ?? [0, 0];
+    const open = p.open?.map(([x, y]) => /** @type {[number, number]} */ ([x - left, y - top]));
+    const cut = cutout(img, { drop: p.drop, open, repaint: true });
     const h = Math.round(cut.h * (p.tilt ?? 1));
-    art = trim(h === cut.h ? cut : resize(cut, cut.w, h), 8, 0);
-    out.portion = fit(art, BUDGETS.portion.px);
+    art = trim(h === cut.h ? cut : resize(cut, cut.w, h));
+    out.portion = rest(fit(art, BUDGETS.portion.px));
     out.hero = heroOf(trim(art, 0), "hero");
   } else if (p.kind === "base" || p.kind === "ramekin") {
     if (!into) throw new Error(`${id}: needs an empty ${p.kind === "base" ? "bowl" : "ramekin"}`);

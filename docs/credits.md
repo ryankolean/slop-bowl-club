@@ -46,7 +46,6 @@ Temporary stand-ins in `src/art/placeholders/` (640x640 WebP, center-cropped, no
 | broccoli | Broccoli florets on ice.jpg | Jeffery Martin | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | [Commons](https://commons.wikimedia.org/wiki/File:Broccoli_florets_on_ice.jpg) |
 | pico | Mmm... Pico de Gallo (5923456035).jpg | jeffreyw | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | [Commons](https://commons.wikimedia.org/wiki/File:Mmm..._Pico_de_Gallo_(5923456035).jpg) |
 | bowl | Empty white bowl.png | Alorin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Empty_white_bowl.png) |
-| linen | Procedural linen texture | Slop Bowl Club | Original work | generated with ImageMagick (noise + motion blur) |
 
 ## Placeholder sauce bottles
 

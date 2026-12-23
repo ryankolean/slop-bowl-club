@@ -25,7 +25,11 @@
     "date": "2026-12-09",
     "source": "s-honey-base/seed-1.png",
     "pipeline": {
-      "kind": "ramekin"
+      "kind": "ramekin",
+      "vessel": {
+        "id": "ramekin",
+        "seed": 12
+      }
     }
   }
 }

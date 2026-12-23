@@ -6,13 +6,26 @@
 //
 // --run    originals, one folder per id: <id>/seed-<n>.png with mflux's seed-<n>.metadata.json
 //          (default ~/slop-bowl-art/run). Originals never enter the repo.
-// --picks  JSON, id -> seed, or id -> { seed, crop?, round?, tilt?, area? } for an item that needs
-//          a crop, the rim clip (the sauce cup), its own tilt (1 for art painted at the drawn look's
-//          camera) or the ellipse its food surface fills (default <run>/picks.json).
-// --rerun  takes every pick from the kit.json records already in --out, so the kits rebuild from
-//          their recorded inputs alone.
+// --picks  JSON, id -> seed, or id -> { seed, ...choices } (default <run>/picks.json).
+// --rerun  takes every pick from the kit.json records already in --out instead of a picks file. The
+//          originals are still read, so give --run the folder that holds them.
 // --out    kits folder (default src/art/kits).
-// The empty bowl and ramekin come from vessels.json: base and sauce heroes are set into them.
+// --only   build these ids, leave the other kits as they are.
+//
+// The choices a pick may hold, all recorded in the kit's generation.pipeline. Places and ellipses
+// are in the original's pixels; an ellipse is [center x, center y, radius x, radius y].
+//   crop   [left, top, right, bottom] of the original to use
+//   drop   ["#rrggbb"] colors of painted shadow the ground's fill may cross as well as the ground
+//   open   [[x, y]] one place in each gap of ground or shadow that the food closes in
+//   tilt   portions: vertical scale, 1 for art painted at the drawn look's camera (default 0.8)
+//   area   bases and sauces: the ellipse the food surface fills; without it the original was
+//          painted from straight above
+//   rim    the bowl: the ellipse where its inner wall meets the lip
+//   empty  the bowl: painted full, cleared to bare glaze
+//   round  gear: clip to the fitted rim circle
+//
+// Base and sauce heroes are set into the empty bowl and ramekin of vessels.json. Each such kit
+// records which one (`vessel`), and --rerun stops when vessels.json has moved to another seed.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
@@ -73,6 +86,7 @@ export function generationFor(run, id, pick) {
   if (pick.rim) pipeline.rim = pick.rim;
   if (pick.empty) pipeline.empty = true;
   if (pick.drop) pipeline.drop = pick.drop;
+  if (pick.open) pipeline.open = pick.open;
   return {
     model: m.model ?? m.model_path,
     baseModel: m.base_model,
@@ -136,13 +150,20 @@ export async function runPipeline({
     const generation = generationFor(run, id, /** @type {Pick} */ (picks.get(id)));
     const original = await readImage(join(run, generation.source));
     const { kind } = generation.pipeline;
-    const kit = await buildKit({
-      id,
-      original,
-      generation,
-      ...(kind === "base" ? { into: await empty("bowl") } : {}),
-      ...(kind === "ramekin" ? { into: await empty("ramekin") } : {}),
-    });
+    const name = kind === "base" ? "bowl" : kind === "ramekin" ? "ramekin" : undefined;
+    let into;
+    if (name) {
+      const seed = vessels[name]?.seed ?? fail(`vessels.json has no ${name}`);
+      const was = picks.get(id)?.vessel;
+      if (was && (was.id !== name || was.seed !== seed))
+        fail(
+          `${id} was built with ${was.id} seed ${String(was.seed)}, vessels.json now has ${name} ` +
+            `seed ${String(seed)}: build it from a picks file to accept the new one`,
+        );
+      generation.pipeline.vessel = { id: name, seed };
+      into = await empty(name);
+    }
+    const kit = await buildKit({ id, original, generation, ...(into ? { into } : {}) });
     const dir = join(out, id);
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
