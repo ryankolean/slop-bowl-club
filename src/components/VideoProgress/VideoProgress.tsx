@@ -41,6 +41,7 @@ function Ring({ progress }: { progress: number }) {
       data-testid="video-progress-ring"
     >
       <svg viewBox="0 0 48 48" aria-hidden="true">
+        <circle className={styles["edge"]} cx="24" cy="24" r={R} />
         <circle className={styles["track"]} cx="24" cy="24" r={R} />
         <circle
           className={styles["fill"]}
@@ -84,7 +85,7 @@ function Actions({ state }: { state: Shown }) {
       return (
         <button
           type="button"
-          className={styles["button"]}
+          className={`${styles["button"]} frame-pill`}
           data-testid="video-progress-cancel"
           data-focus="true"
           onClick={cancelVideo}
@@ -97,7 +98,7 @@ function Actions({ state }: { state: Shown }) {
         <>
           <button
             type="button"
-            className={styles["button"]}
+            className={`${styles["button"]} frame-pill`}
             data-primary="true"
             data-testid="video-progress-share"
             data-focus="true"
@@ -115,7 +116,7 @@ function Actions({ state }: { state: Shown }) {
         <>
           <button
             type="button"
-            className={styles["button"]}
+            className={`${styles["button"]} frame-pill`}
             data-primary="true"
             data-testid="video-progress-save-image"
             data-focus="true"
@@ -125,7 +126,7 @@ function Actions({ state }: { state: Shown }) {
           </button>
           <button
             type="button"
-            className={styles["button"]}
+            className={`${styles["button"]} frame-pill`}
             data-testid="video-progress-retry"
             onClick={retryVideo}
           >
@@ -184,7 +185,7 @@ export function VideoProgress() {
   return (
     <div
       ref={panel}
-      className={styles["panel"]}
+      className={`${styles["panel"]} frame-card`}
       role="dialog"
       aria-modal="false"
       aria-labelledby={titleId}

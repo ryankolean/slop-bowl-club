@@ -63,7 +63,7 @@ export default function Landing() {
       <div className={styles["actions"]}>
         <Link
           to={ROUTES.build}
-          className={styles["action"]}
+          className={`${styles["action"]} frame-pill`}
           data-primary="true"
           data-testid="landing-build"
         >
@@ -71,7 +71,7 @@ export default function Landing() {
         </Link>
         <button
           type="button"
-          className={styles["action"]}
+          className={`${styles["action"]} frame-pill`}
           data-testid="landing-surprise"
           onClick={surprise}
         >
@@ -80,7 +80,7 @@ export default function Landing() {
         {saved > 0 && (
           <Link
             to={ROUTES.myBowls}
-            className={styles["action"]}
+            className={`${styles["action"]} frame-pill`}
             data-variant="my"
             data-testid="landing-my"
           >
@@ -94,10 +94,10 @@ export default function Landing() {
         </h3>
         <ul className={styles["bowls"]}>
           {ARCHETYPES.map((a) => (
-            <li key={a.slug}>
+            <li key={a.slug} className="frame-slot">
               <Link
                 to={`/bowls/${a.slug}`}
-                className={styles["bowl"]}
+                className={`${styles["bowl"]} frame-pill`}
                 data-testid={`landing-bowl-${a.slug}`}
               >
                 {a.name}

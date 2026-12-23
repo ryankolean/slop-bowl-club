@@ -40,7 +40,8 @@
 }
 
 .title:focus-visible {
-  outline: var(--s-1) solid var(--c-focus);
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 .close,
@@ -105,13 +106,17 @@
 }
 
 .glass {
-  fill: var(--c-surface);
+  fill: var(--c-card);
+}
+
+.glassShade {
+  fill: var(--c-card-shade);
 }
 
 .glassLine {
   fill: none;
-  stroke: var(--c-ink);
-  stroke-width: 4;
+  stroke: var(--c-line);
+  stroke-width: 2.5;
   stroke-linejoin: round;
 }
 
@@ -258,8 +263,13 @@
 .tab:focus-visible,
 .close:focus-visible,
 .back:focus-visible {
-  outline: var(--s-1) solid var(--c-focus);
-  outline-offset: calc(var(--s-1) / -2);
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
+}
+
+/* Inside: the tab row scrolls sideways, which would clip a ring outside it. */
+.tab:focus-visible {
+  outline-offset: calc(var(--s-1) * -0.5);
 }
 
 .panel {

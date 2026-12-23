@@ -32,6 +32,10 @@ export type SpoonsProps = {
   onRate: (stars: Stars) => Promise<boolean>;
 };
 
+/** The spoon's bowl: an oval a hand might draw, about 30 by 32 units. */
+const BOWL =
+  "M5.1 18.3C5 9.2 11.4 2.1 20.2 2 28.7 2 35 9.4 35 18.1 34.8 27 28.6 34 19.8 34 11.3 33.9 5.2 26.9 5.1 18.3Z";
+
 function Spoon({ filled }: { filled: boolean }) {
   // A url() reference needs a plain id; React's ids carry punctuation.
   const clip = `spoon-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
@@ -39,11 +43,14 @@ function Spoon({ filled }: { filled: boolean }) {
     <svg className={styles["spoon"]} viewBox="0 0 40 48" aria-hidden="true" focusable="false">
       <defs>
         <clipPath id={clip}>
-          <ellipse cx="20" cy="18" rx="15" ry="16" />
+          <path d={BOWL} />
         </clipPath>
       </defs>
-      <rect className={styles["handle"]} x="17" y="32" width="6" height="15" rx="3" />
-      <ellipse className={styles["bowl"]} cx="20" cy="18" rx="15" ry="16" />
+      <path
+        className={styles["handle"]}
+        d="M17.4 33.4c.3 4.1 0 7.9-.4 11.1.1 2.6 5.8 2.7 6 .1-.4-3.4-.6-7.1-.3-11.3z"
+      />
+      <path className={styles["bowl"]} d={BOWL} />
       <g clipPath={`url(#${clip})`}>
         <rect
           className={styles["fill"]}
@@ -55,7 +62,7 @@ function Spoon({ filled }: { filled: boolean }) {
           height="34"
         />
       </g>
-      <ellipse className={styles["rim"]} cx="20" cy="18" rx="15" ry="16" />
+      <path className={styles["rim"]} d={BOWL} />
     </svg>
   );
 }
@@ -116,7 +123,7 @@ export function Spoons({ mine, onRate }: SpoonsProps) {
           : SPOONS_COPY.empty;
 
   return (
-    <div className={styles["spoons"]} data-testid="spoons" ref={scope}>
+    <div className={`${styles["spoons"]} frame-card`} data-testid="spoons" ref={scope}>
       <h2 id={titleId} className={styles["title"]}>
         {SPOONS_COPY.title}
       </h2>

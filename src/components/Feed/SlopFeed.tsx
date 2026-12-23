@@ -37,7 +37,7 @@ const AHEAD = "600px";
 
 function Skeleton() {
   return (
-    <li className={styles["card"]} data-skeleton="" aria-hidden="true">
+    <li className={`${styles["card"]} frame-card`} data-skeleton="" aria-hidden="true">
       <div className={styles["thumb"]}>
         <span className={styles["ghostCircle"]} />
       </div>
@@ -144,7 +144,7 @@ export function SlopFeed() {
         <div className={styles["state"]} data-testid="feed-error">
           <p className={styles["stateTitle"]}>The feed spilled.</p>
           <p className={styles["stateText"]}>We couldn't load the bowls just now.</p>
-          <button type="button" className={styles["primary"]} onClick={feed.retry}>
+          <button type="button" className={`${styles["primary"]} frame-pill`} onClick={feed.retry}>
             Try again
           </button>
         </div>
@@ -157,7 +157,7 @@ export function SlopFeed() {
               <p className={styles["stateText"]}>Try fewer filters, or post the first one.</p>
               <button
                 type="button"
-                className={styles["primary"]}
+                className={`${styles["primary"]} frame-pill`}
                 data-testid="feed-clear"
                 onClick={clearAll}
               >
@@ -168,7 +168,11 @@ export function SlopFeed() {
             <>
               <p className={styles["stateTitle"]}>The feed is empty.</p>
               <p className={styles["stateText"]}>Build a bowl and be the first to post it.</p>
-              <Link to={ROUTES.build} className={styles["primary"]} data-testid="feed-build">
+              <Link
+                to={ROUTES.build}
+                className={`${styles["primary"]} frame-pill`}
+                data-testid="feed-build"
+              >
                 Build your bowl
               </Link>
             </>
@@ -195,12 +199,18 @@ export function SlopFeed() {
               {more === "error" && <p className={styles["stateText"]}>That page didn't load.</p>}
               <button
                 type="button"
-                className={styles["secondary"]}
+                className={`${styles["secondary"]} frame-pill`}
                 data-testid="feed-more"
                 disabled={more === "loading"}
                 onClick={loadMore}
               >
-                {more === "loading" ? <LoadingMark /> : more === "error" ? "Try again" : "Load more"}
+                {more === "loading" ? (
+                  <LoadingMark />
+                ) : more === "error" ? (
+                  "Try again"
+                ) : (
+                  "Load more"
+                )}
               </button>
             </>
           ) : (
@@ -241,7 +251,7 @@ export function SlopFeed() {
           />
           <button
             type="button"
-            className={styles["primary"]}
+            className={`${styles["primary"]} frame-pill`}
             data-testid="feed-filters-done"
             onClick={() => {
               setOverlay(null);

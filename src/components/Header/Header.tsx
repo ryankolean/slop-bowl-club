@@ -5,6 +5,7 @@ import { ROUTES } from "../../contracts/constants.ts";
 import { getPlatform } from "../../platform/index.ts";
 import { Link, useRoute } from "../../router.ts";
 import { useFlags } from "../Shell/flags.ts";
+import { HeaderIcon } from "./HeaderIcon.tsx";
 import styles from "./Header.module.css";
 
 export function Header() {
@@ -27,7 +28,9 @@ export function Header() {
             window.history.back();
           }}
         >
-          <span aria-hidden="true">←</span>
+          <span aria-hidden="true">
+            <HeaderIcon name="back" />
+          </span>
         </button>
       )}
       <h1 className={styles["title"]}>
@@ -49,7 +52,9 @@ export function Header() {
           aria-label="My bowls"
           data-testid="header-my"
         >
-          <span aria-hidden="true">My</span>
+          <span aria-hidden="true">
+            <HeaderIcon name="bowl" />
+          </span>
         </Link>
         <button
           type="button"
@@ -64,7 +69,7 @@ export function Header() {
           }}
         >
           <span aria-hidden="true" className={soundOn ? undefined : styles["muted"]}>
-            ♪
+            <HeaderIcon name={soundOn ? "soundOn" : "soundOff"} />
           </span>
         </button>
       </nav>

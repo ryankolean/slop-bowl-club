@@ -128,12 +128,11 @@
 }
 
 .popButton {
-  min-width: var(--tap-min);
+  /* A shorter pill squeezes the drawn line between its ends into a dent. */
+  min-width: calc(var(--s-6) * 2.25);
   min-height: var(--tap-min);
   padding: 0 var(--s-4);
-  border: thin solid var(--c-ink);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
+  border-width: thin;
   color: var(--c-ink);
   font: inherit;
   font-size: var(--t-4);
@@ -153,8 +152,8 @@
 }
 
 .popButton:focus-visible {
-  outline: var(--s-1) solid var(--c-focus);
-  outline-offset: calc(var(--s-1) / 2);
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 @media (prefers-reduced-motion: reduce) {

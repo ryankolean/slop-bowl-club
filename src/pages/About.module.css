@@ -104,20 +104,20 @@
 
 .page a:focus-visible,
 .summary:focus-visible {
-  outline: var(--s-1) solid var(--c-focus);
-  outline-offset: var(--s-1);
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 .page .action {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
-  padding: 0 var(--s-4);
+  padding: 0 calc(var(--s-4) - var(--s-1) * 0.5);
+  border-image-source: var(--frame-pill-primary);
   font-weight: 700;
   color: var(--c-accent-ink);
   text-decoration: none;
-  background: var(--c-accent);
-  border-radius: var(--r-pill);
+  background-color: var(--c-accent);
 }
 
 /* Brand guide, The motif: section heads carry the one-color mark at 20 px, left of the title. */

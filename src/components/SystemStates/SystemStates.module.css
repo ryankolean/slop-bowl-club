@@ -39,6 +39,7 @@
   height: 80%;
   max-width: 80%;
   aspect-ratio: 1;
+  border: calc(var(--s-1) * 0.5) solid var(--c-line);
   border-radius: 50%;
   background: var(--c-card);
 }
@@ -51,8 +52,6 @@
 
 .row {
   height: var(--z-tabs);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
 }
 
 .grid {
@@ -63,8 +62,6 @@
 
 .card {
   aspect-ratio: 4 / 5;
-  border-radius: var(--r-card);
-  background: var(--c-card);
 }
 
 /* BP.desktop (tokens.ts): the bowl pane sits left of the steps from 1024 wide. */

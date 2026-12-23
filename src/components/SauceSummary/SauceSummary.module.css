@@ -104,8 +104,8 @@
 }
 
 .remove:focus-visible {
-  outline: var(--s-1) solid var(--c-focus);
-  outline-offset: calc(var(--s-1) / 2);
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -154,9 +154,13 @@
   fill: var(--c-card);
 }
 
+.cupShade {
+  fill: var(--c-card-shade);
+}
+
 .cupLine {
   fill: none;
-  stroke: var(--c-ink);
+  stroke: var(--c-line);
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
