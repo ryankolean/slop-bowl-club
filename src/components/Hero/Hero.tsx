@@ -232,7 +232,7 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
       </div>
       <button
         type="button"
-        className={`${styles["skip"]} frame-pill`}
+        className={`${styles["skipButton"]} frame-pill`}
         data-testid="hero-skip"
         hidden={reduced || state === "done"}
         onClick={() => {
