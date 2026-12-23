@@ -48,27 +48,41 @@ function count(svg: SVGSVGElement) {
   return { total: all.length + 1, rendered: all.length + 1 - inDefs.length, defs: inDefs.length };
 }
 
+/** One sauce of each look. */
+const LOOKS = {
+  zigzag: ["s-ketchup"],
+  mound: ["s-yogurt"],
+  blanket: ["s-tahini"],
+  glaze: ["s-honey-base"],
+  wet: ["s-soy"],
+};
+
+function draw(bowl: Bowl): SVGSVGElement {
+  const host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  act(() => {
+    root?.render(
+      <BowlStage
+        bowl={bowl}
+        live={liveBowl(bowl)}
+        zone="picked"
+        rejection={null}
+        highlight={null}
+        filteredIds={[]}
+        onWedge={() => undefined}
+      />,
+    );
+  });
+  const svg = host.querySelector<SVGSVGElement>('[data-testid="bowl-svg"]');
+  if (!svg) throw new Error("no bowl");
+  return svg;
+}
+
 describe("node budget", () => {
   it("renders at most 150 nodes outside <defs> at the worst case", () => {
     document.documentElement.dataset["reducedMotion"] = "true";
-    const host = document.createElement("div");
-    document.body.append(host);
-    root = createRoot(host);
-    act(() => {
-      root?.render(
-        <BowlStage
-          bowl={WORST}
-          live={liveBowl(WORST)}
-          zone="picked"
-          rejection={null}
-          highlight={null}
-          filteredIds={[]}
-          onWedge={() => undefined}
-        />,
-      );
-    });
-    const svg = document.querySelector<SVGSVGElement>('[data-testid="bowl-svg"]');
-    if (!svg) throw new Error("no bowl");
+    const svg = draw(WORST);
 
     // Two images per topping (portion and front strip), one per base, plus the bowl. A strip that
     // reaches the seam shows both bases, so it has one more: at Extra, all but the two spots at the sides.
@@ -87,6 +101,31 @@ describe("node budget", () => {
       `bowl nodes at the worst case: ${String(nodes.rendered)} rendered, ${String(nodes.defs)} in <defs>, ${String(nodes.total)} total; ${String(images)} <image>`,
     );
     expect(nodes.rendered).toBeLessThanOrEqual(150);
+    delete document.documentElement.dataset["reducedMotion"];
+  });
+
+  it("holds with every pair of looks, at every Portion size", () => {
+    document.documentElement.dataset["reducedMotion"] = "true";
+    const seen: string[] = [];
+    for (const [a, first] of Object.entries(LOOKS)) {
+      for (const [b, second] of Object.entries(LOOKS)) {
+        const nodes = (["light", "regular", "extra"] as const).map((portion) => {
+          const at = (picks: Bowl["veg"]) => picks.map((p) => ({ ...p, portion }));
+          const { base, protein, veg } = WORST;
+          const bowl = { base: at(base), protein: at(protein), veg: at(veg) };
+          const { rendered } = count(draw({ ...bowl, sauces: [first, second] }));
+          act(() => {
+            root?.unmount();
+          });
+          root = null;
+          document.body.replaceChildren();
+          return rendered;
+        });
+        seen.push(`${a}+${b} ${nodes.join("/")}`);
+        expect(Math.max(...nodes), `${a}+${b}`).toBeLessThanOrEqual(150);
+      }
+    }
+    console.info(`rendered nodes by pair of looks: ${seen.join(", ")}`);
     delete document.documentElement.dataset["reducedMotion"];
   });
 });

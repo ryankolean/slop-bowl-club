@@ -1,0 +1,47 @@
+// How well each sauce component holds its shape (T73; reasons in
+// docs/superpowers/specs/2026-12-22-sauce-research.md, "The 39 components"): 1 runs, 2 drapes, 3
+// stacks. A solid or a powder says nothing about how the mix flows, so it has no vote.
+export const SAUCE_LEVEL: Readonly<Record<string, 1 | 2 | 3 | null>> = {
+  "s-mayo": 3,
+  "s-kewpie": 3,
+  "s-yogurt": 3,
+  "s-sour-cream": 3,
+  "s-peanut-butter": 3,
+  "s-gochujang": 3,
+  "s-ketchup": 3,
+
+  "s-tahini": 2,
+  "s-honey-base": 2,
+  "s-honey": 2,
+  "s-salsa-verde": 2,
+  "s-sriracha": 2,
+  "s-chipotle": 2,
+
+  "s-soy": 1,
+  "s-olive-oil": 1,
+  "s-sesame-oil": 1,
+  "s-chili-crisp": 1,
+  "s-buffalo": 1,
+  "s-maple": 1,
+  "s-mirin": 1,
+  "s-orange-juice": 1,
+  "s-lime": 1,
+  "s-lemon": 1,
+  "s-rice-vinegar": 1,
+  "s-cider-vinegar": 1,
+  "s-pickle-brine": 1,
+
+  "s-garlic": null,
+  "s-ginger": null,
+  "s-brown-sugar": null,
+  "s-jalapeno": null,
+  "s-cucumber": null,
+  "s-dill": null,
+  "s-cilantro": null,
+  "s-scallion": null,
+  "s-chili-flakes": null,
+  "s-cumin": null,
+  "s-paprika": null,
+  "s-onion-powder": null,
+  "s-sesame-seeds": null,
+};

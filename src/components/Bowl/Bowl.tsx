@@ -24,7 +24,8 @@ import {
   floorPath,
 } from "../../art/layers.tsx";
 import { drawOrder, getArt } from "../../art/placement.ts";
-import { DollopGloss, SauceStrokes } from "../../art/sauce.tsx";
+import { SaucePour } from "../../art/sauce.tsx";
+import { pourSauces, sauceTarget } from "../../art/saucePlacement.ts";
 import { BOWL } from "../../art/types.ts";
 import type { Bowl as BowlData, Step } from "../../contracts/domain.ts";
 import type { BowlProps } from "../../contracts/ui.ts";
@@ -97,6 +98,14 @@ export function Bowl(p: BowlComponentProps) {
   const floors = useMemo(() => floorItems(p.bowl), [p.bowl]);
   const spots = useMemo(() => spotItems(p.bowl), [p.bowl]);
   const items = useMemo<BowlItem[]>(() => [...floors, ...spots], [floors, spots]);
+  const pours = useMemo(
+    () =>
+      pourSauces(
+        p.bowl.sauces,
+        spots.map((i) => sauceTarget({ ...i, protein: i.step === "protein" })),
+      ),
+    [p.bowl.sauces, spots],
+  );
   const leaving = useLeaving(items);
   const filtered = new Set(p.filteredIds);
   const collapsed = p.zone === "scrolled";
@@ -271,9 +280,6 @@ export function Bowl(p: BowlComponentProps) {
   const gone = leaving.filter((i) => i.kind === "spot");
   const standing = [...gone, ...spots];
 
-  const dollops = p.live.sauces.filter((s) => s.style === "dollop").length;
-  const glossId = `${uid}-gloss`;
-
   const selItem = items.find((i) => i.key === selected);
   const sauceIndex = selected?.startsWith("sauce:") ? Number(selected.slice("sauce:".length)) : -1;
   const selSauce = p.live.sauces[sauceIndex];
@@ -294,9 +300,6 @@ export function Bowl(p: BowlComponentProps) {
         tabIndex={-1}
         data-testid="bowl-svg"
       >
-        <defs>
-          <DollopGloss id={glossId} />
-        </defs>
         <Surface />
         <g data-part="stage">
           <BowlPhoto art={getArt("bowl")} />
@@ -310,6 +313,8 @@ export function Bowl(p: BowlComponentProps) {
             })}
             {p.live.sauces.slice(0, 2).map((s, i) => {
               const key = `sauce:${String(i)}`;
+              const pour = pours[i];
+              if (!pour) return null;
               return (
                 <g
                   key={key}
@@ -317,14 +322,7 @@ export function Bowl(p: BowlComponentProps) {
                   className={styles["item"]}
                   {...buttonProps(key, `${s.name} sauce`)}
                 >
-                  <SauceStrokes
-                    index={i}
-                    style={s.style}
-                    color={s.color}
-                    bothDollops={dollops === 2}
-                    glossId={glossId}
-                    idPrefix={`${uid}-sauce-${String(i)}`}
-                  />
+                  <SaucePour pour={pour} color={s.color} />
                 </g>
               );
             })}

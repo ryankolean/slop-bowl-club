@@ -7,7 +7,8 @@ import { useGSAP } from "@gsap/react";
 import { useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { Base, BowlPhoto, FoodClip, Steam, Surface, Topping } from "../../art/layers.tsx";
 import { drawOrder, getArt } from "../../art/placement.ts";
-import { DollopGloss, SauceStrokes } from "../../art/sauce.tsx";
+import { SaucePour } from "../../art/sauce.tsx";
+import { pourSauces, sauceTarget } from "../../art/saucePlacement.ts";
 import { BOWL } from "../../art/types.ts";
 import type { Archetype } from "../../contracts/domain.ts";
 import { liveBowl } from "../../lib/live.ts";
@@ -59,7 +60,15 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
 
   const floors = useMemo(() => floorItems(bowl), [bowl]);
   const spots = useMemo(() => spotItems(bowl), [bowl]);
-  const sauces = useMemo(() => liveBowl(bowl).sauces.slice(0, 2), [bowl]);
+  const sauces = useMemo(() => liveBowl(bowl).sauces, [bowl]);
+  const pours = useMemo(
+    () =>
+      pourSauces(
+        bowl.sauces,
+        spots.map((i) => sauceTarget({ ...i, protein: i.step === "protein" })),
+      ),
+    [bowl, spots],
+  );
 
   const finish = () => {
     const m = motion.current;
@@ -146,9 +155,7 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
     { scope: root },
   );
 
-  const dollops = sauces.filter((s) => s.style === "dollop").length;
   const drawn = drawOrder(spots.map((i) => i.spot)).flatMap((n) => spots[n] ?? []);
-  const glossId = `${uid}-gloss`;
   const clipId = (i: BowlItem) => `${uid}-clip-${i.key.replace(/[^a-zA-Z0-9]/g, "")}`;
 
   return (
@@ -168,9 +175,6 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
           aria-hidden="true"
           data-testid="hero-svg"
         >
-          <defs>
-            <DollopGloss id={glossId} />
-          </defs>
           <Surface />
           <BowlPhoto art={getArt("bowl")} />
           <FoodClip id={`${uid}-food`} />
@@ -201,18 +205,16 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
                 />
               </g>
             ))}
-            {sauces.map((s, i) => (
-              <g key={`sauce-${String(i)}`} data-layer={`sauce-${String(i)}`}>
-                <SauceStrokes
-                  index={i}
-                  style={s.style}
-                  color={s.color}
-                  bothDollops={dollops === 2}
-                  glossId={glossId}
-                  idPrefix={`${uid}-sauce-${String(i)}`}
-                />
-              </g>
-            ))}
+            {sauces.map((s, i) => {
+              const pour = pours[i];
+              return (
+                pour && (
+                  <g key={`sauce-${String(i)}`} data-layer={`sauce-${String(i)}`}>
+                    <SaucePour pour={pour} color={s.color} />
+                  </g>
+                )
+              );
+            })}
           </g>
           <Steam />
           {/* T60: transient set-down effects (motion/effects.ts); never in an export. */}

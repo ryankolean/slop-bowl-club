@@ -4,9 +4,11 @@
 import { describe, expect, it } from "vitest";
 import { bowlImageSrcs, renderBowlSvg } from "../../src/art/export/svg.ts";
 import { drawOrder, getArt, setArtMode, spotLayout } from "../../src/art/placement.ts";
+import { sauceInks } from "../../src/art/sauceInks.ts";
 import { BOWL } from "../../src/art/types.ts";
 import type { Bowl } from "../../src/contracts/domain.ts";
 import { deriveBowl } from "../../src/lib/derive.ts";
+import { sauceLook } from "../../src/lib/sauceLook.ts";
 
 const FULL: Bowl = {
   base: [
@@ -88,16 +90,20 @@ describe("renderBowlSvg", () => {
     expect(svg).toContain('width="720" height="720" viewBox="0 0 1000 1000"');
   });
 
-  it("draws the sauces in the derived colors, a drizzle as strokes and a dollop as a fill", () => {
+  it("draws the sauces in the derived colors, each in its own look", () => {
     const derived = deriveBowl(FULL);
     const svg = render(FULL);
+    const looks = FULL.sauces.map(sauceLook);
     for (const [i, s] of derived.sauces.entries()) {
-      const layer = new RegExp(`<g data-layer="sauce-${String(i)}"[^>]*>(.*?)</g>`).exec(svg)?.[1];
-      expect(layer).toBeDefined();
-      const attr = s.style === "drizzle" ? "stroke" : "fill";
-      const color = /<path [^>]*data-part="color"[^>]*>/.exec(layer ?? "")?.[0];
-      expect(color).toContain(`${attr}="${s.color}"`);
+      const layer = svg.split(`<g data-layer="sauce-${String(i)}"`)[1]?.split("data-layer=")[0];
+      const look = looks[i] ?? "wet";
+      expect(layer).toContain(`data-look="${look}" data-color="${s.color}"`);
+      for (const { outline, fill } of sauceInks(s.color, look)) {
+        // Only a pool stains the rice, and this bowl may be too full for one.
+        if (outline !== "stain") expect(layer, outline).toContain(`fill="${fill}"`);
+      }
     }
+    expect(svg).not.toMatch(/<filter|filter=|Gradient id="sbx-gloss/);
   });
 
   it("links the photos by URL in href mode", () => {

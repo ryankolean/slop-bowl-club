@@ -3,7 +3,8 @@
 import { Base, BowlPhoto, FoodClip, Steam, Surface, Topping } from "../../art/layers.tsx";
 import { baseImage, bowlImage, portionImage } from "../../art/geometry.ts";
 import { drawOrder, getArt } from "../../art/placement.ts";
-import { DollopGloss, SauceStrokes } from "../../art/sauce.tsx";
+import { SaucePour } from "../../art/sauce.tsx";
+import { pourSauces, sauceTarget, type Pour } from "../../art/saucePlacement.ts";
 import type { ManifestEntry } from "../../art/types.ts";
 import type { Bowl, DerivedBowl, Img } from "../../contracts/domain.ts";
 import { floorItems, spotItems, type FloorItem, type SpotItem } from "../Bowl/items.ts";
@@ -21,7 +22,12 @@ function art1x(art: ManifestEntry): ManifestEntry {
 }
 
 /** What a painted bowl draws. No bowl draws the empty one. */
-export type BowlArt = { vessel: ManifestEntry; floors: FloorItem[]; spots: SpotItem[] };
+export type BowlArt = {
+  vessel: ManifestEntry;
+  floors: FloorItem[];
+  spots: SpotItem[];
+  pours: Pour[];
+};
 
 export function bowlArt(bowl: Bowl | null): BowlArt {
   const floors = bowl ? floorItems(bowl) : [];
@@ -30,6 +36,10 @@ export function bowlArt(bowl: Bowl | null): BowlArt {
     vessel: art1x(getArt("bowl")),
     floors: floors.map((i) => ({ ...i, art: art1x(i.art) })),
     spots: spots.map((i) => ({ ...i, art: art1x(i.art) })),
+    pours: pourSauces(
+      bowl?.sauces ?? [],
+      spots.map((i) => sauceTarget({ ...i, protein: i.step === "protein" })),
+    ),
   };
 }
 
@@ -47,16 +57,10 @@ export function bowlArtSrcs({ vessel, floors, spots }: BowlArt): string[] {
 
 /** The bowl's layers, for inside an `<svg>` with the C6 viewBox. `uid` keeps its ids its own. */
 export function PaintedBowl(p: { uid: string; art: BowlArt; sauces: DerivedBowl["sauces"] }) {
-  const { vessel, floors, spots } = p.art;
-  const sauces = p.sauces.slice(0, 2);
-  const bothDollops = sauces.length === 2 && sauces.every((s) => s.style === "dollop");
+  const { vessel, floors, spots, pours } = p.art;
   const bases = floors.map((i) => i.art);
-  const glossId = `${p.uid}-gloss`;
   return (
     <>
-      <defs>
-        <DollopGloss id={glossId} />
-      </defs>
       <Surface />
       <BowlPhoto art={vessel} />
       <FoodClip id={`${p.uid}-food`} />
@@ -79,18 +83,16 @@ export function PaintedBowl(p: { uid: string; art: BowlArt; sauces: DerivedBowl[
               />
             </g>
           ))}
-        {sauces.map((s, i) => (
-          <g key={i} data-layer={`sauce-${String(i)}`}>
-            <SauceStrokes
-              index={i}
-              style={s.style}
-              color={s.color}
-              bothDollops={bothDollops}
-              glossId={glossId}
-              idPrefix={`${p.uid}-sauce-${String(i)}`}
-            />
-          </g>
-        ))}
+        {p.sauces.map((s, i) => {
+          const pour = pours[i];
+          return (
+            pour && (
+              <g key={i} data-layer={`sauce-${String(i)}`}>
+                <SaucePour pour={pour} color={s.color} />
+              </g>
+            )
+          );
+        })}
       </g>
       {/* An empty bowl has nothing hot in it. */}
       {floors.length + spots.length > 0 && <Steam />}

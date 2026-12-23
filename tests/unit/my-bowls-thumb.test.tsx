@@ -113,12 +113,13 @@ describe("bowl thumbnail away from the viewport", () => {
     expect(at("rx")).toBeLessThan(300);
   });
 
-  it("draws one mound per topping, a stroke per sauce and no image", () => {
-    const bowl: Bowl = { ...LONE, veg: ids("veg").slice(0, 3).map(regular) };
+  it("draws one mound per topping, a plain shape per sauce and no image", () => {
+    const veg = ids("veg").slice(0, 3).map(regular);
+    const bowl: Bowl = { ...LONE, veg, sauces: [["s-ketchup"]] };
     const sauce = { name: "x", presetId: null, color: "#aa3300", style: "drizzle" as const };
     const { container } = render(<BowlThumb bowl={bowl} sauces={[sauce]} />);
     expect(container.querySelectorAll('[data-part="mound"]')).toHaveLength(4);
-    expect(container.querySelectorAll("path[stroke='#aa3300']")).toHaveLength(1);
+    expect(container.querySelectorAll("path[fill='#aa3300']")).toHaveLength(1);
     expect(container.querySelectorAll("image")).toHaveLength(0);
     expect(container.querySelectorAll("*").length).toBeLessThan(25);
   });

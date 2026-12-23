@@ -3,7 +3,6 @@
 // `sauce:<index>` for sauces; other motion (cards, meter, reflow, wobble, the replay) shares the
 // map under its own keys.
 import { ENTRANCES, SAUCE_ENTRANCE, recipeOf, type Recipe } from "./entrances/index.ts";
-import { applyGoo, clearGoo, suspendGoo } from "./goo.ts";
 import { gsap } from "./gsap.ts";
 import { watchNavigation } from "./navigation.ts";
 import { prefersReducedMotion } from "./reduced.ts";
@@ -26,13 +25,6 @@ let latestExit: Timeline | null = null;
 // Picks drawn but hidden until their entrance starts, by key, with the layer that is hidden.
 // `skipped` runs if `finishAll` ends the wait, since no entrance will play then.
 const held = new Map<string, { layer: Element; skipped: (() => void) | undefined }>();
-
-function targetsOf(tl: Timeline): Element[] {
-  return tl
-    .getChildren(true, true, false)
-    .flatMap((child) => (child instanceof gsap.core.Tween ? child.targets<unknown>() : []))
-    .filter((t): t is Element => typeof Element !== "undefined" && t instanceof Element);
-}
 
 function layerOf(recipe: Recipe | undefined): SVGGElement | null {
   if (!recipe) return null;
@@ -91,15 +83,6 @@ export function play(key: string, tl: Timeline): void {
   // Set before finishing the earlier timeline, so its completion sees it was replaced.
   if (prev && prev !== tl) prev.progress(1);
   if (PICK_OR_SAUCE.test(key)) finishEntrances(key);
-  const restore = suspendGoo(targetsOf(tl));
-  chain(tl, () => {
-    restore();
-    // Goo goes on in one step, the moment the dollop lands, and only for the draw still current.
-    // Never on a drizzle (brand guide section 6): it would erase the fine line and the shines.
-    if (recipe?.kind === "sauce" && recipe.style === "dollop" && running.get(key) === tl) {
-      applyGoo(recipe.layer);
-    }
-  });
 }
 
 function quote(s: string): string {
@@ -146,7 +129,6 @@ export function exit(key: string): Promise<void> {
     return Promise.resolve();
   }
   if (!layer) return Promise.resolve();
-  clearGoo(layer);
   return new Promise<void>((resolve) => {
     const done = () => {
       exiting.delete(out);

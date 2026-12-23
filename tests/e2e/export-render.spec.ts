@@ -28,7 +28,7 @@ const GEOMETRY = `window.__exportGeometry = (root) => {
   for (const layer of root.querySelectorAll("[data-layer]")) {
     if (layer.getAttribute("data-leaving") === "true") continue;
     const parts = [];
-    const sel = '[data-part="pose"], [data-part="base-image"], [data-part="portion-image"], [data-part="color"]';
+    const sel = '[data-part="pose"], [data-part="base-image"], [data-part="portion-image"], [data-look]';
     for (const el of layer.querySelectorAll(sel)) {
       const m = inv.multiply(el.getScreenCTM());
       let op = 1;
@@ -202,6 +202,8 @@ test("the export copy matches the live w18 bowl's end state", async ({ page }) =
     `window.__exportGeometry(document.querySelector('[data-testid="bowl-svg"]'))`,
   );
   await openHarness(page);
+  // The fixture route draws placeholders, and a sauce is placed by its topping's shape (T73).
+  await page.evaluate(`import("/src/art/placement.ts").then((m) => m.setArtMode("placeholder"))`);
   const copy = await page.evaluate(() =>
     (globalThis as unknown as HarnessWindow).exportHarness.fixtureGeometry("w18"),
   );

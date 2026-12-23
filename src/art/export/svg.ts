@@ -1,5 +1,5 @@
 // The export render's bowl (spec: Sharing > Export render; C6 renderBowlSvg): the bowl's end state
-// as one SVG string in "export mode": the live bowl's layers, geometry and C6 layer ids, but no goo,
+// as one SVG string in "export mode": the live bowl's layers, geometry and C6 layer ids, but
 // no CSS classes, no editor outlines and inline attributes only. Pure (no DOM, no React), so the
 // browser cards (card.ts), the hidden video copy (dom.ts) and the Node renders (T37) share it.
 // Its parts carry the same `data-layer`, `data-item` and `data-part` attributes as the live bowl, so
@@ -8,9 +8,8 @@
 import type { Bowl, DerivedBowl, Portion } from "../../contracts/domain.ts";
 import { COLOR } from "../../styles/tokens.ts";
 import {
-  BOTTLE_TIP,
   CONTACT_SHADOW_FILL,
-  DRIZZLE_PAINT,
+  HIT_RADIUS,
   STEAM_WISPS,
   TABLE_SHADOW_OPACITY,
   VECTOR_BOWL,
@@ -18,12 +17,6 @@ import {
   bowlImage,
   bowlTransform,
   contactOpacity,
-  dollopGloss,
-  dollopPath,
-  drizzleBead,
-  drizzleInks,
-  drizzlePath,
-  drizzleShines,
   floorPath,
   fmt,
   foodClipPath,
@@ -34,7 +27,6 @@ import {
   portionImage,
   poseTransform,
   restShadow,
-  sauceEdge,
   seamGradient,
   spotTransform,
 } from "../geometry.ts";
@@ -46,6 +38,7 @@ import {
   placePortion,
   spotLayout,
 } from "../placement.ts";
+import { paintSauce, pourSauces, sauceTarget, type Pour } from "../saucePlacement.ts";
 import { BOWL, MAX_SPOTS, type FloorHalf, type ManifestEntry, type Spot } from "../types.ts";
 
 export type BowlSvgOpts = {
@@ -282,19 +275,6 @@ function itemSvg(item: Item, href: (src: string) => string): string {
   );
 }
 
-function glossDef(): string {
-  return el(
-    "radialGradient",
-    { id: `${ID}-gloss`, cx: "0.38", cy: "0.32", r: "0.55" },
-    el("stop", { offset: "0", "stop-color": COLOR.card, "stop-opacity": 0.55 }) +
-      el("stop", { offset: "1", "stop-color": COLOR.card, "stop-opacity": 0 }),
-  );
-}
-
-function defs(): string {
-  return el("defs", {}, glossDef() + foodClipDef());
-}
-
 function foodClipDef(): string {
   return el(
     "clipPath",
@@ -336,136 +316,49 @@ function bowlSvg(href: (src: string) => string): string {
   return el("g", { "data-layer": "bowl" }, body);
 }
 
-const ROUND = { fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" } as const;
-
-/** A drizzle as the live bowl's `Drizzle` draws it (sauce.tsx), fully revealed, tip hidden. */
-function drizzleSvg(color: string, index: number): string {
-  const d = drizzlePath(index);
-  const w = drizzleBead(index);
-  const ink = drizzleInks(color);
-  const P = DRIZZLE_PAINT;
-  const id = (part: string) => `${ID}-sauce-${String(index)}-${part}`;
-  const full = { maskUnits: "userSpaceOnUse", x: 0, y: 0, width: BOWL.size, height: BOWL.size };
-  const stroke = (attrs: Record<string, Attr>) => el("path", { d, ...ROUND, ...attrs });
-  const box = { x: "-10%", y: "-10%", width: "120%", height: "120%" };
-  const defs = el(
-    "defs",
-    {},
-    el(
-      "mask",
-      { id: id("reveal"), ...full },
-      stroke({ stroke: "white", "stroke-width": w * 3, "data-part": "reveal" }),
-    ) +
-      el("mask", { id: id("bead"), ...full }, stroke({ stroke: "white", "stroke-width": w })) +
-      el(
-        "filter",
-        { id: id("stain"), ...box },
-        el("feMorphology", { operator: "dilate", radius: P.stainDilate }) +
-          el("feGaussianBlur", { stdDeviation: P.stainBlur }),
-      ) +
-      el(
-        "filter",
-        { id: id("contact"), ...box },
-        el("feGaussianBlur", { stdDeviation: P.contactBlur }),
-      ),
-  );
-  const shift = (v: { x: number; y: number }) => `translate(${fmt(v.x)} ${fmt(v.y)})`;
-  const paint =
-    stroke({
-      stroke: color,
-      "stroke-opacity": 0.22,
-      "stroke-width": w,
-      filter: `url(#${id("stain")})`,
-      "data-part": "stain",
-    }) +
-    stroke({
-      stroke: COLOR.ink,
-      "stroke-opacity": 0.55,
-      "stroke-width": w,
-      transform: shift(P.contact),
-      filter: `url(#${id("contact")})`,
-      "data-part": "contact",
-    }) +
-    stroke({
-      stroke: ink.line,
-      "stroke-opacity": 0.85,
-      "stroke-width": w + 2 * P.outline,
-      "data-part": "edge",
-    }) +
-    stroke({ stroke: ink.band, "stroke-width": w, "data-part": "band" }) +
-    el(
-      "g",
-      { mask: `url(#${id("bead")})` },
-      stroke({ stroke: color, "stroke-width": w, transform: shift(P.light), "data-part": "color" }),
-    ) +
-    el(
-      "g",
-      { "data-part": "highlight" },
-      drizzleShines(index)
-        .map((sd) =>
-          el("path", {
-            d: sd,
-            ...ROUND,
-            stroke: COLOR.card,
-            "stroke-opacity": 0.9,
-            "stroke-width": w * 0.2,
-          }),
-        )
-        .join(""),
-    );
-  const b = BOTTLE_TIP.body;
-  const tip = el(
+/** A sauce as the live bowl draws it (sauce.tsx). */
+function sauceSvg(color: string, pour: Pour, index: number): string {
+  const { transform, parts } = paintSauce(color, pour);
+  const { hit, look } = pour;
+  const paint = parts.map(({ part, paint: shapes }) => {
+    const shape = (p: (typeof shapes)[number], tag?: string) =>
+      el("path", {
+        d: p.d,
+        transform: p.transform ?? undefined,
+        fill: p.fill,
+        opacity: p.opacity === 1 ? undefined : p.opacity,
+        "data-part": tag,
+      });
+    const [only] = shapes;
+    if (only && shapes.length === 1) return shape(only, part);
+    return el("g", { "data-part": part }, shapes.map((p) => shape(p)).join(""));
+  });
+  return el(
     "g",
-    { "data-part": "tip", opacity: 0 },
-    el(
-      "g",
-      { transform: `rotate(${String(BOTTLE_TIP.turn)})` },
-      el("path", { d: BOTTLE_TIP.nozzle, fill: ink.line }) +
-        el("rect", {
-          x: b.x,
-          y: b.y,
-          width: b.w,
-          height: b.h,
-          rx: b.r,
-          fill: color,
-          stroke: ink.line,
-          "stroke-width": 4,
-        }),
-    ),
-  );
-  // The live bowl's tap target, kept (unpainted) because the replay tells a drizzle by it.
-  return (
-    defs +
-    el("path", { d, fill: "none", stroke: "none", "data-part": "hit" }) +
-    el("g", { mask: `url(#${id("reveal")})`, "data-part": "drizzle" }, paint) +
-    tip
+    { "data-layer": `sauce-${String(index)}` },
+    el("rect", {
+      x: hit.x,
+      y: hit.y,
+      width: hit.w,
+      height: hit.h,
+      rx: HIT_RADIUS,
+      fill: "transparent",
+      "data-part": "hit",
+    }) + el("g", { transform, "data-look": look, "data-color": color }, paint.join("")),
   );
 }
 
-function sauceSvg(s: DerivedBowl["sauces"][number], index: number, bothDollops: boolean): string {
-  const edge = sauceEdge(s.color);
-  let body: string;
-  if (s.style === "dollop") {
-    const d = dollopPath(index, bothDollops);
-    body =
-      el("path", {
-        d,
-        fill: edge,
-        stroke: edge,
-        "stroke-width": 8,
-        "stroke-linejoin": "round",
-        "data-part": "edge",
-      }) +
-      el("path", { d, fill: s.color, "data-part": "color" }) +
-      el("ellipse", {
-        ...dollopGloss(index, bothDollops),
-        fill: `url(#${ID}-gloss)`,
-        "data-part": "highlight",
-      });
-  } else {
-    body = drizzleSvg(s.color, index);
-  }
-  return el("g", { "data-layer": `sauce-${String(index)}` }, body);
+/** The bowl's sauce layers, poured on its toppings. */
+function sauceLayers(bowl: Bowl, derived: DerivedBowl, list: readonly Item[]): string[] {
+  const proteins = new Set(bowl.protein.map((p) => p.id));
+  const toppings = list.flatMap((i) =>
+    i.kind === "spot" ? [sauceTarget({ ...i, key: i.layer, protein: proteins.has(i.id) })] : [],
+  );
+  const pours = pourSauces(bowl.sauces, toppings);
+  return derived.sauces.flatMap((s, i) => {
+    const pour = pours[i];
+    return pour ? [sauceSvg(s.color, pour, i)] : [];
+  });
 }
 
 function steamSvg(): string {
@@ -495,24 +388,20 @@ function svgRoot(opts: BowlSvgOpts, body: string): string {
   );
 }
 
-function sauceList(derived: DerivedBowl) {
-  const sauces = derived.sauces.slice(0, 2);
-  return { sauces, bothDollops: sauces.filter((s) => s.style === "dollop").length === 2 };
-}
-
 /** The end state of the bowl as one standalone SVG string. */
 export function renderBowlSvg(bowl: Bowl, derived: DerivedBowl, opts: BowlSvgOpts): string {
   const href = resolver(opts);
   const list = items(bowl);
-  const { sauces, bothDollops } = sauceList(derived);
   const stage =
     bowlSvg(href) +
     foodSvg(
-      list.map((i) => itemSvg(i, href)).join("") +
-        sauces.map((s, i) => sauceSvg(s, i, bothDollops)).join(""),
+      list.map((i) => itemSvg(i, href)).join("") + sauceLayers(bowl, derived, list).join(""),
     ) +
     steamSvg();
-  return svgRoot(opts, defs() + surfaceSvg() + el("g", { "data-part": "stage" }, stage));
+  return svgRoot(
+    opts,
+    el("defs", {}, foodClipDef()) + surfaceSvg() + el("g", { "data-part": "stage" }, stage),
+  );
 }
 
 /**
@@ -523,18 +412,15 @@ export function renderBowlSvg(bowl: Bowl, derived: DerivedBowl, opts: BowlSvgOpt
  */
 export function renderBowlSvgLayers(bowl: Bowl, derived: DerivedBowl, opts: BowlSvgOpts): string[] {
   const href = resolver(opts);
-  const { sauces, bothDollops } = sauceList(derived);
-  const staged = (layer: string, layerDefs = "") =>
-    svgRoot(opts, layerDefs + el("g", { "data-part": "stage" }, layer));
-  const food = (layer: string, layerDefs = "") =>
-    staged(foodSvg(layer), el("defs", {}, foodClipDef() + layerDefs));
+  const list = items(bowl);
+  const staged = (layer: string, defs = "") =>
+    svgRoot(opts, defs + el("g", { "data-part": "stage" }, layer));
+  const food = (layer: string) => staged(foodSvg(layer), el("defs", {}, foodClipDef()));
   return [
     svgRoot(opts, surfaceSvg()),
     staged(bowlSvg(href)),
-    ...items(bowl).map((i) => food(itemSvg(i, href))),
-    ...sauces.map((s, i) =>
-      food(sauceSvg(s, i, bothDollops), s.style === "dollop" ? glossDef() : ""),
-    ),
+    ...list.map((i) => food(itemSvg(i, href))),
+    ...sauceLayers(bowl, derived, list).map(food),
     staged(steamSvg()),
   ];
 }

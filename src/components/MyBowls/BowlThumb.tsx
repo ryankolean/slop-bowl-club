@@ -3,16 +3,16 @@
 // nodes and no images, so a long list never costs what the live bowl's images do. Without a bowl it
 // is the empty bowl.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { MOUND, bowlImage, floorPath, ovalOf, portionBox, projectY } from "../../art/geometry.ts";
+import { MOUND, bowlImage, floorPath, ovalOf, portionBox } from "../../art/geometry.ts";
 import { BowlPhoto, FoodClip, Surface } from "../../art/layers.tsx";
 import { drawOrder } from "../../art/placement.ts";
+import { sauceSilhouette } from "../../art/saucePlacement.ts";
 import { BOWL } from "../../art/types.ts";
 import type { Bowl, DerivedBowl } from "../../contracts/domain.ts";
 import { PaintedBowl, bowlArt, bowlArtSrcs, type BowlArt } from "./PaintedBowl.tsx";
 import { useNearViewport } from "./nearViewport.ts";
 import styles from "./MyBowls.module.css";
 
-const { cx } = BOWL;
 const n = String;
 
 /** Loads and decodes an image. Rejects when it will not load, so the vector bowl stays. */
@@ -23,7 +23,7 @@ function loadImage(src: string): Promise<void> {
 }
 
 function VectorBowl(p: { uid: string; art: BowlArt; sauces: DerivedBowl["sauces"] }) {
-  const { vessel, floors, spots } = p.art;
+  const { vessel, floors, spots, pours } = p.art;
   return (
     <>
       <Surface />
@@ -51,14 +51,10 @@ function VectorBowl(p: { uid: string; art: BowlArt; sauces: DerivedBowl["sauces"
               />
             );
           })}
-        {p.sauces.map((s, i) => (
-          <path
-            key={i}
-            d={`M${n(cx - 330)} ${n(projectY(420 + i * 140))}C${n(cx - 150)} ${n(projectY(240 + i * 140))} ${n(cx + 50)} ${n(projectY(560 + i * 140))} ${n(cx + 330)} ${n(projectY(380 + i * 140))}`}
-            className={styles["thumbSauce"]}
-            stroke={s.color}
-          />
-        ))}
+        {p.sauces.map((s, i) => {
+          const pour = pours[i];
+          return pour && <path key={i} {...sauceSilhouette(pour)} fill={s.color} />;
+        })}
       </g>
     </>
   );
