@@ -1,11 +1,11 @@
 // Where a finger taps a sauce (T73). The area lies over the toppings, being drawn after them, so it is
 // slid to where it leaves every one of them the largest square to tap.
 import { HIT_MIN, type Box } from "./geometry.ts";
-import { BOWL } from "./types.ts";
+import { BOWL, type Spot } from "./types.ts";
 
-const STEP = 30;
+const STEP = 25;
 /** The sauce's middle stays inside its area. */
-const SLIDE = 120;
+const SLIDE = 125;
 const CELL = 16;
 /** 24 px on the 176 px bowl of a 375 px phone: more than this earns a topping nothing. */
 const ENOUGH = 140;
@@ -111,11 +111,25 @@ function worthOf(sides: readonly number[], far: number): number {
   return least + sum / (10 * Math.max(1, sides.length)) - far;
 }
 
+/** Where each topping is tapped, back to front (layers.tsx draws the same boxes). */
+function tapBoxes(drawn: readonly { spot: Spot; box: Box }[]): Box[] {
+  return drawn.map(({ spot, box }) => {
+    const crowded = drawn.some((o) => o.spot.y < spot.y);
+    const w = Math.max(box.w, HIT_MIN);
+    const h = crowded ? HIT_MIN : Math.max(box.h, HIT_MIN);
+    return { x: spot.x - w / 2, y: spot.y - h, w, h };
+  });
+}
+
 /**
- * The tap areas of a bowl's one or two sauces, each around its sauce's middle, chosen together. `taps`
- * are the toppings' own areas, back to front.
+ * The tap areas of a bowl's one or two sauces, each around its sauce's middle, chosen together. `drawn`
+ * is the toppings, back to front.
  */
-export function sauceHits(middles: readonly Middle[], taps: readonly Box[]): Box[] {
+export function sauceHits(
+  middles: readonly Middle[],
+  drawn: Parameters<typeof tapBoxes>[0],
+): Box[] {
+  const taps = tapBoxes(drawn);
   const grids = taps.map((b, i) => gridOf(b, taps.slice(i + 1)));
   const [first = [], second] = middles.map((m) => optionsFor(m, grids));
   type Best = { boxes: Box[]; worth: number };
