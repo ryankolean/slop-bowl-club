@@ -113,7 +113,7 @@ export function baseImage(art: ManifestEntry): { src: string; box: Box; crop: bo
   return { src: (art.base ?? art.hero).src, box: SURFACE_BOX, crop: !art.base };
 }
 
-/** Which base a spot rests on. A topping on the seam uses one base: the right one. */
+/** Which base a spot rests on. A spot right on the seam counts as the right one's. */
 export function baseUnder(spot: Spot, baseCount: 1 | 2): FloorHalf {
   if (baseCount === 1) return "full";
   return spot.x < BOWL.cx ? "left" : "right";
@@ -236,9 +236,29 @@ export function frontStrip(size: number): string {
   return `M${p(...STRIP_TOP[0])}${top.join("")}L${p(...STRIP_TOP[10])}Q${p(0.28, STRIP_FOOT)} ${p(0, STRIP_FOOT)}T${p(...STRIP_TOP[0])}Z`;
 }
 
+/**
+ * The bases the front strip of a foot `size` wide shows: the one under the spot, or left then right
+ * when the strip reaches into the seam between two. Each is then masked to its half as the base itself
+ * is: were the left one whole, its smoothed edge would show as a hairline under the right one.
+ */
+export function frontBases<T>(spot: Spot, size: number, bases: readonly T[]): readonly T[] {
+  const reach = STRIP_TOP[10][0] * size + SEAM / 2;
+  if (bases.length > 1 && Math.abs(spot.x - BOWL.cx) < reach) return bases.slice(0, 2);
+  const under = baseArtUnder(spot, bases);
+  return under === undefined ? [] : [under];
+}
+
 /** The spot's position: the outer group a reflow moves. Matches GSAP's x and y. */
 export function spotTransform(spot: Spot): string {
   return `translate(${fmt(spot.x)} ${fmt(spot.y)})`;
+}
+
+/**
+ * Undoes `spotTransform`: back to the bowl's own coordinates, where the seam's mask is laid out. The
+ * video's canvas drawer reads that mask in those coordinates too (share/video/draw.ts).
+ */
+export function bowlTransform(spot: Spot): string {
+  return `translate(${fmt(-spot.x)} ${fmt(-spot.y)})`;
 }
 
 /** The portion's tilt and Portion scale around its resting point; a reflow or a portion change tweens it. */

@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   baseUnder,
   foodClipPath,
+  frontBases,
   frontStrip,
   hitBox,
   portionBox,
@@ -269,6 +270,22 @@ describe("a portion on its spot", () => {
     expect(baseUnder(at(500), 2)).toBe("right");
     expect(baseUnder(at(700), 2)).toBe("right");
     expect(baseUnder(at(300), 1)).toBe("full");
+  });
+
+  it("a front strip takes both bases exactly when it reaches into their seam", () => {
+    const at = (x: number): Spot => ({ index: 0, x, y: 500, rot: 0, size: 300 });
+    const foot = 200;
+    const xs = [...frontStrip(foot).matchAll(/(-?[\d.]+) -?[\d.]+/g)].map((m) => Number(m[1]));
+    // The seam's cross-fade is 2 units either side of the middle.
+    const reach = Math.max(...xs) + 2;
+    const two = ["left", "right"];
+    for (const x of [500, 500 - reach + 0.5, 500 + reach - 0.5]) {
+      expect(frontBases(at(x), foot, two)).toEqual(two);
+    }
+    expect(frontBases(at(500 - reach - 0.5), foot, two)).toEqual(["left"]);
+    expect(frontBases(at(500 + reach + 0.5), foot, two)).toEqual(["right"]);
+    expect(frontBases(at(500), foot, ["only"])).toEqual(["only"]);
+    expect(frontBases(at(500), foot, [])).toEqual([]);
   });
 
   it("a portion scales around its resting point", () => {

@@ -167,9 +167,49 @@ describe("renderBowlSvg", () => {
       const names = [...p.matchAll(/data-part="(shadow|portion-image|front)"/g)].map((m) => m[1]);
       expect(names).toEqual(["shadow", "portion-image", "front"]);
       const base = (spots[order[k] ?? 0]?.x ?? 0) < 500 ? "rice-jasmine" : "quinoa";
-      const strip = /<image [^>]*data-part="front"\/>/.exec(p)?.[0] ?? "";
+      const strip = /<(image|g) [^>]*data-part="front"(\/>|>.*?<\/g>)/.exec(p)?.[0] ?? "";
       expect(strip).toContain(`href="${getArt(base).base?.src ?? "?"}"`);
     });
+  });
+
+  it("draws the strip of a topping on the seam from both bases, with the bases' own soft seam", () => {
+    const bowl = {
+      ...FULL,
+      protein: [{ id: "tofu", portion: "regular" as const }],
+      veg: [],
+    };
+    const src = (id: string) => getArt(id).base?.src ?? "?";
+    // One topping alone is no finished bowl, so its derived data is the full bowl's, sauceless.
+    const draw = (b: Bowl) =>
+      renderBowlSvg(b, { ...deriveBowl(FULL), sauces: [] }, { size: 1000, images: "href" });
+    const wedge = (b: Bowl) => draw(b).split('<g data-layer="wedge-0"')[1] ?? "";
+    const strips = (w: string) => w.match(/data-part="front"/g);
+
+    const two = wedge(bowl);
+    expect(strips(two)).toHaveLength(1);
+    const strip = /<g [^>]*data-part="front">(.*?)<\/g>/.exec(two);
+    expect(strip?.[0]).toMatch(/^<g clip-path="url\(#sbx-clip-wedge-0-front\)"/);
+    const images = strip?.[1]?.match(/<image [^>]*\/>/g) ?? [];
+    expect(images).toHaveLength(2);
+    expect(images[0]).toContain(`href="${src("rice-jasmine")}"`);
+    expect(images[0]).toContain('mask="url(#sbx-clip-wedge-0-front-left)"');
+    expect(images[1]).toContain(`href="${src("quinoa")}"`);
+    expect(images[1]).toContain('mask="url(#sbx-clip-wedge-0-front-right)"');
+    // The seam in the strip is the seam of the bases: the same masks but for their ids.
+    const mask = (svg: string, id: string) =>
+      new RegExp(`<mask id="${id}".*?</mask>`).exec(svg)?.[0].replaceAll(id, "");
+    for (const [i, half] of ["left", "right"].entries()) {
+      const own = mask(two, `sbx-clip-wedge-0-front-${half}`);
+      expect(own).toBeDefined();
+      expect(own).toBe(mask(draw(bowl), `sbx-clip-floor-${String(i)}`));
+    }
+
+    const one = wedge({ ...bowl, base: bowl.base.slice(0, 1) });
+    expect(strips(one)).toHaveLength(1);
+    expect(one).toMatch(
+      /<image [^>]*clip-path="url\(#sbx-clip-wedge-0-front\)" data-part="front"\/>/,
+    );
+    expect(one).not.toContain("mask");
   });
 
   it("leaves the strip out of a bowl with no base", () => {
