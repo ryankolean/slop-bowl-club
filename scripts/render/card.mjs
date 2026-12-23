@@ -112,7 +112,7 @@ function pills(items, top, maxY) {
 
 /**
  * @typedef {object} CardContent
- * @property {Bowl} bowl the bowl drawn on the left (an empty bowl draws just the bowl and linen)
+ * @property {Bowl} bowl the bowl drawn on the left (an empty bowl draws just the bowl on its table shadow)
  * @property {string} title
  * @property {string | null} body brand text, or null for a bowl card: the bowl's ingredients,
  *   kcal / P / C / F and allergen tags, as the browser card prints them

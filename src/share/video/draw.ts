@@ -98,8 +98,6 @@ export class FrameDrawer {
   private vectorKey = "";
   private vectorImage: HTMLImageElement | null = null;
   private readonly serializer = new XMLSerializer();
-  // Faded copies of masked images (the linen), keyed by href and pixel width: built once per export.
-  private readonly faded = new Map<string, HTMLCanvasElement>();
 
   constructor(
     private readonly root: SVGSVGElement,
@@ -139,13 +137,23 @@ export class FrameDrawer {
     if (tag !== "g" && tag !== "image" && tag !== "path" && tag !== "circle" && tag !== "ellipse")
       return;
     if (el.getAttribute("data-part") === "hit") return;
+    // The live bowl holds back a topping's front strip this way until the base under it lands.
+    if (el.getAttribute("visibility") === "hidden") return;
     const alpha = parentAlpha * opacityOf(el);
     if (alpha <= 0) return;
     const m = parent.multiply(matrixOf(el));
     switch (tag) {
-      case "g":
+      case "g": {
+        const clip = this.clipFor(el);
+        if (clip) {
+          ctx.save();
+          ctx.setTransform(base.multiply(m));
+          ctx.clip(clip.path, clip.rule);
+        }
         for (const child of el.children) visit(child, m, alpha);
+        if (clip) ctx.restore();
         return;
+      }
       case "image":
         this.image(ctx, el, base.multiply(m), alpha);
         return;
@@ -157,64 +165,24 @@ export class FrameDrawer {
     }
   }
 
-  /** The opaque share of a radial fade mask (the linen, C6 `LINEN_FADE`), or null for none. */
-  private fadeFor(el: Element): number | null {
-    const id = /url\(#([^)]+)\)/.exec(el.getAttribute("mask") ?? "")?.[1];
-    const stop = id ? this.root.querySelector(`[id="${id}"] radialGradient stop`) : null;
-    return stop ? num(stop, "offset") : null;
-  }
-
-  /** The image drawn into its box, then faded to clear at the box's edge, at `px` pixels wide. */
-  private fadedImage(
-    el: Element,
-    img: HTMLImageElement,
-    fit: ReturnType<typeof fitImage>,
-    box: Box,
-    opaque: number,
-    px: number,
-  ): HTMLCanvasElement {
-    const key = `${el.getAttribute("href") ?? ""}@${String(px)}`;
-    const hit = this.faded.get(key);
-    if (hit) return hit;
-    const c = document.createElement("canvas");
-    const k = px / box.w;
-    c.width = px;
-    c.height = Math.max(1, Math.round(box.h * k));
-    const g = c.getContext("2d");
-    if (g) {
-      g.setTransform(k, 0, 0, k, -box.x * k, -box.y * k);
-      g.drawImage(img, fit.sx, fit.sy, fit.sw, fit.sh, fit.dx, fit.dy, fit.dw, fit.dh);
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      const r = Math.min(c.width, c.height) / 2;
-      const fade = g.createRadialGradient(
-        c.width / 2,
-        c.height / 2,
-        0,
-        c.width / 2,
-        c.height / 2,
-        r,
-      );
-      fade.addColorStop(opaque, "rgba(0,0,0,1)");
-      fade.addColorStop(1, "rgba(0,0,0,0)");
-      g.globalCompositeOperation = "destination-in";
-      g.fillStyle = fade;
-      g.fillRect(0, 0, c.width, c.height);
-    }
-    this.faded.set(key, c);
-    return c;
-  }
-
   /**
-   * A clip path, or a mask drawn as a hard clip of its shape: the two bases' soft seam is 4 units of
-   * 1000, under a pixel on the video's bowl.
+   * A clip path, or a base half's mask drawn as a hard clip: the two bases' soft seam is 4 units of
+   * 1000. The halves overlap, so the one on top starts at the middle of the seam.
    */
   private clipFor(el: Element): { path: Path2D; rule: CanvasFillRule } | null {
     const ref = el.getAttribute("clip-path") ?? el.getAttribute("mask") ?? "";
     const id = /url\(#([^)]+)\)/.exec(ref)?.[1];
     if (!id) return null;
     const node = this.root.querySelector(`[id="${id}"]`);
-    const shape =
-      node?.localName === "mask" ? node.querySelector("path, circle") : node?.firstElementChild;
+    const seam = node?.localName === "mask" ? node.querySelector("linearGradient") : null;
+    if (seam) {
+      const [solid, clear] = [num(seam, "x1"), num(seam, "x2")];
+      const from = solid > clear ? (solid + clear) / 2 : 0;
+      const path = new Path2D();
+      path.rect(from, 0, (from ? VIEW : Math.max(solid, clear)) - from, VIEW);
+      return { path, rule: "nonzero" };
+    }
+    const shape = node?.firstElementChild;
     if (!shape) return null;
     return {
       path: this.shapePath(shape),
@@ -256,13 +224,6 @@ export class FrameDrawer {
     ctx.save();
     ctx.setTransform(m);
     ctx.globalAlpha = alpha;
-    const fade = this.fadeFor(el);
-    if (fade !== null) {
-      const px = Math.max(1, Math.round(box.w * Math.hypot(m.a, m.b)));
-      ctx.drawImage(this.fadedImage(el, img, fit, box, fade, px), box.x, box.y, box.w, box.h);
-      ctx.restore();
-      return;
-    }
     const clip = this.clipFor(el);
     if (clip) ctx.clip(clip.path, clip.rule);
     ctx.drawImage(img, fit.sx, fit.sy, fit.sw, fit.sh, fit.dx, fit.dy, fit.dw, fit.dh);
@@ -283,14 +244,25 @@ export class FrameDrawer {
     ctx.restore();
   }
 
+  /** `layer` in copies of its parent groups, which hold the clip the food layers share. */
+  private inGroups(layer: Element): Node {
+    let node = layer.cloneNode(true);
+    for (let p = layer.parentNode; p && p !== this.root; p = p.parentNode) {
+      const group = p.cloneNode(false);
+      group.appendChild(node);
+      node = group;
+    }
+    return node;
+  }
+
   /** Sauces and steam: rasterized as one small SVG, reused while nothing in them moves. */
   private async drawVectors(ctx: CanvasRenderingContext2D, layers: Element[], box: Box) {
-    const defs = this.root.querySelector("defs > radialGradient");
-    const body = layers.map((l) => this.serializer.serializeToString(l)).join("");
+    const defs = this.root.querySelector(":scope > defs");
+    const body = layers.map((l) => this.serializer.serializeToString(this.inGroups(l))).join("");
     const key =
       `<svg xmlns="${SVG_NS}" width="${String(box.w)}" height="${String(box.h)}" ` +
       `viewBox="0 0 ${String(VIEW)} ${String(VIEW)}">` +
-      (defs ? `<defs>${this.serializer.serializeToString(defs)}</defs>` : "") +
+      (defs ? this.serializer.serializeToString(defs) : "") +
       body +
       "</svg>";
     if (key !== this.vectorKey || !this.vectorImage) {

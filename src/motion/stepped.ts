@@ -29,8 +29,8 @@ export function stepped(inner: Timeline, rate: number): gsap.core.Tween {
   own(inner);
   const d = inner.duration();
   const n = Math.max(1, Math.round(d / rate));
-  // The tween writes the inner timeline's own progress, so a seek with events suppressed (the
-  // video encoder's `time(t, true)`) still draws the right picture; an onUpdate would not run.
+  // The tween writes the inner timeline's own progress, not from an onUpdate, so the picture is right
+  // even on a seek with events suppressed. The video encoder seeks with events on.
   return gsap.fromTo(inner, { progress: 0 }, { progress: 1, duration: d, ease: jumpStart(n) });
 }
 
