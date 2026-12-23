@@ -13,7 +13,6 @@ import { findArt } from "../../art/placement.ts";
 export const ART_GATE_CAP_MS = 1500;
 /** Without LCP entries: the wait after two frames for the bowl's frame to reach the screen. */
 export const ART_GATE_SETTLE_MS = 250;
-const BOWL_ART = ["bowl", "linen"] as const;
 
 let open = false;
 let started = false;
@@ -73,12 +72,9 @@ function start(): void {
   started = true;
   const since = performance.now();
   setTimeout(release, ART_GATE_CAP_MS);
-  const srcs = BOWL_ART.flatMap((id) => {
-    const src = findArt(id)?.hero.src;
-    return src ? [src] : [];
-  });
+  const src = findArt("bowl")?.hero.src;
   const painted = paintedSince(since);
-  void Promise.all(srcs.map(decoded))
+  void (src ? decoded(src) : Promise.resolve())
     .then(() => Promise.race([painted, settled()]))
     .then(release);
 }

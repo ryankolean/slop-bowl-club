@@ -17,7 +17,11 @@ export function Leaderboard(p: { family: ProteinFamily; window: FeedWindow; boar
   if (status !== "ready" || items.length === 0) return null;
   const title = boardTitle(p.family, p.window);
   return (
-    <section className={styles["board"]} data-testid="feed-board" aria-labelledby={`${id}-title`}>
+    <section
+      className={`${styles["board"]} frame-card`}
+      data-testid="feed-board"
+      aria-labelledby={`${id}-title`}
+    >
       <div className={styles["boardHead"]}>
         <h3 id={`${id}-title`} className={styles["boardTitle"]}>
           {title}

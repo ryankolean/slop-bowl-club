@@ -93,7 +93,7 @@ function ToastItem({ entry }: { entry: ToastEntry }) {
   return (
     <div
       ref={scope}
-      className={styles["toast"]}
+      className={`${styles["toast"]} frame-pill`}
       data-testid="toast"
       onMouseEnter={() => {
         hold({ hover: true });

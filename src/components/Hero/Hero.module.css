@@ -19,12 +19,10 @@
 
 .skip {
   justify-self: end;
-  min-width: var(--tap-min);
+  /* A shorter pill squeezes the drawn line between its ends into a dent. */
+  min-width: calc(var(--s-6) * 2.25);
   min-height: var(--tap-min);
   padding: 0 var(--s-4);
-  border: calc(var(--s-1) * 0.5) dashed var(--c-ink-2);
-  border-radius: var(--r-pill);
-  background: transparent;
   color: var(--c-ink);
   font: inherit;
   font-size: var(--t-4);

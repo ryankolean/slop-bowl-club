@@ -58,9 +58,9 @@
   justify-content: center;
   min-height: calc(var(--tap-min) + var(--s-2));
   padding: 0 var(--s-5);
-  border: calc(var(--s-1) * 0.375) solid color-mix(in srgb, var(--c-ink-2) 30%, transparent);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
+  border-width: calc(var(--s-1) * 0.375);
+  /* Taller than the drawing, so its round ends are scaled up to match. */
+  border-image-width: calc(var(--s-1) * 7);
   color: var(--c-ink);
   font: inherit;
   font-size: var(--t-4);
@@ -76,14 +76,9 @@
 }
 
 .action[data-primary="true"] {
-  border-color: var(--c-accent);
-  background: var(--c-accent);
+  border-image-source: var(--frame-pill-primary);
+  background-color: var(--c-accent);
   color: var(--c-accent-ink);
-}
-
-.action[data-variant="my"] {
-  border-style: dashed;
-  border-color: var(--c-ink-2);
 }
 
 .action:focus-visible,
@@ -118,11 +113,12 @@
 .bowl {
   display: flex;
   align-items: center;
+  justify-content: center;
+  /* A shorter pill squeezes the drawn line between its ends into a dent. */
+  min-width: calc(var(--s-6) * 2.25);
   min-height: var(--tap-min);
   padding: 0 var(--s-4);
-  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
+  border-width: calc(var(--s-1) * 0.25);
   color: var(--c-ink);
   font-size: var(--t-4);
   text-decoration: none;
@@ -197,7 +193,7 @@
   }
 
   .bowl {
-    border-radius: var(--r-card);
+    justify-content: flex-start;
     padding: var(--s-3) var(--s-4);
     font-weight: 700;
   }

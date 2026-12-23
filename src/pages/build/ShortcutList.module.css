@@ -76,8 +76,9 @@
   font-family: inherit;
   font-size: var(--t-3);
   font-weight: 700;
-  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
-  border-radius: var(--s-1);
+  border: calc(var(--s-1) * 0.25) solid var(--c-line);
+  /* A drawn key cap: no two corners quite alike. */
+  border-radius: var(--s-1) calc(var(--s-1) * 1.5) var(--s-1) calc(var(--s-1) * 1.75);
 }
 
 .label {

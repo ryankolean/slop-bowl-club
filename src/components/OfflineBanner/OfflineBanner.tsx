@@ -26,7 +26,9 @@ export function OfflineBanner({ offline = false }: OfflineBannerProps) {
     <div role="status" aria-live="polite" data-testid="offline-region">
       {show ? (
         <p className={styles["banner"]} data-testid="offline-banner">
-          You're offline. Building still works; sharing waits for a connection.
+          <span className={`${styles["box"]} frame-pill`}>
+            You're offline. Building still works; sharing waits for a connection.
+          </span>
         </p>
       ) : null}
     </div>

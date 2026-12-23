@@ -52,7 +52,12 @@ export function PortionControl({ label, value, onChange }: PortionControlProps) 
   };
 
   return (
-    <div role="radiogroup" aria-label={label} className={styles["group"]} onKeyDown={onKeyDown}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={`${styles["group"]} frame-pill`}
+      onKeyDown={onKeyDown}
+    >
       {PORTIONS.map((p) => {
         const checked = p === value;
         return (

@@ -118,9 +118,9 @@
   align-items: center;
   min-height: var(--tag-min);
   padding: var(--s-1) var(--s-3);
-  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
+  border-width: calc(var(--s-1) * 0.25);
+  /* Drawn at half size on a 24 px tag, so its line sits half as far out. */
+  border-image-outset: calc(var(--s-1) * 0.25);
   font-size: var(--t-3);
 }
 
@@ -135,11 +135,9 @@
   align-items: center;
   gap: var(--s-1);
   min-height: var(--tag-min);
-  padding: var(--s-1) var(--s-2);
-  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
-  border-inline-start: var(--s-1) solid var(--dot);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
+  padding: var(--s-1) var(--s-2) var(--s-1) calc(var(--s-1) * 2.75);
+  border-width: calc(var(--s-1) * 0.25);
+  border-image-outset: calc(var(--s-1) * 0.25);
   font-size: var(--t-2);
 }
 
@@ -152,15 +150,26 @@
 }
 
 .legend {
+  display: inline-grid;
+  place-items: center;
   min-width: var(--tap-min);
   min-height: var(--tap-min);
   border: 0;
   background: transparent;
-  color: var(--c-ink-2);
+  padding: 0;
   font: inherit;
   font-weight: 700;
-  text-decoration: underline;
   cursor: pointer;
+}
+
+/* As the builder's legend button: a drawn ring inside the 44 px target. */
+.legend > span {
+  display: grid;
+  place-items: center;
+  width: var(--tag-min);
+  height: var(--tag-min);
+  color: var(--c-ink);
+  line-height: 1;
 }
 
 .summary {
@@ -192,9 +201,7 @@
   min-width: max-content;
   min-height: var(--tap-min);
   padding: var(--s-2) var(--s-4);
-  border: calc(var(--s-1) * 0.375) solid color-mix(in srgb, var(--c-ink-2) 30%, transparent);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
+  border-width: calc(var(--s-1) * 0.375);
   color: var(--c-ink);
   font: inherit;
   font-size: var(--t-4);
@@ -218,20 +225,21 @@
 /* The one primary takes the full row on phones (W07). */
 .action[data-primary="true"] {
   flex-basis: 100%;
-  border-color: var(--c-accent);
-  background: var(--c-accent);
+  border-image-source: var(--frame-pill-primary);
+  background-color: var(--c-accent);
   color: var(--c-accent-ink);
 }
 
 .action[data-variant="link"] {
   flex: 0 0 auto;
-  border-color: transparent;
-  background: transparent;
+  border: calc(var(--s-1) * 0.375) solid transparent;
+  background: none;
   color: var(--c-ink-2);
   text-decoration: underline;
 }
 
 .action[aria-disabled="true"] {
+  border-image-source: var(--frame-pill-disabled);
   color: var(--c-ink-2);
   cursor: default;
 }
@@ -282,10 +290,9 @@
 
 .barShare {
   min-height: var(--tap-min);
-  padding-inline: var(--s-4);
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--c-accent);
+  padding-inline: calc(var(--s-4) - var(--s-1) * 0.5);
+  border-image-source: var(--frame-pill-primary);
+  background-color: var(--c-accent);
   color: var(--c-accent-ink);
   font: inherit;
   font-weight: 700;
@@ -313,6 +320,7 @@
   display: grid;
   gap: var(--s-1);
   align-content: start;
+  padding: var(--s-3) var(--s-4);
 }
 
 .blockTitle {
@@ -339,6 +347,11 @@
   gap: var(--s-2);
   padding-block: var(--s-1);
   border-bottom: calc(var(--s-1) * 0.25) dotted var(--c-ink-2);
+}
+
+/* The card's own edge follows the last line. */
+.line:last-child {
+  border-bottom-color: transparent;
 }
 
 .qty {

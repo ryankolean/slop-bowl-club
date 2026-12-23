@@ -13,7 +13,12 @@ export function ServingsStepper({ value, onChange }: ServingsStepperProps) {
     if (n >= SERVINGS.min && n <= SERVINGS.max) onChange(n);
   };
   return (
-    <div role="group" aria-label="Servings" className={styles["stepper"]} data-testid="servings">
+    <div
+      role="group"
+      aria-label="Servings"
+      className={`${styles["stepper"]} frame-pill`}
+      data-testid="servings"
+    >
       <button
         type="button"
         className={styles["btn"]}

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { gsap } from "gsap";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -232,6 +233,63 @@ describe("ingredient card", () => {
     render({ ...props, pick: pick("tofu") });
     expect(play).toHaveBeenCalledTimes(1);
     expect(play).toHaveBeenCalledWith("thud");
+  });
+});
+
+describe("drawn card", () => {
+  const css = readFileSync("src/components/IngredientCard/IngredientCard.module.css", "utf8");
+  /** The declarations of the first rule with exactly this selector. */
+  const rule = (selector: string): string => {
+    const at = css.indexOf(`\n${selector} {`);
+    if (at < 0) throw new Error(`no rule ${selector}`);
+    return css.slice(css.indexOf("{", at) + 1, css.indexOf("}", at));
+  };
+
+  beforeEach(() => {
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+  });
+
+  afterEach(() => {
+    act(() => {
+      root?.unmount();
+    });
+    root = null;
+    document.body.innerHTML = "";
+  });
+
+  it("shows the whole food in a 4:3 area on the card's own paper, with no linen", () => {
+    render({ ingredient: item("tofu") });
+    expect(rule(".art")).toMatch(/aspect-ratio: 4 \/ 3;/);
+    expect(rule(".art")).not.toMatch(/background/);
+    expect(rule(".img")).toMatch(/object-fit: contain;/);
+    expect(q("card-tofu").innerHTML).not.toMatch(/linen|background-image/);
+  });
+
+  it("draws the card frame, varied by the card's place in the grid", () => {
+    render({ ingredient: item("tofu") });
+    const card = q("card-tofu");
+    expect(card.classList.contains("frame-slot")).toBe(true);
+    expect(card.firstElementChild?.classList.contains("frame-card")).toBe(true);
+  });
+
+  it("gives a selected card the selected frame and a drawn check badge", () => {
+    render({ ingredient: item("tofu"), pick: pick("tofu") });
+    expect(q("card-tofu-check").classList.contains("frame-circle")).toBe(true);
+    expect(rule('.card[data-state="selected"] .surface')).toContain(
+      "border-image-source: var(--frame-card-selected);",
+    );
+    expect(rule('.card[data-state="filtered"] .surface')).toContain(
+      "border-image-source: var(--frame-card-error);",
+    );
+    expect(css).not.toMatch(/box-shadow/);
+  });
+
+  it("keeps the crisp 2 px blue focus ring outside the frame", () => {
+    const ring = rule(".surface:has(.body:focus-visible)");
+    expect(ring).toContain("outline: calc(var(--s-1) * 0.5) solid var(--c-focus);");
+    expect(ring).toContain("outline-offset: calc(var(--s-1) * 0.5);");
   });
 });
 

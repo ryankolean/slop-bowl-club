@@ -49,7 +49,7 @@ function Row(p: {
   const broken = p.broken || !info;
   return (
     <li
-      className={styles["row"]}
+      className={`${styles["row"]} frame-card`}
       data-testid={`my-bowls-row-${code}`}
       data-code={code}
       data-broken={String(broken)}
@@ -66,7 +66,7 @@ function Row(p: {
       {broken ? (
         <button
           type="button"
-          className={styles["ghost"]}
+          className={`${styles["ghost"]} frame-pill`}
           data-testid={`my-bowls-remove-${code}`}
           aria-label={`Remove ${name}`}
           onClick={() => {
@@ -79,7 +79,7 @@ function Row(p: {
         <div className={styles["actions"]}>
           <button
             type="button"
-            className={styles["primary"]}
+            className={`${styles["primary"]} frame-pill`}
             data-testid={`my-bowls-rebuild-${code}`}
             aria-label={`Rebuild ${name}`}
             onClick={() => {
@@ -121,7 +121,7 @@ export function MyBowls(p: MyBowlsProps & MyBowlsExtraProps) {
         </h3>
         <button
           type="button"
-          className={styles["primary"]}
+          className={`${styles["primary"]} frame-pill`}
           data-testid="my-bowls-build"
           onClick={p.onBuild}
         >

@@ -1,6 +1,7 @@
 .panel {
   display: grid;
   gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
   font-family: var(--f-body);
   color: var(--c-ink);
 }
@@ -20,9 +21,6 @@
   display: flex;
   height: var(--s-3);
   overflow: hidden;
-  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--c-ink) 10%, transparent);
 }
 
 .seg {

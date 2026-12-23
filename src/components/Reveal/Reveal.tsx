@@ -75,8 +75,7 @@ const SPARKLES = Array.from({ length: 6 }, (_, i) => {
   const a = ((i * 60 - 90) * Math.PI) / 180;
   return { x: 50 + 47 * Math.cos(a), y: 50 + 47 * Math.sin(a) };
 });
-const STAR =
-  "M0 -4.5Q0.63 -0.63 4.5 0Q0.63 0.63 0 4.5Q-0.63 0.63 -4.5 0Q-0.63 -0.63 0 -4.5Z";
+const STAR = "M0 -4.5Q0.63 -0.63 4.5 0Q0.63 0.63 0 4.5Q-0.63 0.63 -4.5 0Q-0.63 -0.63 0 -4.5Z";
 
 // One span per user-perceived character, so the type-in never splits an accented letter.
 const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
@@ -107,7 +106,7 @@ function Action({
   return (
     <button
       type="button"
-      className={styles["action"]}
+      className={`${styles["action"]} ${variant === "button" ? "frame-pill" : ""}`}
       data-testid={id}
       data-primary={String(primary)}
       data-variant={variant}
@@ -165,8 +164,17 @@ export function Reveal(p: RevealProps & RevealExtraProps) {
         });
         root.querySelectorAll("[data-reveal-sparkle]").forEach((s, i) => {
           const at = HOLD_SECONDS + i * SPARKLE_STAGGER;
-          t.fromTo(s, { scale: 0 }, { scale: 1, duration: SPARKLE_SECONDS * 0.4, ease: "power2.out" }, at);
-          t.to(s, { scale: 0, duration: SPARKLE_SECONDS * 0.6, ease: "power2.in" }, at + SPARKLE_SECONDS * 0.4);
+          t.fromTo(
+            s,
+            { scale: 0 },
+            { scale: 1, duration: SPARKLE_SECONDS * 0.4, ease: "power2.out" },
+            at,
+          );
+          t.to(
+            s,
+            { scale: 0, duration: SPARKLE_SECONDS * 0.6, ease: "power2.in" },
+            at + SPARKLE_SECONDS * 0.4,
+          );
         });
         t.fromTo(
           chars,
@@ -233,7 +241,7 @@ export function Reveal(p: RevealProps & RevealExtraProps) {
           </span>
         </h1>
         <div className={styles["tags"]}>
-          <span className={styles["diet"]} data-testid="reveal-diet">
+          <span className={`${styles["diet"]} frame-pill`} data-testid="reveal-diet">
             {DIET_LABEL[derived.diet]}
           </span>
           {derived.allergens.length > 0 && (
@@ -241,7 +249,7 @@ export function Reveal(p: RevealProps & RevealExtraProps) {
               {derived.allergens.map((a) => (
                 <li
                   key={a}
-                  className={styles["tag"]}
+                  className={`${styles["tag"]} frame-pill`}
                   data-testid={`reveal-allergen-${a}`}
                   style={{ "--dot": `var(--c-allergen-${a})` } as CSSProperties}
                 >
@@ -258,7 +266,7 @@ export function Reveal(p: RevealProps & RevealExtraProps) {
               data-testid="reveal-legend"
               onClick={p.onOpenLegend}
             >
-              ?
+              <span className="frame-circle">?</span>
             </button>
           )}
         </div>
@@ -357,7 +365,7 @@ export function Reveal(p: RevealProps & RevealExtraProps) {
           </div>
           <button
             type="button"
-            className={styles["barShare"]}
+            className={`${styles["barShare"]} frame-pill`}
             data-testid="reveal-bar-share"
             onClick={share("image")}
           >
@@ -371,7 +379,7 @@ export function Reveal(p: RevealProps & RevealExtraProps) {
           <ServingsStepper value={servings} onChange={p.onServings} />
         </div>
         <div className={styles["cols"]}>
-          <div className={styles["block"]} data-testid="recipe-bowl">
+          <div className={`${styles["block"]} frame-card`} data-testid="recipe-bowl">
             <h3 className={styles["blockTitle"]}>Bowl</h3>
             <ul className={styles["lines"]}>
               {STEPS.flatMap((step) =>
@@ -397,7 +405,11 @@ export function Reveal(p: RevealProps & RevealExtraProps) {
             </ul>
           </div>
           {bowl.sauces.map((sauce, si) => (
-            <div key={si} className={styles["block"]} data-testid={`recipe-sauce-${si}`}>
+            <div
+              key={si}
+              className={`${styles["block"]} frame-card`}
+              data-testid={`recipe-sauce-${si}`}
+            >
               <h3 className={styles["blockTitle"]}>
                 {derived.sauces[si]?.name}{" "}
                 <span className={styles["blockNote"]}>({CATEGORY_GRAMS.sauce * servings} g)</span>
