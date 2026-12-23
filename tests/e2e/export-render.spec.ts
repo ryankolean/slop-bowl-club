@@ -241,7 +241,9 @@ test("video frames match the browser's drawing of the bowl all through the repla
   await expectVideoMatches(page, browserName, times);
 });
 
-test("the sauce bottle rides the end of the line in video frames, as in the live bowl", async ({
+// T73 drew the sauces anew, without the bottle or its line. T74 pours them, and replaces this with a
+// check that a seeked video frame runs the pour's own updates.
+test.fixme("the sauce bottle rides the end of the line in video frames, as in the live bowl", async ({
   page,
 }) => {
   await openHarness(page);

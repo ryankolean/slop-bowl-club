@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { sauceInks } from "../../src/art/sauceInks.ts";
-import { paintSauce, placeSauces, sauceSilhouette } from "../../src/art/saucePlacement.ts";
+import { paintSauce, sauceSilhouette } from "../../src/art/saucePaint.ts";
+import { placeSauces } from "../../src/art/saucePlacement.ts";
 import { SAUCE_SHAPES } from "../../src/art/sauceShapes.ts";
 import type { SauceLook } from "../../src/lib/sauceLook.ts";
 

@@ -6,7 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { MOUND, bowlImage, floorPath, ovalOf, portionBox } from "../../art/geometry.ts";
 import { BowlPhoto, FoodClip, Surface } from "../../art/layers.tsx";
 import { drawOrder } from "../../art/placement.ts";
-import { sauceSilhouette } from "../../art/saucePlacement.ts";
+import { sauceSilhouette } from "../../art/saucePaint.ts";
 import { BOWL } from "../../art/types.ts";
 import type { Bowl, DerivedBowl } from "../../contracts/domain.ts";
 import { PaintedBowl, bowlArt, bowlArtSrcs, type BowlArt } from "./PaintedBowl.tsx";

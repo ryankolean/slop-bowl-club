@@ -2,7 +2,7 @@
 // size and pair of looks, checked on the outlines a sauce really draws.
 import { describe, expect, it } from "vitest";
 import { portionImage } from "../../src/art/geometry.ts";
-import { getArt, pileScale, placePortion, spotLayout } from "../../src/art/placement.ts";
+import { drawOrder, getArt, pileScale, placePortion, spotLayout } from "../../src/art/placement.ts";
 import {
   placeSauces,
   pourSauces,
@@ -17,11 +17,26 @@ const LOOKS: SauceLook[] = ["zigzag", "mound", "blanket", "glaze", "wet"];
 const PORTIONS: Portion[] = ["light", "regular", "extra"];
 const PAIRS = LOOKS.flatMap((a) => LOOKS.map((b) => [a, b] as const));
 // Flat, tall and wide foods, so the shapes meet every kind of topping.
-const PROTEINS = ["chicken-thigh", "tofu"];
-const VEG = ["romaine", "broccoli", "kimchi", "carrot", "corn", "cucumber"];
+const FOODS = {
+  mixed: {
+    proteins: ["chicken-thigh", "tofu"],
+    veg: ["romaine", "broccoli", "kimchi", "carrot", "corn", "cucumber"],
+  },
+  // Tall food right in front of a wide protein: the tightest bowls.
+  tall: {
+    proteins: ["steak", "shrimp"],
+    veg: ["broccoli", "kimchi", "tomato-cherry", "romaine", "corn", "carrot"],
+  },
+} as const;
+type Foods = keyof typeof FOODS;
 
-function toppings(proteins: number, count: number, portion: Portion): SauceTarget[] {
-  const ids = [...PROTEINS.slice(0, proteins), ...VEG].slice(0, count);
+function toppings(
+  proteins: number,
+  count: number,
+  portion: Portion,
+  foods: Foods = "mixed",
+): SauceTarget[] {
+  const ids = [...FOODS[foods].proteins.slice(0, proteins), ...FOODS[foods].veg].slice(0, count);
   const layout = spotLayout(count);
   return ids.flatMap((id, i) => {
     const at = layout[i];
@@ -38,18 +53,21 @@ type Scene = {
   looks: readonly SauceLook[];
   places: SaucePlace[];
 };
-const SCENES: Scene[] = [0, 1, 2].flatMap((proteins) =>
-  [0, 1, 2, 3, 4, 5, 6]
-    .filter((count) => count >= proteins)
-    .flatMap((count) =>
-      PORTIONS.flatMap((portion) =>
-        PAIRS.map((looks) => {
-          const all = toppings(proteins, count, portion);
-          const name = `${String(proteins)} of ${String(count)} ${portion} ${looks.join("+")}`;
-          return { name, all, looks, places: placeSauces(looks, all) };
-        }),
+const SCENES: Scene[] = (["mixed", "tall"] as const).flatMap((foods) =>
+  [0, 1, 2].flatMap((proteins) =>
+    [0, 1, 2, 3, 4, 5, 6]
+      // Four vegetables is the most a bowl takes, so six toppings need two proteins.
+      .filter((count) => count >= proteins && count <= proteins + 4)
+      .flatMap((count) =>
+        PORTIONS.flatMap((portion) =>
+          PAIRS.map((looks) => {
+            const all = toppings(proteins, count, portion, foods);
+            const name = `${foods} ${String(proteins)} of ${String(count)} ${portion} ${looks.join("+")}`;
+            return { name, all, looks, places: placeSauces(looks, all) };
+          }),
+        ),
       ),
-    ),
+  ),
 );
 
 const shapeOf = (look: SauceLook) =>
@@ -62,12 +80,13 @@ const placed = (ring: readonly number[], at: SaucePlace): P[] =>
     y: at.y + (ring[2 * i + 1] ?? 0) * at.scale,
   }));
 
-/** Every outline point a placed sauce draws. */
-function drawnPoints(look: SauceLook, at: SaucePlace): P[] {
+/** Every outline a placed sauce draws. */
+function drawnRings(look: SauceLook, at: SaucePlace): P[][] {
   const rings: Partial<Record<string, readonly number[]>> = shapeOf(look).rings;
-  if (at.target === null) return placed(rings["puddle"] ?? rings["body"] ?? [], at);
-  return [...placed(rings["body"] ?? [], at), ...(at.pool ? placed(rings[at.side] ?? [], at) : [])];
+  if (at.target === null) return [placed(rings["puddle"] ?? rings["body"] ?? [], at)];
+  return [placed(rings["body"] ?? [], at), ...(at.pool ? [placed(rings[at.side] ?? [], at)] : [])];
 }
+const drawnPoints = (look: SauceLook, at: SaucePlace): P[] => drawnRings(look, at).flat();
 
 const inOval = (t: SauceTarget, p: P) =>
   ((p.x - t.spot.x - t.box.x - t.box.w / 2) / (t.box.w / 2)) ** 2 +
@@ -80,6 +99,37 @@ const inPolygon = (ring: P[], p: P) =>
     const crosses = a.y > p.y !== b.y > p.y;
     return crosses && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x ? !inside : inside;
   }, false);
+
+const GRID = Array.from({ length: 400 }, (_, n) => ({
+  u: ((n % 20) + 0.5) / 20,
+  v: (Math.floor(n / 20) + 0.5) / 20,
+}));
+
+/** How much of a topping's oval these outlines cover. */
+function coveredShare(rings: P[][], { spot, box }: SauceTarget): number {
+  const pts = GRID.map(({ u, v }) => ({
+    x: spot.x + box.x + u * box.w,
+    y: spot.y + box.y + v * box.h,
+  })).filter(
+    (p) =>
+      ((p.x - spot.x - box.x) / box.w - 0.5) ** 2 * 4 +
+        ((p.y - spot.y - box.y) / box.h - 0.5) ** 2 * 4 <
+      1,
+  );
+  return pts.filter((p) => rings.some((r) => inPolygon(r, p))).length / pts.length;
+}
+
+/** How much of an outline's area lies on a topping's oval. */
+function shareOn(ring: P[], t: SauceTarget): number {
+  const xs = ring.map((p) => p.x);
+  const ys = ring.map((p) => p.y);
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  const [w, h] = [Math.max(...xs) - x, Math.max(...ys) - y];
+  const pts = GRID.map(({ u, v }) => ({ x: x + u * w, y: y + v * h })).filter((p) =>
+    inPolygon(ring, p),
+  );
+  return pts.filter((p) => inOval(t, p)).length / pts.length;
+}
 
 /** Front-most first, the way the bowl stacks them. */
 const byFront = (all: SauceTarget[]) => [...all].sort((a, b) => b.spot.y - a.spot.y);
@@ -151,26 +201,72 @@ describe("where on it", () => {
     }
   });
 
-  it("rule 4: never paints over another topping standing nearer the front", () => {
+  it("rule 4: keeps at least 0.62 of its full size on its topping", () => {
     for (const { name, all, looks, places } of SCENES) {
       places.forEach((at, i) => {
-        const target = all.find((t) => t.key === at.target);
-        if (!target) return;
-        const nearer = all.filter((t) => t.spot.y > target.spot.y);
-        const over = drawnPoints(looks[i] ?? "wet", at).filter((p) =>
-          nearer.some((t) => inOval(t, p)),
-        );
-        expect(over, name).toEqual([]);
+        const t = all.find((o) => o.key === at.target);
+        if (!t) return;
+        const full =
+          (looks[i] === "mound" ? 0.82 : 1) * Math.min(t.box.w / 350, (1.1 * t.box.h) / 206);
+        expect(at.scale / full, name).toBeGreaterThanOrEqual(0.62);
       });
     }
   });
 
-  it("pools only on open food in front of the target", () => {
-    const alone = placeSauces(["blanket"], toppings(1, 1, "regular"))[0];
-    expect(alone?.pool).toBe(true);
-    // Crowded from the front on every side: the drips end on the topping.
-    const back = toppings(1, 4, "extra");
-    expect(placeSauces(["wet"], back)[0]?.pool).toBe(false);
+  it("rule 4: starts on its own topping, and at least half of its body lies there", () => {
+    for (const { name, all, looks, places } of SCENES) {
+      places.forEach((at, i) => {
+        const look = looks[i] ?? "wet";
+        const t = all.find((o) => o.key === at.target);
+        if (!t) return;
+        const body = placed(shapeOf(look).rings.body, at);
+        const start = body.reduce((top, p) => (p.y < top.y ? p : top));
+        expect(Math.abs(start.x - t.spot.x), name).toBeLessThanOrEqual(t.box.w / 2);
+        expect(start.y, name).toBeGreaterThanOrEqual(t.spot.y - t.box.h * 1.16);
+        expect(start.y, name).toBeLessThan(t.spot.y);
+        const nearer = all.filter((o) => o.spot.y > t.spot.y);
+        // Rule 5's mound rests on the front shoulder, half of it on the open base.
+        if (look === "mound" && nearer.every((o) => coveredShare([body], o) === 0)) return;
+        expect(shareOn(body, t), name).toBeGreaterThanOrEqual(0.5);
+      });
+    }
+  });
+
+  it("rule 4: covers at most a third of any one nearer topping", () => {
+    for (const { name, all, looks, places } of SCENES) {
+      places.forEach((at, i) => {
+        const t = all.find((o) => o.key === at.target);
+        if (!t) return;
+        const drawn = drawnRings(looks[i] ?? "wet", at);
+        for (const o of all.filter((n) => n.spot.y > t.spot.y)) {
+          expect(coveredShare(drawn, o), `${name} over ${o.key}`).toBeLessThanOrEqual(1 / 3);
+        }
+      });
+    }
+  });
+
+  it("rule 4: covers no nearer topping where there is room for it", () => {
+    for (const look of LOOKS) {
+      const all = toppings(2, 4, "regular");
+      const [at] = placeSauces([look], all);
+      const t = all.find((o) => o.key === at?.target);
+      if (!at || !t) throw new Error(look);
+      for (const o of all.filter((n) => n.spot.y > t.spot.y))
+        expect(coveredShare(drawnRings(look, at), o), look).toBe(0);
+    }
+  });
+
+  it("pools whenever it fits: soy keeps its puddle on 3 toppings", () => {
+    for (const portion of PORTIONS) {
+      for (const look of ["wet", "blanket", "glaze"] as const) {
+        for (const count of [1, 2, 3]) {
+          for (const foods of ["mixed", "tall"] as const) {
+            const at = placeSauces([look], toppings(1, count, portion, foods))[0];
+            expect(at?.pool, `${look} ${foods} ${String(count)} ${portion}`).toBe(true);
+          }
+        }
+      }
+    }
     for (const { name, looks, places } of SCENES) {
       places.forEach((at, i) => {
         if (looks[i] === "zigzag" || looks[i] === "mound") expect(at.pool, name).toBe(false);
@@ -195,6 +291,31 @@ describe("where on it", () => {
     }
   });
 });
+
+/** What two finger-wide sauce areas can leave of the smallest topping in a crowded phone bowl. */
+const LEAST_PX = 12;
+
+type Rect = { x: number; y: number; w: number; h: number };
+
+/** The side of the largest square of a tap area inside the food's clip that nothing over it covers. */
+function freeSquare(a: Rect, over: Rect[]): number {
+  const step = 5;
+  const holds = (b: Rect, x: number, y: number) =>
+    x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h;
+  let best = 0;
+  let above: number[] = [];
+  for (let y = a.y + step / 2; y < a.y + a.h; y += step) {
+    const row: number[] = [];
+    for (let i = 0, x = a.x + step / 2; x < a.x + a.w; i++, x += step) {
+      const lip = ((x - 500) / 400) ** 2 + ((y - 420) / 215) ** 2;
+      const free = (y <= 420 || lip <= 1) && !over.some((b) => holds(b, x, y));
+      row[i] = free ? 1 + Math.min(row[i - 1] ?? 0, above[i] ?? 0, above[i - 1] ?? 0) : 0;
+      best = Math.max(best, row[i] ?? 0);
+    }
+    above = row;
+  }
+  return best * step;
+}
 
 describe("the tap area", () => {
   const BY_LOOK: Record<SauceLook, string[]> = {
@@ -229,28 +350,31 @@ describe("the tap area", () => {
     }
   });
 
-  it("leaves every topping a corner of its own tap area", () => {
+  it("leaves every topping and sauce a square a finger can hit", () => {
+    // On the 176 px bowl of a 375 px phone. Toppings alone leave 20 px at six (bowl-hit.test.tsx).
+    const least: Record<string, { px: number; at: string }> = {};
     for (const { name, all, looks } of SCENES) {
       const hits = pourSauces(
         looks.map((l) => BY_LOOK[l]),
         all,
       ).map((p) => p.hit);
-      const boxes = all.map((t) => {
-        const crowded = all.some((o) => o.spot.y < t.spot.y);
-        const w = Math.max(t.box.w, 250);
-        const h = crowded ? 250 : Math.max(t.box.h, 250);
-        return { t, x: t.spot.x - w / 2, y: t.spot.y - h, w, h };
+      const taps = drawOrder(all.map((t) => t.spot))
+        .flatMap((n) => all[n] ?? [])
+        .map((t) => {
+          const crowded = all.some((o) => o.spot.y < t.spot.y);
+          const w = Math.max(t.box.w, 250);
+          const h = crowded ? 250 : Math.max(t.box.h, 250);
+          return { x: t.spot.x - w / 2, y: t.spot.y - h, w, h };
+        });
+      const areas = [...taps, ...hits];
+      areas.forEach((area, i) => {
+        const px = freeSquare(area, areas.slice(i + 1)) * 0.176;
+        const kind = i < taps.length ? `topping of ${String(taps.length)}` : "sauce";
+        if (px < (least[kind]?.px ?? Infinity)) least[kind] = { px, at: name };
       });
-      for (const b of boxes) {
-        const over = [...boxes.filter((o) => o.t.spot.y > b.t.spot.y), ...hits];
-        const free = Array.from({ length: 900 }, (_, n) => ({
-          x: b.x + (((n % 30) + 0.5) / 30) * b.w,
-          y: b.y + ((Math.floor(n / 30) + 0.5) / 30) * b.h,
-        })).filter(
-          (p) => !over.some((o) => p.x > o.x && p.x < o.x + o.w && p.y > o.y && p.y < o.y + o.h),
-        );
-        expect(free.length / 900, `${name} ${b.t.key}`).toBeGreaterThan(0.04);
-      }
     }
+    console.info("smallest free square:", JSON.stringify(least));
+    for (const [kind, { px, at }] of Object.entries(least))
+      expect(px, `${kind}: ${at}`).toBeGreaterThanOrEqual(LEAST_PX);
   });
 });

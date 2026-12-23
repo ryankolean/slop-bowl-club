@@ -38,7 +38,8 @@ import {
   placePortion,
   spotLayout,
 } from "../placement.ts";
-import { paintSauce, pourSauces, sauceTarget, type Pour } from "../saucePlacement.ts";
+import { paintSauce } from "../saucePaint.ts";
+import { pourSauces, sauceTarget, type Pour } from "../saucePlacement.ts";
 import { BOWL, MAX_SPOTS, type FloorHalf, type ManifestEntry, type Spot } from "../types.ts";
 
 export type BowlSvgOpts = {

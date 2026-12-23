@@ -259,7 +259,7 @@ PR label: `visual-change`.
 
 **Approved by the owner, 2026-12-23** ([study](../specs/2026-12-22-sauce-research.md), "Choices for the owner", every recommended option): thick squeezed sauces zigzag and thick spooned ones mound; medium is a blanket over one topping; a mix's level is the average by weight. The two study pictures are the target. Where the study's recipes differ from its pictures, the pictures win.
 
-**Files:** Create `src/data/sauceLevels.ts`, `src/lib/sauceLook.ts`, `src/art/saucePlacement.ts`, `src/art/sauceInks.ts`, `scripts/art/sauce-shapes.mjs`, `src/art/sauceShapes.ts` (generated, committed). Modify `src/art/{sauce.tsx,geometry.ts,export/svg.ts}`, `src/components/Bowl/Bowl.tsx`, `src/components/Hero/Hero.tsx`, `src/components/MyBowls/{PaintedBowl,BowlThumb}.tsx`, their CSS where a sauce rule dies. Test: `tests/unit/{sauce-look,sauce-placement,sauce-shapes}.test.ts`, and the sauce cases of `tests/unit/{bowl,bowl-nodes,export-svg,export-svg-layers,my-bowls-thumb,drawn-pages}.test.ts(x)`.
+**Files:** Create `src/data/sauceLevels.ts`, `src/lib/sauceLook.ts`, `src/art/{saucePlacement,sauceCover,sauceHit,saucePaint}.ts`, `src/art/sauceInks.ts`, `scripts/art/sauce-shapes.mjs`, `src/art/sauceShapes.ts` (generated, committed). Modify `src/art/{sauce.tsx,geometry.ts,export/svg.ts}`, `src/components/Bowl/Bowl.tsx`, `src/components/Hero/Hero.tsx`, `src/components/MyBowls/{PaintedBowl,BowlThumb}.tsx`, their CSS where a sauce rule dies. Test: `tests/unit/{sauce-look,sauce-placement,sauce-shapes}.test.ts`, and the sauce cases of `tests/unit/{bowl,bowl-nodes,export-svg,export-svg-layers,my-bowls-thumb,drawn-pages}.test.ts(x)`.
 
 **Interfaces (produces):**
 
@@ -276,7 +276,7 @@ PR label: `visual-change`.
 1. Sauce 1 goes on the protein resting nearest the front. No protein: the front-most topping. Sauce 2 goes on the next protein, else the next front-most topping not yet used. Only one topping: sauce 2 sits on the rice beside its foot, on the side with more room.
 2. No toppings: the sauce lies on the base, centered; two sit side by side. `blanket`, `glaze` and `wet` draw only their pool there; `zigzag` and `mound` draw whole.
 3. It scales with the topping's drawn box, and stays inside the canvas and the food clip at every count, Portion size and pair.
-4. A sauce never paints over a different topping standing nearer the front. The pool is drawn only when open food lies in front of the target; otherwise the drips end on the target itself.
+4. Sauce is poured last, so it may spill onto nearer food, as in the approved six-topping picture. It keeps at least 0.62 of its full size on its topping, for every look, count, Portion size and pair. Among places at that size or larger, take the one that covers the least nearer food. The body starts on its own topping and at least half of it lies there. It never covers more than a third of any one nearer topping. `blanket`, `glaze` and `wet` draw their pool whenever it fits in the bowl under those limits.
 5. A `mound` sits on the front shoulder of its topping and does not hide more than half of it.
 
 - [x] **Step 1: Failing tests, look:** the study's 20 presets give exactly its table (3 thick, 11 medium, 6 thin); lemon tahini is medium; hot honey is `glaze`; tzatziki, yogurt ranch and buffalo ranch are `mound`; component order and duplicates change nothing; a sauce of only garlic is medium; every id in `SAUCE_COMPONENTS` has a level and no other id does.
