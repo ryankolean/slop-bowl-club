@@ -136,15 +136,22 @@ function arrivalsOf(layer: SVGGElement): Map<string, Element> | undefined {
   return map;
 }
 
-function showStrip(strip: Element): void {
-  strip.removeAttribute("visibility");
-  strip.removeAttribute("data-waits");
-}
-
 /**
- * Holds back the front strip of each topping whose base has not landed, and shows all the others. By
+ * Holds a front strip back while any of the `bases` it is drawn from has not landed, else shows it. By
  * `visibility`, since the topping's own entrance sets the strip's opacity.
  */
+function holdStrip(strip: Element, bases: readonly string[], arriving: Map<string, Element>): void {
+  const waits = bases.filter((b) => arriving.has(b));
+  if (waits.length) {
+    strip.setAttribute("visibility", "hidden");
+    strip.setAttribute("data-waits", waits.join(" "));
+  } else {
+    strip.removeAttribute("visibility");
+    strip.removeAttribute("data-waits");
+  }
+}
+
+/** Holds back the front strips whose bases have not all landed, and shows all the others. */
 function syncStrips(root: Element, items: readonly BowlItem[]): void {
   const arriving = arrivals.get(root);
   if (!arriving) return;
@@ -153,24 +160,22 @@ function syncStrips(root: Element, items: readonly BowlItem[]): void {
   for (const item of items) {
     if (item.kind !== "spot") continue;
     const strip = layerOf(root, item.key)?.querySelector('[data-part="front"]');
-    const under = baseArtUnder(item.spot, bases);
     if (!strip) continue;
-    if (under === undefined || !arriving.has(under)) showStrip(strip);
-    else {
-      strip.setAttribute("visibility", "hidden");
-      strip.setAttribute("data-waits", under);
-    }
+    // Over the seam it is drawn as a group with an image of each base (Topping), else as one image.
+    const under = baseArtUnder(item.spot, bases);
+    const from = strip.children.length > 1 ? bases : bases.filter((b) => b === under);
+    holdStrip(strip, from, arriving);
   }
 }
 
-/** A base has landed: the strips that waited for it show. */
+/** A base has landed: the strips that waited for it alone show. */
 function landed(key: string, layer: SVGGElement): void {
   const arriving = arrivalsOf(layer);
   // Not when the base was removed and picked again meanwhile: the new layer has yet to land.
   if (arriving?.get(key) !== layer) return;
   arriving.delete(key);
-  const waiting = layer.ownerSVGElement?.querySelectorAll(`[data-waits="${CSS.escape(key)}"]`);
-  waiting?.forEach(showStrip);
+  for (const strip of layer.ownerSVGElement?.querySelectorAll("[data-waits]") ?? [])
+    holdStrip(strip, strip.getAttribute("data-waits")?.split(" ") ?? [], arriving);
 }
 
 export function useBowlMotion(a: {
