@@ -3,7 +3,7 @@
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RING } from "../../src/art/types.ts";
+import { BOWL, RING } from "../../src/art/types.ts";
 import type { Bowl, Step } from "../../src/contracts/domain.ts";
 import { initialState } from "../../src/state/reducer.ts";
 import type { BowlState, Rejection } from "../../src/state/types.ts";
@@ -646,5 +646,321 @@ describe("full motion: the shadow and front strip scale with the food", () => {
     });
     await settle();
     expect(read('[data-key="protein:tofu"]')).toMatchObject({ pose: 0.7, shadow: 1, front: 1 });
+  });
+});
+
+describe("full motion: the limit wobble", () => {
+  it("rocks the bowl on its foot and ends upright", async () => {
+    // The instance the freshly imported Bowl animates with (modules reset per test).
+    const { gsap } = await import("gsap");
+    delete document.documentElement.dataset["reducedMotion"];
+    mount({ bowl: FULL });
+    const rejection: Rejection = { target: { kind: "step", step: "veg" }, reason: "full", at: 1 };
+    // A keyframes tween is not listed by getTweensOf, so its vars are read as it is built.
+    const to = vi.spyOn(gsap.core.Timeline.prototype, "to");
+    act(() => {
+      root?.render(
+        <store.BowlProvider initial={{ ...initialState, bowl: FULL }}>
+          <Inner bowl={FULL} rejection={rejection} />
+        </store.BowlProvider>,
+      );
+    });
+    const stage = q('[data-part="stage"]');
+    const wobble: unknown = to.mock.calls.find(([target]) => target === stage)?.[1];
+    expect((wobble as { svgOrigin?: string } | undefined)?.svgOrigin).toBe(
+      `${String(BOWL.cx)} ${String(BOWL.image.foot)}`,
+    );
+    act(() => {
+      motion.finishAll();
+    });
+    expect(Number(gsap.getProperty(stage, "rotation"))).toBeCloseTo(0, 6);
+    to.mockRestore();
+  });
+});
+
+describe("full motion: the strip of base in front of a topping waits for that base", () => {
+  const TOPPED: Bowl = {
+    base: [],
+    protein: [{ id: "tofu", portion: "regular" }],
+    veg: [
+      { id: "corn", portion: "regular" },
+      { id: "kimchi", portion: "regular" },
+      { id: "carrot", portion: "regular" },
+    ],
+    sauces: [],
+  };
+  // Four toppings: tofu and corn rest on the right half, kimchi and carrot on the left.
+  const RIGHT = ["protein:tofu", "veg:corn"];
+  const LEFT = ["veg:kimchi", "veg:carrot"];
+  const ALL = [...RIGHT, ...LEFT].sort();
+  /** The toppings whose strip is held back now. */
+  const held = () =>
+    [...document.querySelectorAll<SVGElement>('[data-part="front"][visibility="hidden"]')]
+      .map((e) => e.closest("[data-key]")?.getAttribute("data-key") ?? "")
+      .sort();
+  const strips = () => document.querySelectorAll('[data-part="front"]').length;
+  /** Lets the art decode, so the held base starts its entrance. */
+  const decoded = async () => {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+  };
+  const wait = async (ms: number) => {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, ms));
+    });
+  };
+
+  beforeEach(() => {
+    delete document.documentElement.dataset["reducedMotion"];
+  });
+
+  it("when the first base comes after the toppings, until it lands", async () => {
+    mount({ bowl: TOPPED });
+    toggle("base", "quinoa");
+    expect(strips()).toBe(4);
+    expect(held()).toEqual(ALL);
+    await decoded();
+    expect(held(), "still rising").toEqual(ALL);
+    await wait(700);
+    expect(held()).toEqual([]);
+  });
+
+  it("only over the half that a second base fills", async () => {
+    mount({ bowl: { ...TOPPED, base: [{ id: "quinoa", portion: "regular" }] } });
+    expect(held()).toEqual([]);
+    toggle("base", "rice-jasmine");
+    expect(held()).toEqual(RIGHT);
+    await wait(700);
+    expect(held()).toEqual([]);
+  });
+
+  it("when a base is swapped in the middle of its entrance", async () => {
+    mount({ bowl: TOPPED });
+    toggle("base", "quinoa");
+    await decoded();
+    toggle("base", "quinoa");
+    expect(strips()).toBe(0);
+    toggle("base", "rice-jasmine");
+    expect(held()).toEqual(ALL);
+    await wait(900);
+    expect(held()).toEqual([]);
+  });
+
+  it("when a base is picked, unpicked and picked again before its art decodes", async () => {
+    mount({ bowl: TOPPED });
+    // The first pick's decode then starts the entrance of the layer the last pick drew.
+    for (let i = 0; i < 3; i++) toggle("base", "quinoa");
+    expect(held()).toEqual(ALL);
+    await wait(900);
+    expect(held()).toEqual([]);
+  });
+
+  it("shows every strip at once when the bowl is skipped to its end, decoded or not", async () => {
+    for (const until of [() => Promise.resolve(), decoded]) {
+      mount({ bowl: TOPPED });
+      toggle("base", "quinoa");
+      await until();
+      act(() => {
+        motion.finishAll();
+      });
+      expect(held()).toEqual([]);
+      act(() => {
+        root?.unmount();
+      });
+    }
+  });
+
+  it("stays held through a rapid pick on top, also for the new topping", async () => {
+    mount({ bowl: TOPPED });
+    toggle("veg", "broccoli");
+    toggle("base", "quinoa");
+    expect(held()).toHaveLength(5);
+    await wait(900);
+    expect(held()).toEqual([]);
+  });
+
+  it("shows no strip under a base that is removed again before it lands", async () => {
+    mount({ bowl: { ...TOPPED, base: [{ id: "quinoa", portion: "regular" }] } });
+    toggle("base", "rice-jasmine");
+    toggle("base", "rice-jasmine");
+    expect(held(), "the base that stayed fills the bowl").toEqual([]);
+    await wait(700);
+    expect(held()).toEqual([]);
+  });
+
+  it("waits for the fade under reduced motion", async () => {
+    document.documentElement.dataset["reducedMotion"] = "true";
+    mount({ bowl: TOPPED });
+    toggle("base", "quinoa");
+    expect(held()).toEqual(ALL);
+    await wait(300);
+    expect(held()).toEqual([]);
+  });
+
+  describe("on the seam of two bases, for both of them", () => {
+    const TWO: Bowl["base"] = [
+      { id: "quinoa", portion: "regular" },
+      { id: "rice-jasmine", portion: "regular" },
+    ];
+    // Extra toppings, one resting on each half: both strips reach over the seam.
+    const PAIR: Bowl = {
+      base: [],
+      protein: [{ id: "tofu", portion: "extra" }],
+      veg: [{ id: "corn", portion: "extra" }],
+      sauces: [],
+    };
+    const BOTH = ["protein:tofu", "veg:corn"];
+    const seams = () => document.querySelectorAll('g[data-part="front"]').length;
+    const load = (bowl: Bowl) => {
+      act(() => {
+        latest.dispatch({ type: "load", bowl, source: "surprise" });
+      });
+    };
+    /** Holds each base's entrance until the test lets its art decode. */
+    const decodes = () => {
+      const go = new Map<string, () => void>();
+      vi.stubGlobal(
+        "Image",
+        class {
+          src = "";
+          decode() {
+            return new Promise<void>((r) => go.set(this.src, r));
+          }
+        },
+      );
+      return async (id: string) => {
+        const { getArt } = await import("../../src/art/placement.ts");
+        const art = getArt(id);
+        go.get((art.portion ?? art.base ?? art.hero).src)?.();
+        await wait(0);
+      };
+    };
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it.each([
+      ["left", "quinoa", "rice-jasmine"],
+      ["right", "rice-jasmine", "quinoa"],
+    ])("when both arrive and the %s one lands first", async (_, first, second) => {
+      const decode = decodes();
+      mount({ bowl: PAIR });
+      load({ ...PAIR, base: TWO });
+      expect(seams()).toBe(2);
+      expect(held()).toEqual(BOTH);
+      await decode(first);
+      // The second starts now, which ends the first: it is down, the second still rises.
+      await decode(second);
+      expect(held(), "one base down").toEqual(BOTH);
+      await wait(700);
+      expect(held()).toEqual([]);
+    });
+
+    it("when the second base is added while the first still lands", async () => {
+      mount({ bowl: PAIR });
+      toggle("base", "quinoa");
+      await decoded();
+      toggle("base", "rice-jasmine");
+      await decoded();
+      expect(seams()).toBe(2);
+      expect(held()).toEqual(BOTH);
+      await wait(700);
+      expect(held()).toEqual([]);
+    });
+
+    it("when a second base joins one at rest", async () => {
+      mount({ bowl: { ...PAIR, base: TWO.slice(0, 1) } });
+      expect(held()).toEqual([]);
+      toggle("base", "rice-jasmine");
+      expect(held()).toEqual(BOTH);
+      await wait(700);
+      expect(held()).toEqual([]);
+    });
+
+    it.each(["quinoa", "rice-jasmine"])("never for a base (%s) that is gone", async (gone) => {
+      const decode = decodes();
+      mount({ bowl: PAIR });
+      load({ ...PAIR, base: TWO });
+      const stays = gone === "quinoa" ? "rice-jasmine" : "quinoa";
+      await decode(stays);
+      await wait(250);
+      expect(held(), "one base down").toEqual(BOTH);
+      toggle("base", gone);
+      expect(seams()).toBe(0);
+      expect(held()).toEqual([]);
+    });
+
+    it("when a base is swapped while the strip waits", async () => {
+      mount({ bowl: PAIR });
+      load({ ...PAIR, base: TWO });
+      toggle("base", "quinoa");
+      toggle("base", "rice-brown");
+      expect(seams()).toBe(2);
+      expect(held()).toEqual(BOTH);
+      await wait(900);
+      expect(held()).toEqual([]);
+    });
+
+    it("when a portion change makes the strip reach the seam", async () => {
+      const decode = decodes();
+      mount({
+        bowl: { ...PAIR, protein: [{ id: "tofu", portion: "light" }], base: TWO.slice(0, 1) },
+      });
+      toggle("base", "rice-jasmine");
+      act(() => {
+        latest.dispatch({ type: "portion", step: "veg", id: "corn", portion: "light" });
+      });
+      expect(seams()).toBe(0);
+      expect(held(), "one on the resting half shows").toEqual(["protein:tofu"]);
+      act(() => {
+        latest.dispatch({ type: "portion", step: "veg", id: "corn", portion: "extra" });
+      });
+      expect(held()).toEqual(BOTH);
+      await decode("rice-jasmine");
+      await wait(700);
+      expect(held()).toEqual([]);
+    });
+
+    it("shows at once when the bowl is skipped to its end, decoded or not", async () => {
+      for (const until of [() => Promise.resolve(), decoded]) {
+        mount({ bowl: PAIR });
+        load({ ...PAIR, base: TWO });
+        await until();
+        act(() => {
+          motion.finishAll();
+        });
+        expect(held()).toEqual([]);
+        act(() => {
+          root?.unmount();
+        });
+      }
+    });
+
+    it("waits for both fades under reduced motion", async () => {
+      document.documentElement.dataset["reducedMotion"] = "true";
+      mount({ bowl: PAIR });
+      load({ ...PAIR, base: TWO });
+      expect(held()).toEqual(BOTH);
+      await wait(300);
+      expect(held()).toEqual([]);
+    });
+
+    it("shows from the start in a bowl at rest, and a replay leaves it shown", () => {
+      mount({ bowl: { ...PAIR, base: TWO } });
+      expect(seams()).toBe(2);
+      expect(held()).toEqual([]);
+      const svg = q('[data-testid="bowl-svg"]') as Element as SVGSVGElement;
+      const tl = motion.masterReplay(svg, latest.state.bowl, { maxSeconds: 4, reduced: false });
+      const hidden = () =>
+        [...svg.querySelectorAll<SVGElement>('[data-part="front"]')].map((e) => e.style.opacity);
+      // The second base starts at 0.3 s and is down within 0.3 s; no topping has landed by then.
+      tl.time(0.6);
+      expect(hidden()).toEqual(["0", "0"]);
+      tl.progress(1);
+      expect(hidden()).toEqual(["", ""]);
+      expect(held()).toEqual([]);
+    });
   });
 });

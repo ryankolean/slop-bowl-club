@@ -1,6 +1,6 @@
 // Shared pieces of the C7 entrances (brand guide section 6, Durations and easing). A topping's entrance
 // animates its `portion` group (C6: inside the spot's translate and outside the turned `pose`, so
-// "lowered from above" is screen up); a base's animates its `base` group around the bowl center.
+// "lowered from above" is screen up); a base's animates its `base` group around the middle of the food.
 // Transform and opacity only, and every timeline ends with the labels land, settle and end. Each
 // timeline remembers how it was built, so `exit` can rebuild it on the leaving copy of the layer
 // and play it backwards.
@@ -31,7 +31,7 @@ export function parts(layer: Element, name: string): SVGElement[] {
 /** The guide's motion distances are in the 200-unit demo bowl; this is one of them here. */
 export const U = MOTION_UNIT;
 /**
- * The portion group scales and turns around the spot's center, its parent's origin. GSAP's
+ * The portion group scales and turns around its resting point, the spot's origin. GSAP's
  * smoothOrigin would add an x/y offset each time a tween sets svgOrigin on an element it has already
  * transformed, so an entrance built twice (a replay, a rapid repick) would end off its spot.
  */

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { VECTOR_BOWL } from "../../src/art/geometry";
 import { Reveal, type RevealExtraProps } from "../../src/components/Reveal";
 import type { RevealProps } from "../../src/contracts/ui";
 import type { Bowl } from "../../src/contracts/domain";
@@ -314,6 +315,32 @@ describe("reveal", () => {
     expect(gsap.getProperty(art, "rotation")).toBe(0);
     expect(sparkles.every((s) => Number(gsap.getProperty(s, "scale")) === 0)).toBe(true);
     expect(chars.every((c) => c.style.opacity === "1")).toBe(true);
+  });
+
+  it("sets the sparkles around the rim's ellipse, just outside the lip and inside the art", () => {
+    render(props());
+    const { cx, cy, rx, ry } = VECTOR_BOWL.rim;
+    const sparkles = [...q("reveal-art").querySelectorAll<HTMLElement>("[data-reveal-sparkle]")];
+    expect(sparkles).toHaveLength(6);
+    for (const s of sparkles) {
+      // Percentages of the art box, which the bowl's 1000 unit canvas fills.
+      const x = parseFloat(s.style.getPropertyValue("--x")) * 10;
+      const y = parseFloat(s.style.getPropertyValue("--y")) * 10;
+      expect(Math.hypot((x - cx) / rx, (y - cy) / ry)).toBeGreaterThan(1);
+      const d = Math.min(
+        ...Array.from({ length: 720 }, (_, i) => {
+          const a = (i * Math.PI) / 360;
+          return Math.hypot(x - cx - rx * Math.cos(a), y - cy - ry * Math.sin(a));
+        }),
+      );
+      expect(d).toBeGreaterThan(30);
+      expect(d).toBeLessThan(60);
+      // The star is about 45 units from its middle to its tip on the smallest bowl.
+      for (const v of [x, y]) {
+        expect(v).toBeGreaterThan(45);
+        expect(v).toBeLessThan(955);
+      }
+    }
   });
 
   it("keeps the sparkles hidden and still under reduced motion", () => {
