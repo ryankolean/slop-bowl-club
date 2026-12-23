@@ -394,6 +394,20 @@ describe("filtered, highlighted and hovered wedges", () => {
     expect(layer("sauce-0").dataset["selected"]).toBe("true");
   });
 
+  it("opens the topping whose badge is on top where two badges overlap", () => {
+    mount({ bowl: sauced("s-tahini"), filteredIds: ["chicken-thigh", "tofu"] });
+    const badges = [...document.querySelectorAll<SVGElement>("circle[data-badge]")];
+    expect(badges).toHaveLength(2);
+    for (const b of badges) b.getBoundingClientRect = () => new DOMRect(100, 100, 12, 12);
+    act(() => {
+      layer("sauce-0").dispatchEvent(
+        new MouseEvent("click", { bubbles: true, clientX: 106, clientY: 106 }),
+      );
+    });
+    // The last one drawn covers the others.
+    expect(q('[data-selected="true"]').dataset["key"]).toBe(badges.at(-1)?.dataset["badge"]);
+  });
+
   it("keeps the badge with its topping while that glides, waits or fades", async () => {
     mount({ bowl: sauced("s-tahini"), filteredIds: ["tofu"] });
     const spot = layer("wedge-1").querySelector('[data-part="spot"]');

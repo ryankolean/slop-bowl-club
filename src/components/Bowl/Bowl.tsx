@@ -340,8 +340,11 @@ export function Bowl(p: BowlComponentProps) {
 
   // A badge takes no taps, and what lies under it may be a sauce: a tap there still means its topping.
   const tapBadge = (e: MouseEvent<SVGSVGElement>) => {
+    // The small bowl is only tapped to expand it (F02), which is the layout's to do.
+    if (collapsed) return;
     const root = e.currentTarget;
-    for (const badge of root.querySelectorAll<SVGElement>("circle[data-badge]")) {
+    // Last drawn first: where two badges overlap, the one on top is the one tapped.
+    for (const badge of [...root.querySelectorAll<SVGElement>("circle[data-badge]")].reverse()) {
       const b = badge.getBoundingClientRect();
       const r = b.width / 2;
       if (Math.hypot(e.clientX - b.x - r, e.clientY - b.y - r) > r) continue;

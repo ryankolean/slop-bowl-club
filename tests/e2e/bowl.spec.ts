@@ -230,3 +230,42 @@ for (const [look, sauce] of Object.entries({
     expect(errors).toEqual([]);
   });
 }
+
+test("a tap on a badge in the collapsed bowl expands it, as a tap anywhere there does (F02)", async ({
+  page,
+}) => {
+  const errors = trackErrors(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const draft = {
+    base: [pick("rice-jasmine")],
+    protein: [pick("tofu")],
+    veg: [pick("corn")],
+    sauces: [["s-tahini"]],
+  };
+  await page.addInitScript(
+    ([bowl, filters]) => {
+      sessionStorage.setItem("sbc:v1:draft", bowl ?? "");
+      localStorage.setItem("sbc:v1:filters", filters ?? "");
+    },
+    [JSON.stringify(draft), JSON.stringify({ diet: "all", freeOf: ["soy"] })],
+  );
+  await page.goto("/build");
+  const zone = page.getByTestId("bowl");
+  await expect(page.getByTestId("bowl-badge-tofu")).toBeVisible();
+  await page.evaluate(`document.querySelector('[data-testid="grid"]').scrollTo(0, 200)`);
+  await expect(zone).toHaveAttribute("data-zone", "scrolled");
+  // The badge is where the tap goes only once the bowl has stopped shrinking.
+  let last = "";
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await page.getByTestId("bowl-badge-tofu").boundingBox());
+      const still = now === last;
+      last = now;
+      return still;
+    })
+    .toBe(true);
+  await tapBadge(page, "tofu");
+  await expect(zone).toHaveAttribute("data-zone", "picked");
+  await expect(page.getByTestId("popover-bowl")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
