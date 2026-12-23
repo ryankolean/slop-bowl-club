@@ -100,6 +100,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  /* The desktop grid stretches this row to the recipe's height: the tag rows stay together. */
+  align-content: start;
   justify-content: center;
   gap: var(--s-2);
 }
