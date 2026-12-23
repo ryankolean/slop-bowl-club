@@ -72,7 +72,7 @@ const FRAMED: Readonly<Record<string, readonly string[]>> = {
   "components/MyBowls/MyBowls": [".row", ".primary", ".ghost"],
   "components/Feed/Feed": [".chip", ".board", ".card", ".primary", ".secondary"],
   "components/Spoons/Spoons": [".spoons"],
-  "components/Hero/Hero": [".skip"],
+  "components/Hero/Hero": [".skipButton"],
   "pages/Landing": [".action", ".bowl"],
   "pages/Published": [".diet", ".primary", ".secondary", ".list"],
   "pages/About": [".page .action"],
