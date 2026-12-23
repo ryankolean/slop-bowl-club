@@ -62,8 +62,8 @@ export function halfMaskPath(half: Exclude<FloorHalf, "full">): string {
 /** The seam gradient's ends, in viewBox units: opaque on the base's own side. */
 export function seamGradient(half: Exclude<FloorHalf, "full">): { x1: number; x2: number } {
   return half === "left"
-    ? { x1: BOWL.cx + SEAM / 2, x2: BOWL.cx - SEAM / 2 }
-    : { x1: BOWL.cx - SEAM / 2, x2: BOWL.cx + SEAM / 2 };
+    ? { x1: BOWL.cx - SEAM / 2, x2: BOWL.cx + SEAM / 2 }
+    : { x1: BOWL.cx + SEAM / 2, x2: BOWL.cx - SEAM / 2 };
 }
 
 /**
