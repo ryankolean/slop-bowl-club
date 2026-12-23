@@ -224,6 +224,20 @@ describe("export copy", () => {
     });
   }
 
+  it("cuts the food with the same clip in the live bowl and in the copy", async () => {
+    const bowl = BOWLS["full"] as Bowl;
+    // The clip the food group really uses, followed through its reference.
+    const clip = (svg: Element) => {
+      const id = /^url\(#(.+)\)$/.exec(
+        svg.querySelector('[data-part="food"]')?.getAttribute("clip-path") ?? "",
+      )?.[1];
+      return svg.querySelector(`clipPath[id="${String(id)}"] > path`)?.getAttribute("d");
+    };
+    const live = clip(await mountLive(bowl));
+    expect(live).toMatch(/^M.+A.+Z$/);
+    expect(clip((await mountExport(bowl)).root)).toBe(live);
+  });
+
   it("draws a strip on the seam from both bases in the live bowl and in the copy", async () => {
     const bowl = BOWLS["full"] as Bowl;
     const strips = (svg: Element) =>

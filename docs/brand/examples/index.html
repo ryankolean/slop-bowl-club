@@ -672,7 +672,7 @@ h3{font-weight:800;font-size:22px;line-height:1.15;margin:0 0 4px}
     if(f==='extra'){var on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);main.setPortion(on?'extra':'regular');return}
     stopSeq();if(f==='all')playAll();else if(f==='clear')main.clear();else place(f)});
   // For docs/brand/tools/check-motion-demo.mjs.
-  window.__demo={place:function(id){stopSeq();place(id)},clear:function(){stopSeq();main.clear()},spots:spots,restShadow:restShadow,setExtra:function(on){main.setPortion(on?'extra':'regular')}};
+  window.__demo={place:function(id){stopSeq();place(id)},clear:function(){stopSeq();main.clear()},spots:spots,restShadow:restShadow,placed:placed,frontStrip:frontStrip,copied:{rim:RIM,lip:LIP,food:FOOD,foodClip:FOOD_CLIP,scale:SCALE,shade:SHADE,line:LINE},setExtra:function(on){main.setPortion(on?'extra':'regular')}};
 
   /* Portion */
   var pb=Bowl(document.getElementById('portion-bowl'));pb.setBase(true);pb.add('chicken-thigh',true);

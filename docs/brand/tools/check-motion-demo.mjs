@@ -5,7 +5,16 @@
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { registerHooks } from 'node:module';
 import { BOWL, CAMERA, MOTION_UNIT, RING } from '../../../src/art/types.ts';
+
+// The site's geometry reaches the generated art manifest, whose image imports Node cannot load.
+registerHooks({
+  load: (url, context, next) =>
+    /\.(webp|png|svg)(\?|$)/.test(url) ? { format: 'module', source: 'export default "";', shortCircuit: true } : next(url, context),
+});
+const site = await import('../../../src/art/geometry.ts');
+const { pileScale, placePortion, spotLayout } = await import('../../../src/art/placement.ts');
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const url = pathToFileURL(path.join(here, '../examples/index.html')).href;
@@ -122,6 +131,51 @@ await check('spots are the site\'s', async () => {
       if (Math.hypot(s.x - x, s.y - y) > 0.02 || s.size !== RING.size[n - 1]) return `n=${n} spot ${i}: ${JSON.stringify(s)}`;
     }
   }
+});
+
+// The page copies these numbers by hand, so a change on the site must fail here until it is copied.
+const PORTIONS = ['light', 'regular', 'extra'];
+const near = (a, b) => Object.keys(b).every((k) => Math.abs(a[k] - b[k]) <= 0.01);
+
+await check('rim, food and shadow numbers are the site\'s', async () => {
+  const { copied, rest, strip } = await page.evaluate(() => {
+    const { copied, restShadow, frontStrip } = window.__demo;
+    return { copied, rest: restShadow(400), strip: frontStrip(400) };
+  });
+  const { rx, ry } = site.VECTOR_BOWL.rim;
+  if (!near(copied.rim, { cx: BOWL.cx, ...BOWL.rim })) return `rim ${JSON.stringify(copied.rim)}`;
+  if (!near(copied.lip, { rx, ry })) return `lip ${JSON.stringify(copied.lip)}`;
+  if (!near(copied.food, site.SURFACE_BOX)) return `food box ${JSON.stringify(copied.food)}`;
+  if (copied.foodClip !== site.foodClipPath()) return `food clip ${copied.foodClip}`;
+  if (copied.line !== site.CONTACT_SHADOW_FILL) return `shadow color ${copied.line}`;
+  if (!near(rest, site.restShadow(400))) return `contact shadow ${JSON.stringify(rest)}`;
+  if (strip !== site.frontStrip(400)) return `front strip ${strip}`;
+  for (const p of PORTIONS) {
+    if (copied.scale[p] !== pileScale(p)) return `${p} scale ${copied.scale[p]}`;
+    if (copied.shade[p] !== site.contactOpacity(p)) return `${p} shadow opacity ${copied.shade[p]}`;
+  }
+});
+
+await check('table shadow and bowl are drawn where the site\'s are', async () => {
+  const [shadow, image] = await page.evaluate(() =>
+    ['ellipse', 'image'].map((tag) => {
+      const node = document.querySelector(`#bowl > ${tag}`);
+      return Object.fromEntries([...node.attributes].map((a) => [a.name, a.value]));
+    }),
+  );
+  const { x, w, foot } = BOWL.image;
+  if (!near(shadow, { ...BOWL.shadow, opacity: site.TABLE_SHADOW_OPACITY })) return `shadow ${JSON.stringify(shadow)}`;
+  if (!near(image, { x, width: w }) || Math.abs(Number(image.y) + Number(image.height) - foot) > 0.02) return `bowl ${JSON.stringify(image)}`;
+});
+
+await check('each portion\'s jitter is the site\'s', async () => {
+  for (let n = 1; n <= RING.radius.length; n++)
+    for (const spot of spotLayout(n))
+      for (const id of FORMS.slice(1)) {
+        const got = await page.evaluate(({ id, spot }) => window.__demo.placed(id, spot), { id, spot });
+        const want = placePortion({ itemId: id, spot });
+        if (!near(got, { x: want.x, y: want.y, rot: want.rot, size: want.size })) return `${id} in spot ${spot.index} of ${n}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`;
+      }
 });
 
 await check('every foot stays inside the lip at Extra', async () => {

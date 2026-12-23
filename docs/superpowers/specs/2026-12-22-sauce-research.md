@@ -149,8 +149,7 @@ Honey is the odd one. It has great viscosity but no useful yield stress, so in t
 - **Volume from flat shapes.** Put a darker copy of the shape behind, shifted down and right. Put a smaller, lighter copy on top [5].
 - **Clear liquid reverses the shading.** The side facing the light is darker. The far side glows. The white highlight still sits on the light side. The cast shadow can have a bright spot in it [6] [7].
 - **Thick glossy liquid.** Use crisp point highlights for the main light and a rim light for volume. Keep shapes ropey so it does not look watery [8] [9].
-- **Line weight.** Strengthen the line for a short stretch where one form crosses another, and at contact. Thin it on the lit side [10].
-- **Restraint.** Too many highlights look cluttered [11].
+- **Restraint.** Too many highlights look cluttered [10].
 
 ### What I infer
 
@@ -180,8 +179,7 @@ Light comes from the upper left, as in the food art.
 7. [Water drop tutorial](https://tips.clip-studio.com/en-us/articles/6126)
 8. [Painting glossy slime](https://www.creativebloq.com/digital-art/how-draw-nose-slime-photoshop-21514039)
 9. [Adding slime to artwork](https://www.creativebloq.com/digital-art/how-add-slime-your-artwork-61620795)
-10. [Line weight](https://chriswilsonstudio.com/how-to-draw-line-weight/)
-11. [Placing highlights](https://medibangpaint.com/en/use/2023/02/highlight-picture-re)
+10. [Placing highlights](https://medibangpaint.com/en/use/2023/02/highlight-picture-re)
 
 ## Round 3: fit
 
