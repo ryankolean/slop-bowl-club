@@ -1,11 +1,13 @@
-"""Generates the brand guide's example art with FLUX.1-schnell (mflux, local).
+"""Paints sample art from the brand guide's prompt template with FLUX.1-schnell (mflux, local).
 
     python3 -I docs/brand/tools/generate_examples.py OUT_DIR [ID ...]
 
+For trying the template on a new model or style block. It does not feed the examples page: that shows
+finished kits (process_examples.py), and the site's own art comes from scripts/art.
 Reads examples-art.json next to this file. Each prompt is the item's framing followed by the
 fixed style block (brand-guidelines.md, Prompt template). Writes OUT_DIR/raw/<id>-s<seed>.png with
-mflux's metadata sidecar, and skips files that already exist, so an interrupted run resumes.
-Originals stay outside the repo; only processed WebPs are committed.
+mflux's metadata sidecar, and skips files that already exist, so an interrupted run resumes: use a
+new OUT_DIR for a new style block, or the old pictures stay. Originals stay outside the repo.
 """
 
 import json

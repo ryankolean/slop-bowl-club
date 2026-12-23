@@ -1,158 +1,108 @@
-"""Turns the generated example art into the small WebPs the examples page uses.
+"""Copies the finished art the examples page uses out of the kits the site ships.
 
-    python3 -I docs/brand/tools/process_examples.py RAW_DIR    # needs numpy, scipy, Pillow
+    npm run build                                        # writes dist/bowls, the finished bowls
+    python3 -I docs/brand/tools/process_examples.py      # standard library only
 
-RAW_DIR holds <id>-s<seed>.png and their .metadata.json sidecars from generate_examples.py.
-examples-picks.json (optional) names the chosen seed per item; the default is seed 1.
-Writes docs/brand/examples/art/:
-  <id>.webp          cutout portions, the base in its bowl, the empty bowl and sauce gear
-                     (transparent)
-  hero-<food>.webp   the portion centered on a clear square, the card hero (spec: Cards)
-  credits.json       model, quantization, steps, size, seed, seconds and full prompt per image
-and rewrites the Example art gallery in examples/index.html between its art: markers.
+Nothing is painted, cut out or resized here: the art pipeline (scripts/art) does that, and a kit is
+the finished result. Writes docs/brand/examples/art/:
+  <id>.webp          a topping's portion, the base's food surface, the empty bowl
+  hero-<id>.webp     the card hero
+  bowl-<slug>.webp   a whole finished bowl, the picture the site shows for that archetype
+  credits.json       where each file came from; for a kit, its model, seed, size and full prompt
+removes every other file there, and rewrites the Example art gallery in examples/index.html between
+its art: markers. Run it again after a kit, the bowl or the sauce changes.
 """
 
 import html
 import json
 import pathlib
 import re
+import shutil
 import sys
 
-import numpy as np
-from PIL import Image
-from scipy import ndimage
-
 HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+KITS = ROOT / "src" / "art" / "kits"
+BOWLS = ROOT / "dist" / "bowls"
 OUT = HERE.parent / "examples" / "art"
-RAW = pathlib.Path(sys.argv[1]).expanduser()
-cfg = {i["id"]: i for i in json.loads((HERE / "examples-art.json").read_text())["items"]}
-picks_file = HERE / "examples-picks.json"
-PICKS = {k: 1 for k in cfg} | (json.loads(picks_file.read_text()) if picks_file.exists() else {})
+PAGE = HERE.parent / "examples" / "index.html"
 
-HEROES = {"chicken": "chicken-thigh", "tofu": "tofu", "broccoli": "broccoli"}
+# (kit id, kit file, name on the page)
+ART = [
+    ("bowl", "hero", "Bowl, empty"),
+    ("rice-jasmine", "base", "Jasmine rice, the food surface"),
+    ("chicken-thigh", "portion", "Chicken thigh"),
+    ("tofu", "portion", "Tofu"),
+    ("eggs", "portion", "Eggs"),
+    ("salmon", "portion", "Salmon"),
+    ("avocado", "portion", "Avocado"),
+    ("cabbage-red", "portion", "Red cabbage"),
+    ("beans-black", "portion", "Black beans"),
+    ("broccoli", "portion", "Broccoli"),
+    ("onion-pickled", "portion", "Pickled red onion"),
+]
+HEROES = [("chicken-thigh", "Chicken thigh"), ("tofu", "Tofu"), ("broccoli", "Broccoli"), ("rice-jasmine", "Jasmine rice")]
+FINISHED = [("hot-honey", "Hot honey, finished"), ("peanut-tofu", "Peanut tofu, finished")]
 
-
-def cutout(img):
-    """Removes the flat ground and any painted cast shadow by flood fill from the border.
-
-    The style's fine outline closes every element, so a fill that may only cross ground-colored
-    or shadow-colored pixels stops at the outline. Light food inside the outline (rice, tofu
-    tops, the bowl glaze) is never reached, which ML segmentation got wrong on this art.
-    Only the largest shape is kept: stray crumbs and props the model adds are dropped.
-    """
-    rgb = np.asarray(img).astype(np.int16)
-    border = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
-    ground = np.median(border, axis=0)
-    near_ground = np.abs(rgb - ground).max(axis=2) < 22
-    # A painted cast shadow is the ground color scaled down about evenly on every channel;
-    # the warm-brown outline is not (its blue channel drops far more than its red).
-    ratio = rgb / np.maximum(ground, 1)
-    shadow = ((ratio.max(axis=2) - ratio.min(axis=2)) < 0.12) & (ratio.mean(axis=2) > 0.55)
-    labels, _ = ndimage.label(near_ground | shadow)
-    edge = np.unique(np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]]))
-    fg = ndimage.binary_fill_holes(ndimage.binary_opening(~np.isin(labels, edge[edge > 0]), iterations=2))
-    parts, n = ndimage.label(fg)
-    if n:
-        sizes = ndimage.sum(fg, parts, range(1, n + 1))
-        fg = parts == (int(np.argmax(sizes)) + 1)
-    alpha = ndimage.gaussian_filter(ndimage.binary_erosion(fg).astype(float), 0.7)
-    rgba = img.convert("RGBA")
-    rgba.putalpha(Image.fromarray((np.clip(alpha, 0, 1) * 255).astype(np.uint8)))
-    return rgba
-
-
-def round_clip(rgba):
-    """Clips a round item (the sauce cup) to its rim circle.
-
-    The painted cast shadow of a glass hugs the rim on the lower right and survives the flood
-    fill there. The circle is fitted to the upper-left rim, which light keeps shadow-free.
-    """
-    a = np.asarray(rgba).copy()
-    solid = a[:, :, 3] > 40
-    h, w = solid.shape
-    pts = [(np.nonzero(row)[0][0], y) for y, row in enumerate(solid) if row.any()]
-    pts += [(x, np.nonzero(col)[0][0]) for x, col in enumerate(solid.T) if col.any()]
-    p = np.array(pts, float)
-    ang = np.degrees(np.arctan2(p[:, 1] - h * .48, p[:, 0] - w * .45))
-    p = p[(ang < -60) | (ang > 120)]
-    cx, cy, c = np.linalg.lstsq(np.c_[2 * p, np.ones(len(p))], (p ** 2).sum(1), rcond=None)[0]
-    r = np.sqrt(c + cx * cx + cy * cy) * 1.009
-    yy, xx = np.mgrid[0:h, 0:w]
-    a[:, :, 3] = (a[:, :, 3] * np.clip((r - np.hypot(xx - cx, yy - cy)) / (r * .008), 0, 1)).astype(np.uint8)
-    return Image.fromarray(a)
-
-
-def trim(rgba, pad=8):
-    rgba = rgba.crop(rgba.getbbox())
-    canvas = Image.new("RGBA", (rgba.width + 2 * pad, rgba.height + 2 * pad), (0, 0, 0, 0))
-    canvas.paste(rgba, (pad, pad))
-    return canvas
-
-
-def fit(img, side):
-    img = img.copy()
-    img.thumbnail((side, side), Image.LANCZOS)
-    return img
-
-
-def save(img, name, q=80):
-    img.save(OUT / f"{name}.webp", "WEBP", quality=q, method=6)
-
+missing = [slug for slug, _ in FINISHED if not (BOWLS / f"{slug}.webp").exists()]
+if missing:
+    sys.exit(f"no {', '.join(missing)} in dist/bowls: run `npm run build` first")
 
 OUT.mkdir(parents=True, exist_ok=True)
-for old in OUT.glob("*.webp"):
-    old.unlink()
-credits, cut = [], {}
-for id_, item in cfg.items():
-    seed = PICKS[id_]
-    meta = json.loads((RAW / f"{id_}-s{seed}.metadata.json").read_text())
-    img = Image.open(RAW / f"{id_}-s{seed}.png").convert("RGB")
-    if "crop" in item:  # keeps a clean region when the model adds stray props near an edge
-        img = img.crop(tuple(item["crop"]))
-    if item["cutout"]:
-        cut[id_] = trim(cutout(img))
-        if item.get("round"):
-            cut[id_] = trim(round_clip(cut[id_]))
-        save(fit(cut[id_], 640 if id_ in ("base-rice", "bowl") else 384), id_, 82)
-    else:
-        cut[id_] = fit(img, 512)
-        save(cut[id_], id_, 78)
+credits = []
+
+
+def copy(src, name):
+    shutil.copyfile(src, OUT / name)
+    return {"file": name, "from": str(src.relative_to(ROOT))}
+
+
+def kit(id_, file, name, label):
+    g = json.loads((KITS / id_ / "kit.json").read_text())["generation"]
     credits.append({
-        "id": id_, "file": f"{id_}.webp", "model": meta["model"], "baseModel": meta["base_model"],
-        "quantize": meta["quantize"], "steps": meta["steps"], "seed": meta["seed"],
-        "width": meta["width"], "height": meta["height"], "seconds": meta["generation_time_seconds"],
-        "prompt": meta["prompt"], **{k: item[k] for k in ("crop",) if k in item},
+        "id": id_, "name": label, **copy(KITS / id_ / f"{file}.webp", name),
+        **{k: g[k] for k in ("model", "baseModel", "quantize", "steps", "seed", "width", "height", "date", "prompt")},
     })
 
-for food, portion in HEROES.items():
-    hero = Image.new("RGBA", (640, 640))
-    p = fit(cut[portion], int(640 * 0.85))
-    hero.alpha_composite(p, ((640 - p.width) // 2, (640 - p.height) // 2))
-    save(hero, f"hero-{food}", 80)
 
-(OUT / "credits.json").write_text(json.dumps(credits, indent=2) + "\n")
+for slug, label in FINISHED:
+    credits.append({
+        "id": slug, "name": label, **copy(BOWLS / f"{slug}.webp", f"bowl-{slug}.webp"),
+        "madeBy": "npm run build (scripts/postbuild.d/12-bowl-pictures.mjs), from the kits and the site's own bowl render",
+    })
+for id_, file, label in ART:
+    kit(id_, file, f"{id_}.webp", label)
+for id_, label in HEROES:
+    kit(id_, "hero", f"hero-{id_}.webp", f"{label}, card hero")
+
+(OUT / "credits.json").write_text(json.dumps(credits, indent=2, ensure_ascii=False) + "\n")
+keep = {c["file"] for c in credits} | {"credits.json"}
+for old in OUT.iterdir():
+    if old.name not in keep:
+        old.unlink()
+
+
+# The page shows the framing half, up to where the style block starts (as catalog.mjs does); some kits
+# carry the older style words. credits.json keeps the full text.
+STYLE = re.compile(r" (Three-quarter view from slightly above|Classic hand-drawn anime food illustration)")
 
 
 def figure(c):
-    test = cfg[c["id"]].get("test")
-    return (f'<figure class="art-fig"><div class="art-imgs"><img src="art/{c["file"]}" alt="" loading="lazy"></div>'
-            f'<figcaption><b>{html.escape(cfg[c["id"]]["name"])}</b><span>{f"Style test {test} · " if test else ""}'
-            f'seed {c["seed"]} · {c["width"]} px · {round(c["seconds"])} s</span>'
-            f'<details><summary>Prompt</summary><p>{html.escape(c["prompt"])}</p></details></figcaption></figure>')
+    prompt = c.get("prompt")
+    meta = f'{c["id"]} · seed {c["seed"]} · {c["width"]} px · {c["date"]}' if prompt else "Rendered by the site's build"
+    more = f"<details><summary>Framing</summary><p>{html.escape(STYLE.split(prompt)[0])}</p></details>" if prompt else ""
+    return (f'<figure class="art-fig frame-card"><div class="art-imgs"><img src="art/{c["file"]}" alt="" loading="lazy"></div>'
+            f'<figcaption><b>{html.escape(c["name"])}</b><span>{meta}</span>{more}</figcaption></figure>')
 
 
-heroes = "".join(
-    f'<figure class="art-fig"><div class="art-imgs"><img src="art/hero-{f}.webp" alt="" loading="lazy"></div>'
-    f'<figcaption><b>{f.capitalize()} card hero</b><span>Composited: {cfg[p]["name"]} on clear ground, 85%</span></figcaption></figure>'
-    for f, p in HEROES.items())
 gallery = (
-    '<p class="muted">Every image the examples use, as generated (FLUX.1-schnell, 4-bit, 4 steps, guidance 0, run locally) '
-    'and processed (border flood-fill cutout, trim, WebP). The prompt is the item\'s FRAMING followed by the fixed STYLE block. '
-    'Originals stay outside the repo; <code>tools/examples-art.json</code>, <code>tools/generate_examples.py</code> and '
-    '<code>tools/process_examples.py</code> rebuild this set.</p>\n<div class="art-grid">'
-    + "".join(figure(c) for c in credits) + heroes + "</div>")
-page = HERE.parent / "examples" / "index.html"
-doc = re.sub(r"<!--art:gallery-->.*?<!--/art:gallery-->", lambda m: f"<!--art:gallery-->{gallery}<!--/art:gallery-->",
-             page.read_text(), flags=re.S)
-page.write_text(doc)
-print(f"{len(credits)} images and {len(HEROES)} heroes -> {OUT}; gallery updated")
+    '<p class="muted">Every picture the examples use, copied from the art the site ships. The whole bowls come from the '
+    'site\'s build; the rest are kit files from <code>src/art/kits/</code>, each with the framing half of its prompt; <a href="art/credits.json">credits.json</a> has the full text. '
+    'Copy them again with <code>npm run build</code>, then <code>python3 -I docs/brand/tools/process_examples.py</code>.</p>\n'
+    '<div class="art-grid">' + "".join(figure(c) for c in credits) + "</div>")
+doc, n = re.subn(r"<!--art:gallery-->.*?<!--/art:gallery-->", lambda m: f"<!--art:gallery-->{gallery}<!--/art:gallery-->",
+                 PAGE.read_text(), flags=re.S)
+if n != 1:
+    sys.exit("examples/index.html has no art:gallery markers")
+PAGE.write_text(doc)
+print(f"{len(credits)} pictures -> {OUT.relative_to(ROOT)}; gallery updated")

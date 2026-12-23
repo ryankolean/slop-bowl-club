@@ -22,16 +22,16 @@ Intake answers (owner, 2026-12-07): art style hand-drawn Japanese animated-film 
 
 `examples/index.html` holds mockups and demos for this guide. Open it in a browser (it uses the logo files next to it).
 
-**The demos were drawn before version 2.0.** Their camera, table surface, component styling and sauce are not the current look. Where they differ, this guide wins.
+**The page shows version 2.0:** the deep bowl, the drawn frames and the finished art, with the tokens and frames loaded from `src/styles`. The one exception is sauce: its demo shows the sauce on the site today and is marked "Being redesigned" (Saucing the bowl). Where the page and this guide differ, this guide wins.
 
 - **Part one, include and leave out:** eight pairs, each a mockup of what ships next to a mistake that is easy to make, with the reasons: landing hero, selected ingredient card, allergen tags, copy in the moment, story share card, decoration, Reveal screen, feed card.
-- **Part two, creative elements and how they move:** a live demo for every moving element, each with its trigger, motion, timing, easing and reduced-motion behavior: loading mark, press and select, step change, idle steam, picks by ingredient form (grain, chunk, slice, shred, round, floret), portion, sauce drizzle and dollop, protein meter pop, "Named it" stamp, Reveal, limit wobble and toast, share card.
+- **Part two, creative elements and how they move:** a live demo for every moving element, each with its trigger, motion, timing, easing and reduced-motion behavior: loading mark, press and select, step change, idle steam, picks by ingredient form (grain, chunk, slice, shred, round, floret), portion, today's sauce (being redesigned), protein meter pop, "Named it" stamp, Reveal, limit wobble and toast, share card.
 - **Show reduced motion** switches every demo to what reduced-motion users get.
-- **Example art:** the style-test images the demos use, with prompts.
+- **Example art:** the finished pictures the page uses, with prompts.
 - **Art catalog:** every kit the site ships, grouped by step, loaded straight from `src/art/kits/` (Imagery, Art catalog).
 - **Element inventory:** what each element is made from (painted, vector, tokens) and whether it moves.
 
-Food in the demos is the painted example art from the style test.
+Food in the demos is the finished art from `src/art/kits`.
 
 ## 1. Color
 
@@ -338,9 +338,9 @@ An asset ships when all of these are true:
 
 ### Example art
 
-`examples/index.html` (section "Example art") shows every image this guide uses as an example, generated with the template above and processed into WebP, with the model, quantization, steps, size, seed, seconds and full prompt for each; `examples/art/credits.json` holds the same record. The demos all use this art. It is a sample from before version 2.0, not the catalog.
+`examples/index.html` (section "Example art") shows every picture the mockups and demos use: copies of finished kits, with the seed, size, date and framing half of the prompt on each card, and two whole bowls as the site draws them. `examples/art/credits.json` holds the full record: model, quantization, steps, size, seed, date and the whole prompt.
 
-To rebuild it: `python3 -I tools/generate_examples.py ~/slop-bowl-art/brand-examples` (reads `tools/examples-art.json`, skips images that exist), then `python3 -I tools/process_examples.py ~/slop-bowl-art/brand-examples/raw` (cutout, trim, compose heroes, write the gallery; needs numpy, scipy and Pillow). Seed picks live in `tools/examples-picks.json`. Originals stay outside the repo.
+To refresh it after a kit, the bowl or the sauce changes: `npm run build` (writes the whole bowls to `dist/bowls`), then `python3 -I docs/brand/tools/process_examples.py`. Nothing is painted there. To try the prompt template on its own, `tools/generate_examples.py` paints the subjects in `tools/examples-art.json` into a folder outside the repo; the page does not use them.
 
 ### Art catalog
 

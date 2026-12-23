@@ -111,14 +111,11 @@ The spec's W22 storyboards become seekable checks:
 - Dimensions and byte budgets per the spec: hero 320 by 240 px (a sauce chip 320 px square) and 25 KB or less, portion 384 px and 45 KB or less, base 640 px and 60 KB or less, bowl 960 px and 80 KB or less, sauce cup and squeeze bottle 384 px and 45 KB or less.
 - Records: `tilt` on a portion, `rim` on the bowl, `vessel` on a base and a sauce chip.
 - A portion ends on a solid row, the line it rests on; every cutout has clear corners.
-- The source is at least 1500 px across the subject; the source size is recorded in the sidecar.
-- **Cutout halo heuristic:**
-  - Composite on white, black and the accent color.
-  - Measure the luminance of the 2 px alpha edge ring against the interior.
-  - Fail above the threshold calibrated on T18's 3 kits.
-- **Color normalization:** mean white point and exposure within tolerance of the set's median.
-- **Not automatable:**
-  - "Top-down 90 degrees", "fresh, appetizing" and "no hands, utensils, packaging" go to the Layer 2 evaluator with the F04 rubric.
+- The original is painted at 768 px square and stays outside the repo. The kit's `generation` records its model, quantization, steps, size, seed, prompt, date and source (`<id>/seed-<seed>.png`), and the credit's prompt matches it.
+- **Not automatable** (`art:lint` does not measure these; look at them):
+  - Clean cutout edges: no halo on cream, ink and gochujang.
+  - Color and exposure that sit with the rest of the set.
+  - "Three-quarter view from slightly above, about 35 degrees", light from the upper left, "fresh, appetizing" and "no hands, utensils, packaging" go to the Layer 2 evaluator with the brand guide's pass list (section 7).
   - The owner gives final approval per kit in the PR.
 
 ## Screen matrix
