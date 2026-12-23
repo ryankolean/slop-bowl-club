@@ -145,6 +145,32 @@ describe("the melted pieces", () => {
     }
     expect(breaks).toEqual([]);
   });
+
+  it("join without a seam: a tone starts a pixel above the darker ones it covers, even in a thumbnail", () => {
+    const { drips, left, right } = SAUCE_SHAPES.draped.pieces;
+    // A 72 px bowl, 1000 units wide. Each edge is softened on its own, so two in one pixel row both show.
+    const PIXEL = 1000 / 72;
+    /** Where a tone starts in a column: its first outline from the window's edge down. */
+    const starts = (d: string, x: number) => crossings(polygons(d), x)[0] ?? NaN;
+    // Columns through the middle of each join, where the window cuts and not the sauce's own rim.
+    const joins = [
+      ["drips", drips.tones, [-68, -5, 34]],
+      ["left", left.tones, [-70, -66]],
+      ["right", right.tones, [30, 34]],
+    ] as const;
+    const close: string[] = [];
+    for (const [name, tones, columns] of joins) {
+      for (const x of columns) {
+        const [line, lip, body, deep] = (["line", "lip", "body", "deep"] as const).map((k) =>
+          starts(tones[k], x + 0.05),
+        ) as [number, number, number, number];
+        const gaps = { line: line - body, lip: lip - body, "body under deep": body - deep };
+        for (const [tone, gap] of Object.entries(gaps))
+          if (!(gap >= PIXEL)) close.push(`${name} x ${String(x)} ${tone}: ${gap.toFixed(1)}`);
+      }
+    }
+    expect(close).toEqual([]);
+  });
 });
 
 describe("the tones", () => {

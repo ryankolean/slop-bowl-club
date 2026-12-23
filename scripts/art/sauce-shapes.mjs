@@ -424,19 +424,22 @@ const localGlints = (/** @type {number[][]} */ list, [ox, oy] = FOOT) =>
   glints(list.map(([x, y, ...rest]) => [x - ox, y - oy, ...rest]));
 
 /**
- * How much later the darker tones start at a window's edge. The tones over them then cover that edge,
- * or its soft pixels would show as a dark hairline across the sauce.
+ * How far above its window's top a tone starts. Each edge is softened on its own, so two in one pixel row
+ * both show, as a line across the sauce. A tone therefore starts a pixel or more above the darker ones it
+ * covers, up where the piece before has the same tone: a pixel is 14 units in a 72 px bowl, and up to 22
+ * in a sauce drawn at its smallest.
  */
-const LATER = new Map([
-  ["line", 3],
-  ["lip", 2],
-  ["body", 1],
+const RISE = new Map([
+  ["line", -8],
+  ["lip", -3],
+  ["body", 15],
+  ["deep", 37],
 ]);
 
 function piece(
   /** @type {string} */ part,
   /** @type {Record<string, Field>} */ tones,
-  /** @type {Field | null} */ window = null,
+  /** @type {((rise: number) => Field) | null} */ window = null,
   origin = FOOT,
 ) {
   const area = {
@@ -448,10 +451,7 @@ function piece(
   /** @type {Record<string, string>} */
   const out = {};
   for (const [tone, f] of Object.entries(tones)) {
-    const d = path(
-      local(window ? cut(f, grown(window, -(LATER.get(tone) ?? 0))) : f, origin),
-      area,
-    );
+    const d = path(local(window ? cut(f, window(RISE.get(tone) ?? 0)) : f, origin), area);
     if (d) out[tone] = d;
   }
   return { part, tones: out };
@@ -564,7 +564,7 @@ function mound() {
 // drips and the pool are windows onto one melted shape, painted over each other, so they join without
 // a seam and can still move apart. Each window overlaps the one before it by a few units.
 const HEM = 352;
-const OVERLAP = 6;
+const OVERLAP = 14;
 
 function drape() {
   const brow = join(
@@ -662,11 +662,25 @@ function draped() {
       /** @type {Field} */ ((x, y) => (y < HEM + OVERLAP ? f(x, y) : below[tone](x, y))),
     ]),
   );
-  /** @type {Field} */
-  const belowHem = (_x, y) => HEM - y;
-  // The stream's neck, and everything under the drips.
-  const under = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ y0) =>
-    /** @type {Field} */ ((x, y) => Math.min(Math.max(x0 - x, x - x1, y0 - y), 492 - y));
+  const belowHem = (/** @type {number} */ rise) => /** @type {Field} */ ((_x, y) => HEM - rise - y);
+  // The stream's neck, and everything under the drips. Only the middle of the neck, `core`, rises: beside
+  // it are the gaps between the drips, where a raised edge would cut across their rims. Its sides are staggered like its top.
+  const under =
+    (
+      /** @type {number} */ x0,
+      /** @type {number} */ x1,
+      /** @type {number} */ y0,
+      /** @type {number[]} */ core,
+    ) =>
+    (/** @type {number} */ rise) =>
+      /** @type {Field} */ (
+        (x, y) =>
+          Math.min(
+            Math.max(x0 - x, x - x1, y0 - Math.min(rise, 0) - y),
+            Math.max(core[0] - rise / 6 - x, x - core[1] - rise / 6, y0 - rise - y),
+            492 - y,
+          )
+      );
   return {
     rings: {
       body: ring(hung),
@@ -683,14 +697,14 @@ function draped() {
       }),
       drips: piece("drips", above, belowHem),
       shine: shine(BROW_SHINE),
-      left: piece("pool", tones(left), under(570, 644, 384)),
+      left: piece("pool", tones(left), under(570, 644, 386, [594, 614])),
       leftShine: shine([
         [545, 532, 22, 4, -20],
         [584, 518, 7, 3, -10],
         [700, 518, 13, 3, -6],
         [597, 458, 3, 13, 1],
       ]),
-      right: piece("pool", tones(right), under(684, 738, 382)),
+      right: piece("pool", tones(right), under(684, 738, 384, [697, 717])),
       rightShine: shine([
         [690, 527, 20, 3.8, -16],
         [726, 512, 7, 2.8, -8],
