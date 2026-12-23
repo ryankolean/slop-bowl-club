@@ -68,7 +68,8 @@ type Seen = {
  * Tweens a spot's or pose's transform by writing the same attribute the static bowl renders, from
  * plain numbers. GSAP's own SVG transforms would reparse the `rotate() scale()` React wrote and
  * carry a translation through each origin change, leaving a portion off its spot after a quick
- * repick (rapid-taps.spec.ts); at progress 1 this writes exactly the static string.
+ * repick (rapid-taps.spec.ts); at progress 1 this writes exactly the static string, and an empty one
+ * means the static bowl has no transform there.
  */
 function tweenAttr<T extends Record<string, number>>(
   el: Element,
@@ -78,16 +79,39 @@ function tweenAttr<T extends Record<string, number>>(
   vars: { duration: number; ease: string },
 ): gsap.core.Tween {
   const v = { ...from };
-  el.setAttribute("transform", write(v));
-  return gsap.fromTo(
-    v,
-    { ...from },
-    { ...to, ...vars, onUpdate: () => { el.setAttribute("transform", write(v)); } },
-  );
+  const draw = () => {
+    const t = write(v);
+    if (t) el.setAttribute("transform", t);
+    else el.removeAttribute("transform");
+  };
+  draw();
+  return gsap.fromTo(v, { ...from }, { ...to, ...vars, onUpdate: draw });
 }
 
 const at = (v: { x: number; y: number }) => `translate(${fmt(v.x)} ${fmt(v.y)})`;
-const turned = (v: { r: number; s: number }) => poseTransform(v.r, v.s);
+const posed = (rot: number) => (v: { s: number }) => poseTransform(rot, v.s);
+const grown = (v: { s: number }) => (v.s === 1 ? "" : `scale(${fmt(v.s)})`);
+
+/**
+ * Tweens a topping from an old size to the one it is drawn at. The food scales on its pose; its contact
+ * shadow and front strip lie outside the pose, already drawn at the new size, so they scale by the same
+ * ratio down to nothing. `from` and `to` are pose scales.
+ */
+function tweenSize(
+  layer: Element,
+  rot: number,
+  from: number,
+  to: number,
+  vars: { duration: number; ease: string },
+): gsap.core.Tween[] {
+  const pose = layer.querySelector('[data-part="pose"]');
+  if (!pose) return [];
+  const ground = layer.querySelectorAll('[data-part="shadow"], [id$="-front"] > path');
+  return [
+    tweenAttr(pose, { s: from }, { s: to }, posed(rot), vars),
+    ...Array.from(ground, (el) => tweenAttr(el, { s: from / to }, { s: 1 }, grown, vars)),
+  ];
+}
 
 // Each bowl's latest reflow. A new topping's entrance waits for it to end (guide, Reflow), so the
 // newcomer sets down into a ring that has already made room. Kept outside React: it is motion
@@ -160,6 +184,11 @@ export function useBowlMotion(a: {
       if (!root || !prev) return;
       const reduced = reducedMotion();
 
+      // A running glide ends before anything new is drawn over it, or it would write its old sizes last.
+      const moves = reflowPlan(prev.spots, a.spots);
+      const resized = a.items.some((i) => prev.items.get(i.key)?.portion !== i.portion);
+      if (moves.length || resized) reflows.get(root)?.progress(1);
+
       for (const item of a.items) {
         const old = prev.items.get(item.key);
         if (!old) {
@@ -183,24 +212,15 @@ export function useBowlMotion(a: {
       if (!reduced) {
         const tl = gsap.timeline();
         const ease = "power2.out";
-        for (const move of reflowPlan(prev.spots, a.spots)) {
+        for (const move of moves) {
           const layer = layerOf(root, move.key);
           const spot = layer?.querySelector('[data-part="spot"]');
-          const pose = layer?.querySelector('[data-part="pose"]');
-          if (!spot || !pose) continue;
+          const now = a.spots.find((i) => i.key === move.key);
+          if (!layer || !spot || !now) continue;
           const flip = { duration: FLIP_SECONDS, ease };
           tl.add(tweenAttr(spot, { x: move.from.x, y: move.from.y }, move.to, at, flip), 0);
-          const scale = pileScale(prev.items.get(move.key)?.portion ?? "regular");
-          tl.add(
-            tweenAttr(
-              pose,
-              { r: move.fromRot, s: scale * move.fromSize },
-              { r: move.toRot, s: scale },
-              turned,
-              flip,
-            ),
-            0,
-          );
+          const from = pileScale(prev.items.get(move.key)?.portion ?? now.portion) * move.fromSize;
+          tl.add(tweenSize(layer, move.rot, from, pileScale(now.portion), flip), 0);
         }
         if (tl.getChildren().length) {
           reflows.set(root, tl);
@@ -265,14 +285,12 @@ export function useBowlMotion(a: {
   );
 }
 
-// The pose grows from the old Portion scale to the new one; its transform already holds the new
-// scale, so the tween ends where the static bowl draws it.
+// The portion grows from the old Portion scale to the new one, ending where the static bowl draws it.
 function tweenPortion(root: Element, item: BowlItem, from: Portion): void {
   if (item.kind !== "spot") return;
-  const pose = layerOf(root, item.key)?.querySelector('[data-part="pose"]');
-  if (!pose) return;
-  const r = item.spot.rot;
-  tweenAttr(pose, { r, s: pileScale(from) }, { r, s: pileScale(item.portion) }, turned, {
+  const layer = layerOf(root, item.key);
+  if (!layer) return;
+  tweenSize(layer, item.spot.rot, pileScale(from), pileScale(item.portion), {
     duration: PORTION_SECONDS,
     ease: "power2.out",
   });
