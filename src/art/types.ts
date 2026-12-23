@@ -3,34 +3,41 @@ import type { ArtEntry } from "../contracts/domain.ts";
 
 // Shared art that is not an ingredient or a sauce component. `cup` and `bottle` are vector
 // stubs until T44d.
-export const SHARED_ART_IDS = ["bowl", "linen", "cup", "bottle"] as const;
+export const SHARED_ART_IDS = ["bowl", "cup", "bottle"] as const;
 export type SharedArtId = (typeof SHARED_ART_IDS)[number];
 
-// Bowl coordinate system: SVG viewBox "0 0 1000 1000". The base fills the rim; toppings sit on a
-// ring over it.
+// The one fixed camera, looking down at about 33 degrees: a circle on the food is an ellipse `tilt`
+// as tall as it is wide. There is no perspective, so a portion is the same size front and back.
+// `maxAspect` caps how tall a standing portion may be against its width.
+export const CAMERA = { tilt: 0.54, jitterDeg: 2, maxAspect: 0.95 } as const;
+
+// Bowl coordinate system: SVG viewBox "0 0 1000 1000". `rim` is the inner rim's ellipse, `image` the
+// bowl art's left edge, width and the line its foot stands on, `shadow` the ellipse on the table.
 export const BOWL = {
   size: 1000,
   cx: 500,
-  cy: 500,
-  rim: 470,
-  floor: 400,
+  rim: { cy: 420, rx: 400, ry: 215 },
+  image: { x: 75, w: 850, foot: 900 },
+  shadow: { cx: 525, cy: 868, rx: 293, ry: 52 },
 } as const;
 
-// The brand guide's ring (section 7, Plating), on its 200-unit bowl, whose bowl art spans 196
-// units: `unit` maps one of those onto this viewBox. `size` is a portion's long edge and `radius`
-// the ring radius, both by topping count 1 to 6. Each size is the largest that keeps an Extra
-// portion at maximum jitter inside the floor (T59). The first spot is 60 degrees above three
-// o'clock, which is 30 degrees clockwise from 12.
+// The ring the toppings rest on, by topping count 1 to 6: `size` is a portion's width at Regular and
+// `radius` the ring's horizontal radius (vertically it is `CAMERA.tilt` of that). It sits lower than
+// the rim's center because a spot is the point where a portion rests, not its middle.
 export const RING = {
-  unit: BOWL.rim / 98,
-  size: [76, 66, 59, 52, 49, 46],
-  radius: [36, 42, 46, 50, 52, 54],
-  firstDeg: 30,
+  cx: 500,
+  cy: 500,
+  size: [430, 390, 355, 330, 310, 280],
+  radius: [0, 200, 230, 225, 227, 230],
 } as const;
 export const MAX_SPOTS = 6;
 
-// One topping's spot: center in viewBox units, `rot` in degrees (the portion turns to follow the
-// rim), `size` the portion's long edge in viewBox units at Regular.
+// One unit of the brand guide's 200-unit demo bowl in this viewBox: motion distances and the sauce
+// stand-in are given in it.
+export const MOTION_UNIT = 470 / 98;
+
+// One topping's spot: `x`, `y` is the point where the portion rests in viewBox units, `rot` a small
+// tilt in degrees and `size` the portion's width in viewBox units at Regular.
 export type Spot = { index: number; x: number; y: number; rot: number; size: number };
 export type FloorHalf = "full" | "left" | "right";
 export type ManifestEntry = ArtEntry & { placeholder: boolean };

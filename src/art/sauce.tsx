@@ -1,5 +1,5 @@
 // Sauce drawing (brand guide section 6, Saucing the bowl; F04 layer 6): the one vector layer, since
-// its color is a live mix. A drizzle is one painted squeeze-bottle wave, level across the middle of
+// its color is a live mix. A stand-in on the tilted surface until sauce has its own design. A drizzle is one painted squeeze-bottle wave, level across the middle of
 // the bowl, drawn like the food art: a fine dark line, two tones with a hard darker band to the lower
 // right, a few crisp shines, a tight contact shadow and a faint stain. A wide mask stroke along the
 // center line reveals it (the entrance draws that stroke). A dollop pools in the center with a
@@ -7,9 +7,8 @@
 import { COLOR } from "../styles/tokens.ts";
 import {
   BOTTLE_TIP,
-  DOLLOP_R,
   DRIZZLE_PAINT,
-  dollopCenter,
+  dollopGloss,
   dollopPath,
   drizzleBead,
   drizzleInks,
@@ -23,7 +22,7 @@ import { BOWL } from "./types.ts";
 export type SauceStyle = "drizzle" | "dollop";
 
 // The pure sauce geometry lives in geometry.ts so the export render (T35) can use it without JSX.
-export { dollopCenter, dollopPath, drizzlePath, sauceEdge } from "./geometry.ts";
+export { dollopPath, drizzlePath, sauceEdge } from "./geometry.ts";
 
 /** Shared radial highlight for dollops. Goes inside `<defs>`. */
 export function DollopGloss({ id }: { id: string }) {
@@ -51,7 +50,7 @@ export function SauceStrokes(p: {
   const edge = sauceEdge(p.color);
   if (p.style === "dollop") {
     const d = dollopPath(p.index, p.bothDollops);
-    const c = dollopCenter(p.index, p.bothDollops);
+    const g = dollopGloss(p.index, p.bothDollops);
     return (
       <>
         <path
@@ -64,10 +63,10 @@ export function SauceStrokes(p: {
         />
         <path d={d} fill={p.color} data-part="color" />
         <ellipse
-          cx={f(c.x - 14)}
-          cy={f(c.y - 18)}
-          rx={f(DOLLOP_R * 0.6)}
-          ry={f(DOLLOP_R * 0.45)}
+          cx={f(g.cx)}
+          cy={f(g.cy)}
+          rx={f(g.rx)}
+          ry={f(g.ry)}
           fill={`url(#${p.glossId})`}
           pointerEvents="none"
           data-part="highlight"

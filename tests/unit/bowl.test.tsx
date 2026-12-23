@@ -127,7 +127,7 @@ function scaleOf(g: Element): number {
 
 /** How far the topping's contact shadow reaches, weighted by how dark it is. */
 function shadowOf(g: Element): number {
-  const e = g.querySelector('[data-part="portion"] > [data-part="shadow"]');
+  const e = g.querySelector('[data-part="spot"] > [data-part="shadow"]');
   return Number(e?.getAttribute("rx")) * Number(e?.getAttribute("opacity"));
 }
 
@@ -152,7 +152,7 @@ afterEach(() => {
 });
 
 describe("C6 layer ids", () => {
-  it("draws surface, bowl, both floors, a wedge per protein and veg, both sauces and steam, in order", () => {
+  it("draws surface, bowl, both floors, a wedge per protein and veg, both sauces and steam, back to front", () => {
     mount({ bowl: FULL });
     const ids = [...document.querySelectorAll("[data-layer]")].map((el) =>
       el.getAttribute("data-layer"),
@@ -162,12 +162,7 @@ describe("C6 layer ids", () => {
       "bowl",
       "floor-0",
       "floor-1",
-      "wedge-0",
-      "wedge-1",
-      "wedge-2",
-      "wedge-3",
-      "wedge-4",
-      "wedge-5",
+      ...["wedge-0", "wedge-5", "wedge-1", "wedge-4", "wedge-2", "wedge-3"],
       "sauce-0",
       "sauce-1",
       "steam",
@@ -191,17 +186,15 @@ describe("C6 layer ids", () => {
     expect(layer("steam")).toBeTruthy();
   });
 
-  it("fades the linen into the page with a static radial mask, ids scoped to this bowl (T59)", () => {
+  it("stands on a table shadow and clips every food layer once, ids scoped to this bowl", () => {
     mount({ bowl: FULL });
-    const img = layer("surface").querySelector("image");
-    const id = /url\(#([^)]+)\)/.exec(img?.getAttribute("mask") ?? "")?.[1] ?? "";
-    const rim = document.querySelector('[data-layer="bowl"] clipPath')?.id ?? "";
-    expect(id).toBe(rim.replace(/-rim$/, "-linen"));
-    const stops = [...(document.getElementById(id)?.querySelectorAll("radialGradient stop") ?? [])];
-    expect(stops.map((s) => [s.getAttribute("offset"), s.getAttribute("stop-color")])).toEqual([
-      ["0.55", "white"],
-      ["1", "black"],
-    ]);
+    expect(layer("surface").querySelector("ellipse")).toBeTruthy();
+    expect(document.querySelector('image[href*="linen"]')).toBeNull();
+    const food = document.querySelectorAll('[data-part="food"]');
+    expect(food).toHaveLength(1);
+    const id = /url\(#([^)]+)\)/.exec(food[0]?.getAttribute("clip-path") ?? "")?.[1] ?? "";
+    expect(document.getElementById(id)?.localName).toBe("clipPath");
+    expect(food[0]?.querySelectorAll("[data-layer]")).toHaveLength(10);
   });
 });
 
@@ -465,7 +458,7 @@ describe("exit", () => {
       [...document.querySelectorAll("[data-layer^='wedge-']")].map((w) =>
         w.getAttribute("data-item"),
       ),
-    ).toEqual(["chicken-thigh", "broccoli", "corn", "edamame", "kimchi"]);
+    ).toEqual(["chicken-thigh", "kimchi", "broccoli", "edamame", "corn"]);
     expect(document.querySelector('[data-leaving="true"]')).toBeNull();
     // The bowl took focus back, since the wedge that opened the popover is gone.
     expect(document.activeElement).toBe(byTestId("bowl-svg"));

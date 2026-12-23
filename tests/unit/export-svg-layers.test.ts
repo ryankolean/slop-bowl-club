@@ -73,13 +73,13 @@ describe("renderBowlSvgLayers", () => {
     }
   });
 
-  it("inlines each photo only in the layers that paint it", () => {
+  it("inlines the bowl photo only in the layer that paints it", () => {
     const imageData = Object.fromEntries(
       bowlImageSrcs(FULL).map((src, i) => [src, `data:image/webp;base64,AAAA${String(i)}`]),
     );
     const inlined = renderBowlSvgLayers(FULL, derived, { ...OPTS, images: "data-uri", imageData });
-    const linen = imageData[bowlImageSrcs(FULL)[0] ?? ""] ?? "?";
-    expect(inlined.filter((p) => p.includes(`"${linen}"`))).toHaveLength(1);
+    const vessel = imageData[bowlImageSrcs(FULL)[0] ?? ""] ?? "?";
+    expect(inlined.filter((p) => p.includes(`"${vessel}"`))).toHaveLength(1);
     expect(inlined.every((p) => !p.includes('href="/'))).toBe(true);
   });
 });
