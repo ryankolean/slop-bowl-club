@@ -2,6 +2,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   min-height: var(--tap-min);
+  border-width: calc(var(--s-1) * 0.375);
 }
 
 .segment {
