@@ -41,7 +41,9 @@ describe("spots", () => {
   });
 
   it("rests a single topping at the ring's center", () => {
-    expect(spotLayout(1)).toEqual([{ index: 0, x: 500, y: 500, rot: 0, size: RING.size[0] }]);
+    expect(spotLayout(1)).toEqual([
+      { index: 0, x: RING.cx, y: RING.cy, rot: 0, size: RING.size[0] },
+    ]);
   });
 
   it("jitters only a small tilt and the size, never the resting point", () => {

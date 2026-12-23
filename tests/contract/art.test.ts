@@ -309,9 +309,9 @@ describe("C6 camera", () => {
   it("the ring: portion widths and radii for 1 to 6 toppings around its center", () => {
     expect(RING).toEqual({
       cx: 500,
-      cy: 500,
-      size: [430, 390, 355, 330, 310, 280],
-      radius: [0, 200, 230, 225, 227, 230],
+      cy: 470,
+      size: [400, 396, 360, 330, 295, 280],
+      radius: [0, 164, 190, 203, 213, 230],
     });
   });
 
@@ -402,7 +402,7 @@ describe("C6 placement", () => {
           const theta = (deg * TAU) / 360;
           expect(s.index).toBe(i);
           expect(s.x).toBeCloseTo(500 + r * Math.sin(theta), 1);
-          expect(s.y).toBeCloseTo(500 - 0.54 * r * Math.cos(theta), 1);
+          expect(s.y).toBeCloseTo(470 - 0.54 * r * Math.cos(theta), 1);
           // Portions stand upright.
           expect(s.rot).toBe(0);
           expect(s.size).toBe(RING.size[n - 1]);
@@ -411,7 +411,7 @@ describe("C6 placement", () => {
       // The first spot sits at the back right.
       const [first] = placement.spotLayout(3);
       expect(first?.x).toBeGreaterThan(500);
-      expect(first?.y).toBeLessThan(500);
+      expect(first?.y).toBeLessThan(470);
     },
   );
 

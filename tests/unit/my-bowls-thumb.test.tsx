@@ -1,6 +1,7 @@
 // T39: the My bowls row thumbnail draws the bowl's structure in a few nodes (W11).
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { RING } from "../../src/art/types.ts";
 import { BowlThumb } from "../../src/components/MyBowls/BowlThumb.tsx";
 import type { Bowl } from "../../src/contracts/domain.ts";
 import { INGREDIENTS } from "../../src/data/index.ts";
@@ -25,7 +26,7 @@ describe("bowl thumbnail", () => {
     expect(container.querySelectorAll("ellipse, path")).toHaveLength(3);
     const mound = container.querySelectorAll("ellipse")[1];
     expect(Number(mound?.getAttribute("cx"))).toBe(500);
-    expect(Number(mound?.getAttribute("cy")) + Number(mound?.getAttribute("ry"))).toBe(500);
+    expect(Number(mound?.getAttribute("cy")) + Number(mound?.getAttribute("ry"))).toBe(RING.cy);
     expect(Number(mound?.getAttribute("rx"))).toBeLessThan(300);
   });
 

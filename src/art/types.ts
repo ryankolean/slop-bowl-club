@@ -26,9 +26,9 @@ export const BOWL = {
 // the rim's center because a spot is the point where a portion rests, not its middle.
 export const RING = {
   cx: 500,
-  cy: 500,
-  size: [430, 390, 355, 330, 310, 280],
-  radius: [0, 200, 230, 225, 227, 230],
+  cy: 470,
+  size: [400, 396, 360, 330, 295, 280],
+  radius: [0, 164, 190, 203, 213, 230],
 } as const;
 export const MAX_SPOTS = 6;
 

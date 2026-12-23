@@ -46,6 +46,33 @@ function covers(s: Spot, box: Box, p: { x: number; y: number }): boolean {
 const inRim = (x: number, y: number) =>
   ((x - BOWL.cx) / BOWL.rim.rx) ** 2 + ((y - BOWL.rim.cy) / BOWL.rim.ry) ** 2;
 
+/**
+ * The widest-footed real portions (seitan, paneer, salmon, sausage) are blocks, not mounds: their lower
+ * outline, in shares of the portion's width from its resting point.
+ */
+const BLOCK = [-1, 1].flatMap((side) =>
+  [
+    [0.49, -0.3],
+    [0.485, -0.05],
+    [0.47, -0.034],
+    [0.44, -0.018],
+    [0, 0],
+  ].map(([x = 0, y = 0]) => ({ x: side * x, y })),
+);
+
+/** How far `points` (from the resting point) reach toward the front lip, 1 at the lip, turned `deg`. */
+function lipReach(s: Spot, points: { x: number; y: number }[], deg: number): number {
+  const t = (deg * Math.PI) / 180;
+  return Math.max(
+    ...points.map((p) => {
+      const x = s.x + p.x * Math.cos(t) - p.y * Math.sin(t);
+      const y = s.y + p.x * Math.sin(t) + p.y * Math.cos(t);
+      // Above the rim's widest line the clip is open.
+      return y <= BOWL.rim.cy ? 0 : inRim(x, y);
+    }),
+  );
+}
+
 /** The least visible portion's share for `n` portions at `scale`, front ones covering back ones. */
 function leastVisible(n: number, scale: number): number {
   const spots = spotLayout(n);
@@ -68,7 +95,7 @@ describe("camera", () => {
       spotLayout(n).forEach((s, i) => {
         const t = ((180 / n + (i * 360) / n) * Math.PI) / 180;
         expect(s.x).toBeCloseTo(500 + r * Math.sin(t), 1);
-        expect(s.y).toBeCloseTo(500 - 0.54 * r * Math.cos(t), 1);
+        expect(s.y).toBeCloseTo(RING.cy - 0.54 * r * Math.cos(t), 1);
         expect(s.rot).toBe(0);
         expect(s.size).toBe(RING.size[n - 1]);
       });
@@ -91,8 +118,8 @@ describe("camera", () => {
   });
 
   it("projects onto the surface around the ring's center", () => {
-    expect(projectY(500)).toBe(500);
-    expect(projectY(600)).toBeCloseTo(554, 6);
+    expect(projectY(RING.cy)).toBe(RING.cy);
+    expect(projectY(RING.cy + 100)).toBeCloseTo(RING.cy + 54, 6);
   });
 });
 
@@ -157,11 +184,22 @@ describe("limits", () => {
   it("the front lip hides no portion", () => {
     // The region: open above the rim's widest line, the inner rim's ellipse below it.
     expect(foodClipPath()).toBe("M0 0H1000V420H900A400 215 0 0 1 100 420H0Z");
-    for (const n of COUNTS) {
-      for (const s of spotLayout(n)) {
-        for (const p of samples(s, portionBox(MOUND, s.size * WORST))) {
-          if (p.y <= BOWL.rim.cy) continue;
-          expect(inRim(p.x, p.y), `${String(n)}, spot ${String(s.index)}`).toBeLessThanOrEqual(1);
+    // Maximum jitter is the size and the tilt. Mounds as tall as our art's, and its square blocks.
+    const mound = (h: number) => (s: Spot) =>
+      samples({ ...s, x: 0, y: 0 }, portionBox({ w: 400, h }, s.size * WORST));
+    const shapes: [string, (s: Spot) => { x: number; y: number }[]][] = [
+      ["mound 0.75", mound(300)],
+      ["mound 0.45", mound(180)],
+      ["mound 0.4", mound(160)],
+      ["block", (s) => BLOCK.map((p) => ({ x: p.x * s.size * WORST, y: p.y * s.size * WORST }))],
+    ];
+    for (const [name, points] of shapes) {
+      for (const deg of [-CAMERA.jitterDeg, 0, CAMERA.jitterDeg]) {
+        for (const n of COUNTS) {
+          const worst = Math.max(...spotLayout(n).map((s) => lipReach(s, points(s), deg)));
+          expect
+            .soft(worst, `${String(n)} toppings, ${name}, ${String(deg)} degrees`)
+            .toBeLessThanOrEqual(1);
         }
       }
     }
