@@ -6,7 +6,7 @@
 // The images are cut at the end of each corner. There the line always sits exactly on its ideal
 // path, runs straight and has its plain weight, so pieces meet cleanly however the edges stretch,
 // and also when an element is so short that a side piece vanishes.
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { mulberry32, seedFrom } from "../../src/lib/rng.ts";
@@ -312,8 +312,9 @@ const { values } = parseArgs({
   },
 });
 const want = frames();
-mkdirSync(values.out, { recursive: true });
-const have = readdirSync(values.out).filter((f) => f.endsWith(".svg"));
+const have = existsSync(values.out)
+  ? readdirSync(values.out).filter((f) => f.endsWith(".svg"))
+  : [];
 const extra = have.filter((f) => !want.has(f));
 const stale = [...want].filter(
   ([f, svg]) => !have.includes(f) || readFileSync(join(values.out, f), "utf8") !== svg,
@@ -326,6 +327,7 @@ if (values.check) {
     process.exit(1);
   }
 } else {
+  mkdirSync(values.out, { recursive: true });
   for (const [f, svg] of stale) writeFileSync(join(values.out, f), svg);
   for (const f of extra) rmSync(join(values.out, f));
 }

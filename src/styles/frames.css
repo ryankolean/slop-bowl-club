@@ -261,7 +261,7 @@
   --frame-fill: var(--frame-fill-3);
 }
 
-/* The source, not the shorthand: the CSS minifier turns `border-image-source: none !important` into an
+/* The source, not the shorthand: the CSS minifier turns `border-image: none !important` into an
    empty value, which browsers ignore. */
 @media (forced-colors: active) {
   .frame-card,

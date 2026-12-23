@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import {
   appendFileSync,
   cpSync,
+  existsSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -81,6 +82,12 @@ describe("frames:build", () => {
     expect(r.status).toBe(0);
   });
 
+  it("fails --check on a missing folder without creating it", () => {
+    const dir = join(tempDir(), "none");
+    expect(run("--check", "--out", dir).status).toBe(1);
+    expect(existsSync(dir)).toBe(false);
+  });
+
   it("fails --check on a changed byte, a missing file and a file it did not draw", () => {
     const dir = tempDir();
     cpSync(committed, dir, { recursive: true });
@@ -101,7 +108,7 @@ describe("frames:build", () => {
   });
 });
 
-/** The end points of every contour in the line path, in viewBox units. */
+/** Every contour of the line path in viewBox units, sampled five times along each curve. */
 function contours(svg: string): [number, number][][] {
   const d = /data-line="" d="([^"]+)"/.exec(svg)?.[1] ?? "";
   const out: [number, number][][] = [];
@@ -113,9 +120,13 @@ function contours(svg: string): [number, number][][] {
       out.push([[x, y]]);
     } else if (m[1] === "c") {
       for (let i = 0; i < n.length; i += 6) {
-        x += n[i + 4] ?? NaN;
-        y += n[i + 5] ?? NaN;
-        out.at(-1)?.push([x, y]);
+        const [x1 = NaN, y1 = NaN, x2 = NaN, y2 = NaN, dx = NaN, dy = NaN] = n.slice(i, i + 6);
+        for (const t of [0.2, 0.4, 0.6, 0.8, 1]) {
+          const [a, b, c] = [3 * (1 - t) ** 2 * t, 3 * (1 - t) * t ** 2, t ** 3];
+          out.at(-1)?.push([x + a * x1 + b * x2 + c * dx, y + a * y1 + b * y2 + c * dy]);
+        }
+        x += dx;
+        y += dy;
       }
     }
   }
@@ -153,26 +164,33 @@ describe("frame files", () => {
     expect(line("pill-rest-2.svg")).toEqual(line("pill-primary-2.svg"));
   });
 
+  // Radius of the line's middle, and the least sway that still reads as drawn at that size.
   it.each([
-    ["card", 11],
-    ["pill", 21],
-  ] as const)("sways the 2 px line of a %s by a little, never more than 1.2 px", (shape, r) => {
+    ["card", 11, 0.4],
+    ["pill", 21, 0.4],
+    ["sheet", 11, 0.4],
+    ["circle", 17, 0.1],
+    ["track", 5, 0.25],
+    ["fill", 5, 0.25],
+  ] as const)("sways the line of a %s by a little, never more than 1.2 px", (shape, r, least) => {
     for (const v of [1, 2, 3]) {
       const svg = read(`${shape}-rest-${v}.svg`);
       const [w, h] = viewBox(svg);
+      // The ideal line is a rounded box 3 px inside the image. A sheet's runs on 39 px past the
+      // image, which crops its bottom away.
+      const bottom = shape === "sheet" ? h + 39 : h - 3;
+      const [cx, cy] = [w / 2, (3 + bottom) / 2];
       const [outer = [], inner = []] = contours(svg);
       expect(outer.length).toBe(inner.length);
       const off = outer.map(([ox, oy], i) => {
         const [ix, iy] = inner[i] ?? [NaN, NaN];
-        const [x, y] = [(ox + ix) / 2, (oy + iy) / 2];
-        // Signed distance from the ideal line: a rounded box 3 px inside the image's edge.
-        const px = Math.abs(x - w / 2) - (w / 2 - 3 - r);
-        const py = Math.abs(y - h / 2) - (h / 2 - 3 - r);
+        const px = Math.abs((ox + ix) / 2 - cx) - (cx - 3 - r);
+        const py = Math.abs((oy + iy) / 2 - cy) - (cy - 3 - r);
         return px > 0 && py > 0 ? Math.hypot(px, py) - r : Math.max(px, py) - r;
       });
       const worst = Math.max(...off.map(Math.abs));
       expect(worst).toBeLessThanOrEqual(1.2);
-      expect(worst).toBeGreaterThan(0.4);
+      expect(worst).toBeGreaterThan(least);
     }
   });
 
