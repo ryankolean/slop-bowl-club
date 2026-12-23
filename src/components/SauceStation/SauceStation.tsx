@@ -20,6 +20,7 @@ import chipStyles from "../SauceChip/SauceChip.module.css";
 import { Allergens, sauceFacts } from "../SauceSummary/index.ts";
 import { FADE_SECONDS, reducedMotion } from "../Scrim/index.ts";
 import { Sheet } from "../Sheet/index.ts";
+import { TabStroke } from "../StepTabs/index.ts";
 import { Cup, LIQUID_RANGE } from "./Cup.tsx";
 import styles from "./SauceStation.module.css";
 
@@ -242,7 +243,7 @@ function StationBody({
     hidden > 0 && (
       <button
         type="button"
-        className={chipStyles["chip"]}
+        className={`${chipStyles["chip"]} frame-pill`}
         aria-expanded="false"
         aria-label={`${String(hidden)} more ${label}`}
         data-testid={`${key}-more`}
@@ -303,7 +304,11 @@ function StationBody({
         <div className={styles["cupWrap"]}>
           <Cup color={color} />
           {matched && (
-            <span data-stamp="" className={styles["stamp"]} data-testid="sauce-stamp">
+            <span
+              data-stamp=""
+              className={`${styles["stamp"]} frame-pill`}
+              data-testid="sauce-stamp"
+            >
               Named it!
             </span>
           )}
@@ -421,7 +426,7 @@ function StationBody({
       <div className={styles["bar"]}>
         <button
           type="button"
-          className={styles["commit"]}
+          className={`${styles["commit"]} frame-pill`}
           aria-disabled={!canCommit}
           data-commit=""
           data-testid="sauce-commit"
@@ -529,6 +534,7 @@ function SlotTabs({
           >
             {SLOT_LABEL[slot]}
             {filled(slot) && <Check />}
+            {slot === active && <TabStroke className={styles["stroke"]} />}
           </button>
         ))}
       </div>

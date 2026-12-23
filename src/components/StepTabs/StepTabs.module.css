@@ -31,13 +31,17 @@
   color: var(--c-ink);
 }
 
-.tab[aria-selected="true"]::after {
+.ink {
+  width: 100%;
+  height: calc(var(--s-1) * 1.25);
+  fill: var(--c-accent);
+}
+
+.stroke {
   position: absolute;
-  inset: auto var(--s-1) calc((var(--tap-min) - var(--z-tabs)) / 2);
-  height: var(--s-1);
-  border-radius: var(--r-pill);
-  background: var(--c-accent);
-  content: "";
+  bottom: calc((var(--tap-min) - var(--z-tabs)) / 2);
+  left: var(--s-1);
+  width: calc(100% - var(--s-2));
 }
 
 .tab:focus-visible {

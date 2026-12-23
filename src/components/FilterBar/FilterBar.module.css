@@ -43,19 +43,30 @@
 
 /* Every chip and button here is a full 44 px target (spec, Mobile layout). */
 .chip,
-.open,
+.clear {
+  position: relative;
+  justify-content: center;
+  min-height: var(--tap-min);
+  /* A shorter pill squeezes the drawn line between its ends into a dent. */
+  min-width: calc(var(--s-6) * 2.25);
+}
+
+.chip,
+.pill,
 .clear {
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  min-height: var(--tap-min);
   padding: 0 var(--s-4);
-  border: thin solid var(--c-ink-2);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
+  border-width: thin;
   color: var(--c-ink);
   font-family: var(--f-body);
   font-size: var(--t-4);
+}
+
+.chip,
+.open,
+.clear {
   cursor: pointer;
   transition: transform var(--m-press) ease-out;
 }
@@ -67,16 +78,25 @@
 }
 
 .chip[aria-pressed="true"] {
-  border-color: var(--c-ink);
-  background: var(--c-ink);
-  color: var(--c-card);
+  border-color: var(--c-accent);
+  border-image-source: var(--frame-pill-selected);
+  background-color: var(--c-selected);
+}
+
+/* On the pill's outline, where its top right end curves away; clear of the label. */
+.check {
+  position: absolute;
+  top: calc(var(--s-1) * -0.75);
+  right: calc(var(--s-1) * -0.75);
+  width: calc(var(--s-1) * 4.5);
+  height: calc(var(--s-1) * 4.5);
 }
 
 .chip:focus-visible,
-.open:focus-visible,
+.open:focus-visible > .pill,
 .clear:focus-visible {
-  outline: var(--s-1) solid var(--c-focus);
-  outline-offset: var(--s-1);
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 /* The allergen color is a dot only; the text carries the meaning (spec, Allergen tag contrast). */
@@ -88,15 +108,31 @@
   box-shadow: 0 0 0 calc(var(--s-1) / 2) var(--c-card);
 }
 
+/* The target is 44 tall in a 40 tall row; its pill is drawn smaller, clear of the line above the
+   row and the cards below it. */
 .open {
+  display: inline-grid;
   flex: none;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.open:focus-visible {
+  outline: none;
+}
+
+.pill {
+  min-height: calc(var(--tap-min) - var(--s-2));
 }
 
 /* Short phones share the tabs row with this button (F03); the brand face sets wider than the
    system one, so the button gives back a little padding to keep each tab a 44 px target. Mirrors
    the short-phone query in BuilderLayout.module.css. */
 @media (max-height: 699px) {
-  .open {
+  .pill {
     gap: var(--s-1);
     padding-inline: var(--s-3);
   }

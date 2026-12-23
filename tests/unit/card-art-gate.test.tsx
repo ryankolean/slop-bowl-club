@@ -105,9 +105,9 @@ describe("card photos wait for the bowl", () => {
       "loading",
     );
 
-    // It waits on the bowl's own art: the bowl photo and its linen.
-    expect(decodes.map((d) => d.src).join(" ")).toMatch(/bowl/);
-    expect(decodes.map((d) => d.src).join(" ")).toMatch(/linen/);
+    // It waits on the bowl's own art, and nothing else.
+    expect(decodes).toHaveLength(1);
+    expect(decodes[0]?.src).toMatch(/bowl/);
     for (const d of decodes) d.resolve();
     await flush();
     expect(photo(mounted.host).hidden).toBe(true);

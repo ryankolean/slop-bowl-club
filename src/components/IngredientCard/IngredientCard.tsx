@@ -15,6 +15,7 @@ import { play } from "../../motion/registry.ts";
 import { getPlatform } from "../../platform/index.ts";
 import { SPACE } from "../../styles/tokens.ts";
 import { AllergenTags, NO_ALLERGENS, allergenList } from "../AllergenTags/index.ts";
+import { CheckBadge } from "../CheckBadge/index.ts";
 import { PortionControl } from "../PortionControl/index.ts";
 import { reducedMotion } from "../Scrim/index.ts";
 import { useArtGate } from "./artGate.ts";
@@ -65,7 +66,6 @@ export function IngredientCard({
   const { id, name, allergens, form } = ingredient;
   const selected = pick !== null;
   const art = findArt(id);
-  const linen = findArt("linen")?.hero.src;
   const src = art?.hero.src;
   // Hidden until the bowl has painted, so the photo's lazy load does not compete with it.
   const artOpen = useArtGate();
@@ -173,7 +173,7 @@ export function IngredientCard({
   return (
     <div
       ref={scope}
-      className={styles["card"]}
+      className={`${styles["card"]} frame-slot`}
       data-testid={`card-${id}`}
       data-state={state}
       data-art={artState}
@@ -181,7 +181,7 @@ export function IngredientCard({
       onMouseEnter={() => onHover?.(id)}
       onMouseLeave={() => onHover?.(null)}
     >
-      <div className={styles["surface"]}>
+      <div className={`${styles["surface"]} frame-card`}>
         <button
           type="button"
           className={styles["body"]}
@@ -193,10 +193,7 @@ export function IngredientCard({
             onToggle(id);
           }}
         >
-          <span
-            className={styles["art"]}
-            style={linen ? { backgroundImage: `url(${linen})` } : undefined}
-          >
+          <span className={styles["art"]}>
             {art && artState !== "failed" ? (
               <img
                 ref={img}
@@ -239,18 +236,15 @@ export function IngredientCard({
           ) : null}
           <span className={styles["sr"]}>{allergenText}</span>
           {filtered ? (
-            <span className={styles["flag"]} aria-hidden="true" data-testid={`card-${id}-flag`}>
+            <span
+              className={`${styles["flag"]} frame-circle`}
+              aria-hidden="true"
+              data-testid={`card-${id}-flag`}
+            >
               !
             </span>
           ) : selected ? (
-            <span className={styles["check"]} aria-hidden="true" data-testid={`card-${id}-check`}>
-              <svg viewBox="0 0 24 24" focusable="false">
-                <path
-                  d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 11-11-1.4-1.4-9.6 9.6Z"
-                  fill="currentColor"
-                />
-              </svg>
-            </span>
+            <CheckBadge className={styles["check"]} testId={`card-${id}-check`} />
           ) : null}
         </button>
         <div className={styles["row"]} data-testid={`card-${id}-row`}>
