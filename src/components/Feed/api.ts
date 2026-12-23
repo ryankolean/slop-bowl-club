@@ -3,7 +3,7 @@
 // becomes the error state instead of a broken card.
 import type { FeedItem, FeedQuery, FeedRes } from "../../contracts/api.ts";
 import { ALLERGENS, PROTEIN_FAMILIES } from "../../contracts/constants.ts";
-import type { Allergen, Diet, ProteinFamily } from "../../contracts/domain.ts";
+import type { Diet, ProteinFamily } from "../../contracts/domain.ts";
 
 export type FeedWindow = FeedQuery["window"];
 
@@ -41,9 +41,7 @@ function isItem(x: unknown): x is FeedItem {
     (PROTEIN_FAMILIES as readonly unknown[]).includes(x["family"]) &&
     (DIETS as readonly unknown[]).includes(x["diet"]) &&
     Array.isArray(x["allergens"]) &&
-    x["allergens"].every((a: unknown) =>
-      (ALLERGENS as readonly unknown[]).includes(a as Allergen),
-    ) &&
+    x["allergens"].every((a: unknown) => (ALLERGENS as readonly unknown[]).includes(a)) &&
     isObject(m) &&
     isNum(m["kcal"]) &&
     isNum(m["protein"]) &&
