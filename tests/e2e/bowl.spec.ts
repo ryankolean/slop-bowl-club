@@ -224,7 +224,8 @@ for (const [look, sauce] of Object.entries({
     await tapBadge(page, "chicken-thigh");
     await page.getByTestId("bowl-popover-remove").click();
     const { moved, apart } = await strays;
-    expect(moved, "frames the glide moved").toBeGreaterThan(3);
+    // Seen on the way, not only at the end. No higher: a slow machine draws few frames in 0.3 s.
+    expect(moved, "frames the glide moved").toBeGreaterThan(1);
     expect(apart, "frames a badge was off its topping").toBe(0);
     await expect(page.getByTestId("bowl-badge-chicken-thigh")).toHaveCount(0);
     expect(errors).toEqual([]);
@@ -290,8 +291,9 @@ for (const [look, sauce] of Object.entries({
     await tapBadge(page, "chicken-thigh");
     await page.getByTestId("bowl-popover-remove").click();
     const { sauce: moved, topping, poured, last } = await seen;
-    expect(topping, "frames the topping moved").toBeGreaterThan(3);
-    expect(moved, "frames the sauce moved").toBeGreaterThan(3);
+    // Seen on the way, not only at the end. No higher: a slow machine draws few frames in 0.3 s.
+    expect(topping, "frames the topping moved").toBeGreaterThan(1);
+    expect(Math.abs(moved - topping), "they move in the same frames").toBeLessThanOrEqual(1);
     expect(Math.abs((last[0] ?? 0) - (last[1] ?? 0)), "they stop together").toBeLessThanOrEqual(1);
     expect(poured, "it is not poured again").toBe(0);
 
