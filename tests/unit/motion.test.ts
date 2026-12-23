@@ -2,7 +2,9 @@
 // Reduced motion; W22; contract C7). jsdom has no SVG geometry, so GSAP writes transforms and
 // opacity to inline styles here; these tests check timing, order and end states, not pixels.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BOWL, MOTION_UNIT, RING } from "../../src/art/types";
 import type { Bowl, Form } from "../../src/contracts/domain";
+import { gsap } from "../../src/motion/gsap";
 import {
   ENTRANCES,
   SAUCE_ENTRANCE,
@@ -251,6 +253,168 @@ describe("anime set-downs", () => {
         .labels["settle"];
     expect(build(2)).toBe(build(2));
     expect(new Set([0, 1, 2, 3, 4].map(build)).size).toBeGreaterThan(1);
+  });
+});
+
+// The drawn-look design's Motion table: one test per row that changed for the deep bowl.
+describe("entrances at the deep bowl's camera", () => {
+  const TOPPINGS = FORMS.filter((f) => f !== "grain");
+  const u = MOTION_UNIT;
+
+  // A topping as C6 draws it now: the shadow and the front strip lie outside the moving portion.
+  function standing(x: number, y = 480): { layer: SVGGElement; spot: EntranceCtx["spot"] } {
+    const part = (name: string, attrs: Record<string, string> = {}, kids: Element[] = []) =>
+      el("g", { "data-part": name, ...attrs }, kids);
+    const pose = part("pose", { transform: "rotate(1.5) scale(1)" }, [el("image")]);
+    const layer = el("g", { "data-layer": "wedge-0", "data-item": "corn" }, [
+      part("spot", { transform: `translate(${String(x)} ${String(y)})` }, [
+        el("ellipse", { "data-part": "shadow", rx: "125", ry: "53", opacity: "0.34" }),
+        part("lift", {}, [part("portion", {}, [pose])]),
+        el("image", { "data-part": "front" }),
+      ]),
+    ]);
+    return { layer, spot: { index: 0, x, y, rot: 1.5, size: 330 } };
+  }
+
+  function enter(form: Form, x = 297) {
+    const { layer, spot } = standing(x);
+    const tl = ENTRANCES[form]({ ...ctx(form, layer), itemId: "corn", spot }).pause(0);
+    const find = (name: string) => layer.querySelector(`[data-part="${name}"]`) as SVGElement;
+    return { tl, layer, portion: find("portion"), shadow: find("shadow"), front: find("front") };
+  }
+
+  const at = (e: Element) => ({
+    x: Number(gsap.getProperty(e, "x")),
+    y: Number(gsap.getProperty(e, "y")),
+    rotation: Number(gsap.getProperty(e, "rotation")),
+    scaleX: Number(gsap.getProperty(e, "scaleX")),
+    scaleY: Number(gsap.getProperty(e, "scaleY")),
+  });
+  const REST = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
+  // The seeded start turn (at most 4 degrees either way) is on top of the table's angle.
+  const SEEDED = 4;
+
+  /** Every tween of `e` in `tl`, the inner timelines its stepped drivers play included. */
+  function tweensOf(tl: gsap.core.Timeline, e: Element): gsap.core.Tween[] {
+    const all = tl.getChildren(true, true, false) as gsap.core.Tween[];
+    const inner = new Set(all.flatMap((t) => t.targets<unknown>()).filter((t) => t instanceof gsap.core.Timeline));
+    return [
+      ...all.filter((t) => t.targets<unknown>().includes(e)),
+      ...[...inner].flatMap((t) => tweensOf(t, e)),
+    ];
+  }
+
+  it.each(TOPPINGS)("%s squashes and grows around its resting point", (form) => {
+    const { tl, portion } = enter(form);
+    const scaled = tweensOf(tl, portion).filter((t) =>
+      ["scale", "scaleX", "scaleY", "rotation"].some((k) => k in t.vars),
+    );
+    expect(scaled.length).toBeGreaterThan(0);
+    for (const t of scaled) expect(t.vars["svgOrigin"]).toBe("0 0");
+  });
+
+  it.each(TOPPINGS)("%s comes down to a shadow that never moves and appears on contact", (form) => {
+    const { tl, layer, portion, shadow, front } = enter(form);
+    const land = tl.labels["land"] ?? 0;
+    expect(portion.contains(shadow)).toBe(false);
+    for (let t = 0; t <= tl.duration(); t += 0.02) {
+      tl.time(t);
+      expect(shadow.style.transform, `shadow at ${String(t)}`).toBe("");
+      // A held drawing shows its picture up to one drawing (1/8 s) early; either is right in there.
+      if (t < land + 0.002 && t > land - 1 / 8) continue;
+      const shown = t > land ? 1 : 0;
+      // The strip of rice in front of the foot closes on contact too: in the air there is no foot.
+      expect(Number(front.style.opacity || 1), `front at ${String(t)}`).toBe(shown);
+      expect(Number(shadow.style.opacity || 0.34), `shadow at ${String(t)}`).toBeCloseTo(
+        shown * 0.34,
+        3,
+      );
+    }
+    tl.progress(1);
+    expect(shadow.style.opacity).toBe("");
+    expect(front.style.opacity).toBe("");
+    expect(layer.style.opacity).toBe("");
+  });
+
+  it.each([297, 500, 703])("a slice at x %d slides in from 8 u behind its spot, tilted", (x) => {
+    const { portion } = enter("slice", x);
+    const start = at(portion);
+    expect(start.x).toBeCloseTo(0, 3);
+    expect(start.y).toBeCloseTo(-8 * u, 1);
+    expect(Math.abs(start.rotation + 6)).toBeLessThanOrEqual(SEEDED);
+  });
+
+  it("a round tilts in level from the nearer side, from -10 degrees", () => {
+    for (const [x, side] of [
+      [297, -1],
+      [703, 1],
+    ] as const) {
+      const { tl, portion } = enter("round", x);
+      const start = at(portion);
+      expect(Math.sign(start.x), `side for x ${String(x)}`).toBe(side);
+      expect(start.y).toBeCloseTo(0, 3);
+      expect(Math.abs(start.rotation + 10)).toBeLessThanOrEqual(SEEDED);
+      tl.time((tl.labels["land"] ?? 0) + 0.01);
+      expect(at(portion).rotation).toBeCloseTo(0, 3);
+    }
+  });
+
+  it("a base rises from 14 u below at 0.94, and never sinks back", () => {
+    const base = el("g", { "data-part": "base" });
+    const layer = el("g", { "data-layer": "floor-0", "data-item": "quinoa" }, [base]);
+    const tl = ENTRANCES.grain({ ...ctx("grain", layer), itemId: "quinoa", spot: null }).pause(0);
+    expect(at(base)).toMatchObject({ x: 0, scaleX: 0.94, scaleY: 0.94 });
+    expect(at(base).y).toBeCloseTo(14 * u, 1);
+    let last = Infinity;
+    const heights = new Set<number>();
+    for (let t = 0.001; t <= tl.duration(); t += 0.01) {
+      tl.time(t);
+      const { y } = at(base);
+      expect(y).toBeLessThanOrEqual(last);
+      last = y;
+      heights.add(Math.round(y));
+    }
+    // The rise has to show: held drawings must not start it all but finished.
+    expect(Math.max(...heights)).toBeGreaterThan(6 * u);
+    tl.progress(1);
+    expect(at(base)).toEqual(REST);
+    // It grows around the middle of the food, not of the canvas.
+    const grown = tweensOf(tl, base);
+    expect(grown.length).toBeGreaterThan(0);
+    const [ox, oy] = String(grown[0]?.vars["svgOrigin"]).split(" ").map(Number);
+    expect(ox).toBe(BOWL.cx);
+    expect(oy).toBeCloseTo(BOWL.rim.cy + 0.1 * BOWL.rim.ry, 3);
+  });
+
+  // Potatoes and noodles are bases with a topping's form: they fill the bowl like any other base.
+  it.each(FORMS)("a base of form %s rises into the bowl instead of popping in", (form) => {
+    const base = el("g", { "data-part": "base" });
+    const layer = el("g", { "data-layer": "floor-0", "data-item": "potato-crispy" }, [base]);
+    const tl = ENTRANCES[form]({ ...ctx(form, layer), itemId: "potato-crispy", spot: null }).pause(0);
+    expect(at(base).y).toBeCloseTo(14 * u, 1);
+    expect(opacity(base)).toBe("0");
+    tl.progress(1);
+    expect(at(base)).toEqual(REST);
+    expect(opacity(base)).toBe("1");
+  });
+
+  it.each(TOPPINGS)("%s ends exactly where the static bowl draws it", (form) => {
+    for (const x of [297, 500, 703]) {
+      const { tl, portion } = enter(form, x);
+      tl.progress(1);
+      expect(at(portion)).toEqual(REST);
+      expect(portion.style.opacity).toBe("1");
+    }
+  });
+
+  it("a dollop falls from above onto its place", () => {
+    const layer = sauceLayer(0, "dollop");
+    const color = layer.querySelector('[data-part="color"]') as SVGElement;
+    Object.assign(color, { getBBox: () => ({ x: 400, y: RING.cy - 30, width: 200, height: 60 }) });
+    const tl = SAUCE_ENTRANCE.dollop(layer, "#c8321f", false).pause(0);
+    expect(at(color).y).toBeLessThan(0);
+    tl.progress(1);
+    expect(at(color)).toEqual(REST);
   });
 });
 

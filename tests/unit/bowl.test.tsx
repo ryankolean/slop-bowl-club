@@ -3,7 +3,7 @@
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RING } from "../../src/art/types.ts";
+import { BOWL, RING } from "../../src/art/types.ts";
 import type { Bowl, Step } from "../../src/contracts/domain.ts";
 import { initialState } from "../../src/state/reducer.ts";
 import type { BowlState, Rejection } from "../../src/state/types.ts";
@@ -646,5 +646,32 @@ describe("full motion: the shadow and front strip scale with the food", () => {
     });
     await settle();
     expect(read('[data-key="protein:tofu"]')).toMatchObject({ pose: 0.7, shadow: 1, front: 1 });
+  });
+});
+
+describe("full motion: the limit wobble", () => {
+  it("rocks the bowl on its foot and ends upright", async () => {
+    // The instance the freshly imported Bowl animates with (modules reset per test).
+    const { gsap } = await import("gsap");
+    delete document.documentElement.dataset["reducedMotion"];
+    mount({ bowl: FULL });
+    const rejection: Rejection = { target: { kind: "step", step: "veg" }, reason: "full", at: 1 };
+    // A keyframes tween is not listed by getTweensOf, so its vars are read as it is built.
+    const to = vi.spyOn(gsap.core.Timeline.prototype, "to");
+    act(() => {
+      root?.render(
+        <store.BowlProvider initial={{ ...initialState, bowl: FULL }}>
+          <Inner bowl={FULL} rejection={rejection} />
+        </store.BowlProvider>,
+      );
+    });
+    const stage = q('[data-part="stage"]');
+    const wobble: unknown = to.mock.calls.find(([target]) => target === stage)?.[1];
+    expect((wobble as { svgOrigin?: string } | undefined)?.svgOrigin).toBe(`${String(BOWL.cx)} ${String(BOWL.image.foot)}`);
+    act(() => {
+      motion.finishAll();
+    });
+    expect(Number(gsap.getProperty(stage, "rotation"))).toBeCloseTo(0, 6);
+    to.mockRestore();
   });
 });

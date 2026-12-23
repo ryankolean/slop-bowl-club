@@ -1,6 +1,6 @@
 // Shared pieces of the C7 entrances (brand guide section 6, Durations and easing). A topping's entrance
 // animates its `portion` group (C6: inside the spot's translate and outside the turned `pose`, so
-// "lowered from above" is screen up); a base's animates its `base` group around the bowl center.
+// "lowered from above" is screen up); a base's animates its `base` group around the middle of the food.
 // Transform and opacity only, and every timeline ends with the labels land, settle and end. Each
 // timeline remembers how it was built, so `exit` can rebuild it on the leaving copy of the layer
 // and play it backwards.

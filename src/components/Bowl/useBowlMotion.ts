@@ -10,7 +10,7 @@ import { gsap } from "gsap";
 import { useRef, type RefObject } from "react";
 import { fmt, poseTransform } from "../../art/geometry.ts";
 import { pileScale } from "../../art/placement.ts";
-import type { ManifestEntry } from "../../art/types.ts";
+import { BOWL, type ManifestEntry } from "../../art/types.ts";
 import type { Portion } from "../../contracts/domain.ts";
 import { SELECTION } from "../../contracts/constants.ts";
 import { bowlFull } from "../../motion/effects.ts";
@@ -260,7 +260,8 @@ export function useBowlMotion(a: {
             stage,
             {
               keyframes: [{ rotation: -4 }, { rotation: 4 }, { rotation: -2 }, { rotation: 0 }],
-              svgOrigin: "500 500",
+              // It rocks on its foot, over a table shadow that stays put.
+              svgOrigin: `${fmt(BOWL.cx)} ${fmt(BOWL.image.foot)}`,
               smoothOrigin: false,
               duration: WOBBLE_SECONDS,
             },
