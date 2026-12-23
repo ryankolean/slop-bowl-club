@@ -76,7 +76,7 @@ describe("protein meter", () => {
     const meter = host.querySelector('[role="meter"]');
     expect(meter?.getAttribute("aria-valuenow")).toBe("64");
     expect(meter?.getAttribute("aria-valuemax")).toBe("64");
-    expect(gsap.getProperty(q("protein-meter-fill"), "scaleX")).toBe(1);
+    expect(gsap.getProperty(q("protein-meter-fill"), "xPercent")).toBe(0);
   });
 
   it("draws ticks at 20, 30 and 40 grams and marks the ones reached", () => {
@@ -109,7 +109,7 @@ describe("protein meter", () => {
     render(m(32, 612, 71, 19));
     expect(q("protein-meter-count").textContent).toBe("32");
     expect(q("protein-meter-kcal-count").textContent).toBe("612");
-    expect(gsap.getProperty(q("protein-meter-fill"), "scaleX")).toBe(0.64);
+    expect(gsap.getProperty(q("protein-meter-fill"), "xPercent")).toBe(-36);
   });
 
   it("counts up to a new value and fills the bar with a transform", () => {
@@ -124,7 +124,7 @@ describe("protein meter", () => {
     expect(q("protein-meter-kcal-count").textContent).toBe("612");
     expect(q("protein-meter-carbs-count").textContent).toBe("71");
     expect(q("protein-meter-fat-count").textContent).toBe("19");
-    expect(gsap.getProperty(q("protein-meter-fill"), "scaleX")).toBe(0.64);
+    expect(gsap.getProperty(q("protein-meter-fill"), "xPercent")).toBe(-36);
     expect(q("protein-meter-fill").style.width).toBe("");
   });
 
@@ -133,7 +133,7 @@ describe("protein meter", () => {
     render(m(10));
     render(m(32));
     expect(q("protein-meter-count").textContent).toBe("32");
-    expect(gsap.getProperty(q("protein-meter-fill"), "scaleX")).toBe(0.64);
+    expect(gsap.getProperty(q("protein-meter-fill"), "xPercent")).toBe(-36);
   });
 
   it("jumps to the new value when the system asks for reduced motion", () => {
@@ -170,6 +170,16 @@ describe("protein meter", () => {
     render(m(10));
     render(m(35));
     expect(play).not.toHaveBeenCalled();
+  });
+
+  it("slides the drawn fill inside a clipped, drawn track, so its end keeps its shape", () => {
+    render(m(32));
+    const fill = q("protein-meter-fill");
+    expect(fill.classList.contains("frame-fill")).toBe(true);
+    expect(fill.parentElement?.classList.contains("frame-track")).toBe(true);
+    expect(gsap.getProperty(fill, "scaleX")).toBe(1);
+    const css = readFileSync("src/components/ProteinMeter/ProteinMeter.module.css", "utf8");
+    expect(/\.track \{[^}]*overflow: hidden;/.test(css)).toBe(true);
   });
 
   it("styles with tokens only: no raw hex or px values", () => {

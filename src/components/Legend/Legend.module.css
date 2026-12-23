@@ -88,8 +88,7 @@
   place-items: center;
   width: var(--tag-min);
   height: var(--tag-min);
-  border: calc(var(--s-1) * 0.375) solid currentcolor;
-  border-radius: var(--r-pill);
+  line-height: 1;
 }
 
 .close:focus-visible,

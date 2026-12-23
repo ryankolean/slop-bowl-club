@@ -36,7 +36,9 @@ function reducedMotion(): boolean {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-const fillScale = (protein: number): number => Math.min(protein, METER_MAX) / METER_MAX;
+/** How far the full-width fill slides left, in percent of itself: sliding keeps its drawn end. */
+const fillSlide = (protein: number): number =>
+  (Math.min(protein, METER_MAX) / METER_MAX) * 100 - 100;
 
 export function ProteinMeter({ macros }: ProteinMeterProps) {
   const r = roundMacros(macros);
@@ -55,7 +57,7 @@ export function ProteinMeter({ macros }: ProteinMeterProps) {
           if (el) el.textContent = String(Math.round(v[k]));
         }
       };
-      const scaleX = fillScale(r.protein);
+      const xPercent = fillSlide(r.protein);
       const crossed = from ? METER_TICKS.filter((t) => from.protein < t && r.protein >= t) : [];
       // Through feedback, so the sound toggle mutes it.
       if (crossed.length > 0) createFeedback(getPlatform()).beat("pop");
@@ -64,7 +66,7 @@ export function ProteinMeter({ macros }: ProteinMeterProps) {
         // Finish any running count first, so its last frame cannot overwrite these values.
         play("meter", gsap.timeline());
         write(r);
-        gsap.set(fill.current, { scaleX });
+        gsap.set(fill.current, { xPercent });
         return;
       }
 
@@ -85,7 +87,7 @@ export function ProteinMeter({ macros }: ProteinMeterProps) {
         },
         0,
       );
-      tl.to(fill.current, { scaleX, duration: COUNT_SECONDS, ease: "power2.out" }, 0);
+      tl.to(fill.current, { xPercent, duration: COUNT_SECONDS, ease: "power2.out" }, 0);
       for (const t of crossed) {
         tl.fromTo(
           `[data-pop="${t}"]`,
@@ -125,8 +127,12 @@ export function ProteinMeter({ macros }: ProteinMeterProps) {
         data-testid="protein-meter-value"
       >
         <div aria-hidden="true" className={styles["bar"]}>
-          <div className={styles["track"]}>
-            <div className={styles["fill"]} data-testid="protein-meter-fill" ref={fill} />
+          <div className={`${styles["track"]} frame-track`}>
+            <div
+              className={`${styles["fill"]} frame-fill`}
+              data-testid="protein-meter-fill"
+              ref={fill}
+            />
           </div>
           {METER_TICKS.map((t) => (
             <span

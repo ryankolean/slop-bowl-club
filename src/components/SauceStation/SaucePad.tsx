@@ -34,11 +34,11 @@ export function SaucePad({
           Mix a sauce
         </h2>
         <p className={styles["sub"]}>Pick a preset or build one from scratch. 1 or 2 sauces.</p>
-        <div className={styles["launch"]}>
+        <div className={`${styles["launch"]} frame-card`}>
           <MiniCup color={null} />
           <button
             type="button"
-            className={styles["open"]}
+            className={`${styles["open"]} frame-pill`}
             data-testid="sauce-pad-open"
             onClick={() => {
               onOpen(null);
@@ -79,7 +79,7 @@ export function SaucePad({
       {sauces.length < SELECTION.sauce.max && (
         <button
           type="button"
-          className={styles["second"]}
+          className={`${styles["second"]} frame-card`}
           data-testid="sauce-pad-add-second"
           onClick={() => {
             onOpen(null);

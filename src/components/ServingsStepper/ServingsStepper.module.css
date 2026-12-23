@@ -2,9 +2,6 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
-  border: calc(var(--s-1) * 0.5) solid var(--c-ink);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
   font-family: var(--f-body);
   color: var(--c-ink);
 }
@@ -43,7 +40,7 @@
 .value {
   min-width: calc(var(--s-6) * 2.5);
   padding-inline: var(--s-2);
-  border-inline: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
+  border-inline: calc(var(--s-1) * 0.25) solid var(--c-line);
   font-size: var(--t-4);
   font-weight: 700;
   text-align: center;

@@ -5,6 +5,7 @@
 import { useId } from "react";
 import { ALLERGENS } from "../../contracts/constants.ts";
 import type { Allergen, Filters } from "../../contracts/domain.ts";
+import { CheckBadge } from "../CheckBadge/index.ts";
 import styles from "./FilterBar.module.css";
 
 export const ALLERGEN_LABEL: Readonly<Record<Allergen, string>> = {
@@ -54,7 +55,7 @@ export function FilterChips({ filters, onFilters, testId, layout }: FilterChipsP
             <button
               key={diet}
               type="button"
-              className={styles["chip"]}
+              className={`${styles["chip"]} frame-pill`}
               aria-pressed={filters.diet === diet}
               data-testid={`${testId}-diet-${diet}`}
               onClick={() => {
@@ -62,6 +63,7 @@ export function FilterChips({ filters, onFilters, testId, layout }: FilterChipsP
               }}
             >
               {label}
+              {filters.diet === diet && <CheckBadge className={styles["check"]} />}
             </button>
           ))}
         </div>
@@ -75,7 +77,7 @@ export function FilterChips({ filters, onFilters, testId, layout }: FilterChipsP
             <button
               key={a}
               type="button"
-              className={styles["chip"]}
+              className={`${styles["chip"]} frame-pill`}
               aria-pressed={filters.freeOf.includes(a)}
               data-testid={`${testId}-free-${a}`}
               onClick={() => {
@@ -88,6 +90,7 @@ export function FilterChips({ filters, onFilters, testId, layout }: FilterChipsP
                 aria-hidden="true"
               />
               {ALLERGEN_LABEL[a]}
+              {filters.freeOf.includes(a) && <CheckBadge className={styles["check"]} />}
             </button>
           ))}
         </div>

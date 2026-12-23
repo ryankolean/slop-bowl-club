@@ -69,7 +69,7 @@ function LegendBody({
           return (
             <li
               key={kind}
-              className={styles["row"]}
+              className={`${styles["row"]} frame-slot`}
               data-legend-row={kind}
               data-highlight={String(lit)}
               aria-current={lit || undefined}
@@ -124,7 +124,9 @@ export function LegendButton({ onOpen, ref }: LegendButtonProps) {
       data-testid="legend-open"
       onClick={onOpen}
     >
-      <span aria-hidden="true">?</span>
+      <span className="frame-circle" aria-hidden="true">
+        ?
+      </span>
     </button>
   );
 }

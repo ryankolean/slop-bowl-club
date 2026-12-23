@@ -25,9 +25,11 @@ export function FilterBar({ filters, layout, onFilters, onOpen }: FilterBarProps
       data-testid="filterbar-open"
       onClick={onOpen}
     >
-      Filters
-      <span className={styles["badge"]} data-active={n > 0} data-testid="filterbar-count">
-        {n}
+      <span className={`${styles["pill"]} frame-pill`}>
+        Filters
+        <span className={styles["badge"]} data-active={n > 0} data-testid="filterbar-count">
+          {n}
+        </span>
       </span>
     </button>
   );

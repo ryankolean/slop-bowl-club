@@ -72,7 +72,7 @@
   list-style: none;
 }
 
-/* Dashed red, like the wedge outline (spec, Diet and allergens). */
+/* The danger line, as on a filtered card (spec, States). */
 .conflict {
   display: flex;
   flex-wrap: wrap;
@@ -80,8 +80,9 @@
   justify-content: space-between;
   gap: 0 var(--s-3);
   padding: var(--s-2) var(--s-3);
-  border: thin dashed var(--c-danger);
-  border-radius: var(--r-card);
+  border-width: thin;
+  border-color: var(--c-danger);
+  border-image-source: var(--frame-card-error);
   color: var(--c-danger);
   font-size: var(--t-4);
 }
@@ -94,10 +95,9 @@
 .show {
   flex: none;
   min-height: var(--tap-min);
-  padding: var(--s-3) var(--s-5);
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--c-accent);
+  padding: calc(var(--s-3) - var(--s-1) * 0.5) calc(var(--s-5) - var(--s-1) * 0.5);
+  border-image-source: var(--frame-pill-primary);
+  background-color: var(--c-accent);
   color: var(--c-accent-ink);
   font: inherit;
   font-size: var(--t-4);
@@ -110,9 +110,13 @@
   transform: scale(var(--m-press-scale));
 }
 
-.link:focus-visible,
-.remove:focus-visible,
 .show:focus-visible {
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
+}
+
+.link:focus-visible,
+.remove:focus-visible {
   outline: var(--s-1) solid var(--c-focus);
   outline-offset: var(--s-1);
 }

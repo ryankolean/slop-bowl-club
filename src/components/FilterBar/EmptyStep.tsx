@@ -14,7 +14,7 @@ export function EmptyStep({ onClear }: EmptyStepProps) {
       <p className={styles["emptyText"]}>Loosen one up and the options come back.</p>
       <button
         type="button"
-        className={styles["clear"]}
+        className={`${styles["clear"]} frame-pill`}
         data-testid="filters-empty-clear"
         onClick={onClear}
       >
