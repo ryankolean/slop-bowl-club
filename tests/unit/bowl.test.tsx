@@ -358,6 +358,55 @@ describe("filtered, highlighted and hovered wedges", () => {
     expect(document.querySelectorAll('[data-testid^="bowl-badge-"]')).toHaveLength(1);
   });
 
+  const badge = () => byTestId("bowl-badge-tofu");
+  const sauced = (first: string) => ({ ...FULL, sauces: [[first], ["s-soy"]] });
+
+  it.each(["s-ketchup", "s-yogurt", "s-tahini", "s-honey-base", "s-soy"])(
+    "draws the badge over every sauce and out of the way of taps, with %s",
+    (id) => {
+      mount({ bowl: sauced(id), filteredIds: ["tofu"] });
+      const sauces = document.querySelectorAll('[data-layer^="sauce-"]');
+      expect(sauces).toHaveLength(2);
+      for (const shape of [badge(), badge().nextElementSibling]) {
+        for (const sauce of sauces)
+          expect(sauce.compareDocumentPosition(shape as Element)).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+          );
+        expect(shape?.getAttribute("pointer-events")).toBe("none");
+      }
+    },
+  );
+
+  it("opens the topping under a tapped badge, even where a sauce takes the tap", () => {
+    mount({ bowl: sauced("s-tahini"), filteredIds: ["tofu"] });
+    badge().getBoundingClientRect = () => new DOMRect(100, 100, 12, 12);
+    const tap = (clientX: number) => {
+      act(() => {
+        layer("sauce-0").dispatchEvent(
+          new MouseEvent("click", { bubbles: true, clientX, clientY: 106 }),
+        );
+      });
+    };
+    tap(106);
+    expect(layer("wedge-1").dataset["selected"]).toBe("true");
+    expect(layer("sauce-0").dataset["selected"]).toBe("false");
+    tap(120);
+    expect(layer("sauce-0").dataset["selected"]).toBe("true");
+  });
+
+  it("keeps the badge with its topping while that glides, waits or fades", async () => {
+    mount({ bowl: sauced("s-tahini"), filteredIds: ["tofu"] });
+    const spot = layer("wedge-1").querySelector('[data-part="spot"]');
+    expect(badge().getAttribute("transform")).toBe(spot?.getAttribute("transform"));
+    spot?.setAttribute("transform", "translate(12 34)");
+    layer("wedge-1").style.opacity = "0.5";
+    await Promise.resolve();
+    for (const shape of [badge(), badge().nextElementSibling as SVGElement]) {
+      expect(shape.getAttribute("transform")).toBe("translate(12 34)");
+      expect(shape.style.opacity).toBe("0.5");
+    }
+  });
+
   it("highlights the wedge whose card is hovered and reports wedge hovers", () => {
     const onHover = vi.fn();
     mount({ bowl: FULL, highlight: "veg:corn", onHover });

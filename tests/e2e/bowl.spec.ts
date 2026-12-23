@@ -18,6 +18,13 @@ async function openFixture(page: Page, id: string) {
   await expect(page.getByTestId("fixture-root")).toHaveAttribute("data-fixture-ready", "true");
 }
 
+/** Taps where a badge is. It takes no taps of its own, so a locator click would wait for it forever. */
+async function tapBadge(page: Page, id: string): Promise<void> {
+  const box = await page.getByTestId(`bowl-badge-${id}`).boundingBox();
+  if (!box) throw new Error(`no badge on ${id}`);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
 const FIXTURES: { id: string; visible: string[] }[] = [
   { id: "w18", visible: ["bowl-stage", "popover-bowl", "bowl-popover-chicken-thigh"] },
   { id: "w18-filtered", visible: ["bowl-stage", "bowl-badge-edamame"] },
@@ -81,7 +88,7 @@ test("a wedge opens its popover by tap and by keyboard, and Esc gives focus back
   const errors = trackErrors(page);
   await openFixture(page, "w18-filtered");
   const wedge = page.getByRole("button", { name: "Edamame, regular, filtered out" });
-  await page.getByTestId("bowl-badge-edamame").click();
+  await tapBadge(page, "edamame");
   const popover = page.getByRole("dialog", { name: "Edamame" });
   await expect(popover).toBeVisible();
   await expect(page.getByTestId("bowl-popover-filtered")).toBeVisible();
@@ -157,5 +164,69 @@ for (const sauces of SAUCES) {
       await page.keyboard.press("Escape");
       await expect(popover).toHaveCount(0);
     }
+  });
+}
+
+for (const [look, sauce] of Object.entries({
+  squeezed: "s-ketchup",
+  mound: "s-yogurt",
+  blanket: "s-tahini",
+  glaze: "s-honey-base",
+  wet: "s-soy",
+})) {
+  test(`a filter badge stays on top of a ${look} sauce, works there and glides with its topping`, async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.setViewportSize({ width: 375, height: 812 });
+    const draft = {
+      base: [pick("rice-jasmine")],
+      protein: [pick("chicken-thigh"), pick("tofu")],
+      veg: [pick("carrot"), pick("corn")],
+      sauces: [[sauce], ["s-garlic", "s-lemon"]],
+    };
+    await page.addInitScript(
+      ([bowl, filters]) => {
+        sessionStorage.setItem("sbc:v1:draft", bowl ?? "");
+        localStorage.setItem("sbc:v1:filters", filters ?? "");
+      },
+      [JSON.stringify(draft), JSON.stringify({ diet: "vegan", freeOf: ["soy"] })],
+    );
+    await page.goto("/build");
+    for (const [id, name] of [
+      ["chicken-thigh", "Chicken thigh"],
+      ["tofu", "Tofu"],
+    ] as const) {
+      await expect(page.getByTestId(`bowl-badge-${id}`)).toBeVisible();
+      await tapBadge(page, id);
+      await expect(page.getByRole("dialog", { name })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("popover-bowl")).toHaveCount(0);
+    }
+
+    // Removing one sets the others gliding: every frame, a badge is where its topping is.
+    const strays = page.evaluate<{ frames: number; moved: number; apart: number }>(
+      `new Promise((done) => {
+        const seen = { frames: 0, moved: 0, apart: 0 };
+        let last = "";
+        const look = () => {
+          for (const b of document.querySelectorAll("[data-badge]")) {
+            const layer = document.querySelector('[data-key="' + b.dataset.badge + '"]');
+            const spot = layer?.querySelector('[data-part="spot"]')?.getAttribute("transform");
+            if (spot && (b.getAttribute("transform") !== spot || b.style.opacity !== layer.style.opacity)) seen.apart++;
+            if (b.dataset.badge === "protein:tofu") { if (last && last !== spot) seen.moved++; last = spot; }
+          }
+          if (++seen.frames < 60) requestAnimationFrame(look); else done(seen);
+        };
+        requestAnimationFrame(look);
+      })`,
+    );
+    await tapBadge(page, "chicken-thigh");
+    await page.getByTestId("bowl-popover-remove").click();
+    const { moved, apart } = await strays;
+    expect(moved, "frames the glide moved").toBeGreaterThan(3);
+    expect(apart, "frames a badge was off its topping").toBe(0);
+    await expect(page.getByTestId("bowl-badge-chicken-thigh")).toHaveCount(0);
+    expect(errors).toEqual([]);
   });
 }

@@ -123,7 +123,6 @@
   font-weight: 800;
   text-anchor: middle;
   dominant-baseline: central;
-  pointer-events: none;
 }
 
 /* An HTML box laid over the selected part, for the popover to anchor to. */
