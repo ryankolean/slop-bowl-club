@@ -68,14 +68,18 @@ function Message(p: { title: string; body: string; retry?: () => void }) {
         {p.retry ? (
           <button
             type="button"
-            className={styles["primary"]}
+            className={`${styles["primary"]} frame-pill`}
             data-testid="published-retry"
             onClick={p.retry}
           >
             Try again
           </button>
         ) : (
-          <Link to={ROUTES.build} className={styles["primary"]} data-testid="published-build-own">
+          <Link
+            to={ROUTES.build}
+            className={`${styles["primary"]} frame-pill`}
+            data-testid="published-build-own"
+          >
             Build your own
           </Link>
         )}
@@ -183,7 +187,11 @@ function PublishedBowl({ view, onRated }: { view: Loaded; onRated: (s: BowlRes) 
           {m.kcal} kcal · P {m.protein} g · C {m.carbs} g · F {m.fat} g
         </p>
         <div className={styles["tags"]}>
-          <span className={styles["diet"]} data-diet={derived.diet} data-testid="published-diet">
+          <span
+            className={`${styles["diet"]} frame-pill`}
+            data-diet={derived.diet}
+            data-testid="published-diet"
+          >
             {DIET_LABEL[derived.diet]}
           </span>
           <AllergenTags allergens={derived.allergens} onOpenLegend={openLegend} />
@@ -201,7 +209,7 @@ function PublishedBowl({ view, onRated }: { view: Loaded; onRated: (s: BowlRes) 
       <div className={styles["actions"]}>
         <button
           type="button"
-          className={styles["primary"]}
+          className={`${styles["primary"]} frame-pill`}
           data-testid="published-build"
           onClick={build}
         >
@@ -210,7 +218,7 @@ function PublishedBowl({ view, onRated }: { view: Loaded; onRated: (s: BowlRes) 
         <div className={styles["pair"]} role="group" aria-label="Share">
           <button
             type="button"
-            className={styles["secondary"]}
+            className={`${styles["secondary"]} frame-pill`}
             data-testid="published-share-image"
             onClick={shareImage}
           >
@@ -218,7 +226,7 @@ function PublishedBowl({ view, onRated }: { view: Loaded; onRated: (s: BowlRes) 
           </button>
           <button
             type="button"
-            className={styles["secondary"]}
+            className={`${styles["secondary"]} frame-pill`}
             data-testid="published-share-link"
             onClick={shareLink}
           >
@@ -237,7 +245,10 @@ function PublishedBowl({ view, onRated }: { view: Loaded; onRated: (s: BowlRes) 
           </h3>
           <ServingsStepper value={servings} onChange={setServings} />
         </div>
-        <ul className={styles["lines"]} data-testid="published-ingredients">
+        <ul
+          className={`${styles["lines"]} ${styles["list"]} frame-card`}
+          data-testid="published-ingredients"
+        >
           {STEPS.flatMap((step) =>
             bowl[step].map((pick, i) => (
               <li key={`${step}-${pick.id}`} className={styles["line"]}>
@@ -248,7 +259,11 @@ function PublishedBowl({ view, onRated }: { view: Loaded; onRated: (s: BowlRes) 
           )}
         </ul>
         {bowl.sauces.map((sauce, si) => (
-          <div key={si} className={styles["sauce"]} data-testid={`published-sauce-${String(si)}`}>
+          <div
+            key={si}
+            className={`${styles["sauce"]} ${styles["list"]} frame-card`}
+            data-testid={`published-sauce-${String(si)}`}
+          >
             <p className={styles["sauceName"]}>
               {derived.sauces[si]?.name}{" "}
               <span className={styles["qty"]}>({CATEGORY_GRAMS.sauce * servings} g)</span>

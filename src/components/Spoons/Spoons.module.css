@@ -4,9 +4,7 @@
   justify-items: center;
   gap: var(--s-2);
   padding: var(--s-4);
-  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
-  border-radius: var(--r-card);
-  background: var(--c-card);
+  border-width: calc(var(--s-1) * 0.25);
 }
 
 .title {
@@ -47,7 +45,7 @@
 
 .button:focus-visible {
   outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
-  outline-offset: calc(var(--s-1) * 0.25);
+  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 .spoon {
@@ -57,7 +55,7 @@
 }
 
 .handle {
-  fill: var(--c-ink-2);
+  fill: var(--c-card-shade);
 }
 
 .bowl {
@@ -66,8 +64,14 @@
 
 .rim {
   fill: none;
-  stroke: var(--c-ink);
-  stroke-width: 2;
+}
+
+/* Drawn at 0.8 of its canvas, so 2.5 units are the icons' 2 px. */
+.handle,
+.rim {
+  stroke: var(--c-line);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
 }
 
 /* The pour scales the fill up from the bottom of the spoon. */

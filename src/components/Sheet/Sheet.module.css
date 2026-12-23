@@ -20,19 +20,20 @@
   max-height: 85dvh;
   margin: 0 auto;
   padding-bottom: env(safe-area-inset-bottom);
+  border-width: calc(var(--s-1) * 0.5) calc(var(--s-1) * 0.5) 0;
   color: var(--c-ink);
-  background: var(--c-card);
-  border-radius: var(--r-card) var(--r-card) 0 0;
-  box-shadow: var(--shadow-table);
   outline: none;
 }
 
 .panel:focus-visible {
-  outline: var(--s-1) solid var(--c-focus);
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 /* A full 44 px drag target around a small grab bar. */
 .handle {
+  position: relative;
+  z-index: 2;
   flex: none;
   display: grid;
   place-items: center;
@@ -49,8 +50,11 @@
   background: var(--c-ink-2);
 }
 
+/* Its top padding keeps focus rings from being clipped by the scroll box. It reaches up under the
+   handle, and out over the panel's drawn border, by as much, so nothing inside moves. */
 .body {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 var(--gutter) var(--s-4);
+  margin: calc(var(--s-1) * -2.5) calc(var(--s-1) * -0.5) 0;
+  padding: var(--s-2) var(--gutter) var(--s-4);
 }

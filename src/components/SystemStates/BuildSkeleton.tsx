@@ -16,11 +16,11 @@ export function BuildSkeleton() {
           <div className={styles["disc"]} />
         </div>
         <div className={styles["steps"]}>
-          <div className={styles["row"]} data-testid="skeleton-row" />
-          <div className={styles["row"]} data-testid="skeleton-row" />
+          <div className={`${styles["row"]} frame-pill`} data-testid="skeleton-row" />
+          <div className={`${styles["row"]} frame-pill`} data-testid="skeleton-row" />
           <div className={styles["grid"]}>
             {Array.from({ length: CARDS }, (_, i) => (
-              <div key={i} className={styles["card"]} data-testid="skeleton-card" />
+              <div key={i} className={`${styles["card"]} frame-card`} data-testid="skeleton-card" />
             ))}
           </div>
         </div>

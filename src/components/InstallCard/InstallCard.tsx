@@ -48,7 +48,11 @@ export function InstallCard({ ios, onInstall, onNotNow }: InstallCardProps) {
   };
 
   return (
-    <section className={styles["card"]} data-testid="install-card" aria-labelledby="install-title">
+    <section
+      className={`${styles["card"]} frame-card`}
+      data-testid="install-card"
+      aria-labelledby="install-title"
+    >
       <h3 id="install-title" className={styles["title"]}>
         Keep the club on your home screen
       </h3>
@@ -58,7 +62,7 @@ export function InstallCard({ ios, onInstall, onNotNow }: InstallCardProps) {
       <div className={styles["actions"]}>
         <button
           type="button"
-          className={styles["add"]}
+          className={`${styles["add"]} frame-pill`}
           data-testid="install-card-add"
           onClick={ios ? openSteps : onInstall}
         >
@@ -79,8 +83,8 @@ export function InstallCard({ ios, onInstall, onNotNow }: InstallCardProps) {
             <h2 className={styles["sheetTitle"]}>Add to your home screen</h2>
             <ol className={styles["steps"]}>
               {STEPS.map((s, i) => (
-                <li key={s} className={styles["step"]}>
-                  <span className={styles["num"]} aria-hidden="true">
+                <li key={s} className={`${styles["step"]} frame-slot`}>
+                  <span className={`${styles["num"]} frame-circle`} aria-hidden="true">
                     {i + 1}
                   </span>
                   {s}
@@ -89,7 +93,7 @@ export function InstallCard({ ios, onInstall, onNotNow }: InstallCardProps) {
             </ol>
             <button
               type="button"
-              className={styles["gotIt"]}
+              className={`${styles["gotIt"]} frame-pill`}
               data-testid="install-card-got-it"
               onClick={closeSteps}
             >

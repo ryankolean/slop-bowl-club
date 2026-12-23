@@ -38,14 +38,18 @@ export function GroceryList({ bowl, derived, servings }: GroceryListProps) {
   };
 
   return (
-    <section className={styles["list"]} aria-labelledby={titleId} data-testid="grocery">
+    <section
+      className={`${styles["list"]} frame-card`}
+      aria-labelledby={titleId}
+      data-testid="grocery"
+    >
       <div className={styles["head"]}>
         <h2 id={titleId} className={styles["title"]} data-testid="grocery-title">
           Grocery list · {servingsText(servings)}
         </h2>
         <button
           type="button"
-          className={styles["copy"]}
+          className={`${styles["copy"]} frame-pill`}
           data-testid="grocery-copy"
           onClick={onCopy}
         >

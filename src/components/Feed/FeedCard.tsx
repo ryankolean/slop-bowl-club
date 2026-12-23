@@ -66,7 +66,11 @@ export function FeedCard({ item }: { item: FeedItem }) {
   const { kcal, protein, carbs, fat } = item.macros;
   const r = Math.round;
   return (
-    <li className={styles["card"]} data-testid={`feed-card-${item.id}`} data-feed-card="">
+    <li
+      className={`${styles["card"]} frame-card`}
+      data-testid={`feed-card-${item.id}`}
+      data-feed-card=""
+    >
       <div className={styles["thumb"]} aria-hidden="true">
         <BowlThumb bowl={thumb.bowl} sauces={thumb.sauces} />
       </div>

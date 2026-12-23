@@ -15,10 +15,6 @@
   padding: var(--s-3) var(--s-4);
   font-family: var(--f-body);
   color: var(--c-ink);
-  background: var(--c-card);
-  border: calc(var(--s-1) * 0.5) solid var(--c-ink);
-  border-radius: var(--r-card);
-  box-shadow: var(--shadow-table);
   transform: translateX(-50%);
 }
 
@@ -43,14 +39,21 @@
   height: 100%;
 }
 
+/* As the protein meter: an ink line around a paper track, and the accent filling it. */
+.edge,
 .track,
 .fill {
   fill: none;
   stroke-width: 4;
 }
 
+.edge {
+  stroke: var(--c-line);
+  stroke-width: 7.5;
+}
+
 .track {
-  stroke: var(--c-surface);
+  stroke: var(--c-card);
 }
 
 .fill {
@@ -71,9 +74,7 @@
   font-size: var(--t-4);
   font-weight: 700;
   color: var(--c-ink);
-  background: var(--c-card);
-  border: calc(var(--s-1) * 0.375) solid color-mix(in srgb, var(--c-ink-2) 30%, transparent);
-  border-radius: var(--r-pill);
+  border-width: calc(var(--s-1) * 0.375);
   cursor: pointer;
   touch-action: manipulation;
   transition: transform var(--m-press);
@@ -85,8 +86,8 @@
 
 .button[data-primary="true"] {
   color: var(--c-accent-ink);
-  background: var(--c-accent);
-  border-color: var(--c-accent);
+  background-color: var(--c-accent);
+  border-image-source: var(--frame-pill-primary);
 }
 
 .link {

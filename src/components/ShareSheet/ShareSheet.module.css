@@ -49,9 +49,7 @@
   font-size: var(--t-3);
   color: var(--c-ink);
   text-overflow: ellipsis;
-  background: var(--c-surface);
-  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
-  border-radius: var(--r-pill);
+  border-width: calc(var(--s-1) * 0.25);
 }
 
 .row {
@@ -74,9 +72,7 @@
   font-size: var(--t-4);
   font-weight: 700;
   color: var(--c-ink);
-  background: var(--c-card);
-  border: calc(var(--s-1) * 0.375) solid color-mix(in srgb, var(--c-ink-2) 30%, transparent);
-  border-radius: var(--r-pill);
+  border-width: calc(var(--s-1) * 0.375);
   cursor: pointer;
   touch-action: manipulation;
   transition: transform var(--m-press);
@@ -88,8 +84,8 @@
 
 .button[data-primary="true"] {
   color: var(--c-accent-ink);
-  background: var(--c-accent);
-  border-color: var(--c-accent);
+  background-color: var(--c-accent);
+  border-image-source: var(--frame-pill-primary);
 }
 
 .button:focus-visible,

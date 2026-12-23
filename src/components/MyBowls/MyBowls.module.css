@@ -12,14 +12,7 @@
   align-items: center;
   gap: var(--s-3);
   padding: var(--s-3);
-  border: thin solid color-mix(in srgb, var(--c-ink) 18%, transparent);
-  border-radius: var(--r-card);
-  background: var(--c-card);
-}
-
-.row[data-broken="true"] {
-  border-color: color-mix(in srgb, var(--c-ink) 10%, transparent);
-  background: color-mix(in srgb, var(--c-card) 60%, var(--c-surface));
+  border-width: thin;
 }
 
 /* Greyed by color, not opacity, so the text keeps its 4.5:1 contrast. */
@@ -85,7 +78,6 @@
 .ghost,
 .more {
   min-height: var(--tap-min);
-  border-radius: var(--r-pill);
   font-size: var(--t-4);
   font-weight: 700;
   cursor: pointer;
@@ -93,16 +85,15 @@
 }
 
 .primary {
-  padding: 0 var(--s-4);
-  border: 0;
-  background: var(--c-accent);
+  padding: 0 calc(var(--s-4) - var(--s-1) * 0.5);
+  border-image-source: var(--frame-pill-primary);
+  background-color: var(--c-accent);
   color: var(--c-accent-ink);
 }
 
 .ghost {
   padding: 0 var(--s-4);
-  border: thin solid var(--c-ink-2);
-  background: none;
+  border-width: thin;
   color: var(--c-ink-2);
 }
 
@@ -117,8 +108,8 @@
 .ghost:focus-visible,
 .more:focus-visible,
 .menuItem:focus-visible {
-  outline: var(--s-1) solid var(--c-focus);
-  outline-offset: calc(var(--s-1) / 2);
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 .primary:active,

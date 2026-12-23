@@ -127,7 +127,7 @@ export function Sheet({ id, open, label, onClose, children }: SheetProps) {
       <Scrim visible={open} onClose={onClose} />
       <div
         ref={panel}
-        className={styles["panel"]}
+        className={`${styles["panel"]} frame-sheet`}
         role="dialog"
         aria-modal="true"
         aria-label={label}
