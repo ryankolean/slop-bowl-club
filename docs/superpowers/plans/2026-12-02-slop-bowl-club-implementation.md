@@ -131,7 +131,7 @@ M2      T48 -> {T49, T50} -> {T51, T52}
 | T21a | Sheet, Popover, Scrim primitives and history adapter | 2 | ui-primitives | T11, T12, T17 | [SUMMIT-472](https://ryan-kolean.atlassian.net/browse/SUMMIT-472) |
 | T21 | App shell, router, layout zones, step tabs | 3 | ui-shell | T11, T17 | [SUMMIT-473](https://ryan-kolean.atlassian.net/browse/SUMMIT-473) |
 | T21b | Lift `/s/` and `/build` mobile Performance clear of 90 (T47 finding 2) | 6 | quality | T21, T22, T47 | [SUMMIT-540](https://ryan-kolean.atlassian.net/browse/SUMMIT-540) |
-| T21c | A tab left open across a release recovers instead of going blank | 6 | quality | T21, T21b, T42 | none yet |
+| T21c | A tab left open across a release recovers instead of going blank | 6 | quality | T21, T21b, T42 | [SUMMIT-569](https://ryan-kolean.atlassian.net/browse/SUMMIT-569) |
 | T22 | Ingredient card, portion control, allergen tags, legend | 3 | ui-cards | T11, T16, T21a | [SUMMIT-474](https://ryan-kolean.atlassian.net/browse/SUMMIT-474) |
 | T23 | Filter bar and filters sheet | 3 | ui-filters | T11, T16, T17, T21a | [SUMMIT-475](https://ryan-kolean.atlassian.net/browse/SUMMIT-475) |
 | T24 | Bowl stage: layers, wedges, placement, sauce drawing, wedge popover | 3 | bowl | T10, T15, T16, T19, T21a, T22 | [SUMMIT-476](https://ryan-kolean.atlassian.net/browse/SUMMIT-476) |
