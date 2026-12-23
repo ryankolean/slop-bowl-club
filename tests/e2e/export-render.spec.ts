@@ -9,10 +9,13 @@ import { createServer, type ViteDevServer } from "vite";
 type Geometry = Record<string, { item: string | null; parts: { part: string; m: number[] }[] }>;
 type Card = { ms: number; type: string; w: number; h: number; bytes: number };
 type Diff = { length: number; differing: number };
+type Apart = { t: number | null; off: number };
 type Harness = {
+  videoVsBrowser: (bowl: unknown, times: (number | null)[]) => Promise<Apart[]>;
   cardBowlVsOneShot: (kind: "story" | "square", bowl: unknown) => Promise<Diff>;
   layersVsOneShot: (kind: "story" | "square", bowl: unknown) => Promise<Diff & { layers: number }>;
   layerRepeats: (kind: "story" | "square", bowl: unknown, times: number) => Promise<number[]>;
+  bottleGaps: (bowl: unknown) => number[];
   card: (kind: "story" | "square" | "preview", bowl: unknown) => Promise<Card>;
   paint: (bowl: unknown) => Promise<{ allData: boolean; inlined: number[]; linked: number[] }>;
   replay: (bowl: unknown) => { before: Geometry; mid: Geometry; after: Geometry; seconds: number };
@@ -187,6 +190,67 @@ test("the export copy's replay ends exactly on the copy's static end state", asy
   expect(r.seconds).toBeLessThanOrEqual(4);
   expect(r.mid).not.toEqual(r.before);
   expect(r.after).toEqual(r.before);
+});
+
+// T70: the video draws its frames itself, so its bowl is held to the browser's own drawing of the same
+// copy. The tolerance is the visual suite's share of pixels (playwright.config.ts). Chromium only:
+// WebKit draws a base's grain differently on a canvas than in an SVG (0.4 to 2.3% of pixels), which
+// would hide what this looks for. The drawer's clips and order are engine-free (video-frames.test.ts).
+const VIDEO_TOLERANCE = 0.002;
+const ONE_BASE = { ...FULL, base: FULL.base.slice(0, 1) };
+// One topping rests right on the seam, so the strip over its foot is half of each base.
+const ON_SEAM = {
+  ...FULL,
+  protein: [{ id: "chicken-thigh", portion: "extra" }],
+  veg: [],
+};
+
+async function expectVideoMatches(page: Page, browserName: string, times: (number | null)[]) {
+  if (browserName !== "chromium") {
+    test.info().annotations.push({
+      type: "not checked",
+      description: `video pixels are compared on Chromium only: ${browserName} draws a base's grain differently on a canvas than in an SVG`,
+    });
+    return;
+  }
+  await openHarness(page);
+  for (const bowl of [ONE_BASE, FULL, ON_SEAM]) {
+    const frames = await page.evaluate(
+      ([b, t]) => (globalThis as unknown as HarnessWindow).exportHarness.videoVsBrowser(b, [...t]),
+      [bowl, times] as const,
+    );
+    expect(frames).toHaveLength(times.length);
+    for (const f of frames) {
+      const toppings = bowl.protein.length + bowl.veg.length;
+      const at = `${String(bowl.base.length)} base(s), ${String(toppings)} topping(s) at ${f.t === null ? "the end" : String(f.t)}`;
+      console.log(`video frame, ${at}: ${(f.off * 100).toFixed(3)}% of pixels off`);
+      expect.soft(f.off, at).toBeLessThanOrEqual(VIDEO_TOLERANCE);
+    }
+  }
+}
+
+test("a video end frame matches the static bowl", async ({ page, browserName }) => {
+  await expectVideoMatches(page, browserName, [null]);
+});
+
+test("video frames match the browser's drawing of the bowl all through the replay", async ({
+  page,
+  browserName,
+}) => {
+  const times = [0.03, 0.08, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95];
+  await expectVideoMatches(page, browserName, times);
+});
+
+test("the sauce bottle rides the end of the line in video frames, as in the live bowl", async ({
+  page,
+}) => {
+  await openHarness(page);
+  const gaps = await page.evaluate(
+    (b) => (globalThis as unknown as HarnessWindow).exportHarness.bottleGaps(b),
+    { ...FULL, sauces: [["s-soy", "s-ginger"]] },
+  );
+  expect(gaps.length).toBeGreaterThan(5);
+  expect(Math.max(...gaps)).toBeLessThan(5);
 });
 
 test("the export copy matches the live w18 bowl's end state", async ({ page }) => {

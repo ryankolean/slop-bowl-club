@@ -7,6 +7,8 @@ import { DENY_KEYS, fallbackKey } from "../../src/contracts/api.ts";
 import { PREVIEW, PROTEIN_FAMILIES } from "../../src/contracts/constants.ts";
 import { ARCHETYPES } from "../../src/data/index.ts";
 import { ART_VERSION } from "../../src/art/version.ts";
+import { BOWL } from "../../src/art/types.ts";
+import { COLOR } from "../../src/styles/tokens.ts";
 import { encodePng } from "../../scripts/render/images.mjs";
 import { measureText } from "../../scripts/render/text.mjs";
 import { renderDefaultOgImage, renderOgImage, seedImages } from "../../scripts/render/og.mjs";
@@ -83,6 +85,37 @@ describe("build-time renders", () => {
       expect([...png.subarray(1, 4)]).toEqual([0x50, 0x4e, 0x47]);
       const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
       expect({ w: view.getUint32(16), h: view.getUint32(20) }).toEqual({ w: 1200, h: 630 });
+    },
+    SLOW,
+  );
+
+  it(
+    "stands the bowl on its table shadow, on plain cream with no cloth",
+    async () => {
+      const uri = `data:image/png;base64,${Buffer.from(await renderDefaultOgImage()).toString("base64")}`;
+      const img = new Resvg(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><image href="${uri}" width="1200" height="630"/></svg>`,
+      ).render();
+      const px = img.pixels;
+      // The preview card's bowl box is 570 px at (30, 30).
+      const at = (x: number, y: number) => {
+        const i = (Math.round(30 + y * 0.57) * img.width + Math.round(30 + x * 0.57)) * 4;
+        return [px[i] ?? 0, px[i + 1] ?? 0, px[i + 2] ?? 0];
+      };
+      const cream = [1, 3, 5].map((i) => parseInt(COLOR.surface.slice(i, i + 2), 16));
+      for (const [x, y] of [
+        [10, 10],
+        [990, 10],
+        [20, 700],
+        [980, 700],
+        [500, 990],
+      ] as const)
+        expect(at(x, y), `${String(x)}, ${String(y)}`).toEqual(cream);
+      const { cx, cy, rx } = BOWL.shadow;
+      const shade = at(cx + rx * 0.9, cy);
+      shade.forEach((v, i) => {
+        expect(v).toBeLessThan((cream[i] ?? 0) - 5);
+      });
     },
     SLOW,
   );
