@@ -992,6 +992,26 @@ describe("full motion: a sauce with its topping", () => {
     expect(gsap.globalTimeline.getChildren()).toEqual([]);
   });
 
+  it("a filter badge follows its topping while a sauce pours on it, and when that is cut short", async () => {
+    mount({ bowl: { ...TWO, sauces: [] }, filteredIds: ["chicken-thigh"] });
+    const badge = () => q('[data-badge="protein:chicken-thigh"]').getAttribute("transform");
+    const spot = () =>
+      q('[data-key="protein:chicken-thigh"] [data-part="spot"]').getAttribute("transform");
+    const before = spot();
+    change([["s-tahini"]]);
+    for (let i = 0; i < 10; i++) {
+      expect(pouring()).toBe(true);
+      expect(badge()).toBe(spot());
+      await wait(16);
+    }
+    toggle("veg", "corn");
+    for (let i = 0; i < 30; i++) {
+      await wait(16);
+      expect(badge()).toBe(spot());
+    }
+    expect(spot()).not.toBe(before);
+  });
+
   describe("between the base and a topping, or onto a new one", () => {
     const BARE: Bowl = { ...TWO, protein: [] };
     const CORN: Bowl = { ...BARE, veg: [{ id: "corn", portion: "regular" }] };

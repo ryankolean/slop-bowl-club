@@ -312,6 +312,55 @@ for (const [look, sauce] of Object.entries({
   });
 }
 
+test("a filter badge stays on its topping in every frame of a pour on it", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.addInitScript(
+    ([bowl, filters]) => {
+      sessionStorage.setItem("sbc:v1:draft", bowl ?? "");
+      localStorage.setItem("sbc:v1:filters", filters ?? "");
+    },
+    [
+      JSON.stringify({
+        base: [pick("rice-jasmine")],
+        protein: [pick("tofu")],
+        veg: [],
+        sauces: [],
+      }),
+      JSON.stringify({ diet: "all", freeOf: ["soy"] }),
+    ],
+  );
+  await page.goto("/build");
+  await expect(page.getByTestId("bowl-badge-tofu")).toBeVisible();
+  await page.getByRole("tab", { name: /sauce/i }).click();
+  await page.getByTestId("sauce-pad-open").click();
+  await page.getByTestId("sauce-chip-s-kewpie").click();
+  const seen = page.evaluate<{ poured: number; apart: number }>(
+    `new Promise((done) => {
+      const out = { poured: 0, apart: 0 };
+      const look = () => {
+        const on = document.querySelector('[data-layer="sauce-0"] [data-pour]');
+        if (!on && out.poured) return done(out);
+        if (on) {
+          out.poured++;
+          const badge = document.querySelector('[data-badge="protein:tofu"]');
+          const spot = document.querySelector('[data-key="protein:tofu"] [data-part="spot"]');
+          const [a, b] = [badge, spot].map((e) => e.getBoundingClientRect());
+          if (badge.getAttribute("transform") !== spot.getAttribute("transform")) out.apart++;
+          if (a.x + a.width / 2 < b.x || a.x + a.width / 2 > b.right) out.apart++;
+        }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    })`,
+  );
+  await page.getByTestId("sauce-commit").click();
+  const { poured, apart } = await seen;
+  expect(poured, "frames of the pour").toBeGreaterThan(5);
+  expect(apart, "frames the badge was off its topping").toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test("a tap on a badge in the collapsed bowl expands it, as a tap anywhere there does (F02)", async ({
   page,
 }) => {

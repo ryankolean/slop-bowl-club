@@ -258,7 +258,7 @@ for (const { look, id, parts: drawn } of SAUCES) {
   }) => {
     await openHarness(page);
     const bowl = { ...ON_SEAM, base: ONE_BASE.base, sauces: [[id]] };
-    const moments = [0.25, 0.5, 0.75, 0.9, 1];
+    const moments = [0.1, 0.25, 0.5, 0.75, 0.9, 1];
     const frames = await page.evaluate<SauceFrame[]>(
       `import("/tests/e2e/export/sauce-frames.js").then((m) =>
         m.sauceFrames(${JSON.stringify(bowl)}, ${JSON.stringify(moments)}))`,
@@ -271,15 +271,16 @@ for (const { look, id, parts: drawn } of SAUCES) {
       for (const [part, { ink, wrong }] of Object.entries(parts)) {
         const at = `${id} ${part}, ${String(moment * 100)}% in`;
         console.log(`${at}: ${(wrong * 100).toFixed(2)}% wrong, ink ${String(ink)}`);
-        if (ink > 0 && !first.has(part)) first.set(part, moment);
+        // Under a thousandth of the sauce is the soft edge where two parts overlap, not a part that shows.
+        if (ink > 0.001 * (parts["sauce"]?.ink ?? 0) && !first.has(part)) first.set(part, moment);
         expect.soft(wrong, at).toBeLessThanOrEqual(SAUCE_TOLERANCE);
       }
     }
     const from = (part: string) => first.get(part) ?? Infinity;
-    expect(from("sauce"), "it shows from the start").toBe(0.25);
+    expect(from("sauce"), "it shows from the start").toBe(0.1);
     for (const part of drawn) expect(from(part), `${part} shows`).toBeLessThanOrEqual(1);
     // Nothing shows before the sauce that feeds it.
-    expect(from("body")).toBe(0.25);
+    expect(from("body")).toBe(0.1);
     if (look === "blanket" || look === "glaze") {
       expect(from("drips")).toBeGreaterThan(from("body"));
       expect(from("pool")).toBeGreaterThan(from("drips"));
