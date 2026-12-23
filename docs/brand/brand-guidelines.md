@@ -210,6 +210,9 @@ Every squash, scale and grow happens around the portion's resting point, so a po
 | Sauce: thin | splashes flat, runs down at once, spreads into a pool, and the stain soaks in last | 600 ms: splash and pool power3.out, runs sine.inOut; smooth | G |
 | Sauce on the base alone | lands in the middle and levels out | its look's time; power2.out, thin power3.out | G |
 | Sauce when a topping moves | glides with its topping in the same reflow; if its topping goes, it glides to its next one; it is not poured again | the reflow's 300 ms or the portion change's 250 ms, power2.out | G |
+| Sauce when a new topping takes it | stays where it is, or on its old topping, until the new one lands, then glides over | 300 ms from the landing, power2.out | G |
+| Sauce between base and topping | the new shape fades in over the old one, which goes once it is covered, so some sauce always shows | with the glide | G |
+| Two sauces at once | the second starts while the first still drips | 300 ms apart | G |
 | Sauce change | the new sauce is poured over the old one, which fades once it is covered | the new look's time | G |
 | Meter | count-up and fill | 400 ms, power2.out | G |
 | Meter tick pop | scale 1.6 and back, tick turns card-white | 420 ms, back.out | G |
@@ -258,7 +261,7 @@ The bowl is plated, not filled. The eater mixes the bowl, so it does not need to
 
 #### Saucing the bowl
 
-The owner approved the three levels and the five looks. Sauce looks fluid, has substance and looks rich to eat, drawn in the same style as the food: a dark rim, flat fills, one hard shade and small sharp white lights. Its color is mixed live from its components, and it draws over the toppings.
+The owner approved the three levels and the five looks. The pours are built and await the owner's review. Sauce looks fluid, has substance and looks rich to eat, drawn in the same style as the food: a dark rim, flat fills, one hard shade and small sharp white lights. Its color is mixed live from its components, and it draws over the toppings.
 
 Sauces differ by **viscosity**: how well they hold their shape. The level is the weighted average of the components; how the sauce is served picks the look.
 
@@ -270,7 +273,8 @@ Sauces differ by **viscosity**: how well they hold their shape. The level is the
 | Medium | Glaze (honey) | the same coat, clearer and shinier | the same |
 | Thin | Wet (soy) | a see-through film, long thin runs, a wide pool and a stain in the rice | runs fast, then the pool spreads |
 
-- **A sauce lies on a topping** and moves with it. A pool shows only where there is room beside the topping. With no topping, the sauce is a puddle on the base.
+- **A sauce lies on a topping** and moves with it, never over an empty spot: a topping that is still in the air gets its sauce, moved or poured, only once it is down. A pool shows only where there is room beside the topping. With no topping, the sauce is a puddle on the base.
+- **A pour is one body of sauce.** The falling stream is a drawn, uneven strand that narrows as it falls, joins the sauce with no line across, and thins to a thread and drops. Thick is the heaviest, wet a thread.
 - **Nothing shows before the sauce that feeds it:** the coat before its drips, the drip before its pool, the lights after the sauce has spread that far.
 - **Never** a curtain wipe, a part that pops in, a bottle, or a sauce poured again because a topping moved.
 - The motion is in the table in section 6. It is smooth, not in held drawings: liquid has no poses.
