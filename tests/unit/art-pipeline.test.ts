@@ -28,10 +28,17 @@ type ImageApi = {
   blank(w: number, h: number): Image;
   composite(dst: Image, src: Image, x: number, y: number): void;
 };
+type Gap = { at: [number, number]; drop: string };
 type CutoutApi = {
   cutout(
     img: Image,
-    marks?: { drop?: string[]; open?: [number, number][]; repaint?: boolean },
+    marks?: {
+      drop?: string[];
+      open?: [number, number][];
+      gaps?: Gap[];
+      repaint?: boolean;
+      opened?: (at: [number, number], px: number) => void;
+    },
   ): Image;
   REFERENCE_GROUND: number[];
 };
@@ -68,7 +75,11 @@ type KitApi = {
     id: string;
     original: Image;
     generation: Record<string, unknown> & { pipeline: Record<string, unknown> };
-  }): Promise<{ files: Map<string, Uint8Array>; sidecar: Record<string, unknown> }>;
+  }): Promise<{
+    files: Map<string, Uint8Array>;
+    sidecar: Record<string, unknown>;
+    opened: { at: [number, number]; px: number }[];
+  }>;
 };
 type LintApi = { lintKits(kits: string): Promise<Map<string, string[]>> };
 
@@ -344,7 +355,7 @@ describe("T55 art pipeline on the approved example art", () => {
 
   it("reads a gap's place in original pixels, also when the pick has a crop", async () => {
     const original = drawRing(300, [150, 140]);
-    const { files } = await kits.buildKit({
+    const { files, opened } = await kits.buildKit({
       id: "onion-pickled",
       original,
       generation: {
@@ -353,6 +364,7 @@ describe("T55 art pipeline on the approved example art", () => {
         pipeline: { kind: "portion", tilt: 1, crop: [40, 30, 260, 250], open: [[150, 140]] },
       },
     });
+    expect(opened).toEqual([{ at: [150, 140], px: expect.any(Number) as number }]);
     const at = join(root, "ring.webp");
     writeFileSync(at, files.get("portion.webp") ?? new Uint8Array());
     const portion = await image.readImage(at);
@@ -611,6 +623,46 @@ describe("T55 cutout, T65 vessels", () => {
     expect(alphaAt(out, 100, 84)).toBe(0);
     expect(alphaAt(out, 100, 50)).toBe(255);
     expect(alphaAt(out, 100, 150)).toBe(255);
+  });
+
+  it("opens a gap through its own color without touching food of that color elsewhere", () => {
+    // A tan the food has at its rim too: as a `drop` it would let the border's fill eat the rim.
+    const tan: [number, number, number] = [187, 137, 85];
+    const img = drawRing(200, [100, 100]);
+    for (let y = 0; y < 200; y++)
+      for (let x = 0; x < 200; x++) {
+        const d = Math.hypot(x - 100, y - 100);
+        if (d < 17 || (d > 75 && d < 80)) img.data.set(tan, (y * 200 + x) * 4);
+      }
+    const solid = (c: Image) => c.data.filter((v, i) => i % 4 === 3 && v > 127).length;
+    const whole = cut.cutout(img);
+    const out = cut.cutout(img, { gaps: [{ at: [100, 100], drop: "#bb8955" }] });
+    expect(alphaAt(out, 100, 100)).toBe(0);
+    expect(alphaAt(out, 100, 23)).toBe(alphaAt(whole, 100, 23));
+    expect(solid(whole) - solid(out)).toBeLessThan(Math.PI * 21 ** 2);
+    expect(() => cut.cutout(img, { gaps: [{ at: [100, 100], drop: "#00ff00" }] })).toThrow(
+      /\[100, 100\] is on food/,
+    );
+  });
+
+  it("reports how much each place opened, so a wrong one can be noticed", () => {
+    const img = drawRing(200, [100, 100]);
+    const seen: [string, number][] = [];
+    const opened = (at: [number, number], px: number) => seen.push([at.join(), px]);
+    // The gap, the same gap again, and by mistake the shine mark, which has the ground's color.
+    cut.cutout(img, {
+      open: [
+        [100, 100],
+        [95, 104],
+        [100, 50],
+      ],
+      opened,
+    });
+    expect(seen.map(([at]) => at)).toEqual(["100,100", "95,104", "100,50"]);
+    const [gap = 0, again = 0, shine = 0] = seen.map(([, px]) => px);
+    expect(gap).toBeGreaterThan(0);
+    expect(again).toBe(0);
+    expect(shine).toBeGreaterThan(gap);
   });
 
   it("refuses a place that is on food or outside the picture", () => {

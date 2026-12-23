@@ -30,7 +30,23 @@
     "source": "beans-black/seed-1.png",
     "pipeline": {
       "kind": "portion",
-      "tilt": 0.8
+      "tilt": 0.8,
+      "gaps": [
+        {
+          "at": [
+            476,
+            418
+          ],
+          "drop": "#fbe8db"
+        },
+        {
+          "at": [
+            477,
+            418
+          ],
+          "drop": "#9d8375"
+        }
+      ]
     }
   }
 }

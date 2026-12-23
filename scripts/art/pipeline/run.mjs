@@ -17,6 +17,8 @@
 //   crop   [left, top, right, bottom] of the original to use
 //   drop   ["#rrggbb"] colors of painted shadow the ground's fill may cross as well as the ground
 //   open   [[x, y]] one place in each gap of ground or shadow that the food closes in
+//   gaps   [{ at: [x, y], drop: "#rrggbb" }] a gap whose shadow has a color the food's edges come
+//          close to: opened like the others, crossing that color inside this gap only
 //   tilt   portions: vertical scale, 1 for art painted at the drawn look's camera (default 0.8)
 //   area   bases and sauces: the ellipse the food surface fills; without it the original was
 //          painted from straight above
@@ -87,6 +89,7 @@ export function generationFor(run, id, pick) {
   if (pick.empty) pipeline.empty = true;
   if (pick.drop) pipeline.drop = pick.drop;
   if (pick.open) pipeline.open = pick.open;
+  if (pick.gaps) pipeline.gaps = pick.gaps;
   return {
     model: m.model ?? m.model_path,
     baseModel: m.base_model,
@@ -173,6 +176,11 @@ export async function runPipeline({
     log(
       `${id} (${generation.pipeline.kind}, seed ${String(generation.seed)}): ${sizes.join(", ")}`,
     );
+    // A place put on pale food by mistake cuts a hole too, and only its size gives it away.
+    if (kit.opened.length)
+      log(
+        `  opened: ${kit.opened.map(({ at, px }) => `[${at.join(", ")}] ${String(px)} px`).join(", ")}`,
+      );
   }
 }
 

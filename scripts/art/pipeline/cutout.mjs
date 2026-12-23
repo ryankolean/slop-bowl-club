@@ -4,6 +4,7 @@
 import { blank } from "./image.mjs";
 
 /** @typedef {import("./image.mjs").Image} Image */
+/** @typedef {{ at: [number, number], drop: string }} Gap a place in a gap, and the color it adds */
 
 /** Per-channel median of the outermost ring of pixels: the painted ground. @param {Image} img */
 export function groundColor(img) {
@@ -158,16 +159,26 @@ function gaussian(v, w, h, sigma) {
  * rule can tell them apart: `open` names each such gap by a point inside it, and the same fill
  * runs from there.
  * @param {Image} img
- * @param {{ drop?: string[] | undefined, open?: [number, number][] | undefined, repaint?: boolean }} [marks]
+ * @param {{ drop?: string[] | undefined, open?: [number, number][] | undefined,
+ *   gaps?: Gap[] | undefined, repaint?: boolean,
+ *   opened?: (at: [number, number], px: number) => void }} [marks]
  *   `drop`: colors (#rrggbb) of painted shadows that are not an even darkening of the ground; a
- *   fill may cross them too. `open`: [x, y] in this image's pixels. `repaint`: clean the rim by
+ *   fill may cross them too. `open`: [x, y] in this image's pixels. `gaps`: places whose fill may
+ *   also cross one color of their own, for a shadow that the food's own edges come close to.
+ *   `opened`: told how many pixels each place cleared, `open` first. `repaint`: clean the rim by
  *   color (`repaintRim`) instead of shaving a pixel off it, so a fine outline stays whole.
  * @returns {Image}
  */
-export function cutout(img, { drop = [], open = [], repaint = false } = {}) {
+export function cutout(
+  img,
+  { drop = [], open = [], gaps = [], repaint = false, opened = () => undefined } = {},
+) {
   const { w, h } = img;
   const ground = groundColor(img);
-  const extra = drop.map((hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)));
+  const like = (/** @type {number} */ i, /** @type {string} */ hex) =>
+    [1, 3, 5].every(
+      (at, c) => Math.abs(img.data[i * 4 + c] - parseInt(hex.slice(at, at + 2), 16)) < 16,
+    );
   const pass = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) {
     const p = [img.data[i * 4], img.data[i * 4 + 1], img.data[i * 4 + 2]];
@@ -177,14 +188,18 @@ export function cutout(img, { drop = [], open = [], repaint = false } = {}) {
     const ratio = p.map((v, c) => v / Math.max(ground[c], 1));
     const shadow =
       Math.max(...ratio) - Math.min(...ratio) < 0.12 && (ratio[0] + ratio[1] + ratio[2]) / 3 > 0.55;
-    const dropped = extra.some((e) => Math.max(...p.map((v, c) => Math.abs(v - e[c]))) < 16);
-    pass[i] = near || shadow || dropped ? 1 : 0;
+    pass[i] = near || shadow || drop.some((hex) => like(i, hex)) ? 1 : 0;
   }
-  const places = open.map(([x, y]) => {
+  // Checked by color only: a place on a shine mark or on flesh as pale as the paper passes, and cuts a
+  // hole there. Nothing here can tell; `opened` gives each hole's size for a person to judge.
+  const places = [...open.map((at) => ({ at, drop: "" })), ...gaps].map((gap) => {
+    const [x, y] = gap.at;
     if (x < 0 || y < 0 || x >= w || y >= h) throw new Error(`open [${x}, ${y}] is outside the art`);
-    if (!pass[y * w + x])
+    const from = y * w + x;
+    const through = gap.drop ? pass.map((v, i) => (v || like(i, gap.drop) ? 1 : 0)) : pass;
+    if (!through[from])
       throw new Error(`open [${x}, ${y}] is on food, not on the ground or its shadow`);
-    return y * w + x;
+    return { at: gap.at, from, through };
   });
   const outside = flood(pass, w, h, border(w, h));
   let fg = outside.map((v) => 1 - v);
@@ -196,9 +211,17 @@ export function cutout(img, { drop = [], open = [], repaint = false } = {}) {
     border(w, h),
   );
   // Gaps open after that smoothing, which would eat the thin strands around them.
-  const gaps = flood(pass, w, h, places);
+  for (const { at, from, through } of places) {
+    let px = 0;
+    flood(through, w, h, [from]).forEach((v, i) => {
+      if (!v || background[i]) return;
+      background[i] = 1;
+      px += 1;
+    });
+    opened(at, px);
+  }
   fg = mainParts(
-    background.map((v, i) => (v || gaps[i] ? 0 : 1)),
+    background.map((v) => 1 - v),
     w,
     h,
   );

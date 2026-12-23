@@ -2,7 +2,7 @@
 
 ## Placeholder ingredient photos
 
-Temporary stand-ins in `src/art/placeholders/` (640x640 WebP, center-cropped, not cut out). They do not meet the art checklist in the design spec and will be replaced by processed photos in `src/art/`. All except `linen` (generated here) are from Wikimedia Commons under licenses that allow commercial use; CC BY and CC BY-SA require the attribution below, and CC BY-SA requires derivatives to keep the same license. Machine-readable copy: `src/art/placeholders/credits.json`.
+Temporary stand-ins in `src/art/placeholders/` (640x640 WebP, center-cropped, not cut out). They do not meet the art checklist in the design spec and will be replaced by processed photos in `src/art/`. All are from Wikimedia Commons under licenses that allow commercial use; CC BY and CC BY-SA require the attribution below, and CC BY-SA requires derivatives to keep the same license. Machine-readable copy: `src/art/placeholders/credits.json`.
 
 | id | Title | Author | License | Source |
 |---|---|---|---|---|

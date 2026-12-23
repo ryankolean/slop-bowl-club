@@ -16,6 +16,7 @@ import { emptied, filled, surface } from "./vessel.mjs";
  * @typedef {{ img: Image, rim: Ellipse }} Vessel cut out, in the original's pixels
  * @typedef {{ kind: Kind, crop?: [number, number, number, number], round?: boolean, tilt?: number,
  *   area?: Ellipse, rim?: Ellipse, empty?: boolean, drop?: string[], open?: [number, number][],
+ *   gaps?: import("./cutout.mjs").Gap[],
  *   vessel?: { id: "bowl" | "ramekin", seed: number } }} Pipeline
  * @typedef {{ model: string, baseModel: string, quantize: number, steps: number, width: number,
  *   height: number, seed: number, prompt: string, date: string, source: string,
@@ -119,19 +120,30 @@ async function encodeWithin(img, budget, where) {
  * Builds one kit.
  * @param {{ id: string, original: Image, generation: Generation, into?: Vessel }} a
  *   `into` is the empty bowl a base's hero is served in, or the ramekin for a sauce.
- * @returns {Promise<{ files: Map<string, Uint8Array>, sidecar: Record<string, unknown> }>}
+ * @returns {Promise<{ files: Map<string, Uint8Array>, sidecar: Record<string, unknown>,
+ *   opened: { at: [number, number], px: number }[] }>} `opened`: each gap's place in the original and
+ *   the pixels cleared from it
  */
 export async function buildKit({ id, original, generation, into }) {
   const p = generation.pipeline;
   const img = balance(p.crop ? crop(original, p.crop) : original);
   /** @type {Partial<Record<import("./budgets.mjs").KitFile, Image>>} 2x images by kit file name */
   const out = {};
+  /** @type {{ at: [number, number], px: number }[]} */
+  const opened = [];
   /** @type {Image} */
   let art;
   if (p.kind === "portion") {
     const [left, top] = p.crop ?? [0, 0];
-    const open = p.open?.map(([x, y]) => /** @type {[number, number]} */ ([x - left, y - top]));
-    const cut = cutout(img, { drop: p.drop, open, repaint: true });
+    /** @param {[number, number]} at @returns {[number, number]} */
+    const inCrop = ([x, y]) => [x - left, y - top];
+    const cut = cutout(img, {
+      drop: p.drop,
+      open: p.open?.map(inCrop),
+      gaps: p.gaps?.map((g) => ({ ...g, at: inCrop(g.at) })),
+      repaint: true,
+      opened: ([x, y], px) => opened.push({ at: [x + left, y + top], px }),
+    });
     const h = Math.round(cut.h * (p.tilt ?? 1));
     art = trim(h === cut.h ? cut : resize(cut, cut.w, h));
     out.portion = rest(fit(art, BUDGETS.portion.px));
@@ -173,5 +185,5 @@ export async function buildKit({ id, original, generation, into }) {
     credit: { ...CREDIT, prompt: generation.prompt },
     generation,
   };
-  return { files, sidecar };
+  return { files, sidecar, opened };
 }
