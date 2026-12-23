@@ -45,8 +45,16 @@
 }
 
 .tab:focus-visible {
+  /* Inside: on wide screens the tabs are the first row of a scrolling pane, which cuts a ring outside
+     them. By twice the usual 2 px, because the target itself reaches 2 px above the row. */
   outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
-  outline-offset: calc(var(--s-1) * 0.5);
+  outline-offset: calc(var(--s-1) * -1);
+  isolation: isolate;
+}
+
+/* Behind the ring, which would otherwise lose its bottom line on the selected tab. */
+.tab:focus-visible .stroke {
+  z-index: -1;
 }
 
 .tab:active {

@@ -1,6 +1,7 @@
 // T68: the sheets, panels, pages and icons wear the drawn look, as the builder's components do
-// (drawn-components.test.tsx). The frame classes have no specificity, so what can go wrong is a
-// module that quietly clears the drawing, or a framed element whose class never reaches the markup.
+// (drawn-components.test.tsx). The frame classes have no specificity, so a module can quietly
+// clear the drawing: every framed selector is checked for that. That the class reaches the markup is
+// checked only for the components rendered below, not for every one in the table.
 import { globSync, readFileSync } from "node:fs";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -34,6 +35,26 @@ function q(host: HTMLElement, selector: string): Element {
 
 const id = (testId: string): string => `[data-testid="${testId}"]`;
 
+/** A stylesheet's rules, without its comments. */
+function rulesOf(file: string): { on: string[]; body: string }[] {
+  const css = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((r) => ({
+    on: (r[1] ?? "").split(",").map((s) => s.trim()),
+    body: r[2] ?? "",
+  }));
+}
+
+/** The only rings drawn inside, with their offsets: the header fills its height at the top of the
+    screen, and the two tab rows sit at the edge of something that scrolls. */
+const INSET_RINGS: Readonly<Record<string, string>> = {
+  "src/components/Header/Header.module.css .icon:focus-visible, .logo:focus-visible":
+    "calc(var(--s-1) * -0.5)",
+  "src/components/SauceStation/SauceStation.module.css .tab:focus-visible":
+    "calc(var(--s-1) * -0.5)",
+  // Its 44 px target reaches 2 px above the 40 px row, so the ring starts 2 px further in.
+  "src/components/StepTabs/StepTabs.module.css .tab:focus-visible": "calc(var(--s-1) * -1)",
+};
+
 /** Every module with a framed element, and the selectors of those elements. */
 const FRAMED: Readonly<Record<string, readonly string[]>> = {
   "components/Sheet/Sheet": [".panel"],
@@ -60,11 +81,7 @@ const FRAMED: Readonly<Record<string, readonly string[]>> = {
 
 describe("drawn frames on the sheets, panels and pages", () => {
   it.each(Object.entries(FRAMED))("%s never clears its drawing", (file, selectors) => {
-    const css = readFileSync(`src/${file}.module.css`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((r) => ({
-      on: (r[1] ?? "").split(",").map((s) => s.trim()),
-      body: r[2] ?? "",
-    }));
+    const rules = rulesOf(`src/${file}.module.css`);
     for (const selector of selectors) {
       const own = rules.filter((r) => r.on.includes(selector));
       expect(own.length, selector).toBeGreaterThan(0);
@@ -75,10 +92,26 @@ describe("drawn frames on the sheets, panels and pages", () => {
     }
   });
 
-  it("keeps every focus ring at the spec's 2 px", () => {
-    for (const file of globSync("src/**/*.module.css")) {
-      expect(readFileSync(file, "utf8"), file).not.toMatch(/outline: var\(--s-1\) solid/);
+  it("keeps every focus ring 2 px wide and 2 px out, or inset where it would be clipped", () => {
+    const inset: Record<string, string> = {};
+    for (const file of globSync("src/**/*.module.css").sort()) {
+      for (const { on, body } of rulesOf(file)) {
+        const value = (name: string) =>
+          new RegExp(`(?:^|[\\s;])${name}:\\s*([^;]+);`).exec(body)?.[1];
+        const outline = value("outline");
+        const offset = value("outline-offset");
+        const where = `${file} ${on.join(", ")}`;
+        if (outline !== undefined && outline !== "none") {
+          expect(outline, where).toMatch(
+            /^calc\(var\(--s-1\) \* 0\.5\) solid (var\(--c-focus\)|currentcolor)$/,
+          );
+          expect(offset, where).toBeDefined();
+        }
+        if (offset?.includes("* -")) inset[where] = offset;
+        else if (offset !== undefined) expect(offset, where).toBe("calc(var(--s-1) * 0.5)");
+      }
     }
+    expect(inset).toEqual(INSET_RINGS);
   });
 
   it("frames the bowl popover's buttons", () => {

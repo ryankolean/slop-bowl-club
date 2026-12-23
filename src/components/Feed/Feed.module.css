@@ -421,6 +421,7 @@
 }
 
 .secondary:disabled {
+  border-image-source: var(--frame-pill-disabled);
   cursor: progress;
 }
 
