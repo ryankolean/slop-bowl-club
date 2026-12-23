@@ -196,6 +196,18 @@ M2      T48 -> {T49, T50} -> {T51, T52}
 | T58 | Brand guide and demo page: anime set-down and ramen plating | 7 | brand | T57, T44 (PR 116) | [SUMMIT-552](https://ryan-kolean.atlassian.net/browse/SUMMIT-552) |
 | T59 | Ramen plating in the bowl renderer (C6) | 7 | art | T58 (owner approves the demo) | [SUMMIT-553](https://ryan-kolean.atlassian.net/browse/SUMMIT-553) |
 | T60 | Anime set-down motion and effects layer (C7) | 7 | motion | T58 (owner approves the demo), T59 | [SUMMIT-554](https://ryan-kolean.atlassian.net/browse/SUMMIT-554) |
+| T61 | Guide 2.0 and written rules | 8 | brand | T60 | pending |
+| T62 | Camera, spots and layers | 8 | art | T61 | pending |
+| T63 | Live bowl editing and hero | 8 | builder | T62 | pending |
+| T64 | Motion at the new camera | 8 | motion | T63 | pending |
+| T65 | Art for the deep bowl | 8 | art | T61 | pending |
+| T66 | Drawn frames and tokens | 8 | brand | T61 | pending |
+| T67 | Builder components | 8 | builder | T66 | pending |
+| T68 | Sheets, panels, pages and icons | 8 | pages | T63, T66 | pending |
+| T69 | Sauce research and examples | 8 | art | none | pending |
+| T70 | Sharing: cards, link images, video | 8 | share | T62, T65 | pending |
+| T71 | Pages and lists | 8 | pages | T62, T65, T67, T68 | pending |
+| T72 | Release check | 8 | quality | T61 to T71 | pending |
 
 
 `D-ImageGen` is the owner's open decision on the image generator ([open-decisions.md](../../factory/open-decisions.md)).
@@ -423,6 +435,27 @@ The brand guide (section 7) replaces photo kits with one generated painted style
 | T58 | `docs/brand/**` (guide sections 6 and 7 and the header; the examples page part two demos, script and the regenerated catalog; `site/brand.json` art line token; `brand-hub.json` and `brand-hub/index.html` version and motion summary only), new `docs/brand/tools/check-motion-demo.mjs`, new `docs/superpowers/plans/tasks/T58-anime-motion-guide.md`, `docs/superpowers/specs/2026-12-11-anime-plating-motion-design.md`; this plan (the T58 to T60 index and Owns rows only). No site code, kit or baseline is touched | the design doc, brand guide sections 6 and 7, `src/art/kits/*` | guide at 1.7 with the set-down recipes, effects and plating rules; the demo page runs them on the shipped kits with reduced motion; `node docs/brand/tools/check-motion-demo.mjs` passes; catalog rebuilt with no placeholders; owner approves the demo page |
 | T59 | step plan after the owner approves the T58 demo. Edit scopes (`contract-change` on C6, owners merged): `docs/factory/contracts.md` (C6 placement only), `src/art/geometry.ts`, `src/art/placement.ts`, `src/art/layers.tsx` (shadow and linen only), `src/art/types.ts` (`RING.size` only), the BuilderLayout bowl label styles, the export geometry (`src/art/export/svg.ts`, and `src/share/video/draw.ts` for the shadow and linen only), `src/components/Bowl/Bowl.tsx` and `src/components/Hero/Hero.tsx` (the shadow defs and the linen mask id only), the bowl and export unit tests, the export-render e2e photo probe (`tests/e2e/export-render.spec.ts` and `tests/e2e/export/harness.js`, the linen sample point only), new geometry tests, the bowl visual baselines | the design doc section 4, T58 guide section 7 | portions stay inside `BOWL.floor` with at most 8 viewBox units of overhang at Extra with maximum jitter for 1 to 6 toppings (test); shingled at most 10% clockwise; contact shadow replaces the drop shadow; linen fades; the label wraps; baselines explained |
 | T60 | step plan after the owner approves the T58 demo. Edit scopes (`contract-change` on C7, owners merged): `docs/superpowers/specs/2026-11-30-slop-bowl-club-design.md` (the Global motion rules line on rapid taps only), `docs/factory/contracts.md` (C7 `play` and labels only), `src/motion/**` (new stepping helper, entrances, effects layer), the Reveal component's motion (`src/components/Reveal/Reveal.tsx`, and `Reveal.module.css` for the sparkle overlay only), `src/styles/tokens.css` and its mirror `src/styles/tokens.ts` (the art line token only), `src/components/Bowl/Bowl.tsx` and `src/components/Hero/Hero.tsx` (the `fx` host group only), `src/components/Bowl/useBowlMotion.ts` (the bowl-full beat and skip-to-end on a Portion change), `src/pages/build/CardGrid.tsx` (skip-to-end on a step change only), the motion and Reveal unit tests, the visual baselines that show motion end states. `scripts/render/draw.ts` stays out | the design doc sections 1 to 3, T58 guide section 6, T59 geometry | stepped set-downs per form with the 700 ms move and 600 ms tail caps (tests); skip-to-end on input; effects never exported; reduced motion is a 150 ms fade; replay under 4 s |
+
+## Wave 8: drawn look
+
+The design is [the drawn look and deep bowl spec](../specs/2026-12-22-drawn-look-deep-bowl-design.md); steps, interfaces and tests are in [the Wave 8 plan](2026-12-22-drawn-look-deep-bowl.md). Every task here branches from `drawn-look` and opens its PR against it: read "merged to `main`" in the rules above as "merged to `drawn-look`" for this wave. One final PR brings `drawn-look` to `main`, and it waits for the owner's approval of the sauce look and the preview.
+
+Besides what is listed, each task creates its own task plan and any new tests and fixtures (Ownership rules, rule 1). Every file below that an earlier task merged is an edit scope limited to the named change.
+
+| Task | Owns |
+|---|---|
+| T61 | `docs/brand/brand-guidelines.md` (principle and sections 3, 5, 6, 7, 8, 9, 12, plus the references to them elsewhere in the guide), `docs/factory/contracts.md` (C6, C7, C8), `docs/superpowers/specs/2026-11-30-slop-bowl-club-design.md` (Bowl composition, Animation choreography, Ingredient art, Sharing, and the passages that repeat them), this plan (the Wave 8 and index rows only), new `docs/superpowers/specs/2026-12-22-drawn-look-deep-bowl-design.md`, its `2026-12-22-assets/` and `docs/superpowers/plans/2026-12-22-drawn-look-deep-bowl.md` |
+| T62 | `src/art/{types,placement,geometry}.ts`, `src/art/layers.tsx`, `src/art/sauce.tsx`, `src/art/export/svg.ts`, callers that stop compiling (smallest change only), `tests/contract/art.test.ts` (`contract-change`; only the five retired tests are removed), new `src/dev/fixtures/b01.ts`, `tests/unit/{bowl-camera,placement,export-svg,export-svg-layers,contact-shadow,bowl-nodes}.test.ts(x)` |
+| T63 | `src/components/Bowl/{Bowl.tsx,Bowl.module.css,items.ts,reflow.ts,useBowlMotion.ts}`, `src/components/Hero/{Hero.tsx,Hero.module.css}`, `tests/unit/{bowl,bowl-reflow,bowl-hit}.test.tsx`, `tests/e2e/bowl-tap.spec.ts` |
+| T64 | `src/motion/entrances/{forms,sauce,shared}.ts`, `src/motion/{effects,replay,steam}.ts`, `tests/unit/{motion,effects,rebuild-replay}.test.ts` |
+| T65 | `scripts/art/pipeline/{kit,budgets,image,run}.mjs`, `scripts/art/prompts.json`, `docs/brand/tools/examples-art.json`, `src/art/kit.schema.json`, `scripts/art/{lint,build-manifest}.mjs`, `src/art/kits/**` (deletes `linen`), `src/art/placeholders/**` (deletes the linen placeholder), `tests/unit/{art-pipeline,art-prompts}.test.ts` |
+| T66 | new `scripts/frames/build.mjs`, `src/styles/frames/*.svg`, `src/styles/frames.css`, `src/styles/{tokens.css,tokens.ts}` (the four new tokens and the frames import only; `contract-change`), `package.json` (script `frames:build`), `tests/unit/frames.test.ts` |
+| T67 | The CSS modules, and markup only where a frame needs an element, of `IngredientCard`, `PortionControl`, `ServingsStepper`, `FilterBar`, `FiltersSheet`, `StepTabs`, `ProteinMeter`, `Legend`, `AllergenTags`, `SauceStation`, `SauceChip`, `SaucePad`, `SauceSummary`, `BuilderLayout`, and the shared button styles; `tests/unit/ingredient-card.test.tsx` and the existing tests of those components |
+| T68 | The CSS modules of `Sheet`, `Popover`, `BowlPopover`, `Toast`, `OfflineBanner`, `SystemStates`, `InstallCard`, `ShareSheet`, `VideoProgress`, `Reveal`, `MacroPanel`, `GroceryList`, `MyBowls`, `Feed`, `Header`, the `Hero` buttons, and the pages `Landing`, `Published`, `About`, `Archetype`, `Build`, `ShortcutList`; icon SVGs in `AllergenIcon.tsx`, `Spoons.tsx`, `Cup.tsx`, `MiniCup.tsx` and the header |
+| T69 | new `docs/superpowers/specs/2026-12-22-sauce-research.md` and `docs/superpowers/specs/2026-12-22-sauce-assets/`. No product code |
+| T70 | `src/art/export/card.ts`, `scripts/render/{card,og,images}.mjs`, `src/share/video/draw.ts`, `tests/unit/{export-card,render-og,video-frames}.test.ts`, `tests/e2e/export-render.spec.ts` |
+| T71 | new `scripts/postbuild.d/12-bowl-pictures.mjs`, `src/pages/{Landing,Archetype,Published}.tsx` and their styles, `src/components/MyBowls/{BowlThumb.tsx,MyBowls.tsx}`, `src/components/Feed/FeedCard.tsx`, `tests/unit/{landing,my-bowls-thumb,archetype-page,published-page}.test.tsx`, `tests/unit/bowl-pictures-postbuild.test.ts` |
+| T72 | `tests/visual/__screenshots__/**` (through `npm run test:visual:update`); fix-only edits elsewhere, each named in the PR |
 
 ## M2
 

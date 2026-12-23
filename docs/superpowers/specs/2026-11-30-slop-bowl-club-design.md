@@ -1,7 +1,7 @@
 # Slop Bowl Club: design
 
 Date: 2026-11-30
-Status: approved 2026-11-30 (after 4 review rounds: consistency, builder readiness, experience, security/ops). Revised 2026-12-01: ingredient art is photographic (stock and generated photo cutouts) instead of code-drawn SVG; the catalog now has a tagged ingredient list. Revised 2026-12-02 during factory setup: generated `ART_VERSION`, placement seed, generated per-asset credits, JPEG image column. Revised 2026-12-09 (T56) to the approved brand guide (`docs/brand/brand-guidelines.md`, sections 6 and 7): ingredient art is one generated painted style, and the bowl is plated, one whole portion per topping in its own spot on a ring, instead of wedges of dropped pieces.
+Status: approved 2026-11-30 (after 4 review rounds: consistency, builder readiness, experience, security/ops). Revised 2026-12-01: ingredient art is photographic (stock and generated photo cutouts) instead of code-drawn SVG; the catalog now has a tagged ingredient list. Revised 2026-12-02 during factory setup: generated `ART_VERSION`, placement seed, generated per-asset credits, JPEG image column. Revised 2026-12-09 (T56) to the approved brand guide (`docs/brand/brand-guidelines.md`, sections 6 and 7): ingredient art is one generated painted style, and the bowl is plated, one whole portion per topping in its own spot on a ring, instead of wedges of dropped pieces. Revised 2026-12-22 (T61) to the [drawn look and deep bowl design](2026-12-22-drawn-look-deep-bowl-design.md): one deep bowl seen from slightly above, drawn components, and a sauce look pending owner approval.
 
 ## Intent
 
@@ -21,7 +21,7 @@ M1 unless marked M2.
 
 1. Four-step builder: Base, Protein, Veggies, Sauce, then a Reveal screen.
 2. Chipotle-style ingredient view: each step shows a grid of ingredient cards, each with its own painted food art, name, macros for the selected portion, and allergen tags.
-3. Top-down bowl of painted food that every pick animates into, choreographed with GSAP. Ingredients must look fresh and appetizing (see Ingredient art).
+3. A deep bowl of painted food, seen from slightly above, that every pick animates into, choreographed with GSAP. Ingredients must look fresh and appetizing (see Ingredient art).
 4. Sauce builder: sauce is composed from components (base, heat, acid, sweet, aromatics). Matching combos are recognized and named ("Spicy mayo"). Presets let a user start from a known sauce and tweak.
 5. Reveal: generated bowl name, recipe with grams, sauce recipe with amounts, full macros, diet badge, allergen tags, and actions (see Reveal).
 6. Share: link that encodes the bowl, image cards (story 1080x1920, square 1080x1080), Web Share API on mobile, per-bowl link previews.
@@ -81,7 +81,7 @@ Rendering:
 
 | Approach | Summary | Trade-off |
 |---|---|---|
-| **A. Layered 2D, GSAP-choreographed (chosen)** | Top-down bowl stage in SVG, each ingredient form has a scripted entrance (pour, drop, fan, drizzle). Revised 2026-12-01, then 2026-12-09 (brand guide): the layers are painted, generated cutouts, one whole portion per topping; sauce stays vector because its color is mixed live, painted to match the art. | Most GSAP practice and art-direction control. Polished, less chaotic. Generated art costs a local run and image weight. |
+| **A. Layered 2D, GSAP-choreographed (chosen)** | Layered bowl stage in SVG, seen from slightly above, each ingredient form has a scripted entrance (pour, drop, fan, drizzle). Revised 2026-12-01, then 2026-12-09 (brand guide): the layers are painted, generated cutouts, one whole portion per topping; sauce stays vector because its color is mixed live, painted to match the art. | Most GSAP practice and art-direction control. Polished, less chaotic. Generated art costs a local run and image weight. |
 | B. 2D physics (Matter.js canvas) | Pieces tumble and pile; sauce as metaball droplets. | Unique every time, but harder to make pretty and keep smooth on mobile. Less GSAP. |
 | C. 3D (React Three Fiber + Rapier) | Rotatable 3D bowl with physics. | Highest ceiling but needs about 80 3D models, heavy on phones, longest build. |
 
@@ -177,18 +177,20 @@ Wireframes: [W02](../../wireframes/png/w02.png), [W03](../../wireframes/png/w03.
 
 Tabs jump to any step at any time; the bowl updates live. Next is disabled until the step's minimum is met (Base 1, Protein 1, Veggies 0, Sauce 1). Reveal unlocks once all minimums are met; from then on the action bar on every step also shows a "Reveal" text button left of Next. The Sauce step's own panel is a launch pad, not the station: an "Open sauce station" button, a row of quick-pick presets that add a sauce directly, and after a sauce, one summary card per sauce (Edit, Remove with Undo) plus "Add a second sauce". Its action bar reads "Reveal my bowl" ([W17](../../wireframes/png/w17.png)). "Edit bowl" on the Reveal returns to the tabs; the Reveal recomputes on return. Deselecting animates the item out.
 
-### Bowl composition (top-down)
+### Bowl composition (deep bowl)
 
 Wireframes: [W18](../../wireframes/png/w18.png).
 
 
-Revised 2026-12-09 to the brand guide's plating (section 7, Plating): the bowl is plated, not filled.
+Revised 2026-12-22 to the [drawn look design](2026-12-22-drawn-look-deep-bowl-design.md#the-bowl), which holds the camera, the geometry, the spot limits and the numbers.
 
-- The bowl is a painted ceramic bowl, seen straight down, sitting on painted linen. Every layer below is a painted cutout except the sauce.
-- The base fills the bowl to just below the rim: each base is generated in the bowl (one base-in-bowl image per base). Two bases split the bowl in halves, each image clipped to its half (first pick on the left) with a soft 4 px seam; the toppings ring sits over both.
-- Each protein and each veg is one whole or neatly cut portion set in its own spot on a ring over the base, the way ramen toppings sit on the noodles: max 6 (2 protein + 4 veg). Toppings share the ring evenly: the first spot is at the top right, 60 degrees above three o'clock, then clockwise, proteins first, then veggies, each in pick order. Each portion turns to follow the rim and gets the shared soft portion shadow; portions may overlap a little at their edges, never stack. Fewer toppings get larger portions and a tighter ring: on a 200-unit bowl, portion size for 1 to 6 toppings is 96, 90, 82, 76, 70, 66 and the ring radius 36, 42, 46, 50, 52, 54. Spots re-flow with GSAP Flip when a topping is added or removed: the others glide to their new spots and sizes.
-- Sauce goes on last (see Saucing below and the brand guide's "Saucing the bowl"): sauce 1 is one squeeze-bottle wave traveling level from left to right across the middle of the bowl; sauce 2 is the same wave, a little thinner (about three-quarters of the first bead's width) and with shorter waves (about four-fifths as tall), offset half a wave spacing (about 5% of the bowl's width) to the right and about 5% lower, so the two weave as a pair. A `dollop`-style sauce pools in the center instead. Sauce 2 draws over sauce 1.
-- The bowl is also an editor: each spot, the base and each sauce line is a button. Tapping one outlines it and opens a popover with its name, grams, macros, the portion control, Swap (jumps to its step with the card in view) and Remove (Undo toast). An item a filter excludes gets a dashed red outline and a "!" badge on its spot. While the bowl is collapsed (grid scrolled), a tap on the bowl expands it first, since the spots are too small to hit.
+- One painted deep bowl, the camera slightly above it, with the inside back wall, the outside wall and the foot visible. It is also the empty state. The camera is fixed. The bowl sits on the plain page on one flat table shadow.
+- The base is the food surface, a shallow mound inside the rim, slightly below the lip so some inner wall shows. Two bases split left and right (first pick on the left) with a soft seam.
+- Each protein and each veg is one whole or neatly cut portion set in its own spot on a tilted ring: max 6 (2 protein + 4 veg). Spots share the ring evenly and run clockwise from the back, proteins first, then veggies, each in pick order, with a symmetrical start so an odd count has one portion front and center. A single topping sits at the ring's center. Portions stand upright. Fewer toppings get larger portions.
+- Layers, back to front: table shadow, bowl, base, toppings sorted back to front (each with a contact shadow, and a strip of the base in front of its foot so it sits in the food), sauce, steam, effects. The food is clipped so the bowl's front lip is in front of it, and the lip hides no portion. Every portion stays visible enough to read at Regular and at Extra.
+- Spots re-flow with GSAP Flip when a topping is added or removed: the others glide in straight lines to their new spots and sizes.
+- Sauce goes on last, over the toppings. Its look is pending owner approval (see Animation choreography).
+- The bowl is also an editor: each spot, the base and each sauce is a button. Tapping one outlines it and opens a popover with its name, grams, macros, the portion control, Swap (jumps to its step with the card in view) and Remove (Undo toast). The hit area and outline are a rounded shape fitted to the portion's image box. Where portions overlap, the front one wins. Tab order follows drawing order; the text summary and announcements stay in pick order, and keyboard focus survives a reorder. An item a filter excludes gets a dashed red outline and a "!" badge on its spot. While the bowl is collapsed (grid scrolled), a tap on the bowl expands it first, since the spots are too small to hit.
 
 ### Animation choreography (by ingredient form)
 
@@ -199,20 +201,20 @@ Each ingredient has a `form`. Each form has an entrance; the exit is the entranc
 
 | Form | Catalog items | Entrance |
 |---|---|---|
-| grain | jasmine, brown and sushi rice, quinoa, couscous, lentils | a base fills the bowl: fade, scale 0.9 to 1 via a 0.94 squash, 450 ms; a grain topping (lentils) is set down |
-| chunk | crispy potatoes, sweet potato, chicken breast, chicken thigh, ground beef, ground turkey, tofu, seitan, paneer, shrimp, tuna, pico de gallo | set down (lowered from 24 units above on the 200-unit bowl, scale 1.1 to 1, fade in, 380 ms) with a landing squash (scaleY 0.96 at 70%) |
-| slice | steak, pork sausage, salmon, tempeh, eggs (halved), cucumber, avocado, snap peas, fajita peppers and onion | set down while the fan opens: scaleX 0.7 and -14 degrees to flat, 420 ms |
+| grain | jasmine, brown and sushi rice, quinoa, couscous, lentils | a base rises into place from just below while scaling from 0.94, like the bowl filling, 450 ms; a grain topping (lentils) is set down |
+| chunk | crispy potatoes, sweet potato, chicken breast, chicken thigh, ground beef, ground turkey, tofu, seitan, paneer, shrimp, tuna, pico de gallo | set down (lowered from 24 units above on a bowl 200 units wide, scale 1.1 to 1, fade in, 380 ms) with a landing squash (scaleY 0.96 at 70%) |
+| slice | steak, pork sausage, salmon, tempeh, eggs (halved), cucumber, avocado, snap peas, fajita peppers and onion | slides in from just behind its spot with a 6 degree tilt, 420 ms |
 | shred | rice noodles, carrot, red cabbage, romaine, pickled red onion, kimchi | set down with a sway: -6, 4, 0 degrees, 520 ms, ease-out |
-| round | black beans, chickpeas, cherry tomato, corn, edamame | rolls in from the rim with a quarter turn and settles, 450 ms |
-| floret | broccoli | pops in from scale 0, back.out(1.4), 380 ms |
+| round | black beans, chickpeas, cherry tomato, corn, edamame | arrives from the nearer side of the bowl, tilting from -10 degrees to 0, and settles, 450 ms |
+| floret | broccoli | grows from its resting point, back.out(1.4), 380 ms |
 
-There are no pieces: each topping is one portion cutout (see Ingredient art), set whole in its spot. A seeded random gives it a small rotation and scale jitter, so no two bowls look stamped. A new topping is set down as the others finish gliding to their new spots.
+There are no pieces: each topping is one portion cutout (see Ingredient art), set whole in its spot. Every squash, scale and grow happens around the portion's resting point; its contact shadow stays on the food and appears on contact. A seeded random gives it a small tilt and scale jitter, so no two bowls look stamped. A new topping is set down as the others finish gliding to their new spots.
 
-Portion scales the one portion (Light 0.7, Regular 1, Extra 1.15) over about 250 ms: Light shows more base around it, Extra sits fuller with a deeper shadow. It stays one whole portion; nothing is added piece by piece. Light / Regular / Extra must be readable from the bowl alone.
+Portion scales the one portion around its resting point (Light 0.7, Regular 1, Extra 1.15) over about 250 ms: Light shows more base around it, Extra sits fuller with a larger shadow. It stays one whole portion; nothing is added piece by piece. Light / Regular / Extra must be readable from the bowl alone.
 
-Sauce (revised 2026-12-09, brand guide section 7, Saucing the bowl): sauce goes on after every portion has landed, as one squeeze-bottle wave in a single pass, level from left to right across the middle of the bowl, 1000 ms linear: upright strokes, about three and a half waves, long round turns, tallest mid-bowl and shorter toward the rim, stopping a clean margin inside it. The bottle tip rides the line at an even squeeze while it draws. The wave tips dip onto the portions on either side of the middle band without burying any. A second sauce follows the same way, thinner and with shorter waves, offset right and lower (see Bowl composition), and draws over sauce 1. Sauce is the one vector layer, since its color is a live mix of its components, and it is painted like the food art: a bead about 3% of the bowl's width that swells a little at the turns, starts with a small blob and tapers; a fine warm-brown line, the sauce color in two tones with one hard-edged darker band to the lower right, a few small crisp white shines on the upper left; a tight soft contact shadow and a faint soak into the rice. A wide mask stroke along the bead's center line reveals it (DrawSVG on the mask), so the bead can vary in width. A dollop drops, squashes to 0.8 and spreads (450 ms) and keeps its radial highlight. A light SVG goo filter (blur plus alpha threshold) makes the dollop look liquid; it applies to the static dollop only after its entrance finishes, never during the animation, never on a drizzle (it would erase the fine line and the shines), and is skipped on low-end devices (`navigator.hardwareConcurrency <= 4` or a measured frame drop).
+Sauce (revised 2026-12-22): **the look is not designed yet and is pending owner approval.** Sauce is a large part of the product and gets its own research, examples and approval before it is built, and the release waits for it. The owner has set that sauce looks fluid, has substance and looks rich to eat, drawn in the same style as the food, and that sauces differ by viscosity (how well they hold their shape) across three levels, thin to thick. Its color is a live mix of its components, and it goes on after every portion has landed. Until approval, the `drawn-look` branch shows a stand-in drawing that is not a proposal and never ships.
 
-Node budget: about 150 SVG nodes in the bowl, and about 8 `<image>` nodes (linen, bowl, one or two bases, one per topping): with no pieces, the cost is image decode and memory, not node count. Every image is decoded (`img.decode()`) before its entrance starts. The art and motion spike (build step 2) measured decode time, memory, GSAP Flip and the goo filter on a mid-range phone.
+Node budget: about 150 SVG nodes in the bowl, and about 9 `<image>` nodes (bowl, one or two bases, one per topping): with no pieces, the cost is image decode and memory, not node count. Every image is decoded (`img.decode()`) before its entrance starts. No SVG filter on anything that animates.
 
 Global motion rules:
 - Every entrance is a GSAP timeline kept in a registry by ingredient id, so the exit can reverse or kill it if the user deselects mid-animation.
@@ -313,7 +315,7 @@ Wireframes: [F01](../../wireframes/png/f01.png), [F02](../../wireframes/png/f02.
 
 Wireframes: [W03](../../wireframes/png/w03.png), [W19](../../wireframes/png/w19.png).
 
-- The card's top is the ingredient's painted hero, full bleed, on the same painted linen as the bowl so the grid and the bowl read as one table. Tap a card body to select or deselect it. Unselected cards show the grams they would get if added. A selected card shows a check, and its reserved bottom row cross-fades from allergen tags to a 3-segment portion control (Light / Regular / Extra), a radio group with arrow keys. Tapping a segment sets the portion; it never deselects.
+- The card's top is the ingredient's painted hero, whole and on the card's own paper, in a drawn card frame. Tap a card body to select or deselect it. Unselected cards show the grams they would get if added. A selected card shows a check, and its reserved bottom row cross-fades from allergen tags to a 3-segment portion control (Light / Regular / Extra), a radio group with arrow keys. Tapping a segment sets the portion; it never deselects.
 - Portion change tweens the portion's scale in the bowl (about 250 ms) and ticks the macros; the live region says "Chicken breast, extra, 195 g".
 
 ### Motion vocabulary
@@ -475,7 +477,7 @@ Kimchi is tagged as traditional kimchi (made with fish sauce and salted shrimp),
 
 **Sauce components** (category: sauce; group = slot)
 
-Sauce station chips show a painted ramekin of each component, seen straight down. The sauce in the cup and the bowl is drawn as vector, painted to match.
+Sauce station chips show a painted ramekin of each component, at the bowl's camera angle. The sauce in the cup is drawn as vector, painted to match; the sauce look in the bowl is pending owner approval.
 
 | Component | id | Slot | Style | Diet | Allergens | Aisle | Used by presets |
 |---|---|---|---|---|---|---|---|
@@ -572,6 +574,8 @@ A golden test computes macros for all 12 archetypes at Regular portions, 1 servi
 ## Sharing
 
 Wireframes: [W09](../../wireframes/png/w09.png), [W10](../../wireframes/png/w10.png).
+
+Revised 2026-12-22 ([drawn look design](2026-12-22-drawn-look-deep-bowl-design.md#sharing)): story, square, preview and link images, and the video, draw the same deep bowl as the site on plain cream with the table shadow. Layout, text and tags are unchanged; the video end card stays on ink.
 
 - **Link:** `/s/<code>`. The code is the bowl encoded with the codec (see Codec). Opening a link plays the replay, then shows the Reveal. Invalid codes follow the Codec rules. (M2) Published bowls use `/b/<id>`.
 - **Link previews:** the Worker uses HTMLRewriter on `/s/<code>` (and, M2, `/b/<id>`) to inject `og:title` (bowl name), `og:description` (ingredients, kcal / P / C / F, allergens; rating if published) and `og:image` = `/img/v<ART_VERSION>/<code>.jpg`. It decodes the code with the shared codec, so `/s/` needs no database read. `ART_VERSION` is a shared constant.
@@ -765,9 +769,9 @@ type SaucePreset = { id: string; name: string; components: string[] }; // compon
 type Img = { src: string; w: number; h: number };  // WebP, 2x
 type ArtEntry = {
   id: string;              // ingredient or sauce component id
-  hero: Img;               // card art: composited on painted linen
+  hero: Img;               // card art: transparent; the card supplies the background
   portion?: Img;           // a topping's one arranged portion cutout, set whole in its spot
-  base?: Img;              // a base generated in the bowl, filling it
+  base?: Img;              // the base's food surface alone, without a bowl
   dominant: string;        // average color, used for the loading placeholder
   credit: { kind: "stock" | "generated"; source: string; author?: string; license: string; prompt?: string };
 };
@@ -793,37 +797,37 @@ type Bowl = { base: Pick[]; protein: Pick[]; veg: Pick[]; sauces: Sauce[] };
 
 Wireframes: [F04](../../wireframes/png/f04.png).
 
-Decided 2026-12-01, revised 2026-12-09 to the approved brand guide (`docs/brand/brand-guidelines.md`, section 7, which holds the style block, prompts and the full checklist): ingredients are hand-drawn, cel-shaded anime-style food, generated, cut out and layered into the bowl. One generated style themes the whole site; stock photos and paint never sit side by side. The goal is unchanged: every bowl looks like something you would want to eat. The bowl and the cards sit on the same painted linen, with one consistent soft shadow, like real objects on a table.
+Decided 2026-12-01, revised 2026-12-09 and 2026-12-22 to the approved brand guide (`docs/brand/brand-guidelines.md`, section 7, which holds the style block, prompts and the full checklist): ingredients are hand-drawn, cel-shaded anime-style food, generated, cut out and layered into the bowl. One generated style themes the whole site; stock photos and paint never sit side by side. The goal is unchanged: every bowl looks like something you would want to eat. The page stays plain: no linen, no scenery. Shadows are flat, hard-edged ellipses.
 
 Asset kit per ingredient (one image per item, plus its hero):
-- **Hero:** composited, not generated: the portion cutout (or a sauce ramekin) scaled to fill the square on a crop of the painted linen; a base's hero is a crop from inside the rim of its base-in-bowl image.
-- **Portion** (toppings): one arranged portion cutout, set whole in its spot on the bowl's ring and scaled for Light / Regular / Extra.
-- **Base** (bases): one base-in-bowl image, the base filling the painted bowl, cut out with the bowl.
+- **Hero:** composited, not generated, on a transparent ground: a topping's hero is its portion; a base's hero is a small deep bowl filled with that base; a sauce chip is its sauce surface set into the empty ramekin.
+- **Portion** (toppings): one arranged portion cutout, set whole in its spot on the bowl's ring and scaled for Light / Regular / Extra. Its bottom edge is the resting line.
+- **Base** (bases): one image of the food surface alone, without a bowl.
 
 There are no piles, no pieces and no atlas: the bowl is composed from whole portions (Bowl composition).
 
-Shared assets: the painted ceramic bowl (top-down), the painted linen tile, the sauce cup and squeeze bottle, and one painted ramekin per sauce component. Steam, the 9 allergen icons and all sauce liquid stay vector.
+Shared assets: the empty deep bowl, one empty ramekin, the sauce cup and squeeze bottle, and one sauce chip per sauce component. Steam and the 9 allergen icons stay vector; sauce is colored live from its components.
 
 Art direction (every asset passes all of these before it ships; the brand guide's fixed visual rules are the full list):
-- Straight top-down angle (90 degrees), so portions, the base and the bowl line up. No 3/4 angles.
-- Light from the upper left on every asset; no cast shadows in the art, and the app draws one shared shadow.
+- A three-quarter view from slightly above, camera tilted down about 35 degrees, one camera for every asset.
+- Light from the upper left on every asset; no cast shadows in the art, and the app draws them.
 - Fresh and appetizing: rich, warm, natural painted color, crisp shine marks where the food is wet or oily. Nothing grey, wilted, dried out or overcooked.
 - Only the ingredient itself: no hands, utensils, packaging, logos, text, or garnish that is not part of the item.
 - Painted color, warm and consistent by prompt; the normalization pass still runs.
 - Clean cutout edges with no halo, checked on cream, ink and the accent color.
-- Generated at 768 px for portions, bases and sauce gear, 1024 px for the empty bowl and linen.
+- Generated at 768 px for portions, bases and sauce gear, 1024 px for the empty bowl.
 
 Source: **generated only**, with FLUX.1-schnell (Apache-2.0, commercial use of output allowed) run locally on the owner's machine (D-ImageGen). Generation happens offline while building assets, never in the app. Each generated asset records its model, quantization, steps, size, seed, full prompt and date.
 
 Every asset has a kit sidecar `src/art/kits/<id>/kit.json` with its generator, prompt and generation record (model, quantization, steps, size, seed, date and the pipeline choices). `src/art/manifest.ts` (see `ArtEntry` in Data model) and the per-asset credits (`src/art/credits.json`, shown on `/about` and in `dist/credits.txt`) are generated from the sidecars at build time (revised 2026-12-02 so that parallel art tasks never edit one shared file). Original files stay out of the repo (the generation record reproduces them); the repo holds only processed outputs.
 
-**Placeholders (in the repo now).** Until the processed kits exist, `src/art/placeholders/` holds one 640x640 WebP per ingredient plus the bowl and linen (uncut Wikimedia Commons photos, credited in `docs/credits.md`), and `src/art/placeholders/sauces/<id>.svg` holds a labeled bottle per sauce component (generated by `scripts/art/placeholder-bottles.mjs`). The wireframes use them. The app may use them as heroes and sauce chips during the build; they never pass the art checklist and are replaced item by item as real kits land.
+**Placeholders (in the repo now).** Until the processed kits exist, `src/art/placeholders/` holds one 640x640 WebP per ingredient plus the bowl (uncut Wikimedia Commons photos, credited in `docs/credits.md`), and `src/art/placeholders/sauces/<id>.svg` holds a labeled bottle per sauce component (generated by `scripts/art/placeholder-bottles.mjs`). The wireframes use them. The app may use them as heroes and sauce chips during the build; they never pass the art checklist and are replaced item by item as real kits land.
 
-Pipeline (`scripts/art/`): original, then background removal (flood-fill cutout on the flat ground), then color normalization, trim, resize, then WebP export at 2x with a 1x variant, then heroes composited on the linen, then the manifest with sizes and dominant colors. The pipeline is rerunnable from the originals.
+Pipeline (`scripts/art/`): original, then background removal (flood-fill cutout on the flat ground), then color normalization, a recorded tilt (vertical scale) for art drawn at the old camera, trim, resize, then WebP export at 2x with a 1x variant, then transparent heroes, then the manifest with sizes and dominant colors. The pipeline is rerunnable from the originals.
 
-Placement and determinism: positions are the fixed spots on the ring (Bowl composition). A seeded random (seed from the item id and its spot, revised 2026-12-02 from "the bowl code" because a partial bowl has no code and a whole-code seed would reshuffle every portion on each pick) picks only a small rotation and scale jitter for the one portion, so a bowl looks identical across reloads, share links and the export render.
+Placement and determinism: positions are the fixed spots on the ring (Bowl composition). A seeded random (seed from the item id and its spot, revised 2026-12-02 from "the bowl code" because a partial bowl has no code and a whole-code seed would reshuffle every portion on each pick) picks only a small tilt and scale jitter for the one portion, so a bowl looks identical across reloads, share links and the export render.
 
-Size budget (2x WebP): hero 320 px square, 25 KB or less; portion cutout 384 px, 45 KB or less; base-in-bowl image 640 px, 60 KB or less; bowl 60 KB or less; linen tile 20 KB or less. About 70 KB per ingredient, never loaded at once: a step's heroes load with the step (lazily below the first two rows), and an ingredient's portion or base preloads in idle time once its card is on screen. A pick whose portion or base is not decoded yet waits up to 300 ms, then plays with a dominant-color placeholder that swaps in when ready. A card whose art fails shows its dominant color and the name.
+Size budget (2x WebP): hero 320 px square, 25 KB or less; portion cutout 384 px, 45 KB or less; base image 640 px, 60 KB or less; bowl 960 px, 80 KB or less. About 70 KB per ingredient, never loaded at once: a step's heroes load with the step (lazily below the first two rows), and an ingredient's portion or base preloads in idle time once its card is on screen. A pick whose portion or base is not decoded yet waits up to 300 ms, then plays with a dominant-color placeholder that swaps in when ready. A card whose art fails shows its dominant color and the name.
 
 ## Tech stack
 
