@@ -149,7 +149,7 @@ export async function checkActionBar(page: Page): Promise<string[]> {
 }
 
 export async function checkBowlSvgBudget(page: Page): Promise<string[]> {
-  // Counts rendered nodes only: <defs> holds the gloss and the linen fade mask, and the T19
+  // Counts rendered nodes only: <defs> holds the gloss and the clips, and the T19
   // spike measured the rendered count as the cost.
   const count = await page.evaluate<number>(
     `(() => { const b = document.querySelector('[data-testid="bowl"]');

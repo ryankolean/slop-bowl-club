@@ -95,7 +95,7 @@
 .show {
   flex: none;
   min-height: var(--tap-min);
-  padding: var(--s-3) var(--s-5);
+  padding: calc(var(--s-3) - var(--s-1) * 0.5) calc(var(--s-5) - var(--s-1) * 0.5);
   border-image-source: var(--frame-pill-primary);
   background-color: var(--c-accent);
   color: var(--c-accent-ink);

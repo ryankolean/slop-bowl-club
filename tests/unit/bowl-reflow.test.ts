@@ -23,25 +23,17 @@ describe("spot reflow", () => {
     const to = after[2]?.spot;
     expect(corn?.from).toEqual({ x: from?.x, y: from?.y });
     expect(corn?.to).toEqual({ x: to?.x, y: to?.y });
-    expect(corn?.toRot).toBe(to?.rot);
+    expect(corn?.rot).toBe(to?.rot);
     // Three toppings get smaller portions than two: it starts larger and shrinks to 1.
     expect(corn?.fromSize).toBeGreaterThan(1);
     expect(corn?.fromSize).toBeCloseTo((from?.size ?? 0) / (to?.size ?? 1), 6);
   });
 
-  it("turns the short way round", () => {
-    const six: Bowl = {
-      base: [],
-      protein: [{ id: "tofu", portion: "regular" }],
-      veg: ["corn", "carrot", "kimchi", "romaine"].map((id) => ({
-        id,
-        portion: "regular" as const,
-      })),
-      sauces: [],
-    };
-    const fewer: Bowl = { ...six, protein: [] };
-    for (const m of reflowPlan(spotItems(six), spotItems(fewer))) {
-      expect(Math.abs(m.fromRot - m.toRot)).toBeLessThanOrEqual(180);
+  it("glides in straight lines: a portion takes its new tilt at once and never turns", () => {
+    for (const m of reflowPlan(spotItems(two), spotItems(three))) {
+      const rot = spotItems(three).find((i) => i.key === m.key)?.spot.rot;
+      expect(m.rot).toBe(rot);
+      expect(m).not.toHaveProperty("fromRot");
     }
   });
 

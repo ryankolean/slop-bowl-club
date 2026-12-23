@@ -3,7 +3,8 @@
 // plain Node with no DOM, because the build-time renders (T37) call it from scripts.
 import { describe, expect, it } from "vitest";
 import { bowlImageSrcs, renderBowlSvg } from "../../src/art/export/svg.ts";
-import { getArt } from "../../src/art/placement.ts";
+import { drawOrder, getArt, setArtMode, spotLayout } from "../../src/art/placement.ts";
+import { BOWL } from "../../src/art/types.ts";
 import type { Bowl } from "../../src/contracts/domain.ts";
 import { deriveBowl } from "../../src/lib/derive.ts";
 
@@ -54,30 +55,25 @@ describe("renderBowlSvg", () => {
     expect(render(FULL)).toMatch(/^<svg [^>]*xmlns="http:\/\/www.w3.org\/2000\/svg"/);
   });
 
-  it("draws every C6 layer in stacking order", () => {
+  it("draws every C6 layer back to front, toppings in drawing order", () => {
     expect(layers(render(FULL))).toEqual([
       "surface",
       "bowl",
       "floor-0",
       "floor-1",
-      "wedge-0",
-      "wedge-1",
-      "wedge-2",
-      "wedge-3",
-      "wedge-4",
-      "wedge-5",
+      ...drawOrder(spotLayout(6)).map((n) => `wedge-${String(n)}`),
       "sauce-0",
       "sauce-1",
       "steam",
     ]);
   });
 
-  it("puts proteins first, then veggies, each in pick order, with their portions", () => {
+  it("numbers proteins first, then veggies, each in pick order, with their portions", () => {
     const svg = render(FULL);
     const items = [
-      ...svg.matchAll(/data-layer="wedge-\d" data-item="([^"]+)" data-portion="(\w+)"/g),
-    ];
-    expect(items.map((m) => `${m[1] ?? ""}:${m[2] ?? ""}`)).toEqual([
+      ...svg.matchAll(/data-layer="wedge-(\d)" data-item="([^"]+)" data-portion="(\w+)"/g),
+    ].sort((a, b) => Number(a[1]) - Number(b[1]));
+    expect(items.map((m) => `${m[2] ?? ""}:${m[3] ?? ""}`)).toEqual([
       "chicken-thigh:extra",
       "tofu:regular",
       "broccoli:light",
@@ -106,7 +102,6 @@ describe("renderBowlSvg", () => {
 
   it("links the photos by URL in href mode", () => {
     const svg = render(FULL);
-    expect(svg).toContain(`href="${getArt("linen").hero.src}"`);
     expect(svg).toContain(`href="${getArt("bowl").hero.src}"`);
   });
 
@@ -124,7 +119,7 @@ describe("renderBowlSvg", () => {
   it("lists each photo the bowl needs once", () => {
     const srcs = bowlImageSrcs(FULL);
     expect(new Set(srcs).size).toBe(srcs.length);
-    expect(srcs).toContain(getArt("linen").hero.src);
+    expect(srcs.join(" ")).not.toContain("linen");
     expect(srcs).toContain(getArt("bowl").hero.src);
   });
 
@@ -142,15 +137,60 @@ describe("renderBowlSvg", () => {
     expect(layers(render(EMPTY))).toEqual(["surface", "bowl", "steam"]);
   });
 
-  it("fades the linen into the page with a static radial mask (T59)", () => {
-    const svg = render(EMPTY);
-    const surface = /<g data-layer="surface">.*?<\/g>/.exec(svg)?.[0] ?? "";
-    const id = /<image[^>]* mask="url\(#([^)]+)\)"/.exec(surface)?.[1];
-    expect(id).toBeTruthy();
-    expect(surface).toContain(`<mask id="${id ?? ""}"`);
-    expect(surface).toMatch(
-      /<radialGradient[^>]*>.*offset="0.55"[^>]*stop-color="white".*offset="1"[^>]*stop-color="black"/,
+  it("stands the bowl on a flat table shadow, with no linen", () => {
+    const svg = render(FULL);
+    const surface = /<g data-layer="surface">(.*?)<\/g>/.exec(svg)?.[1] ?? "";
+    const { cx, cy, rx, ry } = BOWL.shadow;
+    expect(surface).toMatch(/^<ellipse [^>]*\/>$/);
+    expect(surface).toContain(
+      `cx="${String(cx)}" cy="${String(cy)}" rx="${String(rx)}" ry="${String(ry)}"`,
     );
+    expect(svg).not.toContain("linen");
+  });
+
+  it("puts every food layer, and nothing else, behind the front lip with one shared clip", () => {
+    const svg = render(FULL);
+    expect(svg.match(/data-part="food"/g)).toHaveLength(1);
+    expect(svg.match(/<clipPath id="sbx-food"/g)).toHaveLength(1);
+    const food = svg.slice(svg.indexOf('<g data-part="food"'), svg.indexOf('data-layer="steam"'));
+    expect(food).toMatch(/^<g data-part="food" clip-path="url\(#sbx-food\)">/);
+    expect(layers(food)).toEqual(layers(svg).slice(2, -1));
+  });
+
+  it("draws each topping as its shadow, its portion and a strip of the base under it", () => {
+    const svg = render(FULL);
+    const order = drawOrder(spotLayout(6));
+    const parts = svg.split('<g data-layer="wedge-').slice(1);
+    expect(parts).toHaveLength(6);
+    const spots = spotLayout(6);
+    parts.forEach((p, k) => {
+      const names = [...p.matchAll(/data-part="(shadow|portion-image|front)"/g)].map((m) => m[1]);
+      expect(names).toEqual(["shadow", "portion-image", "front"]);
+      const base = (spots[order[k] ?? 0]?.x ?? 0) < 500 ? "rice-jasmine" : "quinoa";
+      const strip = /<image [^>]*data-part="front"\/>/.exec(p)?.[0] ?? "";
+      expect(strip).toContain(`href="${getArt(base).base?.src ?? "?"}"`);
+    });
+  });
+
+  it("leaves the strip out of a bowl with no base", () => {
+    const bare = { ...FULL, base: [] };
+    const svg = renderBowlSvg(bare, deriveBowl(FULL), { size: 1000, images: "href" });
+    expect(svg).toContain('data-part="portion-image"');
+    expect(svg).not.toContain('data-part="front"');
+  });
+
+  it("draws a vector bowl for placeholder art, whose photo is seen from above", () => {
+    setArtMode("placeholder");
+    try {
+      const svg = render(FULL);
+      const bowl = /<g data-layer="bowl">(.*?)<\/g>/.exec(svg)?.[1] ?? "";
+      expect(bowl).not.toContain("<image");
+      expect(bowl.match(/<ellipse/g)).toHaveLength(2);
+      expect(bowlImageSrcs(FULL)).not.toContain(getArt("bowl").hero.src);
+      expect(svg).toContain('preserveAspectRatio="xMidYMid slice"');
+    } finally {
+      setArtMode("kits");
+    }
   });
 
   it("escapes attribute values", () => {

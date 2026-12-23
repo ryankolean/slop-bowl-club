@@ -5,8 +5,16 @@
 // it fades in already finished. The bowl is decorative: no part of it is a button.
 import { useGSAP } from "@gsap/react";
 import { useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
-import { Base, BowlPhoto, Steam, Topping } from "../../art/layers.tsx";
-import { getArt } from "../../art/placement.ts";
+import {
+  Base,
+  BowlPhoto,
+  FoodClip,
+  Steam,
+  Surface,
+  Topping,
+  baseArtUnder,
+} from "../../art/layers.tsx";
+import { drawOrder, getArt } from "../../art/placement.ts";
 import { DollopGloss, SauceStrokes } from "../../art/sauce.tsx";
 import { BOWL } from "../../art/types.ts";
 import type { Archetype } from "../../contracts/domain.ts";
@@ -147,6 +155,7 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
   );
 
   const dollops = sauces.filter((s) => s.style === "dollop").length;
+  const drawn = drawOrder(spots.map((i) => i.spot)).flatMap((n) => spots[n] ?? []);
   const glossId = `${uid}-gloss`;
   const clipId = (i: BowlItem) => `${uid}-clip-${i.key.replace(/[^a-zA-Z0-9]/g, "")}`;
 
@@ -170,39 +179,52 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
           <defs>
             <DollopGloss id={glossId} />
           </defs>
-          <BowlPhoto art={getArt("bowl")} clipId={`${uid}-rim`} />
-          {floors.map((i) => (
-            <g
-              key={i.key}
-              data-layer={`floor-${String(i.index)}`}
-              data-item={i.id}
-              data-portion={i.portion}
-            >
-              <Base clipId={clipId(i)} half={i.half} art={i.art} />
-            </g>
-          ))}
-          {spots.map((i) => (
-            <g
-              key={i.key}
-              data-layer={`wedge-${String(i.index)}`}
-              data-item={i.id}
-              data-portion={i.portion}
-            >
-              <Topping clipId={clipId(i)} spot={i.spot} portion={i.portion} art={i.art} />
-            </g>
-          ))}
-          {sauces.map((s, i) => (
-            <g key={`sauce-${String(i)}`} data-layer={`sauce-${String(i)}`}>
-              <SauceStrokes
-                index={i}
-                style={s.style}
-                color={s.color}
-                bothDollops={dollops === 2}
-                glossId={glossId}
-                idPrefix={`${uid}-sauce-${String(i)}`}
-              />
-            </g>
-          ))}
+          <Surface />
+          <BowlPhoto art={getArt("bowl")} />
+          <FoodClip id={`${uid}-food`} />
+          <g data-part="food" clipPath={`url(#${uid}-food)`}>
+            {floors.map((i) => (
+              <g
+                key={i.key}
+                data-layer={`floor-${String(i.index)}`}
+                data-item={i.id}
+                data-portion={i.portion}
+              >
+                <Base clipId={clipId(i)} half={i.half} art={i.art} />
+              </g>
+            ))}
+            {drawn.map((i) => (
+              <g
+                key={i.key}
+                data-layer={`wedge-${String(i.index)}`}
+                data-item={i.id}
+                data-portion={i.portion}
+              >
+                <Topping
+                  clipId={clipId(i)}
+                  spot={i.spot}
+                  portion={i.portion}
+                  art={i.art}
+                  base={baseArtUnder(
+                    i.spot,
+                    floors.map((b) => b.art),
+                  )}
+                />
+              </g>
+            ))}
+            {sauces.map((s, i) => (
+              <g key={`sauce-${String(i)}`} data-layer={`sauce-${String(i)}`}>
+                <SauceStrokes
+                  index={i}
+                  style={s.style}
+                  color={s.color}
+                  bothDollops={dollops === 2}
+                  glossId={glossId}
+                  idPrefix={`${uid}-sauce-${String(i)}`}
+                />
+              </g>
+            ))}
+          </g>
           <Steam />
           {/* T60: transient set-down effects (motion/effects.ts); never in an export. */}
           <g data-fx-host="" pointerEvents="none" />

@@ -58,6 +58,12 @@
   stroke-dasharray: none;
 }
 
+/* A topping is tapped by its hit area alone: its image and shadow would cover the ones behind it. */
+.item [data-part="shadow"],
+.item [data-part="pose"] {
+  pointer-events: none;
+}
+
 .item[data-leaving="true"] {
   pointer-events: none;
 }

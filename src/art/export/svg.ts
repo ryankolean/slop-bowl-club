@@ -4,19 +4,21 @@
 // browser cards (card.ts), the hidden video copy (dom.ts) and the Node renders (T37) share it.
 // Its parts carry the same `data-layer`, `data-item` and `data-part` attributes as the live bowl, so
 // the master replay can seek the DOM copy for video (T45). Plating per the brand guide (section 7):
-// a base-in-bowl image fills the bowl, one portion per topping in its spot on the ring.
+// the base fills the bowl, one portion per topping rests on its spot, drawn back to front.
 import type { Bowl, DerivedBowl, Portion } from "../../contracts/domain.ts";
 import { COLOR } from "../../styles/tokens.ts";
 import {
   BOTTLE_TIP,
-  DOLLOP_R,
-  DRIZZLE_PAINT,
   CONTACT_SHADOW_FILL,
-  LINEN_FADE,
+  DRIZZLE_PAINT,
   STEAM_WISPS,
+  TABLE_SHADOW_OPACITY,
+  VECTOR_BOWL,
+  baseArtUnder,
   baseImage,
-  contactShadow,
-  dollopCenter,
+  bowlImage,
+  contactOpacity,
+  dollopGloss,
   dollopPath,
   drizzleBead,
   drizzleInks,
@@ -24,14 +26,25 @@ import {
   drizzleShines,
   floorPath,
   fmt,
+  foodClipPath,
+  frontStrip,
   halfMaskPath,
+  ovalOf,
   portionImage,
   poseTransform,
+  restShadow,
   sauceEdge,
   seamGradient,
   spotTransform,
 } from "../geometry.ts";
-import { floorLayout, getArt, pileScale, placePortion, spotLayout } from "../placement.ts";
+import {
+  drawOrder,
+  floorLayout,
+  getArt,
+  pileScale,
+  placePortion,
+  spotLayout,
+} from "../placement.ts";
 import { BOWL, MAX_SPOTS, type FloorHalf, type ManifestEntry, type Spot } from "../types.ts";
 
 export type BowlSvgOpts = {
@@ -55,7 +68,16 @@ type Item =
       art: ManifestEntry;
       half: FloorHalf;
     }
-  | { kind: "spot"; layer: string; id: string; portion: Portion; art: ManifestEntry; spot: Spot };
+  | {
+      kind: "spot";
+      layer: string;
+      id: string;
+      portion: Portion;
+      art: ManifestEntry;
+      spot: Spot;
+      /** The base under the spot, for the strip in front of its foot. */
+      base: ManifestEntry | undefined;
+    };
 
 const esc = (v: string): string =>
   v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -70,7 +92,10 @@ function el(name: string, attrs: Record<string, Attr>, children = ""): string {
   return children ? `<${name}${a}>${children}</${name}>` : `<${name}${a}/>`;
 }
 
-/** The floor halves and spots the bowl draws, in C6 order (the same as the live bowl's items). */
+/**
+ * What the bowl draws, back to front: the floor halves, then the toppings by resting point. Layer ids
+ * number the toppings in pick order.
+ */
 function items(bowl: Bowl): Item[] {
   const bases = bowl.base.slice(0, 2);
   const halves = bases.length ? floorLayout(bases.length === 1 ? 1 : 2) : [];
@@ -84,14 +109,16 @@ function items(bowl: Bowl): Item[] {
   });
   const picks = [...bowl.protein, ...bowl.veg].slice(0, MAX_SPOTS);
   const layout = spotLayout(picks.length);
-  const spots = picks.flatMap((pick, i): Item[] => {
+  const baseArt = bases.map((b) => getArt(b.id));
+  const spots = drawOrder(layout).flatMap((i): Item[] => {
     const at = layout[i];
-    if (!at) return [];
+    const pick = picks[i];
+    if (!at || !pick) return [];
     const spot = placePortion({ itemId: pick.id, spot: at });
     const art = getArt(pick.id);
-    return [
-      { kind: "spot", layer: `wedge-${String(i)}`, id: pick.id, portion: pick.portion, art, spot },
-    ];
+    const base = baseArtUnder(spot, baseArt);
+    const layer = `wedge-${String(i)}`;
+    return [{ kind: "spot", layer, id: pick.id, portion: pick.portion, art, spot, base }];
   });
   return [...floors, ...spots];
 }
@@ -102,8 +129,8 @@ function itemSrc(i: Item): string {
 
 /** Every image URL the bowl's SVG references, once each: what a caller inlines for "data-uri". */
 export function bowlImageSrcs(bowl: Bowl): string[] {
-  const srcs = [getArt("linen").hero.src, getArt("bowl").hero.src, ...items(bowl).map(itemSrc)];
-  return [...new Set(srcs)];
+  const vessel = bowlImage(getArt("bowl"));
+  return [...new Set([...(vessel ? [vessel.src] : []), ...items(bowl).map(itemSrc)])];
 }
 
 function resolver(opts: BowlSvgOpts): (src: string) => string {
@@ -127,7 +154,7 @@ function baseSvg(item: Item & { kind: "floor" }, href: (src: string) => string):
   const id = clipId(item);
   let shape = "";
   let attach: Record<string, Attr> = {};
-  if (img.inBowl && half !== "full") {
+  if (!img.crop && half !== "full") {
     const g = seamGradient(half);
     shape = el(
       "mask",
@@ -140,7 +167,7 @@ function baseSvg(item: Item & { kind: "floor" }, href: (src: string) => string):
       ) + el("path", { d: halfMaskPath(half), fill: `url(#${id}-seam)` }),
     );
     attach = { mask: `url(#${id})` };
-  } else if (!img.inBowl) {
+  } else if (img.crop) {
     shape = el(
       "clipPath",
       { id, clipPathUnits: "userSpaceOnUse" },
@@ -154,7 +181,7 @@ function baseSvg(item: Item & { kind: "floor" }, href: (src: string) => string):
     y: img.box.y,
     width: img.box.w,
     height: img.box.h,
-    preserveAspectRatio: img.inBowl ? "xMidYMid meet" : "xMidYMid slice",
+    preserveAspectRatio: img.crop ? "xMidYMid slice" : "xMidYMid meet",
     ...attach,
     "data-part": "base-image",
   });
@@ -163,41 +190,62 @@ function baseSvg(item: Item & { kind: "floor" }, href: (src: string) => string):
 
 /** A topping, as the live bowl's `Topping` draws it (layers.tsx), without the editor outline. */
 function toppingSvg(item: Item & { kind: "spot" }, href: (src: string) => string): string {
+  const scale = pileScale(item.portion);
   const img = portionImage(item.art, item.spot.size);
+  const foot = img.box.w * scale;
+  const front = item.base && baseImage(item.base);
   const id = clipId(item);
-  const clip =
-    img.round !== null
-      ? el("clipPath", { id, clipPathUnits: "userSpaceOnUse" }, el("circle", { r: img.round }))
-      : "";
+  const clips =
+    (img.oval
+      ? el("clipPath", { id, clipPathUnits: "userSpaceOnUse" }, el("ellipse", ovalOf(img.box)))
+      : "") +
+    (front
+      ? el(
+          "clipPath",
+          { id: `${id}-front`, clipPathUnits: "userSpaceOnUse" },
+          el("path", { d: frontStrip(foot) }),
+        )
+      : "");
+  const contact = el("ellipse", {
+    ...restShadow(foot),
+    fill: CONTACT_SHADOW_FILL,
+    opacity: contactOpacity(item.portion),
+    "data-part": "shadow",
+  });
   const image = el("image", {
     href: href(img.src),
     x: img.box.x,
     y: img.box.y,
     width: img.box.w,
     height: img.box.h,
-    preserveAspectRatio: img.round !== null ? "xMidYMid slice" : "xMidYMid meet",
-    "clip-path": img.round !== null ? `url(#${id})` : undefined,
+    preserveAspectRatio: img.oval ? "xMidYMid slice" : "xMidYMid meet",
+    "clip-path": img.oval ? `url(#${id})` : undefined,
     "data-part": "portion-image",
   });
   const pose = el(
     "g",
-    { "data-part": "pose", transform: poseTransform(item.spot.rot, pileScale(item.portion)) },
-    clip + image,
+    { "data-part": "pose", transform: poseTransform(item.spot.rot, scale) },
+    image,
   );
-  const sh = contactShadow(item.spot.size, item.portion);
-  const contact = el("ellipse", {
-    cx: sh.cx,
-    cy: sh.cy,
-    rx: sh.rx,
-    ry: sh.ry,
-    fill: CONTACT_SHADOW_FILL,
-    opacity: sh.opacity,
-    "data-part": "shadow",
-  });
+  const strip = front
+    ? el("image", {
+        href: href(front.src),
+        x: front.box.x - item.spot.x,
+        y: front.box.y - item.spot.y,
+        width: front.box.w,
+        height: front.box.h,
+        preserveAspectRatio: front.crop ? "xMidYMid slice" : "xMidYMid meet",
+        "clip-path": `url(#${id}-front)`,
+        "data-part": "front",
+      })
+    : "";
   return el(
     "g",
     { "data-part": "spot", transform: spotTransform(item.spot) },
-    el("g", { "data-part": "lift" }, el("g", { "data-part": "portion" }, contact + pose)),
+    (clips ? el("defs", {}, clips) : "") +
+      contact +
+      el("g", { "data-part": "lift" }, el("g", { "data-part": "portion" }, pose)) +
+      strip,
   );
 }
 
@@ -220,63 +268,48 @@ function glossDef(): string {
 }
 
 function defs(): string {
-  return el("defs", {}, glossDef());
+  return el("defs", {}, glossDef() + foodClipDef());
 }
 
-function surfaceSvg(href: (src: string) => string): string {
-  const id = `${ID}-linen`;
-  const mask = el(
-    "mask",
-    { id, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: BOWL.size, height: BOWL.size },
-    el(
-      "radialGradient",
-      { id: `${id}-fade` },
-      el("stop", { offset: String(LINEN_FADE.opaque), "stop-color": "white" }) +
-        el("stop", { offset: "1", "stop-color": "black" }),
-    ) + el("rect", { width: BOWL.size, height: BOWL.size, fill: `url(#${id}-fade)` }),
+function foodClipDef(): string {
+  return el(
+    "clipPath",
+    { id: `${ID}-food`, clipPathUnits: "userSpaceOnUse" },
+    el("path", { d: foodClipPath() }),
   );
+}
+
+/** The food layers, behind the bowl's front lip. */
+function foodSvg(layers: string): string {
+  return el("g", { "data-part": "food", "clip-path": `url(#${ID}-food)` }, layers);
+}
+
+function surfaceSvg(): string {
   return el(
     "g",
     { "data-layer": "surface" },
-    el("defs", {}, mask) +
-      el("image", {
-        href: href(getArt("linen").hero.src),
-        x: 0,
-        y: 0,
-        width: BOWL.size,
-        height: BOWL.size,
-        preserveAspectRatio: "xMidYMid slice",
-        mask: `url(#${id})`,
-      }),
+    el("ellipse", { ...BOWL.shadow, fill: CONTACT_SHADOW_FILL, opacity: TABLE_SHADOW_OPACITY }),
   );
 }
 
 function bowlSvg(href: (src: string) => string): string {
-  const { cx, cy, rim } = BOWL;
-  const clip = `${ID}-rim`;
-  return el(
-    "g",
-    { "data-layer": "bowl" },
-    el(
-      "defs",
-      {},
-      el(
-        "clipPath",
-        { id: clip, clipPathUnits: "userSpaceOnUse" },
-        el("circle", { cx, cy, r: rim }),
-      ),
-    ) +
-      el("circle", { cx: cx + 8, cy: cy + 14, r: rim, fill: COLOR.ink, opacity: 0.18 }) +
-      el("image", {
-        href: href(getArt("bowl").hero.src),
-        x: cx - rim,
-        y: cy - rim,
-        width: 2 * rim,
-        height: 2 * rim,
-        preserveAspectRatio: "xMidYMid slice",
-        "clip-path": `url(#${clip})`,
-      }),
-  );
+  const art = getArt("bowl");
+  const img = bowlImage(art);
+  const V = VECTOR_BOWL;
+  const line = { stroke: COLOR.artLine, "stroke-width": V.line };
+  const body = img
+    ? el("image", {
+        href: href(img.src),
+        x: img.box.x,
+        y: img.box.y,
+        width: img.box.w,
+        height: img.box.h,
+        preserveAspectRatio: "xMidYMid meet",
+      })
+    : el("path", { d: V.body, fill: art.dominant, ...line, "stroke-linejoin": "round" }) +
+      el("ellipse", { ...V.rim, fill: art.dominant, ...line }) +
+      el("ellipse", { ...V.inside, fill: COLOR.card, ...line });
+  return el("g", { "data-layer": "bowl" }, body);
 }
 
 const ROUND = { fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" } as const;
@@ -390,7 +423,6 @@ function sauceSvg(s: DerivedBowl["sauces"][number], index: number, bothDollops: 
   let body: string;
   if (s.style === "dollop") {
     const d = dollopPath(index, bothDollops);
-    const c = dollopCenter(index, bothDollops);
     body =
       el("path", {
         d,
@@ -402,10 +434,7 @@ function sauceSvg(s: DerivedBowl["sauces"][number], index: number, bothDollops: 
       }) +
       el("path", { d, fill: s.color, "data-part": "color" }) +
       el("ellipse", {
-        cx: c.x - 14,
-        cy: c.y - 18,
-        rx: DOLLOP_R * 0.6,
-        ry: DOLLOP_R * 0.45,
+        ...dollopGloss(index, bothDollops),
         fill: `url(#${ID}-gloss)`,
         "data-part": "highlight",
       });
@@ -454,15 +483,17 @@ export function renderBowlSvg(bowl: Bowl, derived: DerivedBowl, opts: BowlSvgOpt
   const { sauces, bothDollops } = sauceList(derived);
   const stage =
     bowlSvg(href) +
-    list.map((i) => itemSvg(i, href)).join("") +
-    sauces.map((s, i) => sauceSvg(s, i, bothDollops)).join("") +
+    foodSvg(
+      list.map((i) => itemSvg(i, href)).join("") +
+        sauces.map((s, i) => sauceSvg(s, i, bothDollops)).join(""),
+    ) +
     steamSvg();
-  return svgRoot(opts, defs() + surfaceSvg(href) + el("g", { "data-part": "stage" }, stage));
+  return svgRoot(opts, defs() + surfaceSvg() + el("g", { "data-part": "stage" }, stage));
 }
 
 /**
  * The same end state split into its layers in stacking order, each a standalone SVG with only the
- * defs it uses (T35b). Drawn one after the other onto one canvas they give the same pixels as
+ * defs it uses (T35b). Drawn one after the other onto one canvas they give the same bowl as
  * `renderBowlSvg`, but each draw decodes and rasterizes only one layer's photos, so a card never
  * spends one long frame on the whole bowl.
  */
@@ -471,12 +502,14 @@ export function renderBowlSvgLayers(bowl: Bowl, derived: DerivedBowl, opts: Bowl
   const { sauces, bothDollops } = sauceList(derived);
   const staged = (layer: string, layerDefs = "") =>
     svgRoot(opts, layerDefs + el("g", { "data-part": "stage" }, layer));
+  const food = (layer: string, layerDefs = "") =>
+    staged(foodSvg(layer), el("defs", {}, foodClipDef() + layerDefs));
   return [
-    svgRoot(opts, surfaceSvg(href)),
+    svgRoot(opts, surfaceSvg()),
     staged(bowlSvg(href)),
-    ...items(bowl).map((i) => staged(itemSvg(i, href))),
+    ...items(bowl).map((i) => food(itemSvg(i, href))),
     ...sauces.map((s, i) =>
-      staged(sauceSvg(s, i, bothDollops), s.style === "dollop" ? el("defs", {}, glossDef()) : ""),
+      food(sauceSvg(s, i, bothDollops), s.style === "dollop" ? glossDef() : ""),
     ),
     staged(steamSvg()),
   ];

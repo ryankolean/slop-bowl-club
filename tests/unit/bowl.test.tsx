@@ -3,6 +3,7 @@
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RING } from "../../src/art/types.ts";
 import type { Bowl, Step } from "../../src/contracts/domain.ts";
 import { initialState } from "../../src/state/reducer.ts";
 import type { BowlState, Rejection } from "../../src/state/types.ts";
@@ -52,12 +53,18 @@ type HostProps = {
   onHover?: (key: string | null) => void;
 };
 
-const latest: { state: BowlState; overlay: string | null } = { state: initialState, overlay: null };
+type Dispatch = ReturnType<StoreMod["useBowl"]>["dispatch"];
+const latest: { state: BowlState; overlay: string | null; dispatch: Dispatch } = {
+  state: initialState,
+  overlay: null,
+  dispatch: () => undefined,
+};
 
 function Inner(p: HostProps) {
-  const { state, live } = store.useBowl();
+  const { state, live, dispatch } = store.useBowl();
   const [overlay] = ui.useOverlay();
   useEffect(() => {
+    latest.dispatch = dispatch;
     latest.state = state;
     latest.overlay = overlay;
   });
@@ -127,7 +134,7 @@ function scaleOf(g: Element): number {
 
 /** How far the topping's contact shadow reaches, weighted by how dark it is. */
 function shadowOf(g: Element): number {
-  const e = g.querySelector('[data-part="portion"] > [data-part="shadow"]');
+  const e = g.querySelector('[data-part="spot"] > [data-part="shadow"]');
   return Number(e?.getAttribute("rx")) * Number(e?.getAttribute("opacity"));
 }
 
@@ -152,7 +159,7 @@ afterEach(() => {
 });
 
 describe("C6 layer ids", () => {
-  it("draws surface, bowl, both floors, a wedge per protein and veg, both sauces and steam, in order", () => {
+  it("draws surface, bowl, both floors, a wedge per protein and veg, both sauces and steam, back to front", () => {
     mount({ bowl: FULL });
     const ids = [...document.querySelectorAll("[data-layer]")].map((el) =>
       el.getAttribute("data-layer"),
@@ -162,12 +169,7 @@ describe("C6 layer ids", () => {
       "bowl",
       "floor-0",
       "floor-1",
-      "wedge-0",
-      "wedge-1",
-      "wedge-2",
-      "wedge-3",
-      "wedge-4",
-      "wedge-5",
+      ...["wedge-0", "wedge-5", "wedge-1", "wedge-4", "wedge-2", "wedge-3"],
       "sauce-0",
       "sauce-1",
       "steam",
@@ -191,17 +193,15 @@ describe("C6 layer ids", () => {
     expect(layer("steam")).toBeTruthy();
   });
 
-  it("fades the linen into the page with a static radial mask, ids scoped to this bowl (T59)", () => {
+  it("stands on a table shadow and clips every food layer once, ids scoped to this bowl", () => {
     mount({ bowl: FULL });
-    const img = layer("surface").querySelector("image");
-    const id = /url\(#([^)]+)\)/.exec(img?.getAttribute("mask") ?? "")?.[1] ?? "";
-    const rim = document.querySelector('[data-layer="bowl"] clipPath')?.id ?? "";
-    expect(id).toBe(rim.replace(/-rim$/, "-linen"));
-    const stops = [...(document.getElementById(id)?.querySelectorAll("radialGradient stop") ?? [])];
-    expect(stops.map((s) => [s.getAttribute("offset"), s.getAttribute("stop-color")])).toEqual([
-      ["0.55", "white"],
-      ["1", "black"],
-    ]);
+    expect(layer("surface").querySelector("ellipse")).toBeTruthy();
+    expect(document.querySelector('image[href*="linen"]')).toBeNull();
+    const food = document.querySelectorAll('[data-part="food"]');
+    expect(food).toHaveLength(1);
+    const id = /url\(#([^)]+)\)/.exec(food[0]?.getAttribute("clip-path") ?? "")?.[1] ?? "";
+    expect(document.getElementById(id)?.localName).toBe("clipPath");
+    expect(food[0]?.querySelectorAll("[data-layer]")).toHaveLength(10);
   });
 });
 
@@ -412,10 +412,10 @@ describe("sauce drawing", () => {
     const p0 = points(0);
     const p1 = points(1);
     const mean = (ps: number[][], i: number) => ps.reduce((t, q) => t + (q[i] ?? 0), 0) / ps.length;
-    // Level across the middle: it runs left to right and stays near the bowl's center height.
+    // Level across the middle: it runs left to right and stays near the ring's center height.
     expect(p0[0]?.[0]).toBeLessThan(300);
     expect(p0.at(-1)?.[0]).toBeGreaterThan(700);
-    expect(Math.abs(mean(p0, 1) - 500)).toBeLessThan(60);
+    expect(Math.abs(mean(p0, 1) - RING.cy)).toBeLessThan(60);
     // Sauce 2: offset right and lower, so the two weave as a pair.
     expect(mean(p1, 0)).toBeGreaterThan(mean(p0, 0));
     expect(mean(p1, 1)).toBeGreaterThan(mean(p0, 1));
@@ -465,9 +465,186 @@ describe("exit", () => {
       [...document.querySelectorAll("[data-layer^='wedge-']")].map((w) =>
         w.getAttribute("data-item"),
       ),
-    ).toEqual(["chicken-thigh", "broccoli", "corn", "edamame", "kimchi"]);
+    ).toEqual(["chicken-thigh", "kimchi", "broccoli", "edamame", "corn"]);
     expect(document.querySelector('[data-leaving="true"]')).toBeNull();
-    // The bowl took focus back, since the wedge that opened the popover is gone.
+    // The next part in tab order took focus, since the wedge that opened the popover is gone.
+    expect(document.activeElement).toBe(q('[data-key="veg:edamame"]'));
+  });
+
+  it("a topping being removed leaves in its own place in the drawing order", () => {
+    mount({ bowl: FULL });
+    toggle("protein", "chicken-thigh");
+    const drawn = [...document.querySelectorAll('[data-layer^="wedge-"]')].map((w) =>
+      w.getAttribute("data-key"),
+    );
+    expect(drawn).toEqual([
+      "protein:chicken-thigh:out",
+      "protein:tofu",
+      "veg:kimchi",
+      "veg:broccoli",
+      "veg:edamame",
+      "veg:corn",
+    ]);
+  });
+});
+
+function toggle(step: Step, id: string) {
+  act(() => {
+    latest.dispatch({ type: "toggle", step, id });
+  });
+}
+
+function focus(sel: string): SVGGElement {
+  const el = q(sel);
+  act(() => {
+    el.focus();
+  });
+  return el;
+}
+
+describe("focus while the drawing order changes", () => {
+  it("tab order follows drawing order, the summary stays in pick order", () => {
+    mount({ bowl: FULL });
+    const stops = [...document.querySelectorAll('[data-testid="bowl-svg"] [tabindex="0"]')];
+    expect(stops.map((el) => el.getAttribute("data-key"))).toEqual([
+      "base:rice-jasmine",
+      "base:quinoa",
+      "protein:chicken-thigh",
+      "veg:kimchi",
+      "protein:tofu",
+      "veg:edamame",
+      "veg:broccoli",
+      "veg:corn",
+      "sauce:0",
+      "sauce:1",
+    ]);
+    expect(byTestId("bowl-svg").getAttribute("aria-label")).toMatch(
+      /chicken thigh extra, tofu, broccoli light, corn, edamame, kimchi, /,
+    );
+  });
+
+  it("focus survives a reorder", () => {
+    mount({ bowl: { ...FULL, veg: FULL.veg.slice(0, 1) } });
+    const order = () =>
+      [...document.querySelectorAll('[data-layer^="wedge-"]')].map((w) =>
+        w.getAttribute("data-key"),
+      );
+    expect(order().indexOf("veg:broccoli")).toBe(1);
+    const w = focus('[data-key="veg:broccoli"]');
+    toggle("veg", "corn");
+    expect(order().indexOf("veg:broccoli")).toBe(3);
+    expect(document.activeElement).toBe(w);
+    const first = focus('[data-key="protein:tofu"]');
+    toggle("veg", "edamame");
+    toggle("veg", "kimchi");
+    expect(document.activeElement).toBe(first);
+  });
+
+  it("removing the focused topping moves focus to a control, never body", () => {
+    mount({ bowl: { ...FULL, base: [], sauces: [] } });
+    // From outside the bowl (Undo, a filter's Remove): the next part in tab order takes over.
+    focus('[data-key="protein:tofu"]');
+    toggle("protein", "tofu");
+    expect(document.activeElement).toBe(q('[data-key="veg:edamame"]'));
+    // The last part in tab order hands over to the one before it.
+    focus('[data-key="veg:corn"]');
+    toggle("veg", "corn");
+    expect(document.activeElement?.getAttribute("role")).toBe("button");
+    expect(document.activeElement?.getAttribute("data-leaving")).toBeNull();
+    // Nothing left: the bowl itself.
+    toggle("protein", "chicken-thigh");
+    toggle("veg", "broccoli");
+    toggle("veg", "edamame");
+    focus('[data-key="veg:kimchi"]');
+    toggle("veg", "kimchi");
     expect(document.activeElement).toBe(byTestId("bowl-svg"));
+  });
+
+  it("leaves focus alone when it is outside the bowl", () => {
+    mount({ bowl: FULL });
+    const other = document.createElement("button");
+    document.body.append(other);
+    focus('[data-key="protein:tofu"]');
+    other.focus();
+    toggle("protein", "tofu");
+    expect(document.activeElement).toBe(other);
+  });
+});
+
+describe("full motion: the shadow and front strip scale with the food", () => {
+  const num = (t: string | null | undefined) => {
+    const m = /scale\(([\d.]+)\)/.exec(t ?? "");
+    return m ? Number(m[1]) : 1;
+  };
+  const read = (sel: string) => {
+    const g = q(sel);
+    const part = (s: string) => g.querySelector(s)?.getAttribute("transform");
+    return {
+      pose: num(part('[data-part="pose"]')),
+      rot: /rotate\(([-\d.]+)\)/.exec(part('[data-part="pose"]') ?? "")?.[1],
+      shadow: num(part('[data-part="shadow"]')),
+      front: num(part("clipPath[id$='-front'] > path")),
+    };
+  };
+  const settle = async () => {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 450));
+    });
+  };
+
+  beforeEach(() => {
+    delete document.documentElement.dataset["reducedMotion"];
+  });
+
+  it("when Portion changes, from the old size to exactly the static bowl", async () => {
+    mount({ bowl: { ...FULL, protein: [{ id: "tofu", portion: "extra" }] } });
+    act(() => {
+      latest.dispatch({ type: "portion", step: "protein", id: "tofu", portion: "light" });
+    });
+    const sel = '[data-key="protein:tofu"]';
+    const start = read(sel);
+    expect(start.pose).toBeCloseTo(1.15, 2);
+    expect(start.shadow).toBeCloseTo(1.15 / 0.7, 2);
+    expect(start.front).toBeCloseTo(1.15 / 0.7, 2);
+    await settle();
+    expect(read(sel)).toMatchObject({ pose: 0.7, shadow: 1, front: 1 });
+    const g = q(sel);
+    expect(g.querySelector('[data-part="shadow"]')?.hasAttribute("transform")).toBe(false);
+    expect(g.querySelector("clipPath[id$='-front'] > path")?.hasAttribute("transform")).toBe(false);
+  });
+
+  it("when the ring changes size, without turning", async () => {
+    mount({ bowl: { ...FULL, protein: [{ id: "tofu", portion: "regular" }], veg: [] } });
+    toggle("veg", "corn");
+    toggle("veg", "kimchi");
+    const sel = '[data-key="protein:tofu"]';
+    const start = read(sel);
+    expect(start.pose).toBeGreaterThan(1);
+    expect(start.shadow).toBeCloseTo(start.pose, 2);
+    expect(start.front).toBeCloseTo(start.pose, 2);
+    await settle();
+    expect(read(sel)).toEqual({ pose: 1, rot: start.rot, shadow: 1, front: 1 });
+  });
+
+  it("when Portion changes in the middle of a glide, it still ends at the new portion", async () => {
+    mount({ bowl: { ...FULL, protein: [{ id: "tofu", portion: "extra" }] } });
+    toggle("veg", "corn");
+    act(() => {
+      latest.dispatch({ type: "portion", step: "protein", id: "tofu", portion: "light" });
+    });
+    const sel = '[data-key="protein:tofu"]';
+    expect(read(sel).pose).toBeCloseTo(1.15, 2);
+    await settle();
+    expect(read(sel)).toMatchObject({ pose: 0.7, shadow: 1, front: 1 });
+  });
+
+  it("when a portion and the layout change together, it ends at the new portion", async () => {
+    mount({ bowl: { ...FULL, protein: [{ id: "tofu", portion: "extra" }] } });
+    act(() => {
+      latest.dispatch({ type: "portion", step: "protein", id: "tofu", portion: "light" });
+      latest.dispatch({ type: "toggle", step: "veg", id: "corn" });
+    });
+    await settle();
+    expect(read('[data-key="protein:tofu"]')).toMatchObject({ pose: 0.7, shadow: 1, front: 1 });
   });
 });

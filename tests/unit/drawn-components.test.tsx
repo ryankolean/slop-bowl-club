@@ -33,41 +33,83 @@ function q(host: HTMLElement, selector: string): Element {
 
 const id = (testId: string): string => `[data-testid="${testId}"]`;
 
-/** Every module with a framed element, and the selectors of those elements. */
+/** Every module with a framed element, and the classes (or last compound) of those elements. */
 const FRAMED: Readonly<Record<string, readonly string[]>> = {
-  "IngredientCard/IngredientCard": [".surface", ".flag"],
-  "CheckBadge/CheckBadge": [".badge"],
-  "PortionControl/PortionControl": [".group"],
-  "ServingsStepper/ServingsStepper": [".stepper"],
-  "FilterBar/FilterBar": [".chip", ".pill", ".clear"],
-  "FiltersSheet/FiltersSheet": [".conflict", ".show"],
-  "ProteinMeter/ProteinMeter": [".track", ".fill"],
-  "Legend/Legend": [".open > span"],
-  "AllergenTags/AllergenTags": [".tag"],
-  "SauceStation/SaucePad": [".launch", ".open", ".second"],
-  "SauceStation/SauceStation": [".stamp", ".commit"],
-  "SauceChip/SauceChip": [".chip"],
-  "SauceSummary/SauceSummary": [".card", ".edit", ".allergen"],
+  "components/IngredientCard/IngredientCard": [".surface", ".flag"],
+  "components/CheckBadge/CheckBadge": [".badge"],
+  "components/PortionControl/PortionControl": [".group"],
+  "components/ServingsStepper/ServingsStepper": [".stepper"],
+  "components/FilterBar/FilterBar": [".chip", ".pill", ".clear"],
+  "components/FiltersSheet/FiltersSheet": [".conflict", ".show"],
+  "components/ProteinMeter/ProteinMeter": [".track", ".fill"],
+  "components/Legend/Legend": [".open > span"],
+  "components/AllergenTags/AllergenTags": [".tag"],
+  "components/SauceStation/SaucePad": [".launch", ".open", ".second"],
+  "components/SauceStation/SauceStation": [".stamp", ".commit"],
+  "components/SauceChip/SauceChip": [".chip"],
+  "components/SauceSummary/SauceSummary": [".card", ".edit", ".allergen"],
+  "pages/build/Build": [".next"],
 };
 
+type Rule = { on: string[]; body: string };
+
+function rulesOf(file: string): Rule[] {
+  const css = readFileSync(`src/${file}.module.css`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((r) => ({
+    // Commas inside :is() or :has() do not split a selector list.
+    on: (r[1] ?? "").split(/,(?![^(]*\))/).map((s) => s.trim()),
+    body: r[2] ?? "",
+  }));
+}
+
+/** Whether a selector styles the framed element itself, in any state and under any ancestor. */
+function styles(selector: string, framed: string): boolean {
+  if (/::/.test(selector)) return false;
+  if (framed.includes(" ")) return selector === framed;
+  // Arguments go first: `.surface:has(.body:active)` ends in `.surface`, not in `.body`.
+  const last = selector
+    .replace(/\([^()]*\)/g, "")
+    .split(/[\s>+~]+/)
+    .at(-1);
+  return new RegExp(`\\${framed}(?![\\w-])`).test(last ?? "");
+}
+
+// The `border` and `border-image` shorthands reset the drawing; `background` resets the clip.
+const CLEARS = /(^|[\s;])(border|border-image|background|border-radius):/;
+
 describe("drawn frames on the builder's components", () => {
-  it.each(Object.entries(FRAMED))("%s never clears its drawing", (file, selectors) => {
-    const css = readFileSync(`src/components/${file}.module.css`, "utf8").replace(
-      /\/\*[\s\S]*?\*\//g,
-      "",
-    );
-    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((r) => ({
-      on: (r[1] ?? "").split(",").map((s) => s.trim()),
-      body: r[2] ?? "",
-    }));
-    for (const selector of selectors) {
-      const own = rules.filter((r) => r.on.includes(selector));
-      expect(own.length, selector).toBeGreaterThan(0);
-      for (const { body } of own) {
-        // The `border` shorthand resets border-image; `background` resets the clip.
-        expect(body, selector).not.toMatch(/(^|[\s;])(border|background|border-radius):/);
-      }
+  it.each(Object.entries(FRAMED))("%s never clears its drawing, in any state", (file, framed) => {
+    for (const name of framed) {
+      const own = rulesOf(file).filter((r) => r.on.some((s) => styles(s, name)));
+      expect(own.length, name).toBeGreaterThan(0);
+      for (const { on, body } of own) expect(body, on.join(", ")).not.toMatch(CLEARS);
     }
+  });
+
+  it("reads state rules as the framed element's own", () => {
+    expect(styles('.chip[aria-pressed="true"]', ".chip")).toBe(true);
+    expect(styles('.card[data-state="selected"] .surface', ".surface")).toBe(true);
+    expect(styles(".surface:has(.body:active)", ".surface")).toBe(true);
+    expect(styles("button.tag:active", ".tag")).toBe(true);
+    expect(styles(".surface:has(.body:active)", ".body")).toBe(false);
+    expect(styles(".chips", ".chip")).toBe(false);
+    expect(styles(".tag::before", ".tag")).toBe(false);
+  });
+
+  it("gives back what the frame's border adds, so no control changes size", () => {
+    const body = (file: string, selector: string): string =>
+      rulesOf(file).find((r) => r.on.includes(selector))?.body ?? "";
+    // Borderless before the frame: its 2 px come off the padding.
+    expect(body("components/FiltersSheet/FiltersSheet", ".show")).toContain(
+      "padding: calc(var(--s-3) - var(--s-1) * 0.5) calc(var(--s-5) - var(--s-1) * 0.5);",
+    );
+    // Bordered before the frame: the same width as then.
+    expect(body("components/PortionControl/PortionControl", ".group")).toContain(
+      "border-width: calc(var(--s-1) * 0.375);",
+    );
+    expect(body("components/SauceStation/SauceStation", ".stamp")).toContain(
+      "border-width: calc(var(--s-1) * 0.75);",
+    );
   });
 
   it("frames filter chips, and marks a pressed one with a drawn check", () => {
