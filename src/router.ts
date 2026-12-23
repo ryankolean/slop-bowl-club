@@ -18,6 +18,7 @@ import {
   type ReactNode,
 } from "react";
 import { ROUTES } from "./contracts/constants.ts";
+import { PageLoadError, releaseReload } from "./platform/recovery.ts";
 
 export type PageId = "landing" | "build" | "archetype" | "about" | "my" | "feed" | "published";
 
@@ -33,15 +34,31 @@ const MODULE: Record<PageId, string> = {
   published: "Published",
 };
 
+type PageModule = { default: ComponentType };
+
 // Collected, not listed: a page task adds `src/pages/<Module>.tsx` and its route picks it up with
 // no edit here. Until then the route shows the shell's stub for that page.
-const modules = import.meta.glob<{ default: ComponentType }>("./pages/*.tsx");
+const modules = import.meta.glob<PageModule>("./pages/*.tsx");
+
+// The page boundary tells a missing page file from a page that broke by this error, and a file that
+// loads gives the tab its one automatic reload back (T21c).
+function loaded(file: Promise<PageModule>): Promise<PageModule> {
+  return file.then(
+    (m) => {
+      releaseReload();
+      return m;
+    },
+    (e: unknown) => {
+      throw new PageLoadError(e);
+    },
+  );
+}
 
 function page(id: PageId): LazyExoticComponent<ComponentType> {
   const load = modules[`./pages/${MODULE[id]}.tsx`];
-  if (load) return lazy(load);
+  if (load) return lazy(() => loaded(load()));
   return lazy(() =>
-    import("./components/Shell/stubs.tsx").then((m) => ({ default: m.PAGE_STUBS[id] })),
+    loaded(import("./components/Shell/stubs.tsx").then((m) => ({ default: m.PAGE_STUBS[id] }))),
   );
 }
 
