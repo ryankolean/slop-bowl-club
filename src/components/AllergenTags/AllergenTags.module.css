@@ -11,24 +11,33 @@
   gap: var(--s-2);
 }
 
-/* Neutral pill, ink text and icon; the allergen color is only the left border. */
+/* Neutral pill, ink text and icon; the allergen color is only the left border. The drawing covers
+   the element's own borders, so ::before draws that edge inside the line. */
 .tag {
   --tag-color: var(--c-ink-2);
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--s-1);
   min-height: var(--tag-min);
-  padding: 0 var(--s-2) 0 var(--s-1);
+  padding: 0 var(--s-2) 0 calc(var(--s-1) * 1.75);
   font: inherit;
   font-size: var(--t-2);
   font-weight: 700;
   line-height: 1;
   color: var(--c-ink);
   white-space: nowrap;
-  background: var(--c-card);
-  border: calc(var(--s-1) * 0.25) solid color-mix(in srgb, var(--c-ink) 24%, transparent);
-  border-left: var(--s-1) solid var(--tag-color);
-  border-radius: var(--r-pill);
+  border-width: calc(var(--s-1) * 0.25);
+  /* Drawn at half size on a 24 px tag, so its line sits half as far out. */
+  border-image-outset: calc(var(--s-1) * 0.25);
+}
+
+.tag::before {
+  position: absolute;
+  inset: calc(var(--s-1) * 0.25);
+  content: "";
+  border-radius: inherit;
+  box-shadow: inset var(--s-1) 0 0 var(--tag-color);
 }
 
 .tag svg {
@@ -40,11 +49,12 @@
 .tag[data-compact="true"] {
   justify-content: center;
   min-width: var(--tag-min);
-  padding: 0 var(--s-1);
+  padding: 0 var(--s-1) 0 calc(var(--s-1) * 1.75);
 }
 
 button.tag {
   min-height: var(--tap-min);
+  border-image-outset: calc(var(--s-1) * 0.5);
   cursor: pointer;
   transition: transform var(--m-press) ease-out;
   touch-action: manipulation;

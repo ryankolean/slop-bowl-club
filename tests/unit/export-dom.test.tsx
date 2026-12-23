@@ -40,11 +40,23 @@ const BOWLS: Record<string, Bowl> = {
     veg: [],
     sauces: [["s-tahini"]],
   },
-  "two dollops": {
+  "two mounds": {
     base: [{ id: "rice-brown", portion: "extra" }],
     protein: [{ id: "tofu", portion: "regular" }],
     veg: [{ id: "corn", portion: "light" }],
     sauces: [["s-yogurt"], ["s-sour-cream"]],
+  },
+  "a drape and a zigzag": {
+    base: [{ id: "rice-brown", portion: "regular" }],
+    protein: [{ id: "tofu", portion: "regular" }],
+    veg: [{ id: "corn", portion: "regular" }],
+    sauces: [["s-honey-base"], ["s-mayo", "s-sriracha"]],
+  },
+  "sauce on the base alone": {
+    base: [{ id: "rice-brown", portion: "regular" }],
+    protein: [],
+    veg: [],
+    sauces: [["s-tahini"], ["s-soy"]],
   },
 };
 
@@ -78,7 +90,6 @@ const ATTRS = [
 // Ids differ (the live bowl prefixes them with useId), so references are compared without prefix.
 function norm(name: string, v: string): string {
   if (name === "href" && v.startsWith("#")) return v.replace(/^#[^-]+-/, "#");
-  if (name === "fill" && v.startsWith("url(")) return "url(gloss)";
   if (v.startsWith("url(#"))
     return v.replace(/^url\(#[^-]+-/, "url(#").replace(/clip-.*\)$/, "clip)");
   return v;
@@ -101,8 +112,11 @@ const PARTS = [
   "shadow",
   "pose",
   "portion-image",
-  "edge",
-  "color",
+  "front",
+  "shade",
+  "body",
+  "drips",
+  "pool",
   "highlight",
 ];
 
@@ -115,14 +129,18 @@ function snapshot(root: Element) {
       const parts = Array.from(l.querySelectorAll("[data-part]"))
         .filter((p) => PARTS.includes(p.getAttribute("data-part") ?? ""))
         .map((p) => ({ part: p.getAttribute("data-part"), ...partSnapshot(p) }));
-      const images = Array.from(l.querySelectorAll(":scope > image, :scope > circle")).map((p) =>
-        partSnapshot(p),
-      );
+      const images = Array.from(
+        l.querySelectorAll(":scope > image, :scope > ellipse, [data-part='front'] > image"),
+      ).map((p) => partSnapshot(p));
       const paths =
         layer === "steam" ? Array.from(l.querySelectorAll("path")).map((p) => partSnapshot(p)) : [];
-      const hit = Array.from(l.querySelectorAll('[data-part="hit"]')).map((p) =>
-        p.getAttribute("d"),
-      );
+      const hit = Array.from(l.querySelectorAll('[data-part="hit"]')).map((p) => partSnapshot(p));
+      // Each flat shape of a sauce, with its look and where it is placed.
+      const sauce = Array.from(l.querySelectorAll("[data-look], [data-look] path")).map((p) => ({
+        look: p.getAttribute("data-look"),
+        color: p.getAttribute("data-color"),
+        ...partSnapshot(p),
+      }));
       return {
         layer,
         item: l.getAttribute("data-item"),
@@ -131,6 +149,7 @@ function snapshot(root: Element) {
         images,
         paths,
         hit,
+        sauce,
       };
     });
 }
@@ -179,7 +198,12 @@ async function mountExport(bowl: Bowl) {
   const { renderBowlSvg } = await import("../../src/art/export/svg.ts");
   const { mountExportBowl } = await import("../../src/art/export/dom.ts");
   const { deriveBowl } = await import("../../src/lib/derive.ts");
-  return mountExportBowl(renderBowlSvg(bowl, deriveBowl(bowl), { size: 1080, images: "href" }));
+  const { liveBowl } = await import("../../src/lib/live.ts");
+  // An unfinished bowl has no derived data of its own: it borrows the rest and brings its sauces.
+  const derived = bowl.protein.length
+    ? deriveBowl(bowl)
+    : { ...deriveBowl(BOWLS["full"] as Bowl), sauces: liveBowl(bowl).sauces };
+  return mountExportBowl(renderBowlSvg(bowl, derived, { size: 1080, images: "href" }));
 }
 
 beforeEach(() => {
@@ -209,18 +233,53 @@ describe("export copy", () => {
       for (const l of live.filter((x) => x.layer.startsWith("wedge-"))) {
         expect(l.parts.map((p) => p.part)).toEqual([
           "spot",
-          "lift",
           "shadow",
+          "lift",
           "pose",
           "portion-image",
+          "front",
         ]);
       }
       for (const l of live.filter((x) => x.layer.startsWith("sauce-"))) {
-        expect(l.parts.map((p) => p.part)).toEqual(["edge", "color", "highlight"]);
+        expect(l.parts.map((p) => p.part)).toContain(bowl.protein.length ? "body" : "pool");
+        expect(l.parts.map((p) => p.part)).toContain("highlight");
+        expect(l.hit).toHaveLength(1);
+        expect(l.sauce.length).toBeGreaterThan(4);
       }
       for (const [i, l] of live.entries()) expect(copy[i]).toEqual(l);
     });
   }
+
+  it("cuts the food with the same clip in the live bowl and in the copy", async () => {
+    const bowl = BOWLS["full"] as Bowl;
+    // The clip the food group really uses, followed through its reference.
+    const clip = (svg: Element) => {
+      const id = /^url\(#(.+)\)$/.exec(
+        svg.querySelector('[data-part="food"]')?.getAttribute("clip-path") ?? "",
+      )?.[1];
+      return svg.querySelector(`clipPath[id="${String(id)}"] > path`)?.getAttribute("d");
+    };
+    const live = clip(await mountLive(bowl));
+    expect(live).toMatch(/^M.+A.+Z$/);
+    expect(clip((await mountExport(bowl)).root)).toBe(live);
+  });
+
+  it("draws a strip on the seam from both bases in the live bowl and in the copy", async () => {
+    const bowl = BOWLS["full"] as Bowl;
+    const strips = (svg: Element) =>
+      Array.from(svg.querySelectorAll('[data-part="front"]'), (s) => s.children.length);
+    const live = strips(await mountLive(bowl));
+    // The two Extra portions and one Regular are wide enough to reach the seam from beside it.
+    expect([...live].sort()).toEqual([0, 0, 0, 2, 2, 2]);
+    expect(strips((await mountExport(bowl)).root)).toEqual(live);
+  });
+
+  it("keeps every strip a single image over one base", async () => {
+    const full = BOWLS["full"] as Bowl;
+    const svg = await mountLive({ ...full, base: full.base.slice(0, 1) });
+    const names = Array.from(svg.querySelectorAll('[data-part="front"]'), (s) => s.localName);
+    expect(names).toEqual(Array.from({ length: 6 }, () => "image"));
+  });
 
   it("draws one image per topping and per base, with no piece atlas", async () => {
     const copy = (await mountExport(BOWLS["full"] as Bowl)).root;

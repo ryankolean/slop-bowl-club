@@ -5,7 +5,7 @@
     "w": 320,
     "h": 320
   },
-  "dominant": "#955b41",
+  "dominant": "#7a2f14",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -25,7 +25,11 @@
     "date": "2026-12-09",
     "source": "s-chipotle/seed-1.png",
     "pipeline": {
-      "kind": "ramekin"
+      "kind": "ramekin",
+      "vessel": {
+        "id": "ramekin",
+        "seed": 12
+      }
     }
   }
 }

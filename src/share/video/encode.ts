@@ -78,6 +78,15 @@ async function decodeBlob(blob: Blob): Promise<HTMLImageElement> {
   }
 }
 
+/**
+ * Puts the replay where frame `f` shows it; the hook and the hold show the finished bowl. GSAP's
+ * callbacks run: one of them moves the sauce bottle along the line it draws.
+ */
+export function seekFrame(tl: Timeline, f: Frame): void {
+  if (f.kind === "replay") tl.time(f.time);
+  else tl.progress(1);
+}
+
 export async function encodeVideo(
   bowl: Bowl,
   opts: { onProgress(p: number): void; signal: AbortSignal },
@@ -144,8 +153,7 @@ export async function encodeVideo(
       if (f.kind === "end") {
         ctx.drawImage(endCard, 0, 0, W, H);
       } else {
-        if (f.kind === "replay") tl.time(f.time, true);
-        else tl.progress(1, true);
+        seekFrame(tl, f);
         await drawer.draw(ctx, BOWL_BOX);
         if (f.kind === "hook") drawName(ctx, derived.name);
       }

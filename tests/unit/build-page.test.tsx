@@ -1,7 +1,7 @@
 // The Build page (T30a): the builder composed from the real parts, the shared-link load and the
 // broken-link screen, Save to My bowls, and the mounted toast, offline and live regions. The lazy
 // page loads once before the tests (support/buildPage.ts), so no test races its import.
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
 import {
   afterEach,
@@ -215,6 +215,9 @@ describe("Build page", () => {
     const page = await screen.findByTestId("page-build");
     expect(screen.getByTestId("build-invalid")).toBeTruthy();
     expect(page.textContent).toContain("This bowl hit the floor");
+    await waitFor(() => {
+      expect(page.querySelector('[data-bowl="painted"] [data-layer="bowl"]')).not.toBeNull();
+    });
     fireEvent.click(screen.getByTestId("build-invalid-own"));
     expect(await screen.findByTestId("grid")).toBeTruthy();
   });

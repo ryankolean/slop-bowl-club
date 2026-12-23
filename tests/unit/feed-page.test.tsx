@@ -1,7 +1,7 @@
 // T52: /feed (W15) asks the API for each sort, window, family and filter change, pages with the
 // keyset cursor, shows the family leaderboard, links cards to /b/<id> and covers loading, empty and
 // error states with kind copy.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/App.tsx";
 import type { FeedItem, FeedRes } from "../../src/contracts/api.ts";
@@ -208,6 +208,9 @@ describe("Slop Feed page", () => {
     await mount();
     const empty = await screen.findByTestId("feed-empty");
     expect(within(empty).getByTestId("feed-build").getAttribute("href")).toBe(ROUTES.build);
+    await waitFor(() => {
+      expect(empty.querySelector('[data-bowl="painted"] [data-layer="bowl"]')).not.toBeNull();
+    });
 
     fireEvent.click(screen.getByTestId("feed-family-beef"));
     const narrowed = await screen.findByTestId("feed-empty");

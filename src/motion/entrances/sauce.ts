@@ -1,134 +1,92 @@
-// Sauce (brand guide section 6, Saucing the bowl; C7): a drizzle is revealed by drawing the wide
-// mask stroke along its center line, 1000 ms at an even squeeze, with the bottle tip riding the line;
-// a dollop drops, squashes and spreads, 450 ms. Goo comes off before any redraw (the registry sets it
-// again on a dollop once it lands), so a filtered layer is never animated.
-import { BOWL } from "../../art/types.ts";
-import { clearGoo } from "../goo.ts";
+// The sauce pours (brand guide section 6, Saucing the bowl; C7): one entrance per look, read from the
+// layer's `data-look`. Thick sauce is squeezed along its line or spooned on in layers, medium spreads over
+// the brow and then drips, thin runs down fast and pools. Each look has its own file in sauce/.
+// A pour is one function of time, drawn by one tween, so a video frame that jumps to a moment shows what the
+// page showed then. It moves the drawn parts, and what it needs besides (masks and a stream) exists only
+// while it runs: at its end the layer is again exactly what the static bowl draws.
+// Places in sauce/ are in the sauce's own frame, as scripts/art/sauce-shapes.mjs draws it: from the point
+// its topping rests on, up is negative.
+import type { SauceLook } from "../../lib/sauceLook.ts";
 import { gsap } from "../gsap.ts";
-import type { SauceEntranceFn, Timeline } from "../types.ts";
-import { fadeIn, parts, remember, seal } from "./shared.ts";
+import { REDUCED_FADE_SECONDS } from "../types.ts";
+import type { SauceEntranceFn, SauceStyle } from "../types.ts";
+import { draped } from "./sauce/draped.ts";
+import { mound } from "./sauce/mound.ts";
+import { puddle } from "./sauce/puddle.ts";
+import { n, poolOf, Rig } from "./sauce/rig.ts";
+import { FALL, POUR_SECONDS, type Pose } from "./sauce/time.ts";
+import { wet } from "./sauce/wet.ts";
+import { zigzag } from "./sauce/zigzag.ts";
+import { remember, seal } from "./shared.ts";
 
-const DRAW = 1;
-const TIP_FADE = 0.15;
-const DROP = 0.2;
-const SQUASH = 0.1;
-const SPREAD = 0.15;
-// Without SVG geometry (no getTotalLength) DrawSVG cannot measure a stroke; fade instead.
+/** A layer that names no look has no parts to pour: it fades. */
 const FALLBACK_FADE = 0.3;
+const pouring = new WeakMap<Element, Rig>();
 
-const STROKES = ["edge", "color", "highlight"] as const;
-
-function strokes(layer: SVGGElement): SVGElement[] {
-  return STROKES.flatMap((n) => parts(layer, n));
-}
-
-function measurable(el: SVGElement | undefined): el is SVGGeometryElement {
-  return typeof (el as Partial<SVGGeometryElement> | undefined)?.getTotalLength === "function";
-}
-
-/** Moves the bottle tip to `t` (0 to 1) along the reveal line, by its transform attribute. */
-function rideTo(tip: Element, line: SVGGeometryElement, length: number, t: number): void {
-  const p = line.getPointAtLength(length * t);
-  tip.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
-}
-
-export const drizzle: SauceEntranceFn = (layer, color, reduced) => {
-  clearGoo(layer);
-  const recipe = { kind: "sauce", style: "drizzle", layer, color, reduced } as const;
-  if (reduced) return remember(fadeIn(layer), recipe);
-  const reveal = parts(layer, "reveal")[0];
-  const tl = gsap.timeline();
-  if (!measurable(reveal)) {
-    tl.fromTo(
-      layer,
-      { opacity: 0 },
-      { opacity: 1, duration: FALLBACK_FADE, ease: "power1.out" },
-      0,
-    );
-    return remember(
-      seal(tl, { land: FALLBACK_FADE, settle: FALLBACK_FADE, end: FALLBACK_FADE }),
-      recipe,
-    );
-  }
-  tl.fromTo(reveal, { drawSVG: "0%" }, { drawSVG: "100%", duration: DRAW, ease: "none" }, 0);
-  const tip = parts(layer, "tip")[0];
-  if (tip) {
-    const length = reveal.getTotalLength();
-    const ride = { t: 0 };
-    tl.fromTo(
-      ride,
-      { t: 0 },
-      {
-        t: 1,
-        duration: DRAW,
-        ease: "none",
-        onUpdate: () => {
-          rideTo(tip, reveal, length, ride.t);
-        },
-      },
-      0,
-    );
-    tl.fromTo(tip, { opacity: 0 }, { opacity: 1, duration: 0.08, ease: "none" }, 0);
-    tl.to(tip, { opacity: 0, duration: TIP_FADE, ease: "power1.out" }, DRAW);
-  }
-  const end = DRAW + (tip ? TIP_FADE : 0);
-  return remember(seal(tl, { land: DRAW, settle: end, end }), recipe);
+const POURS: Record<SauceLook, (rig: Rig) => Pose> = {
+  zigzag,
+  mound,
+  blanket: draped,
+  glaze: draped,
+  wet,
 };
 
-function centerOf(el: SVGElement | undefined): { x: number; y: number } {
-  try {
-    const box = (el as SVGGraphicsElement | undefined)?.getBBox();
-    if (box && box.width > 0) return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  } catch {
-    // Not rendered yet (or no SVG geometry): the bowl center is where dollops pool anyway.
-  }
-  return { x: BOWL.cx, y: BOWL.cy };
-}
+const isLook = (v: string | null): v is SauceLook => v !== null && v in POURS;
 
-/**
- * The shared spread point as each stroke's own `transformOrigin`, in px from its own box (which
- * ignores its transform). Not `svgOrigin`: GSAP maps that through the stroke's current matrix when
- * a tween starts, and the drop starts from the dollop's raised, shrunk state, so the origin moved
- * and the dollop settled 260 units above where the static bowl draws it (T25d, SUMMIT-537).
- */
-function originAt(c: { x: number; y: number }) {
-  return (_i: number, el: SVGElement): string => {
-    try {
-      const box = (el as SVGGraphicsElement).getBBox();
-      return `${String(c.x - box.x)}px ${String(c.y - box.y)}px`;
-    } catch {
-      return "50% 50%";
-    }
+/** One tween of plain time that draws `pose`, whether it plays, is sought or is rewound. */
+function played(seconds: number, layer: Element, pose: Pose) {
+  let now = seconds;
+  const clock = {
+    get t() {
+      return now;
+    },
+    set t(v: number) {
+      now = v;
+      pose(v);
+    },
   };
+  const tl = gsap.timeline();
+  tl.fromTo(clock, { t: 0 }, { t: seconds, duration: seconds, ease: "none", data: layer }, 0);
+  clock.t = 0;
+  return tl;
 }
 
-export const dollop: SauceEntranceFn = (layer, color, reduced) => {
-  clearGoo(layer);
-  const recipe = { kind: "sauce", style: "dollop", layer, color, reduced } as const;
-  if (reduced) return remember(fadeIn(layer), recipe);
-  const blob = strokes(layer);
-  const tl: Timeline = gsap.timeline();
-  if (blob.length) {
-    const c = centerOf(parts(layer, "color")[0]);
-    const origin = { transformOrigin: originAt(c) };
-    tl.fromTo(
-      blob,
-      { ...origin, y: -140, scale: 0.35, opacity: 0 },
-      { ...origin, y: 0, scale: 1, opacity: 1, duration: DROP, ease: "power2.in" },
-      0,
-    );
-    // Squashes to 0.8 on landing and spreads, then settles to its drawn size.
-    tl.to(
-      blob,
-      { ...origin, scaleX: 1.2, scaleY: 0.8, duration: SQUASH, ease: "power1.out" },
-      DROP,
-    );
-    tl.to(
-      blob,
-      { ...origin, scaleX: 1, scaleY: 1, duration: SPREAD, ease: "power2.out" },
-      DROP + SQUASH,
-    );
-  }
-  const end = DROP + SQUASH + SPREAD;
-  return remember(seal(tl, { land: DROP, settle: end, end }), recipe);
-};
+function fade(layer: SVGGElement, seconds: number) {
+  return played(seconds, layer, (t) => {
+    layer.style.opacity = t < seconds ? n(t / seconds) : "";
+    if (!layer.getAttribute("style")) layer.removeAttribute("style");
+  });
+}
+
+const pourAs =
+  (style: SauceStyle): SauceEntranceFn =>
+  (layer, color, reduced) => {
+    const recipe = { kind: "sauce", style, layer, color, reduced } as const;
+    pouring.get(layer)?.end();
+    pouring.delete(layer);
+    const sauce = layer.querySelector<SVGElement>("[data-look]");
+    const look = sauce?.getAttribute("data-look") ?? null;
+    if (reduced || !sauce || !isLook(look)) {
+      const seconds = reduced ? REDUCED_FADE_SECONDS : FALLBACK_FADE;
+      const tl = fade(layer, seconds);
+      return remember(seal(tl, { land: 0, settle: seconds, end: seconds }), recipe);
+    }
+    const rig = new Rig(layer, sauce);
+    pouring.set(layer, rig);
+    const pose = poolOf(rig) === "puddle" ? puddle(rig, look) : POURS[look](rig);
+    const seconds = POUR_SECONDS[look];
+    const tl = played(seconds, layer, (t) => {
+      if (rig.ended) return;
+      if (t >= seconds) {
+        rig.rest();
+        return;
+      }
+      rig.start();
+      pose(t);
+    });
+    return remember(seal(tl, { land: FALL, settle: seconds, end: seconds }), recipe);
+  };
+
+/** C7 names an entrance by how the sauce is served. How it pours is its look's, so both are one. */
+export const drizzle = pourAs("drizzle");
+export const dollop = pourAs("dollop");

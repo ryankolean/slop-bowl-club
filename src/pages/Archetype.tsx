@@ -4,7 +4,7 @@
 // after the replay, the same path a shared link takes.
 import { useEffect, useMemo, useRef } from "react";
 import { AllergenTags } from "../components/AllergenTags/index.ts";
-import { BowlThumb } from "../components/MyBowls/BowlThumb.tsx";
+import { BowlPicture } from "../components/MyBowls/BowlPicture.tsx";
 import { ROUTES } from "../contracts/constants.ts";
 import type { Archetype, Diet, Step } from "../contracts/domain.ts";
 import { ARCHETYPES, ingredientById } from "../data/index.ts";
@@ -50,7 +50,11 @@ function NotFound() {
         <h2 className={styles["title"]}>That bowl is not on the menu</h2>
         <p className={styles["blurb"]}>Pick one of the house bowls, or build your own.</p>
       </div>
-      <Link to={ROUTES.home} className={styles["build"]} data-testid="archetype-home">
+      <Link
+        to={ROUTES.home}
+        className={`${styles["build"]} frame-pill`}
+        data-testid="archetype-home"
+      >
         See the house bowls
       </Link>
     </section>
@@ -104,12 +108,12 @@ function Recipe({ archetype }: { archetype: Archetype }) {
       </header>
 
       <div className={styles["art"]} data-testid="archetype-bowl">
-        <BowlThumb bowl={bowl} sauces={derived.sauces} />
+        <BowlPicture archetype={archetype} />
       </div>
 
       <button
         type="button"
-        className={styles["build"]}
+        className={`${styles["build"]} frame-pill`}
         data-testid="archetype-build"
         onClick={build}
       >
@@ -122,7 +126,11 @@ function Recipe({ archetype }: { archetype: Archetype }) {
       </p>
 
       <div className={styles["tags"]}>
-        <span className={styles["diet"]} data-diet={derived.diet} data-testid="archetype-diet">
+        <span
+          className={`${styles["diet"]} frame-pill`}
+          data-diet={derived.diet}
+          data-testid="archetype-diet"
+        >
           {DIET_LABEL[derived.diet]}
         </span>
         <AllergenTags allergens={derived.allergens} />
@@ -132,7 +140,7 @@ function Recipe({ archetype }: { archetype: Archetype }) {
           aria-label="What do these tags mean?"
           data-testid="archetype-legend"
         >
-          ?
+          <span className="frame-circle">?</span>
         </Link>
       </div>
 
@@ -141,7 +149,10 @@ function Recipe({ archetype }: { archetype: Archetype }) {
           <h3 className={styles["heading"]} id="archetype-ingredients-heading">
             Ingredients
           </h3>
-          <ul className={styles["lines"]} data-testid="archetype-ingredients">
+          <ul
+            className={`${styles["lines"]} ${styles["list"]} frame-card`}
+            data-testid="archetype-ingredients"
+          >
             {STEPS.flatMap((step) =>
               bowl[step].map((pick, i) => (
                 <li key={`${step}-${pick.id}`} className={styles["line"]}>
@@ -158,7 +169,11 @@ function Recipe({ archetype }: { archetype: Archetype }) {
             Sauce
           </h3>
           {bowl.sauces.map((sauce, i) => (
-            <div key={i} className={styles["sauce"]} data-testid={`archetype-sauce-${String(i)}`}>
+            <div
+              key={i}
+              className={`${styles["sauce"]} ${styles["list"]} frame-card`}
+              data-testid={`archetype-sauce-${String(i)}`}
+            >
               <p className={styles["sauceName"]}>{derived.sauces[i]?.name}</p>
               <ul className={styles["lines"]}>
                 {sauceRecipe(sauce).map((line) => (
@@ -189,10 +204,10 @@ function Recipe({ archetype }: { archetype: Archetype }) {
           </h3>
           <ul className={styles["more"]} data-testid="archetype-more">
             {moreBowls(archetype.slug).map((a) => (
-              <li key={a.slug}>
+              <li key={a.slug} className="frame-slot">
                 <Link
                   to={`/bowls/${a.slug}`}
-                  className={styles["pill"]}
+                  className={`${styles["pill"]} frame-pill`}
                   data-testid={`archetype-more-${a.slug}`}
                 >
                   {a.name}

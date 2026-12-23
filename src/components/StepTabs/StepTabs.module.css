@@ -31,18 +31,30 @@
   color: var(--c-ink);
 }
 
-.tab[aria-selected="true"]::after {
+.ink {
+  width: 100%;
+  height: calc(var(--s-1) * 1.25);
+  fill: var(--c-accent);
+}
+
+.stroke {
   position: absolute;
-  inset: auto var(--s-1) calc((var(--tap-min) - var(--z-tabs)) / 2);
-  height: var(--s-1);
-  border-radius: var(--r-pill);
-  background: var(--c-accent);
-  content: "";
+  bottom: calc((var(--tap-min) - var(--z-tabs)) / 2);
+  left: var(--s-1);
+  width: calc(100% - var(--s-2));
 }
 
 .tab:focus-visible {
-  outline: var(--s-1) solid var(--c-focus);
+  /* Inside: on wide screens the tabs are the first row of a scrolling pane, which cuts a ring outside
+     them. By twice the usual 2 px, because the target itself reaches 2 px above the row. */
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
   outline-offset: calc(var(--s-1) * -1);
+  isolation: isolate;
+}
+
+/* Behind the ring, which would otherwise lose its bottom line on the selected tab. */
+.tab:focus-visible .stroke {
+  z-index: -1;
 }
 
 .tab:active {

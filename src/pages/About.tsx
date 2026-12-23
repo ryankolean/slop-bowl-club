@@ -150,7 +150,7 @@ export function About() {
         </p>
         <p>
           <a
-            className={styles["action"]}
+            className={`${styles["action"]} frame-pill`}
             href={REMOVAL_URL}
             rel="noreferrer"
             target="_blank"
@@ -199,7 +199,7 @@ export function About() {
       </Section>
 
       <p>
-        <Link to={ROUTES.build} className={styles["action"]}>
+        <Link to={ROUTES.build} className={`${styles["action"]} frame-pill`}>
           Build a bowl
         </Link>
       </p>

@@ -45,7 +45,7 @@ export function PickPopover(p: PickPopoverProps) {
       <div className={styles["popActions"]}>
         <button
           type="button"
-          className={styles["popButton"]}
+          className={`${styles["popButton"]} frame-pill`}
           data-testid="bowl-popover-swap"
           onClick={p.onSwap}
         >
@@ -53,7 +53,7 @@ export function PickPopover(p: PickPopoverProps) {
         </button>
         <button
           type="button"
-          className={`${styles["popButton"] ?? ""} ${styles["popRemove"] ?? ""}`}
+          className={`${styles["popButton"] ?? ""} ${styles["popRemove"] ?? ""} frame-pill`}
           data-testid="bowl-popover-remove"
           onClick={p.onRemove}
         >
@@ -84,7 +84,7 @@ export function SaucePopover(p: SaucePopoverProps) {
       <div className={styles["popActions"]}>
         <button
           type="button"
-          className={styles["popButton"]}
+          className={`${styles["popButton"]} frame-pill`}
           data-testid="bowl-popover-edit"
           onClick={p.onEdit}
         >
@@ -92,7 +92,7 @@ export function SaucePopover(p: SaucePopoverProps) {
         </button>
         <button
           type="button"
-          className={`${styles["popButton"] ?? ""} ${styles["popRemove"] ?? ""}`}
+          className={`${styles["popButton"] ?? ""} ${styles["popRemove"] ?? ""} frame-pill`}
           data-testid="bowl-popover-remove"
           onClick={p.onRemove}
         >

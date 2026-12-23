@@ -3,13 +3,13 @@
   "placeholder": false,
   "hero": {
     "w": 320,
-    "h": 320
+    "h": 240
   },
   "base": {
-    "w": 608,
-    "h": 602
+    "w": 640,
+    "h": 344
   },
-  "dominant": "#ebd4c1",
+  "dominant": "#f3e9de",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -29,7 +29,17 @@
     "date": "2026-12-09",
     "source": "rice-sushi/seed-1.png",
     "pipeline": {
-      "kind": "base"
+      "kind": "base",
+      "area": [
+        378,
+        381,
+        212,
+        206
+      ],
+      "vessel": {
+        "id": "bowl",
+        "seed": 2
+      }
     }
   }
 }

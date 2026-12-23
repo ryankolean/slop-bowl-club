@@ -6,10 +6,14 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { BUDGETS, CUTOUT_BUDGETS, KIT_FILES } from "./pipeline/budgets.mjs";
-import { readImage } from "./pipeline/image.mjs";
+import { BUDGETS, KIT_FILES } from "./pipeline/budgets.mjs";
+import { lastRowAlpha, readImage, SOLID } from "./pipeline/image.mjs";
 import { kindOf } from "./pipeline/kit.mjs";
 import { validate } from "./schema.mjs";
+
+// The choices a kit of each kind cannot be rebuilt, or checked, without.
+/** @type {Partial<Record<import("./pipeline/budgets.mjs").Kind, "tilt" | "rim" | "vessel">>} */
+const NEEDS = { portion: "tilt", bowl: "rim", base: "vessel", ramekin: "vessel" };
 
 const schema = JSON.parse(
   readFileSync(fileURLToPath(new URL("../../src/art/kit.schema.json", import.meta.url)), "utf8"),
@@ -51,6 +55,9 @@ export async function lintKit(dir, id) {
   }
   if (g && g.pipeline.kind !== kind)
     errors.push(`generation.pipeline.kind is ${g.pipeline.kind}, ${id} is a ${kind}`);
+  const need = NEEDS[kind];
+  if (g && need && g.pipeline[need] === undefined)
+    errors.push(`a ${kind} kit needs generation.pipeline.${need}`);
   if (g && g.source !== `${id}/seed-${String(g.seed)}.png`)
     errors.push(`generation.source must be ${id}/seed-${String(g.seed)}.png`);
 
@@ -95,11 +102,12 @@ export async function lintKit(dir, id) {
         );
       if (scale === 1 && Math.max(img.w, img.h) > b.px)
         errors.push(`${name} is ${String(Math.max(img.w, img.h))} px, over ${String(b.px)} px`);
-      if (scale === 1 && b.square && img.w !== img.h) errors.push(`${name} must be square`);
-      const cutout = CUTOUT_BUDGETS.has(budget);
-      if (cutout && corners(img).some((a) => a > 0))
+      if (scale === 1 && b.h !== undefined && (img.w !== b.px || img.h !== b.h))
+        errors.push(`${name} must be ${String(b.px)} by ${String(b.h)} px`);
+      if (corners(img).some((a) => a > 0))
         errors.push(`${name} is a cutout: its corners must be clear`);
-      if (!cutout && corners(img).some((a) => a < 255)) errors.push(`${name} must be opaque`);
+      if (file === "portion" && lastRowAlpha(img) < SOLID.lint)
+        errors.push(`${name} must end on a solid row: a portion rests on it`);
     }
   }
   return errors;

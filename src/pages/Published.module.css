@@ -27,12 +27,6 @@
   height: auto;
 }
 
-.ghost {
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--c-card);
-}
-
 .intro {
   grid-area: intro;
   display: grid;
@@ -80,9 +74,9 @@
   align-items: center;
   min-height: var(--tag-min);
   padding: var(--s-1) var(--s-3);
-  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
+  border-width: calc(var(--s-1) * 0.25);
+  /* Drawn at half size on a 24 px tag, so its line sits half as far out. */
+  border-image-outset: calc(var(--s-1) * 0.25);
   font-size: var(--t-3);
 }
 
@@ -109,9 +103,6 @@
   justify-content: center;
   min-height: var(--tap-min);
   padding: 0 var(--s-4);
-  border: calc(var(--s-1) * 0.5) solid var(--c-ink);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
   color: var(--c-ink);
   font: inherit;
   font-size: var(--t-4);
@@ -124,8 +115,10 @@
 
 .primary {
   min-height: calc(var(--tap-min) + var(--s-2));
-  border-color: var(--c-accent);
-  background: var(--c-accent);
+  /* Taller than the drawing, so its round ends are scaled up to match. */
+  border-image-width: calc(var(--s-1) * 7);
+  border-image-source: var(--frame-pill-primary);
+  background-color: var(--c-accent);
   color: var(--c-accent-ink);
 }
 
@@ -183,6 +176,15 @@
   padding-block: var(--s-1);
   border-bottom: calc(var(--s-1) * 0.25) dotted var(--c-ink-2);
   font-size: var(--t-4);
+}
+
+/* The recipe's cards: one for the ingredients and one per sauce. */
+.list {
+  padding: var(--s-3) var(--s-4);
+}
+
+.line:last-child {
+  border-bottom-color: transparent;
 }
 
 .qty {

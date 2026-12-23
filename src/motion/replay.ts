@@ -7,8 +7,7 @@
 import type { Bowl, Form, Portion } from "../contracts/domain.ts";
 import { ingredientById } from "../data/index.ts";
 import type { Spot } from "../art/types.ts";
-import { ENTRANCES, SAUCE_ENTRANCE, parts } from "./entrances/index.ts";
-import { clearGoo, gooOn, applyGoo } from "./goo.ts";
+import { ENTRANCES, SAUCE_ENTRANCE } from "./entrances/index.ts";
 import { gsap } from "./gsap.ts";
 import type { EntranceCtx, MasterReplayFn, Timeline } from "./types.ts";
 
@@ -78,18 +77,14 @@ export function ctxFromLayer(
   };
 }
 
+/** A sauce pours the way its look says; it names that and its live color on what it draws (art/sauce.tsx). */
 function sauceTimeline(layer: SVGGElement, reduced: boolean): Timeline {
-  const drizzle = parts(layer, "hit").length > 0;
-  const color = parts(layer, "color")[0];
-  const hex = (drizzle ? color?.getAttribute("stroke") : color?.getAttribute("fill")) ?? "";
-  return SAUCE_ENTRANCE[drizzle ? "drizzle" : "dollop"](layer, hex, reduced);
+  const color = layer.querySelector("[data-color]")?.getAttribute("data-color") ?? "";
+  return SAUCE_ENTRANCE.drizzle(layer, color, reduced);
 }
 
 export const buildReplay: MasterReplayFn = (root, bowl, opts) => {
   const sauces = layers(root, "sauce");
-  // Goo never rides an animation: off now, back on the layers that had it once the replay ends.
-  const gooed = sauces.filter(gooOn);
-  for (const layer of gooed) clearGoo(layer);
 
   const steps: { tl: Timeline; at: number }[] = [];
   let at = 0;
@@ -110,11 +105,7 @@ export const buildReplay: MasterReplayFn = (root, bowl, opts) => {
   const natural = Math.max(0, ...steps.map((s) => s.at + s.tl.duration()));
   // A hair under the cap, so float rounding never lands past it.
   const k = natural > opts.maxSeconds ? (opts.maxSeconds / natural) * 0.999 : 1;
-  const master = gsap.timeline({
-    onComplete: () => {
-      for (const layer of gooed) applyGoo(layer);
-    },
-  });
+  const master = gsap.timeline();
   for (const s of steps) master.add(s.tl.timeScale(1 / k), s.at * k);
   if (opts.reduced) master.progress(1);
   return master;

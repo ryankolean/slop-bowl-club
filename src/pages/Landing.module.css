@@ -58,9 +58,9 @@
   justify-content: center;
   min-height: calc(var(--tap-min) + var(--s-2));
   padding: 0 var(--s-5);
-  border: calc(var(--s-1) * 0.375) solid color-mix(in srgb, var(--c-ink-2) 30%, transparent);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
+  border-width: calc(var(--s-1) * 0.375);
+  /* Taller than the drawing, so its round ends are scaled up to match. */
+  border-image-width: calc(var(--s-1) * 7);
   color: var(--c-ink);
   font: inherit;
   font-size: var(--t-4);
@@ -76,14 +76,9 @@
 }
 
 .action[data-primary="true"] {
-  border-color: var(--c-accent);
-  background: var(--c-accent);
+  border-image-source: var(--frame-pill-primary);
+  background-color: var(--c-accent);
   color: var(--c-accent-ink);
-}
-
-.action[data-variant="my"] {
-  border-style: dashed;
-  border-color: var(--c-ink-2);
 }
 
 .action:focus-visible,
@@ -107,27 +102,42 @@
 }
 
 .bowls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .bowl {
-  display: flex;
-  align-items: center;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--s-1);
+  /* Every card in a row is as tall as the one whose name wraps. */
+  height: 100%;
+  box-sizing: border-box;
   min-height: var(--tap-min);
-  padding: 0 var(--s-4);
-  border: calc(var(--s-1) * 0.25) solid var(--c-ink-2);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
+  padding: var(--s-2) var(--s-3) var(--s-3);
+  border-width: calc(var(--s-1) * 0.25);
   color: var(--c-ink);
   font-size: var(--t-4);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
   text-decoration: none;
   touch-action: manipulation;
   transition: transform var(--m-press);
+}
+
+/* The picture, or the bowl drawn in its place. Both are square, so the space is held either way.
+   Smaller in area than the headline: a picture on the first screen must never become the LCP. */
+.bowl > :is(img, svg) {
+  display: block;
+  width: min(100%, calc(var(--tap-min) * 2.25));
+  height: auto;
+  aspect-ratio: 1;
 }
 
 .bowl:active {
@@ -155,6 +165,10 @@
 @media (min-width: 600px) {
   .actions {
     grid-template-columns: repeat(auto-fit, minmax(calc(var(--s-6) * 6), 1fr));
+  }
+
+  .bowls {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -191,14 +205,18 @@
     flex-wrap: wrap;
   }
 
-  .bowls {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+  /* D03: the picture sits left of the name. */
+  .bowl {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    align-content: center;
+    justify-items: start;
+    gap: var(--s-3);
+    padding: var(--s-2) var(--s-3);
+    text-align: start;
   }
 
-  .bowl {
-    border-radius: var(--r-card);
-    padding: var(--s-3) var(--s-4);
-    font-weight: 700;
+  .bowl > :is(img, svg) {
+    width: calc(var(--tap-min) * 2);
   }
 }

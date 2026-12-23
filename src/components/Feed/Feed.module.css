@@ -48,6 +48,7 @@
 }
 
 .sort {
+  position: relative;
   flex: 1;
   min-height: var(--tap-min);
   padding: 0 var(--s-2);
@@ -60,10 +61,14 @@
   cursor: pointer;
 }
 
-/* An inset shadow marks the current sort, so switching never shifts the layout. */
 .sort[aria-pressed="true"] {
-  box-shadow: inset 0 calc(-1 * var(--s-1)) 0 var(--c-accent);
   color: var(--c-ink);
+}
+
+/* Laid over the button, so switching never shifts the layout. */
+.stroke {
+  position: absolute;
+  inset: auto 0 0;
 }
 
 .row {
@@ -93,14 +98,16 @@
 }
 
 .chip {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
+  justify-content: center;
+  /* A shorter pill squeezes the drawn line between its ends into a dent. */
+  min-width: calc(var(--s-6) * 2.25);
   min-height: var(--tap-min);
   padding: 0 var(--s-4);
-  border: thin solid var(--c-ink-2);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
+  border-width: thin;
   color: var(--c-ink);
   font-family: var(--f-body);
   font-size: var(--t-4);
@@ -109,13 +116,21 @@
 }
 
 .chip[aria-pressed="true"] {
-  border-color: var(--c-ink);
-  background: var(--c-ink);
-  color: var(--c-card);
+  border-color: var(--c-accent);
+  border-image-source: var(--frame-pill-selected);
+  background-color: var(--c-selected);
+}
+
+/* On the pill's outline, as on the builder's filter chips. */
+.check {
+  position: absolute;
+  top: calc(var(--s-1) * -0.75);
+  right: calc(var(--s-1) * -0.75);
+  width: calc(var(--s-1) * 4.5);
+  height: calc(var(--s-1) * 4.5);
 }
 
 .chip[data-active="true"] {
-  border-color: var(--c-ink);
   font-weight: 700;
 }
 
@@ -125,9 +140,7 @@
   display: grid;
   gap: var(--s-2);
   padding: var(--s-3) var(--s-4);
-  border: thin solid color-mix(in srgb, var(--c-ink) 18%, transparent);
-  border-radius: var(--r-card);
-  background: color-mix(in srgb, var(--c-ink) 4%, var(--c-card));
+  border-width: thin;
 }
 
 .boardHead {
@@ -151,8 +164,7 @@
   min-height: var(--tap-min);
   padding: 0 var(--s-3);
   border: 0;
-  border-radius: var(--r-pill);
-  background: var(--c-card);
+  background: none;
   color: var(--c-ink);
   font: inherit;
   font-size: var(--t-4);
@@ -163,7 +175,6 @@
 }
 
 .textButton {
-  background: none;
   color: var(--c-ink-2);
 }
 
@@ -223,14 +234,12 @@
   align-items: center;
   gap: var(--s-4);
   padding: var(--s-4);
-  border: thin solid color-mix(in srgb, var(--c-ink) 18%, transparent);
-  border-radius: var(--r-card);
-  background: var(--c-card);
+  border-width: thin;
 }
 
 .card:has(.link:focus-visible) {
-  outline: var(--s-1) solid var(--c-focus);
-  outline-offset: calc(var(--s-1) / 2);
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 .card:has(.link:active) {
@@ -304,8 +313,9 @@
 .spoon {
   width: var(--s-3);
   height: var(--s-3);
-  border: thin solid var(--c-accent);
-  border-radius: 50%;
+  border: thin solid var(--c-line);
+  /* Not quite round, like the drawn circles. */
+  border-radius: 54% 46% 52% 48% / 47% 53% 46% 54%;
 }
 
 .spoon[data-filled="true"] {
@@ -361,14 +371,13 @@
 .emptyBowl {
   width: min(40vw, calc(var(--s-6) * 5));
   aspect-ratio: 1;
-  border: calc(var(--s-2) * 1.25) solid var(--c-ink);
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--c-ink) 6%, var(--c-card)) 78%,
-    var(--c-card) 79%
-  );
-  box-shadow: var(--shadow-table);
+}
+
+/* BowlThumb sizes itself for a My bowls row; here it fills this box. */
+.emptyBowl > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .stateTitle {
@@ -391,7 +400,6 @@
   justify-content: center;
   min-height: var(--tap-min);
   padding: 0 var(--s-5);
-  border-radius: var(--r-pill);
   font-family: var(--f-body);
   font-size: var(--t-4);
   font-weight: 700;
@@ -400,18 +408,19 @@
 }
 
 .primary {
-  border: 0;
-  background: var(--c-accent);
+  padding: 0 calc(var(--s-5) - var(--s-1) * 0.5);
+  border-image-source: var(--frame-pill-primary);
+  background-color: var(--c-accent);
   color: var(--c-accent-ink);
 }
 
 .secondary {
-  border: calc(var(--s-1) * 0.375) solid color-mix(in srgb, var(--c-ink-2) 30%, transparent);
-  background: var(--c-card);
+  border-width: calc(var(--s-1) * 0.375);
   color: var(--c-ink);
 }
 
 .secondary:disabled {
+  border-image-source: var(--frame-pill-disabled);
   cursor: progress;
 }
 
@@ -452,8 +461,8 @@
 .boardLink:focus-visible,
 .primary:focus-visible,
 .secondary:focus-visible {
-  outline: var(--s-1) solid var(--c-focus);
-  outline-offset: calc(var(--s-1) / 2);
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 .sort:active,

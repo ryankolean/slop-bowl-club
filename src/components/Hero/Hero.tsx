@@ -5,9 +5,10 @@
 // it fades in already finished. The bowl is decorative: no part of it is a button.
 import { useGSAP } from "@gsap/react";
 import { useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
-import { Base, BowlPhoto, Steam, Topping } from "../../art/layers.tsx";
-import { getArt } from "../../art/placement.ts";
-import { DollopGloss, SauceStrokes } from "../../art/sauce.tsx";
+import { Base, BowlPhoto, FoodClip, Steam, Surface, Topping } from "../../art/layers.tsx";
+import { drawOrder, getArt } from "../../art/placement.ts";
+import { SaucePour } from "../../art/sauce.tsx";
+import { pourSauces, sauceTarget } from "../../art/saucePlacement.ts";
 import { BOWL } from "../../art/types.ts";
 import type { Archetype } from "../../contracts/domain.ts";
 import { liveBowl } from "../../lib/live.ts";
@@ -59,7 +60,15 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
 
   const floors = useMemo(() => floorItems(bowl), [bowl]);
   const spots = useMemo(() => spotItems(bowl), [bowl]);
-  const sauces = useMemo(() => liveBowl(bowl).sauces.slice(0, 2), [bowl]);
+  const sauces = useMemo(() => liveBowl(bowl).sauces, [bowl]);
+  const pours = useMemo(
+    () =>
+      pourSauces(
+        bowl.sauces,
+        spots.map((i) => sauceTarget({ ...i, protein: i.step === "protein" })),
+      ),
+    [bowl, spots],
+  );
 
   const finish = () => {
     const m = motion.current;
@@ -146,8 +155,7 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
     { scope: root },
   );
 
-  const dollops = sauces.filter((s) => s.style === "dollop").length;
-  const glossId = `${uid}-gloss`;
+  const drawn = drawOrder(spots.map((i) => i.spot)).flatMap((n) => spots[n] ?? []);
   const clipId = (i: BowlItem) => `${uid}-clip-${i.key.replace(/[^a-zA-Z0-9]/g, "")}`;
 
   return (
@@ -167,42 +175,47 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
           aria-hidden="true"
           data-testid="hero-svg"
         >
-          <defs>
-            <DollopGloss id={glossId} />
-          </defs>
-          <BowlPhoto art={getArt("bowl")} clipId={`${uid}-rim`} />
-          {floors.map((i) => (
-            <g
-              key={i.key}
-              data-layer={`floor-${String(i.index)}`}
-              data-item={i.id}
-              data-portion={i.portion}
-            >
-              <Base clipId={clipId(i)} half={i.half} art={i.art} />
-            </g>
-          ))}
-          {spots.map((i) => (
-            <g
-              key={i.key}
-              data-layer={`wedge-${String(i.index)}`}
-              data-item={i.id}
-              data-portion={i.portion}
-            >
-              <Topping clipId={clipId(i)} spot={i.spot} portion={i.portion} art={i.art} />
-            </g>
-          ))}
-          {sauces.map((s, i) => (
-            <g key={`sauce-${String(i)}`} data-layer={`sauce-${String(i)}`}>
-              <SauceStrokes
-                index={i}
-                style={s.style}
-                color={s.color}
-                bothDollops={dollops === 2}
-                glossId={glossId}
-                idPrefix={`${uid}-sauce-${String(i)}`}
-              />
-            </g>
-          ))}
+          <Surface />
+          <BowlPhoto art={getArt("bowl")} />
+          <FoodClip id={`${uid}-food`} />
+          <g data-part="food" clipPath={`url(#${uid}-food)`}>
+            {floors.map((i) => (
+              <g
+                key={i.key}
+                data-layer={`floor-${String(i.index)}`}
+                data-item={i.id}
+                data-portion={i.portion}
+              >
+                <Base clipId={clipId(i)} half={i.half} art={i.art} />
+              </g>
+            ))}
+            {drawn.map((i) => (
+              <g
+                key={i.key}
+                data-layer={`wedge-${String(i.index)}`}
+                data-item={i.id}
+                data-portion={i.portion}
+              >
+                <Topping
+                  clipId={clipId(i)}
+                  spot={i.spot}
+                  portion={i.portion}
+                  art={i.art}
+                  bases={floors.map((b) => b.art)}
+                />
+              </g>
+            ))}
+            {sauces.map((s, i) => {
+              const pour = pours[i];
+              return (
+                pour && (
+                  <g key={`sauce-${String(i)}`} data-layer={`sauce-${String(i)}`}>
+                    <SaucePour pour={pour} color={s.color} />
+                  </g>
+                )
+              );
+            })}
+          </g>
           <Steam />
           {/* T60: transient set-down effects (motion/effects.ts); never in an export. */}
           <g data-fx-host="" pointerEvents="none" />
@@ -210,7 +223,7 @@ export function Hero({ archetype, ref, onSkipped }: HeroProps) {
       </div>
       <button
         type="button"
-        className={styles["skip"]}
+        className={`${styles["skipButton"]} frame-pill`}
         data-testid="hero-skip"
         hidden={reduced || state === "done"}
         onClick={() => {

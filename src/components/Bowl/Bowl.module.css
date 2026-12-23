@@ -58,6 +58,55 @@
   stroke-dasharray: none;
 }
 
+/* A sauce has no outline of its own to spare a node for: the shapes at its rim are stroked, under the
+   rest of it. It scales with the sauce, so it is wider than a topping's outline. */
+.sauceOutline {
+  stroke-linejoin: round;
+  transition: none;
+}
+
+.item[data-highlight="true"] .sauceOutline,
+.item[data-selected="true"] .sauceOutline,
+.item[data-filtered="true"] .sauceOutline,
+.item:focus-visible .sauceOutline {
+  stroke-width: 18;
+  opacity: 1;
+}
+
+/* A melted sauce has one rim, its shadow's. That lies off to the side at rest; as an outline it comes in
+   under the sauce, whose own line hides more of the stroke. */
+.item[data-highlight="true"] .sauceOutline[data-part="shade"],
+.item[data-selected="true"] .sauceOutline[data-part="shade"],
+.item[data-filtered="true"] .sauceOutline[data-part="shade"],
+.item:focus-visible .sauceOutline[data-part="shade"] {
+  stroke-width: 32;
+  transform: none;
+}
+
+.item[data-highlight="true"] .sauceOutline {
+  stroke: var(--c-card);
+}
+
+.item[data-selected="true"] .sauceOutline {
+  stroke: var(--c-accent);
+}
+
+.item[data-filtered="true"] .sauceOutline {
+  stroke: var(--c-danger);
+  stroke-dasharray: 22 14;
+}
+
+.item:focus-visible .sauceOutline {
+  stroke: var(--c-focus);
+  stroke-dasharray: none;
+}
+
+/* A topping is tapped by its hit area alone: its image and shadow would cover the ones behind it. */
+.item [data-part="shadow"],
+.item [data-part="pose"] {
+  pointer-events: none;
+}
+
 .item[data-leaving="true"] {
   pointer-events: none;
 }
@@ -74,12 +123,13 @@
   font-weight: 800;
   text-anchor: middle;
   dominant-baseline: central;
-  pointer-events: none;
 }
 
 /* An HTML box laid over the selected part, for the popover to anchor to. */
 .anchor {
   position: absolute;
+  /* The reduced-motion reset gives every element a transition: this one is measured as it moves. */
+  transition: none;
   pointer-events: none;
   visibility: hidden;
 }
@@ -128,12 +178,11 @@
 }
 
 .popButton {
-  min-width: var(--tap-min);
+  /* A shorter pill squeezes the drawn line between its ends into a dent. */
+  min-width: calc(var(--s-6) * 2.25);
   min-height: var(--tap-min);
   padding: 0 var(--s-4);
-  border: thin solid var(--c-ink);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
+  border-width: thin;
   color: var(--c-ink);
   font: inherit;
   font-size: var(--t-4);
@@ -153,8 +202,8 @@
 }
 
 .popButton:focus-visible {
-  outline: var(--s-1) solid var(--c-focus);
-  outline-offset: calc(var(--s-1) / 2);
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -3,6 +3,8 @@
 // screen reader hears "Sort, Most protein, toggle button, pressed". Changing one never moves focus.
 import type { FeedQuery } from "../../contracts/api.ts";
 import type { ProteinFamily } from "../../contracts/domain.ts";
+import { CheckBadge } from "../CheckBadge/index.ts";
+import { TabStroke } from "../StepTabs/index.ts";
 import { FAMILIES, SORTS, WINDOWS } from "./labels.ts";
 import styles from "./Feed.module.css";
 
@@ -34,6 +36,7 @@ export function FeedControls(p: {
             }}
           >
             {label}
+            {view.sort === sort && <TabStroke className={styles["stroke"]} />}
           </button>
         ))}
       </div>
@@ -44,7 +47,7 @@ export function FeedControls(p: {
               <button
                 key={window}
                 type="button"
-                className={styles["chip"]}
+                className={`${styles["chip"]} frame-pill`}
                 aria-pressed={view.window === window}
                 data-testid={`feed-window-${window}`}
                 onClick={() => {
@@ -52,13 +55,14 @@ export function FeedControls(p: {
                 }}
               >
                 {label}
+                {view.window === window && <CheckBadge className={styles["check"]} />}
               </button>
             ))}
           </div>
         )}
         <button
           type="button"
-          className={styles["chip"]}
+          className={`${styles["chip"]} frame-pill`}
           aria-haspopup="dialog"
           data-testid="feed-filters-open"
           data-active={String(p.filterCount > 0)}
@@ -72,7 +76,7 @@ export function FeedControls(p: {
           <button
             key={family}
             type="button"
-            className={styles["chip"]}
+            className={`${styles["chip"]} frame-pill`}
             aria-pressed={view.family === family}
             data-testid={`feed-family-${family}`}
             onClick={() => {
@@ -80,6 +84,7 @@ export function FeedControls(p: {
             }}
           >
             {label}
+            {view.family === family && <CheckBadge className={styles["check"]} />}
           </button>
         ))}
       </div>

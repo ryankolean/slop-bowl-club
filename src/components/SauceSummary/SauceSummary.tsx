@@ -20,9 +20,9 @@ export function SauceSummary({ sauce, index, onEdit, onRemove }: SauceSummaryPro
   const facts = sauceFacts(sauce);
   const headingId = `sauce-summary-name-${String(index)}`;
   return (
-    <div className={styles["wrap"]}>
+    <div className={`${styles["wrap"]} frame-slot`}>
       <article
-        className={styles["card"]}
+        className={`${styles["card"]} frame-card`}
         aria-labelledby={headingId}
         data-testid={`sauce-summary-${String(index)}`}
       >
@@ -40,7 +40,7 @@ export function SauceSummary({ sauce, index, onEdit, onRemove }: SauceSummaryPro
         <div className={styles["actions"]}>
           <button
             type="button"
-            className={styles["edit"]}
+            className={`${styles["edit"]} frame-pill`}
             aria-label={`Edit ${name}`}
             data-testid={`sauce-summary-edit-${String(index)}`}
             onClick={() => {

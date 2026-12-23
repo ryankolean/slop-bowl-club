@@ -1,0 +1,30 @@
+{
+  "bowl": {
+    "model": "mflux-community/flux-1-schnell-mflux-q4",
+    "baseModel": "black-forest-labs/FLUX.1-schnell",
+    "quantize": 4,
+    "steps": 4,
+    "width": 768,
+    "height": 768,
+    "seed": 2,
+    "prompt": "One deep round ceramic ramen bowl with a warm off-white glaze, a soy-brown rim line and a small round foot at the bottom, the whole curved outside wall and the foot visible, filled with a gentle mound of fluffy white rice, centered, alone on a plain flat light grey background. Three-quarter view from slightly above, camera tilted down about 35 degrees, like an item in a cozy video game. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, cel shading in two tones with a clearly darker warm shadow on the lower right, rounded solid volume with real depth, rich warm natural food colors, small crisp white shine marks. Flat painted look, no realism, no faces, no text.",
+    "date": "2026-12-22",
+    "source": "bowl/seed-2.png",
+    "rim": [384.5, 301, 257, 138],
+    "empty": true
+  },
+  "ramekin": {
+    "model": "mflux-community/flux-1-schnell-mflux-q4",
+    "baseModel": "black-forest-labs/FLUX.1-schnell",
+    "quantize": 4,
+    "steps": 4,
+    "width": 768,
+    "height": 768,
+    "seed": 12,
+    "prompt": "One small round ceramic dipping sauce cup with straight sides, a warm off-white glaze and a thin soy-brown rim line, the whole outside wall and base visible, filled with smooth creamy white sauce, centered, alone on a plain flat light grey background. Three-quarter view from slightly above, camera tilted down about 35 degrees. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, cel shading in two tones with a clearly darker warm shadow on the lower right, rounded solid volume with real depth, rich warm natural food colors, small crisp white shine marks. Flat painted look, no realism, no faces, no text.",
+    "date": "2026-12-22",
+    "source": "ramekin/seed-12.png",
+    "rim": [382.5, 333, 222, 191],
+    "tilt": 0.72
+  }
+}

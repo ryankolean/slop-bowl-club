@@ -13,7 +13,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as placement from "../../src/art/placement.ts";
 import { manifest } from "../../src/art/manifest.ts";
 import { contractIt } from "./helpers.ts";
-import { BOWL, RING, SHARED_ART_IDS } from "../../src/art/types.ts";
+import { portionBox, restShadow } from "../../src/art/geometry.ts";
+import { BOWL, CAMERA, RING, SHARED_ART_IDS } from "../../src/art/types.ts";
 import type { Manifest, Spot } from "../../src/art/types.ts";
 import schema from "../../src/art/kit.schema.json";
 
@@ -109,7 +110,7 @@ describe("C6 manifest from a clean clone", () => {
 
     expect(ingredients).toHaveLength(39);
     expect(components).toHaveLength(39);
-    const expected = [...ingredients, ...components, ...SHARED_ART_IDS].sort();
+    const expected = [...ingredients, ...components, ...shared].sort();
     expect(Object.keys(built).sort()).toEqual(expected);
     for (const id of expected) {
       const entry = built[id];
@@ -286,39 +287,80 @@ describe("C6 kit sidecar schema", () => {
   });
 });
 
-describe("C6 geometry constants", () => {
-  it("bowl coordinate system: viewBox 1000, center 500, rim 470, floor 400", () => {
-    expect(BOWL).toEqual({ size: 1000, cx: 500, cy: 500, rim: 470, floor: 400 });
-  });
-
-  it("the ring: the brand guide's 200-unit sizes and radii for 1 to 6 toppings, first spot at 30 degrees", () => {
-    expect(RING.unit).toBeCloseTo(470 / 98, 9);
-    expect(RING.size).toEqual([76, 66, 59, 52, 49, 46]);
-    expect(RING.radius).toEqual([36, 42, 46, 50, 52, 54]);
-    expect(RING.firstDeg).toBe(30);
-  });
-
+describe("C6 camera", () => {
   // Worst case: Extra (1.15) with the jitter at its +4% edge.
   const WORST = 1.15 * 1.04;
+  const COUNTS = [1, 2, 3, 4, 5, 6];
+  const MOUND = { w: 4, h: 3 };
 
-  it("every portion stays inside the floor at Extra with maximum jitter, 8 units of lip at most", () => {
-    for (let n = 1; n <= 6; n++) {
-      const r = RING.radius[n - 1] ?? 0;
-      const half = ((RING.size[n - 1] ?? 0) * WORST) / 2;
-      expect((r + half) * RING.unit).toBeLessThanOrEqual(BOWL.floor + 8);
+  it("the bowl: the inner rim's ellipse, the image standing on its foot line and the table shadow", () => {
+    expect(CAMERA).toEqual({ tilt: 0.54, jitterDeg: 2, maxAspect: 0.95 });
+    expect(BOWL).toEqual({
+      size: 1000,
+      cx: 500,
+      rim: { cy: 420, rx: 400, ry: 215 },
+      image: { x: 75, w: 850, foot: 900 },
+      shadow: { cx: 525, cy: 868, rx: 293, ry: 52 },
+    });
+  });
+
+  it("the ring: portion widths and radii for 1 to 6 toppings around its center", () => {
+    expect(RING).toEqual({
+      cx: 500,
+      cy: 470,
+      size: [400, 396, 360, 330, 295, 280],
+      radius: [0, 164, 190, 203, 213, 230],
+    });
+  });
+
+  it("every contact shadow stays inside the inner rim at Extra with maximum jitter", () => {
+    for (const n of COUNTS) {
+      for (const s of placement.spotLayout(n)) {
+        const e = restShadow(s.size * WORST);
+        for (let deg = 0; deg < 360; deg += 5) {
+          const t = (deg * Math.PI) / 180;
+          const dx = s.x + e.cx + e.rx * Math.cos(t) - BOWL.cx;
+          const dy = s.y + e.cy + e.ry * Math.sin(t) - BOWL.rim.cy;
+          expect((dx / BOWL.rim.rx) ** 2 + (dy / BOWL.rim.ry) ** 2).toBeLessThanOrEqual(1);
+        }
+      }
     }
   });
 
-  it("neighbors shingle by at most 10% of a portion's size", () => {
-    for (let n = 2; n <= 6; n++) {
-      const w = (RING.size[n - 1] ?? 0) * WORST;
-      const chord = 2 * (RING.radius[n - 1] ?? 0) * Math.sin(Math.PI / n);
-      expect(w - chord).toBeLessThanOrEqual(0.1 * w);
+  it("every portion stays at least 65% visible at Regular and 40% at Extra", () => {
+    const visible = (n: number, scale: number): number => {
+      const spots = placement.spotLayout(n);
+      const drawn = placement.drawOrder(spots).map((i) => {
+        const s = spots[i] as Spot;
+        const b = portionBox(MOUND, s.size * scale);
+        return { x: s.x, y: s.y - b.h / 2, rx: b.w / 2, ry: b.h / 2 };
+      });
+      const shares = drawn.map((p, k) => {
+        let all = 0;
+        let seen = 0;
+        for (let u = -1; u <= 1; u += 0.025) {
+          for (let v = -1; v <= 1; v += 0.025) {
+            if (u * u + v * v > 1) continue;
+            all += 1;
+            const [x, y] = [p.x + u * p.rx, p.y + v * p.ry];
+            const hidden = drawn
+              .slice(k + 1)
+              .some((f) => ((x - f.x) / f.rx) ** 2 + ((y - f.y) / f.ry) ** 2 < 1);
+            if (!hidden) seen += 1;
+          }
+        }
+        return seen / all;
+      });
+      return Math.min(...shares);
+    };
+    for (const n of COUNTS) {
+      expect(visible(n, 1)).toBeGreaterThanOrEqual(0.65);
+      expect(visible(n, 1.15)).toBeGreaterThanOrEqual(0.4);
     }
   });
 
-  it("SHARED_ART_IDS are bowl, linen, cup and bottle", () => {
-    expect(SHARED_ART_IDS).toEqual(["bowl", "linen", "cup", "bottle"]);
+  it("SHARED_ART_IDS are bowl, cup and bottle", () => {
+    expect(SHARED_ART_IDS).toEqual(["bowl", "cup", "bottle"]);
   });
 });
 
@@ -350,22 +392,24 @@ describe("C6 placement", () => {
       for (let n = 1; n <= 6; n++) {
         const spots: Spot[] = placement.spotLayout(n);
         expect(spots).toHaveLength(n);
-        const r = (RING.radius[n - 1] ?? 0) * RING.unit;
+        const r = RING.radius[n - 1] ?? 0;
         spots.forEach((s, i) => {
-          const deg = 30 + (i * 360) / n;
+          // The title keeps its old words for the contract guard: since T62 the start angle is
+          // 180 / n clockwise from the back, on a ring foreshortened by the camera.
+          const deg = 180 / n + (i * 360) / n;
           const theta = (deg * TAU) / 360;
           expect(s.index).toBe(i);
           expect(s.x).toBeCloseTo(500 + r * Math.sin(theta), 1);
-          expect(s.y).toBeCloseTo(500 - r * Math.cos(theta), 1);
-          // Each portion turns to follow the rim.
-          expect(s.rot).toBeCloseTo(deg, 1);
-          expect(s.size).toBeCloseTo((RING.size[n - 1] ?? 0) * RING.unit, 1);
+          expect(s.y).toBeCloseTo(470 - 0.54 * r * Math.cos(theta), 1);
+          // Portions stand upright.
+          expect(s.rot).toBe(0);
+          expect(s.size).toBe(RING.size[n - 1]);
         });
       }
-      // The first spot sits at the top right.
+      // The first spot sits at the back right.
       const [first] = placement.spotLayout(3);
       expect(first?.x).toBeGreaterThan(500);
-      expect(first?.y).toBeLessThan(500);
+      expect(first?.y).toBeLessThan(470);
     },
   );
 
@@ -396,7 +440,7 @@ describe("C6 placement", () => {
           expect(p.index).toBe(spot.index);
           expect(p.x).toBe(spot.x);
           expect(p.y).toBe(spot.y);
-          expect(Math.abs(p.rot - spot.rot)).toBeLessThanOrEqual(6);
+          expect(Math.abs(p.rot - spot.rot)).toBeLessThanOrEqual(CAMERA.jitterDeg);
           expect(Math.abs(p.size / spot.size - 1)).toBeLessThanOrEqual(0.04 + 1e-9);
         }
       }

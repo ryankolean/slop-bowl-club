@@ -3,7 +3,9 @@
 // `drive`: travel on 2s, one contact drawing, the settle. The tail follows: a soft jiggle, the
 // still beat (ma) and one glint on glossy food. Labels: `land` is the contact drawing, `settle`
 // ends the move (at most 700 ms), `end` ends the tail (at most 600 ms more).
+import { SURFACE_BOX, fmt } from "../../art/geometry.ts";
 import { effectsOn, glint, puff, ticks } from "../effects.ts";
+import { RING } from "../../art/types.ts";
 import { gsap } from "../gsap.ts";
 import { DRAWING, drive, variation, type Phase } from "../stepped.ts";
 import type { EntranceCtx, EntranceFn, Timeline } from "../types.ts";
@@ -15,7 +17,7 @@ const D3 = DRAWING.on3;
 /** The still beat after the settle, before any glint. */
 const STILL = 0.15;
 const GLINT = 0.2;
-/** Every move starts this far above (or back from) its spot (guide: 8 u). */
+/** Every move starts this far above (or behind) its spot (guide: 8 u). */
 const LIFT = 8 * U;
 
 type Recipe = (
@@ -26,24 +28,27 @@ type Recipe = (
 ) => { land: number; phases: Phase[] };
 
 /**
- * The contact shadow appears on the contact drawing (a portion in the air casts none). Its inline
- * opacity is cleared once the move has settled, so a later Portion change shows the shadow's own
- * opacity again.
+ * What lies on the food appears on the contact drawing: the contact shadow (a portion in the air casts
+ * none) and the strip of base in front of the foot (without a foot it is a crescent of rice over the
+ * toppings behind, or in an empty bowl). Their inline opacity is cleared once the move has settled, so
+ * a later Portion change shows the shadow's own opacity again.
  */
-function shadowAt(tl: Timeline, inner: Timeline, layer: Element, land: number, settle: number) {
-  const shadows = parts(layer, "shadow");
-  if (!shadows.length) return;
-  const to = shadows.map((s) => Number(s.getAttribute("opacity") ?? 1));
-  inner.fromTo(shadows, { opacity: 0 }, { opacity: (i: number) => to[i] ?? 1, duration: 0.001 }, land);
+function contactAt(tl: Timeline, inner: Timeline, layer: Element, land: number, settle: number) {
+  const ground = [...parts(layer, "shadow"), ...parts(layer, "front")];
+  if (!ground.length) return;
+  const to = ground.map((s) => Number(s.getAttribute("opacity") ?? 1));
+  inner.fromTo(ground, { opacity: 0 }, { opacity: (i: number) => to[i] ?? 1, duration: 0.001 }, land);
   tl.call(() => {
-    gsap.set(shadows, { clearProps: "opacity" });
+    gsap.set(ground, { clearProps: "opacity" });
   }, [], settle);
 }
 
 /** Builds a topping's set-down from its recipe, then adds the tail and the effects. */
 function setDown(recipe: Recipe): EntranceFn {
-  return (ctx) =>
-    pickEntrance(ctx, (tl, el) => {
+  return (ctx) => {
+    const base = parts(ctx.layer, "base");
+    if (base.length) return scoopIn(ctx, base);
+    return pickEntrance(ctx, (tl, el) => {
       const v = variation(ctx.itemId, ctx.spot?.index ?? 0);
       const inner = gsap.timeline({ paused: true });
       const { land, phases } = recipe(inner, el, v, ctx);
@@ -57,7 +62,7 @@ function setDown(recipe: Recipe): EntranceFn {
         phases.push({ until: settle + 3 * D3, rate: null });
         still = settle + 2 * D3;
       }
-      shadowAt(tl, inner, ctx.layer, land, settle);
+      contactAt(tl, inner, ctx.layer, land, settle);
       drive(inner, phases, tl);
       const glossy = GLOSSY.has(ctx.itemId);
       if (effectsOn(ctx.layer, ctx.reduced)) {
@@ -67,6 +72,7 @@ function setDown(recipe: Recipe): EntranceFn {
       const end = Math.max(phases[phases.length - 1]?.until ?? 0, still + STILL + (glossy ? GLINT : 0));
       return { land, settle, end };
     });
+  };
 }
 
 /** Chunk, chopsticks place: lowered on 2s, one squashed contact drawing, a smooth settle. */
@@ -94,15 +100,14 @@ const chopsticks: Recipe = (inner, el, v) => {
   };
 };
 
-/** Slice, fan lay: slides flat along the fan axis in 3 drawings, overshoots 1 degree, no squash. */
-const fanLay: Recipe = (inner, el, v, ctx) => {
+/** Slice, fan lay: slides in from behind its spot in 3 drawings, overshoots 1 degree, no squash. */
+const fanLay: Recipe = (inner, el, v) => {
   const lay = 0.375 * v.k;
-  const a = ((ctx.spot?.rot ?? 0) * Math.PI) / 180;
   if (el.length) {
     inner.fromTo(
       el,
-      { ...AT_SPOT, x: -Math.cos(a) * LIFT, y: -Math.sin(a) * LIFT, rotation: -6 + v.rot },
-      { ...AT_SPOT, x: 0, y: 0, rotation: 1, duration: lay, ease: "power2.out" },
+      { ...AT_SPOT, y: -LIFT, rotation: -6 + v.rot },
+      { ...AT_SPOT, y: 0, rotation: 1, duration: lay, ease: "power2.out" },
       0,
     );
     inner.fromTo(el, { opacity: 0 }, { opacity: 1, duration: lay * 0.34, ease: "none" }, 0);
@@ -156,19 +161,16 @@ const nestDrop: Recipe = (inner, el, v, ctx) => {
   };
 };
 
-/** Round, pour and settle: from the rim side with a quarter turn on 2s, then a 2-drawing jitter. */
+/** Round, pour and settle: level from the nearer side with a 10 degree tilt on 2s, then a 2-drawing jitter. */
 const pour: Recipe = (inner, el, v, ctx) => {
   const roll = 0.38 * v.k;
-  const s = ctx.spot;
-  const dx = s ? s.x - 500 : 0;
-  const dy = s ? s.y - 500 : -1;
-  const len = Math.hypot(dx, dy) || 1;
+  const side = (ctx.spot?.x ?? RING.cx) < RING.cx ? -1 : 1;
   const travel = 20 * U;
   if (el.length) {
     inner.fromTo(
       el,
-      { ...AT_SPOT, x: (dx / len) * travel, y: (dy / len) * travel, rotation: -90 + v.rot },
-      { ...AT_SPOT, x: 0, y: 0, rotation: 0, duration: roll, ease: "power2.out" },
+      { ...AT_SPOT, x: side * travel, rotation: -10 + v.rot },
+      { ...AT_SPOT, x: 0, rotation: 0, duration: roll, ease: "power2.out" },
       0,
     );
     inner.fromTo(el, { opacity: 0 }, { opacity: 1, duration: roll * 0.25, ease: "none" }, 0);
@@ -202,21 +204,27 @@ const pop: Recipe = (inner, el, v) => {
   return { land: grow * 0.7, phases: [{ until: grow, rate: D2 }] };
 };
 
-const BASE_ORIGIN = { svgOrigin: "500 500", smoothOrigin: false } as const;
+/** A base grows around the middle of the food's surface. */
+const BASE_ORIGIN = {
+  svgOrigin: `${fmt(SURFACE_BOX.x + SURFACE_BOX.w / 2)} ${fmt(SURFACE_BOX.y + SURFACE_BOX.h / 2)}`,
+  smoothOrigin: false,
+} as const;
+/** How far below its place a base starts to rise (guide: 14 u). */
+const RISE = 14 * U;
 
 export const chunk: EntranceFn = setDown(chopsticks);
+/** A grain topping (lentils) is placed like a chunk. */
+export const grain: EntranceFn = setDown(chopsticks);
 export const slice: EntranceFn = setDown(fanLay);
 export const shred: EntranceFn = setDown(nestDrop);
 export const round: EntranceFn = setDown(pour);
 export const floret: EntranceFn = setDown(pop);
 
 /**
- * Grain, scoop: a base settles into the bowl from 0.94 with a 3% squash, 450 ms on 3s, and puffs
- * at the rim on contact. A grain topping (lentils) has no base group and is placed like a chunk.
+ * Scoop: the bowl fills. A base of any form rises to level from 14 u below while it grows from 0.94,
+ * with a 3% squash, 450 ms on 3s, and puffs at the rim on contact.
  */
-export const grain: EntranceFn = (ctx) => {
-  const base = parts(ctx.layer, "base");
-  if (!base.length) return chunk(ctx);
+function scoopIn(ctx: EntranceCtx, base: SVGElement[]): Timeline {
   return pickEntrance(ctx, (tl) => {
     const v = variation(ctx.itemId, 0);
     const scoop = 0.45 * v.k;
@@ -228,9 +236,11 @@ export const grain: EntranceFn = (ctx) => {
       0,
     );
     inner.to(base, { ...BASE_ORIGIN, scaleX: 1, scaleY: 1, duration: scoop / 2, ease: "power2.out" }, scoop / 2);
+    // Gentler than the growth, or the first held drawing would already be level.
+    inner.fromTo(base, { y: RISE }, { y: 0, duration: scoop, ease: "power1.out" }, 0);
     drive(inner, [{ until: scoop, rate: D3 }], tl);
     const land = scoop / 2;
     if (effectsOn(ctx.layer, ctx.reduced)) puff(tl, ctx.layer, land);
     return { land, settle: scoop, end: Math.max(scoop, land + 0.3 + 0.08) };
   });
-};
+}

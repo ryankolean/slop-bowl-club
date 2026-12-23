@@ -1,4 +1,4 @@
-/* global window, document, createImageBitmap */
+/* global window, document, createImageBitmap, XMLSerializer */
 // T35 export harness: runs in the browser on export-render.spec.ts's own Vite dev server and
 // exposes the export render to the spec as plain data. `window.__exportGeometry` comes from the
 // spec's init script, so the live bowl and the export copy are measured by the same code.
@@ -10,6 +10,9 @@ import { bowlImageSrcs, renderBowlSvg, renderBowlSvgLayers } from "/src/art/expo
 import w18 from "/src/dev/fixtures/w18.ts";
 import { deriveBowl } from "/src/lib/derive.ts";
 import { masterReplay } from "/src/motion/registry.ts";
+import { buildReplay } from "/src/motion/replay.ts";
+import { FrameDrawer, loadImages } from "/src/share/video/draw.ts";
+import { seekFrame } from "/src/share/video/encode.ts";
 import { COLOR } from "/src/styles/tokens.ts";
 
 const FIXTURES = { w18: w18.state.bowl };
@@ -18,8 +21,7 @@ function mount(bowl) {
   return mountExportBowl(renderBowlSvg(bowl, deriveBowl(bowl), { size: 1080, images: "href" }));
 }
 
-// Alpha at a point on the rice in the floor and one on the linen just outside the rim. T59 fades
-// the linen to nothing toward the edges, so the corner is empty either way.
+// Alpha at a point on the food and one on the bowl's outside wall, where only the bowl's photo paints.
 async function alphas(svg) {
   const img = await decodeSvg(svg);
   const c = document.createElement("canvas");
@@ -27,7 +29,7 @@ async function alphas(svg) {
   c.height = 1000;
   const ctx = c.getContext("2d");
   ctx.drawImage(img, 0, 0);
-  return [ctx.getImageData(500, 420, 1, 1).data[3], ctx.getImageData(500, 24, 1, 1).data[3]];
+  return [ctx.getImageData(500, 420, 1, 1).data[3], ctx.getImageData(500, 750, 1, 1).data[3]];
 }
 
 // The card layouts' bowl boxes (card.ts), for comparing a card's bowl with the one-shot draw.
@@ -59,7 +61,51 @@ function countDiff(a, b) {
   return { length: a.length, differing: n };
 }
 
+// The share of pixels with a channel more than `STEP` of 255 off.
+const STEP = 16;
+function shareOff(a, b) {
+  let off = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    if ([0, 1, 2].some((c) => Math.abs(a[i + c] - b[i + c]) > STEP)) off++;
+  }
+  return off / (a.length / 4);
+}
+
 window.exportHarness = {
+  // T70: the video's frames against the browser's own rendering of the same export copy at the same
+  // moment of the replay. `null` is the end, compared with the static bowl the cards draw.
+  async videoVsBrowser(bowl, times) {
+    const b = BOWL_BOX.story;
+    const box = { x: b.x, y: b.y, w: b.s, h: b.s };
+    const imageData = await inlineImages(bowlImageSrcs(bowl));
+    const { root, remove } = mountExportBowl(
+      renderBowlSvg(bowl, deriveBowl(bowl), { size: 1000, images: "data-uri", imageData }),
+    );
+    const tl = buildReplay(root, bowl, { maxSeconds: 4, reduced: false }).pause();
+    const drawer = new FrameDrawer(root, await loadImages(root));
+    const serializer = new XMLSerializer();
+    const out = [];
+    // The encoder draws its hook frame first, so every later frame is a rewind from the end.
+    seekFrame(tl, { kind: "hook" });
+    for (const t of times) {
+      seekFrame(tl, t === null ? { kind: "hold" } : { kind: "replay", time: t * tl.duration() });
+      const ctx = surfaceCanvas(b.w, b.h);
+      await drawer.draw(ctx, box);
+      const frame = ctx.getImageData(b.x, b.y, b.s, b.s).data;
+      let want;
+      if (t === null) want = await oneShotBowl("story", bowl, imageData);
+      else {
+        const ref = surfaceCanvas(b.w, b.h);
+        ref.drawImage(await decodeSvg(serializer.serializeToString(root)), b.x, b.y, b.s, b.s);
+        want = ref.getImageData(b.x, b.y, b.s, b.s).data;
+      }
+      out.push({ t, off: shareOff(frame, want) });
+    }
+    tl.kill();
+    remove();
+    return out;
+  },
+
   async card(kind, bowl) {
     const t0 = performance.now();
     const blob = await renderCard(kind, bowl, deriveBowl(bowl));

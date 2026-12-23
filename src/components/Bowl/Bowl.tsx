@@ -1,9 +1,10 @@
 // The bowl stage (spec: Bowl composition, Animation choreography; W18, F04; contracts C6, C7, C9).
 // A stack of layers in the C6 viewBox with the C6 `data-layer` ids: surface, bowl, floor-0 and
-// floor-1 (bases), wedge-<n> (one topping spot each, proteins then veggies in pick order; the id
-// predates the brand guide's spots), sauce-0 and sauce-1, steam.
+// floor-1 (bases), wedge-<n> (one topping spot each, numbered proteins then veggies in pick order and
+// drawn back to front; the id predates the brand guide's spots), sauce-0 and sauce-1, steam.
 // It is also an editor: each base, spot and sauce line is a button that opens the W18 popover.
 import {
+  Fragment,
   useId,
   useLayoutEffect,
   useMemo,
@@ -11,19 +12,24 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import {
   Base,
   BowlPhoto,
+  FoodClip,
   Steam,
   Surface,
   Topping,
   badgePoint,
   floorPath,
 } from "../../art/layers.tsx";
-import { getArt } from "../../art/placement.ts";
-import { DollopGloss, SauceStrokes } from "../../art/sauce.tsx";
+import { isCrowded, spotTransform } from "../../art/geometry.ts";
+import { drawOrder, getArt } from "../../art/placement.ts";
+import { SaucePour } from "../../art/sauce.tsx";
+import { pourSauces, sauceTarget } from "../../art/saucePlacement.ts";
 import { BOWL } from "../../art/types.ts";
 import type { Bowl as BowlData, Step } from "../../contracts/domain.ts";
 import type { BowlProps } from "../../contracts/ui.ts";
@@ -35,7 +41,7 @@ import { componentNames } from "../SauceSummary/index.ts";
 import { toast } from "../Toast/index.ts";
 import styles from "./Bowl.module.css";
 import { PickPopover, SaucePopover } from "./BowlPopover.tsx";
-import { floorItems, spotItems, type BowlItem } from "./items.ts";
+import { floorItems, spotItems, type BowlItem, type SpotItem } from "./items.ts";
 import { useBowlMotion } from "./useBowlMotion.ts";
 import { useLeaving } from "./useLeaving.ts";
 
@@ -83,6 +89,40 @@ function useSelection(
   };
 }
 
+/**
+ * Keeps each filter badge with its topping. The badges are drawn apart, over the sauces, so what moves or
+ * hides a topping (useBowlMotion's glide, an entrance's wait, a fade) is copied to its badge before paint.
+ */
+function useBadgesFollow(svg: RefObject<SVGSVGElement | null>, active: boolean): void {
+  useLayoutEffect(() => {
+    // Not the whole bowl: the steam above the food never stops moving.
+    const root = svg.current?.querySelector('[data-part="food"]');
+    if (!active || !root) return;
+    const follow = () => {
+      for (const badge of root.querySelectorAll<SVGElement>("[data-badge]")) {
+        const key = CSS.escape(badge.dataset["badge"] ?? "");
+        const layer = root.querySelector<SVGGElement>(`[data-key="${key}"]`);
+        const at = layer?.querySelector('[data-part="spot"]')?.getAttribute("transform");
+        if (!layer || !at) continue;
+        // Only what differs: writing sets off the observer again.
+        if (badge.getAttribute("transform") !== at) badge.setAttribute("transform", at);
+        const { opacity } = layer.style;
+        if (badge.style.opacity !== opacity) badge.style.opacity = opacity;
+      }
+    };
+    follow();
+    const observer = new MutationObserver(follow);
+    observer.observe(root, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ["transform", "style"],
+    });
+    return () => {
+      observer.disconnect();
+    };
+  }, [svg, active]);
+}
+
 export function Bowl(p: BowlComponentProps) {
   const { dispatch } = useBowl();
   const [overlay, setOverlay] = useOverlay();
@@ -96,6 +136,14 @@ export function Bowl(p: BowlComponentProps) {
   const floors = useMemo(() => floorItems(p.bowl), [p.bowl]);
   const spots = useMemo(() => spotItems(p.bowl), [p.bowl]);
   const items = useMemo<BowlItem[]>(() => [...floors, ...spots], [floors, spots]);
+  const pours = useMemo(
+    () =>
+      pourSauces(
+        p.bowl.sauces,
+        spots.map((i) => sauceTarget({ ...i, protein: i.step === "protein" })),
+      ),
+    [p.bowl.sauces, spots],
+  );
   const leaving = useLeaving(items);
   const filtered = new Set(p.filteredIds);
   const collapsed = p.zone === "scrolled";
@@ -110,9 +158,12 @@ export function Bowl(p: BowlComponentProps) {
   // HTML anchor and the part is SVG.
   useLayoutEffect(() => {
     if (!selected || !svg.current || !wrap.current) return;
-    const el = svg.current.querySelector(`[data-key="${CSS.escape(selected)}"]`);
-    if (!el) return;
-    const r = el.getBoundingClientRect();
+    const part = svg.current.querySelector(`[data-key="${CSS.escape(selected)}"]`);
+    if (!part) return;
+    // What is seen, not the whole part: a topping's front strip is a clipped image as wide as the bowl,
+    // and a sauce's tap area is slid away from it.
+    const seen = part.querySelector('[data-part="outline"], [data-look]') ?? part;
+    const r = seen.getBoundingClientRect();
     const w = wrap.current.getBoundingClientRect();
     setAnchorBox({
       key: selected,
@@ -120,21 +171,42 @@ export function Bowl(p: BowlComponentProps) {
     });
   }, [selected]);
 
-  // Focus returns to the part that opened the popover, or to the bowl when that part was removed.
-  // Moving on to another overlay (Edit sauce) leaves focus to it.
-  // A popover opened from outside (a fixture, or T30 restoring it) has no opener: the selected part
-  // stands in for it.
+  // Focus returns to the part that opened the popover. Moving on to another overlay (Edit sauce) leaves
+  // focus to it. A popover opened from outside (a fixture, or T30 restoring it) has no opener: the
+  // selected part stands in for it. The part that has focus also keeps it when an edit from elsewhere
+  // (Undo, a filter's Remove) reorders the drawing. If either part was removed, the next one in tab
+  // order takes focus, else the one before it, else the bowl, so focus never falls to the page.
   const wasOpen = useRef<string | null>(null);
+  const focused = useRef<string | null>(null);
+  const tabOrder = useRef<string[]>([]);
   useLayoutEffect(() => {
+    const root = svg.current;
+    if (!root) return;
+    const buttons = [...root.querySelectorAll<SVGGElement>('[role="button"]')];
+    const byKey = new Map(buttons.map((el) => [el.dataset["key"] ?? "", el]));
+    const focusPart = (key: string) => {
+      const n = tabOrder.current.indexOf(key);
+      const near = [
+        key,
+        ...tabOrder.current.slice(n + 1),
+        ...tabOrder.current.slice(0, Math.max(0, n)).reverse(),
+      ].find((k) => byKey.has(k));
+      const part = near !== undefined && !collapsed ? byKey.get(near) : undefined;
+      // On the bowl itself nothing is remembered, or a later render would pull focus back from the page.
+      if (!part) focused.current = null;
+      (part ?? root).focus();
+    };
     const last = wasOpen.current;
     if (last !== null && selected === null && overlay === null) {
-      const part = svg.current?.querySelector<SVGGElement>(`[data-key="${CSS.escape(last)}"]`);
-      const back = opener.current?.isConnected ? opener.current : (part ?? svg.current);
-      back?.focus();
+      if (opener.current?.isConnected) opener.current.focus();
+      else focusPart(last);
       opener.current = null;
+    } else if (focused.current !== null && document.activeElement === document.body) {
+      focusPart(focused.current);
     }
     wasOpen.current = selected;
-  }, [selected, overlay]);
+    tabOrder.current = [...byKey.keys()];
+  });
 
   const names = new Map(items.map((i) => [i.id, i.name]));
   const close = () => {
@@ -162,6 +234,13 @@ export function Bowl(p: BowlComponentProps) {
       e.preventDefault();
       open(key, e.currentTarget);
     },
+    // A blur during React's own commit is not reported, so `focused` outlives the part's removal.
+    onFocus: () => {
+      focused.current = key;
+    },
+    onBlur: () => {
+      focused.current = null;
+    },
     onPointerEnter: () => {
       p.onHover?.(key);
     },
@@ -175,6 +254,8 @@ export function Bowl(p: BowlComponentProps) {
 
   const clipId = (i: BowlItem, gone: boolean) =>
     `${uid}-clip-${i.key.replace(/[^a-zA-Z0-9]/g, "")}${gone ? "-out" : ""}`;
+
+  const baseArt = floors.map((i) => i.art);
 
   const renderItem = (i: BowlItem, gone: boolean): ReactNode => {
     const isFiltered = filtered.has(i.id);
@@ -197,7 +278,6 @@ export function Bowl(p: BowlComponentProps) {
         </g>
       );
     }
-    const badge = badgePoint(i.spot);
     return (
       <g key={key} data-layer={`wedge-${String(i.index)}`} {...common}>
         <Topping
@@ -205,35 +285,79 @@ export function Bowl(p: BowlComponentProps) {
           spot={i.spot}
           portion={i.portion}
           art={i.art}
+          bases={baseArt}
           outlineClass={styles["outline"]}
-        >
-          {isFiltered && (
-            <>
-              <circle
-                cx={badge.x}
-                cy={badge.y}
-                r={30}
-                className={styles["badge"]}
-                data-testid={`bowl-badge-${i.id}`}
-              />
-              <text
-                x={badge.x}
-                y={badge.y}
-                fontSize={44}
-                className={styles["badgeText"]}
-                aria-hidden="true"
-              >
-                !
-              </text>
-            </>
+          crowded={isCrowded(
+            i.spot,
+            spots.map((o) => o.spot),
           )}
-        </Topping>
+        />
       </g>
     );
   };
 
-  const dollops = p.live.sauces.filter((s) => s.style === "dollop").length;
-  const glossId = `${uid}-gloss`;
+  /** The filter badge, drawn over the sauces, which would hide it inside its topping. */
+  const renderBadge = (i: SpotItem, gone: boolean): ReactNode => {
+    const at = badgePoint(i.spot, i.art, i.portion);
+    const key = `${i.key}${gone ? ":out" : ""}`;
+    const common = {
+      "data-badge": key,
+      transform: spotTransform(i.spot),
+      pointerEvents: "none",
+    } as const;
+    return (
+      <Fragment key={`badge:${key}`}>
+        <circle
+          {...common}
+          cx={at.x}
+          cy={at.y}
+          r={30}
+          className={styles["badge"]}
+          data-testid={`bowl-badge-${i.id}`}
+        />
+        <text
+          {...common}
+          x={at.x}
+          y={at.y}
+          fontSize={44}
+          className={styles["badgeText"]}
+          aria-hidden="true"
+        >
+          !
+        </text>
+      </Fragment>
+    );
+  };
+
+  // A topping on its way out keeps its old place among the others. It goes first, so that at an equal
+  // height the pick order decides as it did before it left.
+  const gone = leaving.filter((i) => i.kind === "spot");
+  const standing = [...gone, ...spots];
+  const badged = standing.flatMap((i, n) =>
+    filtered.has(i.id) ? [{ item: i, gone: n < gone.length }] : [],
+  );
+  useBadgesFollow(svg, badged.length > 0);
+
+  // A badge takes no taps, and what lies under it may be a sauce: a tap there still means its topping.
+  const tapBadge = (e: MouseEvent<SVGSVGElement>) => {
+    // The small bowl is only tapped to expand it (F02), which is the layout's to do.
+    if (collapsed) return;
+    const root = e.currentTarget;
+    // Last drawn first: where two badges overlap, the one on top is the one tapped.
+    for (const badge of [...root.querySelectorAll<SVGElement>("circle[data-badge]")].reverse()) {
+      const b = badge.getBoundingClientRect();
+      const r = b.width / 2;
+      if (Math.hypot(e.clientX - b.x - r, e.clientY - b.y - r) > r) continue;
+      const key = badge.dataset["badge"] ?? "";
+      const layer = root.querySelector<SVGGElement>(
+        `[role="button"][data-key="${CSS.escape(key)}"]`,
+      );
+      if (!layer) continue;
+      e.stopPropagation();
+      open(key, layer);
+      return;
+    }
+  };
 
   const selItem = items.find((i) => i.key === selected);
   const sauceIndex = selected?.startsWith("sauce:") ? Number(selected.slice("sauce:".length)) : -1;
@@ -253,38 +377,40 @@ export function Bowl(p: BowlComponentProps) {
           p.live.sauces.map((s) => s.name),
         )}
         tabIndex={-1}
+        onClickCapture={tapBadge}
         data-testid="bowl-svg"
       >
-        <defs>
-          <DollopGloss id={glossId} />
-        </defs>
-        <Surface art={getArt("linen")} maskId={`${uid}-linen`} />
+        <Surface />
         <g data-part="stage">
-          <BowlPhoto art={getArt("bowl")} clipId={`${uid}-rim`} />
-          {floors.map((i) => renderItem(i, false))}
-          {leaving.filter((i) => i.kind === "floor").map((i) => renderItem(i, true))}
-          {spots.map((i) => renderItem(i, false))}
-          {leaving.filter((i) => i.kind === "spot").map((i) => renderItem(i, true))}
-          {p.live.sauces.slice(0, 2).map((s, i) => {
-            const key = `sauce:${String(i)}`;
-            return (
-              <g
-                key={key}
-                data-layer={`sauce-${String(i)}`}
-                className={styles["item"]}
-                {...buttonProps(key, `${s.name} sauce`)}
-              >
-                <SauceStrokes
-                  index={i}
-                  style={s.style}
-                  color={s.color}
-                  bothDollops={dollops === 2}
-                  glossId={glossId}
-                  idPrefix={`${uid}-sauce-${String(i)}`}
-                />
-              </g>
-            );
-          })}
+          <BowlPhoto art={getArt("bowl")} />
+          <FoodClip id={`${uid}-food`} />
+          <g data-part="food" clipPath={`url(#${uid}-food)`}>
+            {floors.map((i) => renderItem(i, false))}
+            {leaving.filter((i) => i.kind === "floor").map((i) => renderItem(i, true))}
+            {drawOrder(standing.map((i) => i.spot)).map((n) => {
+              const i = standing[n];
+              return i && renderItem(i, n < gone.length);
+            })}
+            {p.live.sauces.slice(0, 2).map((s, i) => {
+              const key = `sauce:${String(i)}`;
+              const pour = pours[i];
+              if (!pour) return null;
+              const isFiltered = p.bowl.sauces[i]?.some((id) => filtered.has(id)) ?? false;
+              return (
+                <g
+                  key={key}
+                  data-layer={`sauce-${String(i)}`}
+                  data-filtered={String(isFiltered)}
+                  data-highlight={String(p.highlight === key)}
+                  className={styles["item"]}
+                  {...buttonProps(key, `${s.name} sauce${isFiltered ? ", filtered out" : ""}`)}
+                >
+                  <SaucePour pour={pour} color={s.color} outlineClass={styles["sauceOutline"]} />
+                </g>
+              );
+            })}
+            {badged.map((b) => renderBadge(b.item, b.gone))}
+          </g>
           <Steam />
           {/* T60: transient set-down effects (motion/effects.ts); never in an export. */}
           <g data-fx-host="" pointerEvents="none" />

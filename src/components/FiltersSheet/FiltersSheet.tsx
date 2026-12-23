@@ -82,7 +82,7 @@ export function FiltersSheet(p: FiltersSheetProps) {
         <button
           ref={show}
           type="button"
-          className={styles["show"]}
+          className={`${styles["show"]} frame-pill`}
           data-testid="filters-show"
           onClick={p.onClose}
         >

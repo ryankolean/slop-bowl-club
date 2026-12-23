@@ -3,7 +3,6 @@
 // `sauce:<index>` for sauces; other motion (cards, meter, reflow, wobble, the replay) shares the
 // map under its own keys.
 import { ENTRANCES, SAUCE_ENTRANCE, recipeOf, type Recipe } from "./entrances/index.ts";
-import { applyGoo, clearGoo, suspendGoo } from "./goo.ts";
 import { gsap } from "./gsap.ts";
 import { watchNavigation } from "./navigation.ts";
 import { prefersReducedMotion } from "./reduced.ts";
@@ -24,14 +23,8 @@ const roots = new Map<string, SVGSVGElement>();
 const exiting = new Set<Timeline>();
 let latestExit: Timeline | null = null;
 // Picks drawn but hidden until their entrance starts, by key, with the layer that is hidden.
-const held = new Map<string, Element>();
-
-function targetsOf(tl: Timeline): Element[] {
-  return tl
-    .getChildren(true, true, false)
-    .flatMap((child) => (child instanceof gsap.core.Tween ? child.targets<unknown>() : []))
-    .filter((t): t is Element => typeof Element !== "undefined" && t instanceof Element);
-}
+// `skipped` runs if `finishAll` ends the wait, since no entrance will play then.
+const held = new Map<string, { layer: Element; skipped: (() => void) | undefined }>();
 
 function layerOf(recipe: Recipe | undefined): SVGGElement | null {
   if (!recipe) return null;
@@ -50,8 +43,8 @@ function chain(tl: Timeline, fn: () => void): void {
  * Hides a just-drawn pick until its entrance starts (spec, Ingredient art: up to 300 ms of decode),
  * so it never paints at its end state first. Called before paint.
  */
-export function hold(key: string, layer: Element): void {
-  held.set(key, layer);
+export function hold(key: string, layer: Element, skipped?: () => void): void {
+  held.set(key, { layer, skipped });
   gsap.set(layer, { opacity: 0 });
 }
 
@@ -63,7 +56,7 @@ export function hold(key: string, layer: Element): void {
  * whole until GSAP writes the fade's lazily rendered start value.
  */
 export function release(key: string, layer: Element, reduced: boolean): boolean {
-  if (held.get(key) !== layer) return false;
+  if (held.get(key)?.layer !== layer) return false;
   held.delete(key);
   if (!reduced) gsap.set(layer, { opacity: 1 });
   return true;
@@ -81,8 +74,15 @@ export function finishEntrances(except?: string): void {
   }
 }
 
+/** Ends the running pours alone: the sauce under them has been drawn anew, or its topping has moved. */
+export function finishPours(): void {
+  for (const [k, tl] of running) if (k.startsWith("sauce:")) tl.progress(1);
+}
+
 export function play(key: string, tl: Timeline): void {
   const prev = running.get(key);
+  // Last in the map, so `finishAll` still comes to it when it starts because another one ended.
+  running.delete(key);
   running.set(key, tl);
   const recipe = recipeOf(tl);
   const svg = layerOf(recipe)?.ownerSVGElement;
@@ -90,15 +90,6 @@ export function play(key: string, tl: Timeline): void {
   // Set before finishing the earlier timeline, so its completion sees it was replaced.
   if (prev && prev !== tl) prev.progress(1);
   if (PICK_OR_SAUCE.test(key)) finishEntrances(key);
-  const restore = suspendGoo(targetsOf(tl));
-  chain(tl, () => {
-    restore();
-    // Goo goes on in one step, the moment the dollop lands, and only for the draw still current.
-    // Never on a drizzle (brand guide section 6): it would erase the fine line and the shines.
-    if (recipe?.kind === "sauce" && recipe.style === "dollop" && running.get(key) === tl) {
-      applyGoo(recipe.layer);
-    }
-  });
 }
 
 function quote(s: string): string {
@@ -145,7 +136,6 @@ export function exit(key: string): Promise<void> {
     return Promise.resolve();
   }
   if (!layer) return Promise.resolve();
-  clearGoo(layer);
   return new Promise<void>((resolve) => {
     const done = () => {
       exiting.delete(out);
@@ -203,10 +193,15 @@ export function afterReplay(fn: () => void): void {
 }
 
 export function finishAll(): void {
-  for (const tl of [...running.values(), ...exiting]) tl.progress(1);
   // A pick still waiting on its art jumps to its end state too; its entrance is then skipped.
-  for (const layer of held.values()) gsap.set(layer, { opacity: 1 });
+  for (const { layer, skipped } of [...held.values()]) {
+    gsap.set(layer, { opacity: 1 });
+    skipped?.();
+  }
   held.clear();
+  // What lands may start a sauce that waited for it: that joins the map, and ends here as well.
+  for (const tl of running.values()) tl.progress(1);
+  for (const tl of [...exiting]) tl.progress(1);
   running.clear();
   roots.clear();
   exiting.clear();

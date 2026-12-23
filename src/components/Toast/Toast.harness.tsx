@@ -16,12 +16,12 @@ export default function ToastHarness() {
   return (
     <div className={styles["harness"]}>
       {SAMPLES.map((text) => (
-        <div key={text} className={styles["toast"]}>
+        <div key={text} className={`${styles["toast"]} frame-pill`}>
           <span>{text}</span>
         </div>
       ))}
       {UNDO_SAMPLES.map((text) => (
-        <div key={text} className={styles["toast"]}>
+        <div key={text} className={`${styles["toast"]} frame-pill`}>
           <span>{text}</span>
           <span className={styles["action"]}>Undo</span>
         </div>

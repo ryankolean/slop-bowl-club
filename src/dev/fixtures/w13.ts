@@ -1,4 +1,4 @@
-// W13 archetype page at phone width (T41): Gochujang beef's recipe page, title and blurb, the flat
+// W13 archetype page at phone width (T41): Gochujang beef's recipe page, title and blurb, the
 // bowl, Build this bowl, macros, diet and allergen tags, ingredient grams, the sauce recipe, the
 // explainer and More bowls.
 import type { Fixture } from "../../contracts/ui.ts";

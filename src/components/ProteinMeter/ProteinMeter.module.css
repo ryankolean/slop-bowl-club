@@ -21,16 +21,13 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--c-ink) 10%, transparent);
 }
 
+/* As wide as the bar and slid left by what is missing, so its end meets the ticks' scale. It covers
+   the track's border too, so the clip hides its line wherever the track draws one. */
 .fill {
   position: absolute;
-  inset: 0;
-  background: var(--c-accent);
-  transform: scaleX(0);
-  transform-origin: left center;
+  inset: calc(var(--s-1) * -0.5);
 }
 
 .tick {
@@ -41,12 +38,18 @@
 
 .mark {
   position: absolute;
-  top: calc(var(--s-1) * -0.5);
-  bottom: calc(var(--s-1) * -0.5);
+  top: calc(var(--s-1) * 0.5);
+  bottom: calc(var(--s-1) * 0.5);
   width: calc(var(--s-1) * 0.5);
   margin-inline-start: calc(var(--s-1) * -0.25);
-  border-radius: var(--r-pill);
-  background: var(--c-ink-2);
+  /* A pen tick: one end a little fuller than the other, none quite upright. */
+  border-radius: 60% 40% 55% 45% / 25% 20% 10% 15%;
+  background: var(--c-line);
+  rotate: 4deg;
+}
+
+.tick:nth-child(3) .mark {
+  rotate: -3deg;
 }
 
 /* A crossed tick sits over the gochujang fill: card white reads at 5.46:1 (brand guide). */

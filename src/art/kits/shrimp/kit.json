@@ -3,19 +3,19 @@
   "placeholder": false,
   "hero": {
     "w": 320,
-    "h": 320
+    "h": 240
   },
   "portion": {
     "w": 384,
-    "h": 310
+    "h": 294
   },
-  "dominant": "#f0ae97",
+  "dominant": "#e7a68b",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
     "author": "Slop Bowl Club",
     "license": "Apache-2.0",
-    "prompt": "Six plump sauteed pink shrimp, each curled into a C shape, nested together in a neat curved row, lightly browned edges, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow."
+    "prompt": "Five plump sauteed pink shrimp curled into C shapes, piled together in one small tall mound, lightly browned edges, centered, alone on a plain flat light grey background. Three-quarter view from slightly above, camera tilted down about 35 degrees. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, cel shading in two tones with a clearly darker warm shadow on the lower right, rounded solid volume with real depth, rich warm natural food colors, small crisp white shine marks. Flat painted look, no realism, no faces, no text."
   },
   "generation": {
     "model": "mflux-community/flux-1-schnell-mflux-q4",
@@ -25,11 +25,46 @@
     "width": 768,
     "height": 768,
     "seed": 1,
-    "prompt": "Six plump sauteed pink shrimp, each curled into a C shape, nested together in a neat curved row, lightly browned edges, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.",
-    "date": "2026-12-09",
+    "prompt": "Five plump sauteed pink shrimp curled into C shapes, piled together in one small tall mound, lightly browned edges, centered, alone on a plain flat light grey background. Three-quarter view from slightly above, camera tilted down about 35 degrees. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, cel shading in two tones with a clearly darker warm shadow on the lower right, rounded solid volume with real depth, rich warm natural food colors, small crisp white shine marks. Flat painted look, no realism, no faces, no text.",
+    "date": "2026-12-22",
     "source": "shrimp/seed-1.png",
     "pipeline": {
-      "kind": "portion"
+      "kind": "portion",
+      "tilt": 1,
+      "drop": [
+        "#caa799",
+        "#cc9d8f"
+      ],
+      "open": [
+        [
+          315,
+          438
+        ],
+        [
+          568,
+          412
+        ],
+        [
+          208,
+          396
+        ],
+        [
+          328,
+          317
+        ],
+        [
+          369,
+          375
+        ],
+        [
+          481,
+          280
+        ],
+        [
+          457,
+          422
+        ]
+      ]
     }
   }
 }

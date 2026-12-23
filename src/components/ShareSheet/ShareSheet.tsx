@@ -39,7 +39,7 @@ function ShareBody({ code, bowl, derived, onClose, onSaveVideo }: ShareSheetProp
       <label className={styles["label"]}>
         <span className={styles["sr"]}>Link to this bowl</span>
         <input
-          className={styles["link"]}
+          className={`${styles["link"]} frame-pill`}
           type="text"
           readOnly
           value={url}
@@ -51,7 +51,7 @@ function ShareBody({ code, bowl, derived, onClose, onSaveVideo }: ShareSheetProp
       </label>
       <button
         type="button"
-        className={styles["button"]}
+        className={`${styles["button"]} frame-pill`}
         data-primary="true"
         data-testid="share-sheet-copy"
         onClick={() => {
@@ -66,7 +66,7 @@ function ShareBody({ code, bowl, derived, onClose, onSaveVideo }: ShareSheetProp
         </span>
         <button
           type="button"
-          className={styles["button"]}
+          className={`${styles["button"]} frame-pill`}
           aria-label="Download square image"
           data-testid="share-sheet-square"
           onClick={() => {
@@ -77,7 +77,7 @@ function ShareBody({ code, bowl, derived, onClose, onSaveVideo }: ShareSheetProp
         </button>
         <button
           type="button"
-          className={styles["button"]}
+          className={`${styles["button"]} frame-pill`}
           aria-label="Download story image"
           data-testid="share-sheet-story"
           onClick={() => {
@@ -90,7 +90,7 @@ function ShareBody({ code, bowl, derived, onClose, onSaveVideo }: ShareSheetProp
       {onSaveVideo && (
         <button
           type="button"
-          className={styles["button"]}
+          className={`${styles["button"]} frame-pill`}
           data-testid="share-sheet-video"
           onClick={onSaveVideo}
         >
@@ -122,13 +122,7 @@ export function ShareSheet({ anchor, ...p }: ShareSheetComponentProps) {
   const body = <ShareBody {...p} />;
   if (layout === "popover") {
     return (
-      <Popover
-        id="share"
-        label={SHARE_TITLE}
-        anchor={pointAt}
-        open={p.open}
-        onClose={p.onClose}
-      >
+      <Popover id="share" label={SHARE_TITLE} anchor={pointAt} open={p.open} onClose={p.onClose}>
         {body}
       </Popover>
     );

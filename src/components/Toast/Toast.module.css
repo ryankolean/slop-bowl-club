@@ -18,11 +18,12 @@
   gap: var(--s-1) var(--s-2);
   max-width: min(100%, var(--content-max));
   min-height: var(--tap-min);
-  padding: var(--s-2) var(--s-5);
-  border-radius: var(--r-pill);
-  background: var(--c-ink);
+  padding: calc(var(--s-2) - var(--s-1) * 0.5) calc(var(--s-5) - var(--s-1) * 0.5);
+  border-image-source: var(--frame-pill-ink);
+  /* A toast with Undo is taller than the drawing, so its round ends are scaled up to match. */
+  border-image-width: calc(var(--s-1) * 7.5);
+  background-color: var(--c-ink);
   color: var(--c-surface);
-  box-shadow: var(--shadow-table);
   font-family: var(--f-body);
   font-size: var(--t-4);
   font-weight: 700;
@@ -44,8 +45,9 @@
 }
 
 .action:focus-visible {
-  outline: var(--s-1) solid var(--c-focus);
-  outline-offset: var(--s-1);
+  /* The toast's own text color: the blue ring is under 3:1 on ink. */
+  outline: calc(var(--s-1) * 0.5) solid currentcolor;
+  outline-offset: calc(var(--s-1) * 0.5);
   border-radius: var(--r-card);
 }
 

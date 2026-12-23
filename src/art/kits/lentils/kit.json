@@ -3,13 +3,13 @@
   "placeholder": false,
   "hero": {
     "w": 320,
-    "h": 320
+    "h": 240
   },
   "portion": {
     "w": 321,
-    "h": 304
+    "h": 236
   },
-  "dominant": "#7c5715",
+  "dominant": "#7b5514",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -29,7 +29,38 @@
     "date": "2026-12-09",
     "source": "lentils/seed-1.png",
     "pipeline": {
-      "kind": "portion"
+      "kind": "portion",
+      "tilt": 0.8,
+      "drop": [
+        "#b8a18a",
+        "#ab8f77"
+      ],
+      "open": [
+        [
+          448,
+          461
+        ],
+        [
+          458,
+          348
+        ]
+      ],
+      "gaps": [
+        {
+          "at": [
+            476,
+            402
+          ],
+          "drop": "#ffe6cb"
+        },
+        {
+          "at": [
+            475,
+            403
+          ],
+          "drop": "#a37f53"
+        }
+      ]
     }
   }
 }

@@ -4,36 +4,43 @@
 import type { Portion } from "../contracts/domain.ts";
 import { mulberry32, seedFrom } from "../lib/rng.ts";
 import { kitIds, manifest, placeholders } from "./manifest.ts";
-import { BOWL, MAX_SPOTS, RING, type FloorHalf, type ManifestEntry, type Spot } from "./types.ts";
+import { CAMERA, MAX_SPOTS, RING, type FloorHalf, type ManifestEntry, type Spot } from "./types.ts";
 
 /**
- * `count` spots (0 to 6) shared evenly around the ring, clockwise from the top right (brand guide
- * section 7, Plating). Fewer toppings get larger portions and a tighter ring.
+ * `count` spots (0 to 6) shared evenly around the tilted ring, clockwise. The first is `180 / count`
+ * degrees from the back, so every layout is symmetrical and an odd count has one portion front and
+ * center. Portions stand upright: a spot has no turn of its own.
  */
 export function spotLayout(count: number): Spot[] {
   const n = Math.max(0, Math.min(MAX_SPOTS, Math.floor(count)));
-  if (n === 0) return [];
-  const r = (RING.radius[n - 1] ?? 0) * RING.unit;
-  const size = (RING.size[n - 1] ?? 0) * RING.unit;
+  const r = RING.radius[n - 1] ?? 0;
+  const size = RING.size[n - 1] ?? 0;
   return Array.from({ length: n }, (_, index) => {
-    const deg = RING.firstDeg + (index * 360) / n;
-    const theta = (deg * Math.PI) / 180;
+    const theta = ((180 + index * 360) / n) * (Math.PI / 180);
     return {
       index,
-      x: round2(BOWL.cx + r * Math.sin(theta)),
-      y: round2(BOWL.cy - r * Math.cos(theta)),
-      rot: round2(deg),
-      size: round2(size),
+      x: round2(RING.cx + r * Math.sin(theta)),
+      y: round2(RING.cy - CAMERA.tilt * r * Math.cos(theta)),
+      rot: 0,
+      size,
     };
   });
+}
+
+/** The order to draw spots in, back to front: indices into `spots` by resting y, ties by `index`. */
+export function drawOrder(spots: readonly Spot[]): number[] {
+  return spots
+    .map((s, i) => ({ i, y: s.y, index: s.index }))
+    .sort((a, b) => a.y - b.y || a.index - b.index)
+    .map((s) => s.i);
 }
 
 export function floorLayout(baseCount: 1 | 2): { half: FloorHalf }[] {
   return baseCount === 1 ? [{ half: "full" }] : [{ half: "left" }, { half: "right" }];
 }
 
-// Seeded jitter, so no two bowls look stamped: a small turn and a slight size change only.
-const JITTER = { rotDeg: 6, scale: 0.04 } as const;
+// Seeded jitter, so no two bowls look stamped: a small tilt and a slight size change only.
+const JITTER = { rotDeg: CAMERA.jitterDeg, scale: 0.04 } as const;
 
 /**
  * The portion in `spot`: the spot's position, with a rotation and scale jitter seeded by the item

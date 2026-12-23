@@ -9,7 +9,9 @@ import { createServer, type ViteDevServer } from "vite";
 type Geometry = Record<string, { item: string | null; parts: { part: string; m: number[] }[] }>;
 type Card = { ms: number; type: string; w: number; h: number; bytes: number };
 type Diff = { length: number; differing: number };
+type Apart = { t: number | null; off: number };
 type Harness = {
+  videoVsBrowser: (bowl: unknown, times: (number | null)[]) => Promise<Apart[]>;
   cardBowlVsOneShot: (kind: "story" | "square", bowl: unknown) => Promise<Diff>;
   layersVsOneShot: (kind: "story" | "square", bowl: unknown) => Promise<Diff & { layers: number }>;
   layerRepeats: (kind: "story" | "square", bowl: unknown, times: number) => Promise<number[]>;
@@ -28,7 +30,7 @@ const GEOMETRY = `window.__exportGeometry = (root) => {
   for (const layer of root.querySelectorAll("[data-layer]")) {
     if (layer.getAttribute("data-leaving") === "true") continue;
     const parts = [];
-    const sel = '[data-part="pose"], [data-part="base-image"], [data-part="portion-image"], [data-part="color"]';
+    const sel = '[data-part="pose"], [data-part="base-image"], [data-part="portion-image"], [data-look]';
     for (const el of layer.querySelectorAll(sel)) {
       const m = inv.multiply(el.getScreenCTM());
       let op = 1;
@@ -171,9 +173,8 @@ test("paints its photos from data URIs, where linked photos stay blank", async (
   );
   expect(r.allData).toBe(true);
   expect(r.inlined[0]).toBe(255);
-  // The linen fades out toward the rim, so only a little of it shows there.
-  expect(r.inlined[1]).toBeGreaterThan(0);
-  // An SVG drawn as an image never fetches a linked photo: the linen stays empty.
+  expect(r.inlined[1]).toBe(255);
+  // An SVG drawn as an image never fetches a linked photo: the bowl's wall stays empty.
   expect(r.linked[1]).toBe(0);
 });
 
@@ -190,6 +191,134 @@ test("the export copy's replay ends exactly on the copy's static end state", asy
   expect(r.after).toEqual(r.before);
 });
 
+// T70: the video draws its frames itself, so its bowl is held to the browser's own drawing of the same
+// copy. The tolerance is the visual suite's share of pixels (playwright.config.ts). Chromium only:
+// WebKit draws a base's grain differently on a canvas than in an SVG (0.4 to 2.3% of pixels), which
+// would hide what this looks for. The drawer's clips and order are engine-free (video-frames.test.ts).
+const VIDEO_TOLERANCE = 0.002;
+const ONE_BASE = { ...FULL, base: FULL.base.slice(0, 1) };
+// One topping rests right on the seam, so the strip over its foot is half of each base.
+const ON_SEAM = {
+  ...FULL,
+  protein: [{ id: "chicken-thigh", portion: "extra" }],
+  veg: [],
+};
+
+async function expectVideoMatches(page: Page, browserName: string, times: (number | null)[]) {
+  if (browserName !== "chromium") {
+    test.info().annotations.push({
+      type: "not checked",
+      description: `video pixels are compared on Chromium only: ${browserName} draws a base's grain differently on a canvas than in an SVG`,
+    });
+    return;
+  }
+  await openHarness(page);
+  for (const bowl of [ONE_BASE, FULL, ON_SEAM]) {
+    const frames = await page.evaluate(
+      ([b, t]) => (globalThis as unknown as HarnessWindow).exportHarness.videoVsBrowser(b, [...t]),
+      [bowl, times] as const,
+    );
+    expect(frames).toHaveLength(times.length);
+    for (const f of frames) {
+      const toppings = bowl.protein.length + bowl.veg.length;
+      const at = `${String(bowl.base.length)} base(s), ${String(toppings)} topping(s) at ${f.t === null ? "the end" : String(f.t)}`;
+      console.log(`video frame, ${at}: ${(f.off * 100).toFixed(3)}% of pixels off`);
+      expect.soft(f.off, at).toBeLessThanOrEqual(VIDEO_TOLERANCE);
+    }
+  }
+}
+
+test("a video end frame matches the static bowl", async ({ page, browserName }) => {
+  await expectVideoMatches(page, browserName, [null]);
+});
+
+test("video frames match the browser's drawing of the bowl all through the replay", async ({
+  page,
+  browserName,
+}) => {
+  const times = [0.03, 0.08, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95];
+  await expectVideoMatches(page, browserName, times);
+});
+
+// T73: a sauce arrives in a video frame as it does in the bowl on the page. The checks above count the whole
+// bowl's pixels, where a missing highlight is lost; this holds each part of the sauce to its own paint.
+type SauceFrame = { moment: number; parts: Record<string, { ink: number; wrong: number }> };
+const SAUCE_TOLERANCE = 0.05;
+const SAUCES = [
+  { look: "zigzag", id: "s-kewpie", parts: ["body", "highlight"] },
+  { look: "mound", id: "s-yogurt", parts: ["body", "highlight"] },
+  { look: "blanket", id: "s-tahini", parts: ["body", "drips", "pool", "highlight"] },
+  { look: "glaze", id: "s-honey-base", parts: ["body", "drips", "pool", "highlight"] },
+  { look: "wet", id: "s-soy", parts: ["body", "drips", "pool", "highlight"] },
+] as const;
+
+for (const { look, id, parts: drawn } of SAUCES) {
+  test(`a ${look} sauce in video frames is the live bowl's, as it is poured and at the end`, async ({
+    page,
+  }) => {
+    await openHarness(page);
+    const bowl = { ...ON_SEAM, base: ONE_BASE.base, sauces: [[id]] };
+    const moments = [0.1, 0.25, 0.5, 0.75, 0.9, 1];
+    const frames = await page.evaluate<SauceFrame[]>(
+      `import("/tests/e2e/export/sauce-frames.js").then((m) =>
+        m.sauceFrames(${JSON.stringify(bowl)}, ${JSON.stringify(moments)}))`,
+    );
+    expect(frames.map((f) => f.moment)).toEqual(moments);
+    // The share of the pour at which each part first shows.
+    const first = new Map<string, number>();
+    for (const { moment, parts } of frames) {
+      expect(Object.keys(parts)).toEqual(expect.arrayContaining(["sauce", ...drawn]));
+      for (const [part, { ink, wrong }] of Object.entries(parts)) {
+        const at = `${id} ${part}, ${String(moment * 100)}% in`;
+        console.log(`${at}: ${(wrong * 100).toFixed(2)}% wrong, ink ${String(ink)}`);
+        // Under a thousandth of the sauce is the soft edge where two parts overlap, not a part that shows.
+        if (ink > 0.001 * (parts["sauce"]?.ink ?? 0) && !first.has(part)) first.set(part, moment);
+        expect.soft(wrong, at).toBeLessThanOrEqual(SAUCE_TOLERANCE);
+      }
+    }
+    const from = (part: string) => first.get(part) ?? Infinity;
+    expect(from("sauce"), "it shows from the start").toBe(0.1);
+    for (const part of drawn) expect(from(part), `${part} shows`).toBeLessThanOrEqual(1);
+    // Nothing shows before the sauce that feeds it.
+    expect(from("body")).toBe(0.1);
+    if (look === "blanket" || look === "glaze") {
+      expect(from("drips")).toBeGreaterThan(from("body"));
+      expect(from("pool")).toBeGreaterThan(from("drips"));
+    }
+    if (look === "wet") expect(from("pool")).toBeGreaterThan(from("body"));
+  });
+}
+
+// T74: a pour is drawn with masks, copies and a stream, and then hands over to the static drawing.
+const RESTS = {
+  "a topping in the middle": { protein: ["chicken-thigh"], veg: [] },
+  "a topping on the right": { protein: ["tofu"], veg: ["corn"] },
+  "a full bowl": { protein: ["chicken-thigh", "tofu"], veg: ["broccoli", "corn", "kimchi"] },
+  "the base alone": { protein: [], veg: [] },
+};
+for (const { look, id } of SAUCES) {
+  test(`a ${look} pour ends without a jump, wherever it lies`, async ({ page }) => {
+    await openHarness(page);
+    const picks = (ids: string[]) => ids.map((pick) => ({ id: pick, portion: "regular" }));
+    for (const [where, { protein, veg }] of Object.entries(RESTS)) {
+      const bowl = {
+        base: ONE_BASE.base,
+        protein: picks(protein),
+        veg: picks(veg),
+        sauces: [[id]],
+      };
+      const r = await page.evaluate<{ pouring: boolean; ink: number; wrong: number }>(
+        `import("/tests/e2e/export/sauce-frames.js").then((m) => m.sauceLands(${JSON.stringify(bowl)}))`,
+      );
+      console.log(`${look} on ${where}: ${(r.wrong * 100).toFixed(2)}% still moves`);
+      // A mound lands whole layers, so its pour adds nothing to the drawing.
+      expect(r.pouring, "still pouring").toBe(look !== "mound");
+      expect(r.ink).toBeGreaterThan(0);
+      expect.soft(r.wrong, where).toBeLessThanOrEqual(0.02);
+    }
+  });
+}
+
 test("the export copy matches the live w18 bowl's end state", async ({ page }) => {
   const errors = trackErrors(page);
   await page.addInitScript({ content: GEOMETRY });
@@ -203,6 +332,8 @@ test("the export copy matches the live w18 bowl's end state", async ({ page }) =
     `window.__exportGeometry(document.querySelector('[data-testid="bowl-svg"]'))`,
   );
   await openHarness(page);
+  // The fixture route draws placeholders, and a sauce is placed by its topping's shape (T73).
+  await page.evaluate(`import("/src/art/placement.ts").then((m) => m.setArtMode("placeholder"))`);
   const copy = await page.evaluate(() =>
     (globalThis as unknown as HarnessWindow).exportHarness.fixtureGeometry("w18"),
   );

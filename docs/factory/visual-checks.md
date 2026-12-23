@@ -49,7 +49,7 @@ One spec iterates over every fixture file at its viewport(s) and asserts:
   1. **Structure:** the same regions, in the same order, with the same priority as the wireframe.
   2. **Content:** every element the spec lists for the screen is present, and nothing invented has been added.
   3. **States:** the variant the fixture names (empty, full, limit, filtered, offline) shows the right affordances.
-  4. **Craft:** spacing on the 4 / 8 / 12 / 16 / 24 / 32 scale, tokens only, the photographic table look (linen, one shadow), no clipped text.
+  4. **Craft:** spacing on the 4 / 8 / 12 / 16 / 24 / 32 scale, tokens only, the drawn table look (flat cream page, one flat shadow under the bowl), no clipped text.
   5. **Accessibility affordances:** focus rings visible in focus fixtures, labels present, and color never the only signal.
 - **Output:** one PR comment with a table of fixture, score, failing criteria and a cropped screenshot path.
 - **Calibration:** the evaluator prompt carries 3 scored examples, one pass, one fail and one borderline, taken from the first accepted screens. Anthropic's harness post found an uncalibrated evaluator "talked itself out of" real issues.
@@ -108,15 +108,14 @@ The spec's W22 storyboards become seekable checks:
 
 ## Layer 8: art asset lint (`npm run art:lint`, CI-blocking for `src/art/kits/**`)
 
-- Dimensions and byte budgets per the spec: hero 320 px and 25 KB or less, pile 360 px and 45 KB or less, atlas 35 KB or less, bowl 60 KB or less, linen 20 KB or less.
-- The source is at least 1500 px across the subject; the source size is recorded in the sidecar.
-- **Cutout halo heuristic:**
-  - Composite on white, black and the accent color.
-  - Measure the luminance of the 2 px alpha edge ring against the interior.
-  - Fail above the threshold calibrated on T18's 3 kits.
-- **Color normalization:** mean white point and exposure within tolerance of the set's median.
-- **Not automatable:**
-  - "Top-down 90 degrees", "fresh, appetizing" and "no hands, utensils, packaging" go to the Layer 2 evaluator with the F04 rubric.
+- Dimensions and byte budgets per the spec: hero 320 by 240 px (a sauce chip 320 px square) and 25 KB or less, portion 384 px and 45 KB or less, base 640 px and 60 KB or less, bowl 960 px and 80 KB or less, sauce cup and squeeze bottle 384 px and 45 KB or less.
+- Records: `tilt` on a portion, `rim` on the bowl, `vessel` on a base and a sauce chip.
+- A portion ends on a solid row, the line it rests on; every cutout has clear corners.
+- The original is painted at 768 px square and stays outside the repo. The kit's `generation` records its model, quantization, steps, size, seed, prompt, date and source (`<id>/seed-<seed>.png`), and the credit's prompt matches it.
+- **Not automatable** (`art:lint` does not measure these; look at them):
+  - Clean cutout edges: no halo on cream, ink and gochujang.
+  - Color and exposure that sit with the rest of the set.
+  - "Three-quarter view from slightly above, about 35 degrees", light from the upper left, "fresh, appetizing" and "no hands, utensils, packaging" go to the Layer 2 evaluator with the brand guide's pass list (section 7).
   - The owner gives final approval per kit in the PR.
 
 ## Screen matrix

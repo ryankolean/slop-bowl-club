@@ -11,17 +11,24 @@
 }
 
 .bowl {
+  display: block;
   width: min(60vw, var(--z-bowl-picked-cap));
   aspect-ratio: 1;
   margin-block-end: var(--s-4);
-  border: calc(var(--s-2) * 1.25) solid var(--c-ink);
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--c-ink) 6%, var(--c-card)) 78%,
-    var(--c-card) 79%
-  );
-  box-shadow: var(--shadow-table);
+}
+
+.shadow {
+  fill: var(--c-art-line);
+  opacity: 0.22;
+}
+
+.clay {
+  fill: color-mix(in srgb, var(--c-accent) 12%, var(--c-card-shade));
+  stroke: var(--c-art-line);
+}
+
+.inside {
+  fill: var(--c-card);
 }
 
 .title {
@@ -41,9 +48,8 @@
   min-width: calc(var(--tap-min) * 3 + var(--s-2));
   min-height: var(--tap-min);
   padding: 0 var(--s-4);
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--c-accent);
+  border-image-source: var(--frame-pill-primary);
+  background-color: var(--c-accent);
   color: var(--c-accent-ink);
   font: inherit;
   font-weight: 700;
@@ -53,8 +59,8 @@
 
 .title:focus-visible,
 .reload:focus-visible {
-  outline: var(--s-1) solid var(--c-focus);
-  outline-offset: calc(var(--s-1) / 2);
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 .title:focus-visible {

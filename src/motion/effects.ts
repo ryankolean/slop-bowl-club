@@ -3,18 +3,40 @@
 // the share card, the OG image and the video copy have none, so they never get an effect and the
 // video drawer never sees one. Every effect is a transient node, removed when its beat ends, so the
 // bowl's node budget holds at rest. Never under reduced motion, never on a leaving copy.
-import { RING } from "../art/types.ts";
+import { BOWL, MOTION_UNIT } from "../art/types.ts";
+import { MOUND, VECTOR_BOWL, restShadow } from "../art/geometry.ts";
 import { gsap } from "./gsap.ts";
 import { DRAWING, stepped } from "./stepped.ts";
 import type { Timeline } from "./types.ts";
 
 const NS = "http://www.w3.org/2000/svg";
-const U = RING.unit;
+const U = MOTION_UNIT;
 const LINE = "var(--c-art-line)";
 const CREAM = "var(--c-card)";
 /** The kit outlines' stroke at bowl scale (guide: 1.2 on the 200-unit bowl). */
 const STROKE = 1.2 * U;
-const CENTER = 500;
+
+type Point = { x: number; y: number };
+
+/** The point at angle `a` (radians, 0 right, clockwise) on the inner rim's ellipse scaled by `k`. */
+function onRim(a: number, k: number): Point {
+  const { cx, rim } = BOWL;
+  return { x: cx + k * rim.rx * Math.cos(a), y: rim.cy + k * rim.ry * Math.sin(a) };
+}
+
+/** The point at angle `a` that is `off` units outside the lip's outer edge. */
+export function offLip(a: number, off: number): Point {
+  const { cx, cy, rx, ry } = VECTOR_BOWL.rim;
+  return { x: cx + (rx + off) * Math.cos(a), y: cy + (ry + off) * Math.sin(a) };
+}
+
+/** A `len` long stroke from `from`, pointing away from `center`. */
+function strokeOut(from: Point, center: Point, len: number): string {
+  const [dx, dy] = [from.x - center.x, from.y - center.y];
+  const k = len / (Math.hypot(dx, dy) || 1);
+  const f = (n: number) => n.toFixed(1);
+  return `M${f(from.x)} ${f(from.y)}L${f(from.x + dx * k)} ${f(from.y + dy * k)}`;
+}
 
 function node<K extends keyof SVGElementTagNameMap>(
   tag: K,
@@ -51,35 +73,32 @@ function beat(g: Element): Timeline {
   return gsap.timeline({ onComplete: drop, onInterrupt: drop });
 }
 
-/** How far the portion reaches from its spot: half its edge, from the contact shadow (rx = s/3). */
-function reach(layer: Element): number {
-  const rx = Number(layer.querySelector('[data-part="shadow"]')?.getAttribute("rx") ?? 0);
-  return rx > 0 ? rx * 1.5 : 30 * U;
+/** The portion's drawn size, standing on its spot. Its width comes from the contact shadow. */
+function sizeOf(layer: Element): { w: number; h: number } {
+  const num = (part: string, attr: string) =>
+    Number(layer.querySelector(`[data-part="${part}"]`)?.getAttribute(attr) ?? 0);
+  const rx = num("shadow", "rx");
+  const w = rx > 0 ? rx / restShadow(1).rx : 60 * U;
+  const aspect = num("portion-image", "height") / num("portion-image", "width");
+  return { w, h: w * (aspect > 0 && aspect < Infinity ? aspect : MOUND.h / MOUND.w) };
 }
 
-/** The spot's angle from the bowl center, in degrees: the portion's outer edge faces this way. */
-function outward(spot: Element): number {
-  const m = /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(spot.getAttribute("transform") ?? "");
-  const x = Number(m?.[1] ?? CENTER) - CENTER;
-  const y = Number(m?.[2] ?? 0) - CENTER;
-  return (Math.atan2(y, x) * 180) / Math.PI;
-}
-
-/** Contact ticks: 4 short strokes from the outer edge; 80 ms draw on, then a 120 ms fade. */
+/** Contact ticks: 4 short strokes along the front of the foot; 80 ms draw on, then a 120 ms fade. */
 export function ticks(tl: Timeline, layer: Element, at: number): void {
   const spot = layer.querySelector('[data-part="spot"]');
   if (!spot) return;
   const g = group(spot, "ticks");
-  const r0 = reach(layer) * 0.86;
+  const { rx, ry } = restShadow(sizeOf(layer).w);
   const len = 5 * U;
-  const a0 = outward(spot);
-  const lines = [-24, -8, 8, 24].map((d) => {
-    const a = ((a0 + d) * Math.PI) / 180;
-    const [c, s] = [Math.cos(a), Math.sin(a)];
+  // The foot is an ellipse like the shadow's, its front edge at the spot. The ticks start just off it.
+  const foot = { x: 0, y: -ry };
+  const lines = [150, 110, 70, 30].map((d) => {
+    const a = (d * Math.PI) / 180;
+    const from = { x: rx * 1.08 * Math.cos(a), y: foot.y + (ry * 1.08 + U) * Math.sin(a) };
     return node(
       "path",
       {
-        d: `M${(c * r0).toFixed(1)} ${(s * r0).toFixed(1)}L${(c * (r0 + len)).toFixed(1)} ${(s * (r0 + len)).toFixed(1)}`,
+        d: strokeOut(from, foot, len),
         fill: "none",
         style: `stroke:${LINE}`,
         "stroke-width": STROKE.toFixed(2),
@@ -92,6 +111,9 @@ export function ticks(tl: Timeline, layer: Element, at: number): void {
   const b = beat(g);
   b.fromTo(lines, { strokeDashoffset: len }, { strokeDashoffset: 0, duration: 0.08, ease: "none" }, 0);
   b.to(lines, { opacity: 0, duration: 0.12, ease: "none" }, 0.08);
+  // A stroke drawn to nothing still paints its round caps, so the group stays shut until contact.
+  gsap.set(g, { opacity: 0 });
+  b.set(g, { opacity: 1, immediateRender: false }, 0);
   tl.add(b, at);
 }
 
@@ -129,8 +151,8 @@ export function glint(tl: Timeline, layer: Element, at: number): void {
   const spot = layer.querySelector('[data-part="spot"]');
   if (!spot) return;
   const g = group(spot, "glint");
-  const o = -reach(layer) * 0.4;
-  const s = star(g, o, o, 4.5 * U);
+  const { w, h } = sizeOf(layer);
+  const s = star(g, -0.2 * w, -0.7 * h, 4.5 * U);
   const pop = gsap.timeline();
   pop.to(s, { scale: 1, duration: 0.1, ease: "power2.out" });
   pop.to(s, { scale: 0, duration: 0.1, ease: "power2.in" });
@@ -141,19 +163,18 @@ export function glint(tl: Timeline, layer: Element, at: number): void {
 
 const CURL = "M0 0c-3-3 3-5 0-8";
 
-/** Base puff: 3 cream curls at the top of the rim rise 6 u and fade, 300 ms on 3s. */
+/** Base puff: 3 cream curls along the back of the rim rise 6 u and fade, 300 ms on 3s. */
 export function puff(tl: Timeline, layer: Element, at: number): void {
   const host = fxHost(layer);
   if (!host) return;
   const g = group(host, "puff");
   const b = beat(g);
   [-150, -90, -30].forEach((deg, i) => {
-    const a = (deg * Math.PI) / 180;
-    const r = 88 * U;
+    const at0 = onRim((deg * Math.PI) / 180, 0.9);
     const c = node(
       "g",
       {
-        transform: `translate(${(CENTER + r * Math.cos(a)).toFixed(1)} ${(CENTER + r * Math.sin(a)).toFixed(1)}) scale(${U.toFixed(3)})`,
+        transform: `translate(${at0.x.toFixed(1)} ${at0.y.toFixed(1)}) scale(${U.toFixed(3)})`,
       },
       g,
     );
@@ -183,13 +204,11 @@ export function bowlFull(root: SVGSVGElement, reduced: boolean): Timeline | null
   const b = beat(g);
   const len = 8 * U;
   const lines = Array.from({ length: 6 }, (_, i) => {
-    const a = ((i * 60 - 60) * Math.PI) / 180;
-    const [c, s] = [Math.cos(a), Math.sin(a)];
-    const r = 100 * U;
+    const from = offLip(((i * 60 - 60) * Math.PI) / 180, 2 * U);
     return node(
       "path",
       {
-        d: `M${(CENTER + c * r).toFixed(1)} ${(CENTER + s * r).toFixed(1)}L${(CENTER + c * (r + len)).toFixed(1)} ${(CENTER + s * (r + len)).toFixed(1)}`,
+        d: strokeOut(from, { x: BOWL.cx, y: BOWL.rim.cy }, len),
         fill: "none",
         style: `stroke:${LINE}`,
         "stroke-width": STROKE.toFixed(2),
@@ -204,7 +223,8 @@ export function bowlFull(root: SVGSVGElement, reduced: boolean): Timeline | null
   [-1, 1].forEach((side, i) => {
     const w = node(
       "g",
-      { transform: `translate(${(CENTER + side * 18 * U).toFixed(1)} ${(CENTER - 40 * U).toFixed(1)}) scale(${U.toFixed(3)})` },
+      // From the back of the food, where the idle steam rises.
+      { transform: `translate(${(BOWL.cx + side * 18 * U).toFixed(1)} ${(BOWL.rim.cy - 0.75 * BOWL.rim.ry).toFixed(1)}) scale(${U.toFixed(3)})` },
       g,
     );
     const p = node("path", { d: WISP, fill: "none", style: `stroke:${CREAM}`, "stroke-width": 2.4, "stroke-linecap": "round" }, w);

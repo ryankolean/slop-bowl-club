@@ -40,7 +40,8 @@
 }
 
 .title:focus-visible {
-  outline: var(--s-1) solid var(--c-focus);
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 .close,
@@ -105,13 +106,17 @@
 }
 
 .glass {
-  fill: var(--c-surface);
+  fill: var(--c-card);
+}
+
+.glassShade {
+  fill: var(--c-card-shade);
 }
 
 .glassLine {
   fill: none;
-  stroke: var(--c-ink);
-  stroke-width: 4;
+  stroke: var(--c-line);
+  stroke-width: 2.5;
   stroke-linejoin: round;
 }
 
@@ -129,9 +134,10 @@
   top: 0;
   left: 60%;
   padding: var(--s-1) var(--s-3);
-  border: calc(var(--s-1) * 0.75) solid var(--c-accent);
-  border-radius: var(--r-card);
-  background: var(--c-card);
+  border-width: calc(var(--s-1) * 0.75);
+  border-color: var(--c-accent);
+  border-image-source: var(--frame-pill-selected);
+  background-color: var(--c-selected);
   color: var(--c-accent);
   font-family: var(--f-display);
   font-size: var(--t-4);
@@ -226,11 +232,11 @@
 }
 
 .tab {
+  position: relative;
   flex: 1 0 auto;
   min-height: var(--tap-min);
-  padding: 0 var(--s-2);
+  padding: 0 var(--s-2) var(--s-1);
   border: 0;
-  border-bottom: var(--s-1) solid transparent;
   background: none;
   color: var(--c-ink-2);
   font: inherit;
@@ -242,16 +248,29 @@
 }
 
 .tab[aria-selected="true"] {
-  border-bottom-color: var(--c-accent);
   color: var(--c-ink);
+}
+
+.stroke {
+  position: absolute;
+  inset: auto 0 0;
+}
+
+.commit:focus-visible {
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 .tab:focus-visible,
 .close:focus-visible,
-.back:focus-visible,
-.commit:focus-visible {
-  outline: var(--s-1) solid var(--c-focus);
-  outline-offset: calc(var(--s-1) / -2);
+.back:focus-visible {
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
+}
+
+/* Inside: the tab row scrolls sideways, which would clip a ring outside it. */
+.tab:focus-visible {
+  outline-offset: calc(var(--s-1) * -0.5);
 }
 
 .panel {
@@ -318,10 +337,11 @@
 .commit {
   width: 100%;
   min-height: calc(var(--tap-min) + var(--s-3));
-  padding: 0 var(--s-5);
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--c-accent);
+  padding: 0 calc(var(--s-5) - var(--s-1) * 0.5);
+  border-image-source: var(--frame-pill-primary);
+  /* Taller than the drawing, so its round ends are scaled up to match. */
+  border-image-width: calc(var(--s-1) * 7.5);
+  background-color: var(--c-accent);
   color: var(--c-accent-ink);
   font-family: var(--f-body);
   font-size: var(--t-4);
@@ -336,7 +356,15 @@
 }
 
 .commit[aria-disabled="true"] {
+  color: var(--c-ink);
+  background-color: var(--c-card);
+  border-image-source: var(--frame-pill-disabled);
   opacity: 0.55;
+}
+
+/* The fade also dims the focus ring; this keeps the ring over 3:1. */
+.commit[aria-disabled="true"]:focus-visible {
+  opacity: 0.75;
 }
 
 .commit:active {

@@ -5,6 +5,7 @@
 // The archetype links and the About footer link live here, so T41 and T42 never edit this page.
 import { useRef, useState, type MouseEvent } from "react";
 import { Hero, pickHeroArchetype, type HeroHandle } from "../components/Hero/index.ts";
+import { BowlPicture } from "../components/MyBowls/BowlPicture.tsx";
 import { ROUTES } from "../contracts/constants.ts";
 import { ARCHETYPES } from "../data/index.ts";
 import { surpriseBowl } from "../lib/surprise.ts";
@@ -63,7 +64,7 @@ export default function Landing() {
       <div className={styles["actions"]}>
         <Link
           to={ROUTES.build}
-          className={styles["action"]}
+          className={`${styles["action"]} frame-pill`}
           data-primary="true"
           data-testid="landing-build"
         >
@@ -71,7 +72,7 @@ export default function Landing() {
         </Link>
         <button
           type="button"
-          className={styles["action"]}
+          className={`${styles["action"]} frame-pill`}
           data-testid="landing-surprise"
           onClick={surprise}
         >
@@ -80,7 +81,7 @@ export default function Landing() {
         {saved > 0 && (
           <Link
             to={ROUTES.myBowls}
-            className={styles["action"]}
+            className={`${styles["action"]} frame-pill`}
             data-variant="my"
             data-testid="landing-my"
           >
@@ -94,13 +95,14 @@ export default function Landing() {
         </h3>
         <ul className={styles["bowls"]}>
           {ARCHETYPES.map((a) => (
-            <li key={a.slug}>
+            <li key={a.slug} className="frame-slot">
               <Link
                 to={`/bowls/${a.slug}`}
-                className={styles["bowl"]}
+                className={`${styles["bowl"]} frame-card`}
                 data-testid={`landing-bowl-${a.slug}`}
               >
-                {a.name}
+                <BowlPicture archetype={a} small />
+                <span>{a.name}</span>
               </Link>
             </li>
           ))}

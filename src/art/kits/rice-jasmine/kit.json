@@ -3,13 +3,13 @@
   "placeholder": false,
   "hero": {
     "w": 320,
-    "h": 320
+    "h": 240
   },
   "base": {
-    "w": 601,
-    "h": 591
+    "w": 640,
+    "h": 344
   },
-  "dominant": "#efdbca",
+  "dominant": "#fbf6ef",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -26,10 +26,20 @@
     "height": 768,
     "seed": 1,
     "prompt": "One round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, filled to just below the rim with fluffy steamed white jasmine rice, smooth even surface, centered, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.",
-    "date": "2026-12-07",
+    "date": "2026-12-09",
     "source": "rice-jasmine/seed-1.png",
     "pipeline": {
-      "kind": "base"
+      "kind": "base",
+      "area": [
+        378,
+        386,
+        226,
+        214
+      ],
+      "vessel": {
+        "id": "bowl",
+        "seed": 2
+      }
     }
   }
 }

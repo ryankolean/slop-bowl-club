@@ -3,13 +3,13 @@
   "placeholder": false,
   "hero": {
     "w": 320,
-    "h": 320
+    "h": 240
   },
   "portion": {
     "w": 384,
-    "h": 274
+    "h": 214
   },
-  "dominant": "#66762c",
+  "dominant": "#5e7023",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -29,7 +29,55 @@
     "date": "2026-12-09",
     "source": "broccoli/seed-1.png",
     "pipeline": {
-      "kind": "portion"
+      "kind": "portion",
+      "tilt": 0.8,
+      "drop": [
+        "#d2bca9"
+      ],
+      "open": [
+        [
+          443,
+          414
+        ],
+        [
+          325,
+          444
+        ],
+        [
+          531,
+          409
+        ]
+      ],
+      "gaps": [
+        {
+          "at": [
+            521,
+            412
+          ],
+          "drop": "#e5bfb0"
+        },
+        {
+          "at": [
+            537,
+            407
+          ],
+          "drop": "#f1d3bc"
+        },
+        {
+          "at": [
+            270,
+            427
+          ],
+          "drop": "#cdb17c"
+        },
+        {
+          "at": [
+            271,
+            428
+          ],
+          "drop": "#e3c688"
+        }
+      ]
     }
   }
 }

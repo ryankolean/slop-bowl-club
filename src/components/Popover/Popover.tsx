@@ -105,7 +105,7 @@ export function Popover({ id, open, label, anchor, onClose, children }: PopoverP
       <Scrim visible={open} onClose={onClose} tone="clear" />
       <div
         ref={panel}
-        className={styles["panel"]}
+        className={`${styles["panel"]} frame-card`}
         role="dialog"
         aria-modal="true"
         aria-label={label}

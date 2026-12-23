@@ -62,3 +62,16 @@ test("More bowls moves between recipes and Back returns", async ({ page }) => {
   await page.goBack();
   await expect(page.getByTestId("archetype-title")).toHaveText("Taco");
 });
+
+test("wrapped tags stay in close rows beside a long recipe", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto("/bowls/gochujang-beef");
+  const diet = page.getByTestId("archetype-diet");
+  await expect(diet).toBeVisible(LOADED);
+  const first = await diet.boundingBox();
+  const last = await page.getByTestId("archetype-legend").boundingBox();
+  if (!first || !last) throw new Error("the tags are not drawn");
+  // This bowl's tags take two rows, so the last one sits below the first.
+  expect(last.y).toBeGreaterThan(first.y + first.height / 2);
+  expect(last.y - (first.y + first.height)).toBeLessThan(24);
+});

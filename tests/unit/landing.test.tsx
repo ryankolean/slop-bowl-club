@@ -74,6 +74,31 @@ describe("Landing", () => {
     }
   });
 
+  it("gives every popular bowl a lazy picture that reserves its space and adds nothing to the name", async () => {
+    await landing();
+    for (const a of ARCHETYPES) {
+      const link = screen.getByRole("link", { name: a.name });
+      expect(link).toBe(screen.getByTestId(`landing-bowl-${a.slug}`));
+      const img = link.querySelector("img");
+      expect(img?.getAttribute("src")).toBe(`/bowls/${a.slug}-small.webp`);
+      expect(img?.getAttribute("alt")).toBe("");
+      expect(img?.getAttribute("loading")).toBe("lazy");
+      expect(Number(img?.getAttribute("width"))).toBeGreaterThan(0);
+      expect(img?.getAttribute("height")).toBe(img?.getAttribute("width"));
+    }
+  });
+
+  it("draws the bowl itself when its picture will not load", async () => {
+    await landing();
+    const link = screen.getByTestId("landing-bowl-taco");
+    fireEvent.error(link.querySelector("img") as HTMLImageElement);
+    expect(link.querySelector("img")).toBeNull();
+    await waitFor(() => {
+      expect(link.querySelector('[data-bowl="painted"]')).not.toBeNull();
+    });
+    expect(link.textContent).toBe("Taco");
+  });
+
   it("links About from the footer", async () => {
     await landing();
     const about = screen.getByTestId("landing-about");

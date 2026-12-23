@@ -3,13 +3,13 @@
   "placeholder": false,
   "hero": {
     "w": 320,
-    "h": 320
+    "h": 240
   },
   "portion": {
-    "w": 309,
-    "h": 295
+    "w": 311,
+    "h": 232
   },
-  "dominant": "#422b25",
+  "dominant": "#412b25",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -29,7 +29,24 @@
     "date": "2026-12-09",
     "source": "beans-black/seed-1.png",
     "pipeline": {
-      "kind": "portion"
+      "kind": "portion",
+      "tilt": 0.8,
+      "gaps": [
+        {
+          "at": [
+            476,
+            418
+          ],
+          "drop": "#fbe8db"
+        },
+        {
+          "at": [
+            477,
+            418
+          ],
+          "drop": "#9d8375"
+        }
+      ]
     }
   }
 }

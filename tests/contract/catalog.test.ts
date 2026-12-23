@@ -41,7 +41,7 @@ const placeholderNames = (paths: string[], ext: string): string[] =>
 const ingredientFiles = placeholderNames(
   Object.keys(import.meta.glob("../../src/art/placeholders/*.webp")),
   ".webp",
-).filter((f) => f !== "bowl" && f !== "linen");
+).filter((f) => f !== "bowl");
 const sauceFiles = placeholderNames(
   Object.keys(import.meta.glob("../../src/art/placeholders/sauces/*.svg")),
   ".svg",

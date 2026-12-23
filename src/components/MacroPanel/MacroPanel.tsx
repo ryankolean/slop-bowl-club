@@ -18,11 +18,15 @@ export function MacroPanel({ macros, servings }: MacroPanelProps) {
   const r = roundMacros(macros);
   const headingId = useId();
   return (
-    <section className={styles["panel"]} aria-labelledby={headingId} data-testid="macros">
+    <section
+      className={`${styles["panel"]} frame-card`}
+      aria-labelledby={headingId}
+      data-testid="macros"
+    >
       <h2 id={headingId} className={styles["heading"]} data-testid="macros-heading">
         Macros <span className={styles["note"]}>(1 bowl, approximate)</span>
       </h2>
-      <div className={styles["bar"]} aria-hidden="true" data-testid="macros-bar">
+      <div className={`${styles["bar"]} frame-track`} aria-hidden="true" data-testid="macros-bar">
         {SPLIT.map(({ key, kcal }) => (
           <span
             key={key}

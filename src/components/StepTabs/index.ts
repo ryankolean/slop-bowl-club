@@ -1,1 +1,1 @@
-export { STEP_LABEL, STEP_PANEL_ID, STEPS, StepTabs, stepTabId } from "./StepTabs.tsx";
+export { STEP_LABEL, STEP_PANEL_ID, STEPS, StepTabs, TabStroke, stepTabId } from "./StepTabs.tsx";
