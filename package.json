@@ -32,6 +32,7 @@
     "preverify": "npm run -s art:manifest",
     "art:manifest": "node scripts/art/build-manifest.mjs",
     "art:pipeline": "node scripts/art/pipeline/run.mjs",
+    "frames:build": "node scripts/frames/build.mjs",
     "art:lint": "node scripts/art/lint.mjs",
     "db:migrate:local": "wrangler d1 migrations apply DB --local && wrangler d1 migrations apply IMAGES_DB --local",
     "seed": "node scripts/seed.mjs"
