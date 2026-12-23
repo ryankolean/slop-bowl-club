@@ -92,7 +92,7 @@ function Skeleton() {
   return (
     <section className={styles["page"]} data-testid="page-published" aria-busy="true">
       <div className={styles["art"]}>
-        <div className={styles["ghost"]} />
+        <BowlThumb bowl={null} sauces={[]} />
       </div>
       <p className={styles["sr"]} role="status">
         Fetching the bowl

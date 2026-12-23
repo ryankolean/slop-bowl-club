@@ -1,53 +1,104 @@
-// A small vector render of a saved bowl for its My bowls row (W11): the food's surface in its base
-// colors, a mound per topping resting on its spot, in its art's dominant color, and a stroke per
-// sauce. A handful of nodes per row, so a long list never costs what the live bowl's images do.
+// A bowl at rest (W11, W15, W16; T71). Near the viewport it is the painted bowl. Until then, and
+// until every image it needs has loaded, it is a small vector bowl at the same camera, a handful of
+// nodes and no images, so a long list never costs what the live bowl's images do. Without a bowl it
+// is the empty bowl.
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { MOUND, floorPath, ovalOf, portionBox, projectY } from "../../art/geometry.ts";
+import { BowlPhoto, FoodClip, Surface } from "../../art/layers.tsx";
+import { drawOrder } from "../../art/placement.ts";
 import { BOWL } from "../../art/types.ts";
-import { drawOrder, getArt, spotLayout } from "../../art/placement.ts";
 import type { Bowl, DerivedBowl } from "../../contracts/domain.ts";
+import { PaintedBowl, bowlArt, bowlArtSrcs, type BowlArt } from "./PaintedBowl.tsx";
+import { useNearViewport } from "./nearViewport.ts";
 import styles from "./MyBowls.module.css";
 
-const { cx, rim } = BOWL;
+const { cx } = BOWL;
 const n = String;
 
+/** Loads and decodes an image. Rejects when it will not load, so the vector bowl stays. */
+function loadImage(src: string): Promise<void> {
+  const img = new Image();
+  img.src = src;
+  return typeof img.decode === "function" ? img.decode() : Promise.resolve();
+}
+
+function VectorBowl(p: { uid: string; art: BowlArt; sauces: DerivedBowl["sauces"] }) {
+  const { vessel, floors, spots } = p.art;
+  return (
+    <>
+      <Surface />
+      {/* The layer's own vector bowl, which it draws for a placeholder. */}
+      <BowlPhoto art={{ ...vessel, placeholder: true }} />
+      <FoodClip id={`${p.uid}-food`} />
+      <g clipPath={`url(#${p.uid}-food)`}>
+        {floors.map((i) => (
+          <path key={i.key} d={floorPath(i.half)} fill={i.art.dominant} />
+        ))}
+        {drawOrder(spots.map((i) => i.spot))
+          .flatMap((at) => spots[at] ?? [])
+          .map(({ key, spot, art }) => {
+            const e = ovalOf(portionBox(MOUND, spot.size));
+            return (
+              <ellipse
+                key={key}
+                className={styles["thumbSpot"]}
+                cx={spot.x + e.cx}
+                cy={spot.y + e.cy}
+                rx={e.rx}
+                ry={e.ry}
+                fill={art.dominant}
+                data-part="mound"
+              />
+            );
+          })}
+        {p.sauces.map((s, i) => (
+          <path
+            key={i}
+            d={`M${n(cx - 330)} ${n(projectY(420 + i * 140))}C${n(cx - 150)} ${n(projectY(240 + i * 140))} ${n(cx + 50)} ${n(projectY(560 + i * 140))} ${n(cx + 330)} ${n(projectY(380 + i * 140))}`}
+            className={styles["thumbSauce"]}
+            stroke={s.color}
+          />
+        ))}
+      </g>
+    </>
+  );
+}
+
 export function BowlThumb(p: { bowl: Bowl | null; sauces: DerivedBowl["sauces"] }) {
-  const toppings = p.bowl ? [...p.bowl.protein, ...p.bowl.veg] : [];
-  const bases = p.bowl?.base ?? [];
-  const [left, right] = bases;
-  const spots = spotLayout(toppings.length);
+  const svg = useRef<SVGSVGElement>(null);
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const art = useMemo(() => bowlArt(p.bowl), [p.bowl]);
+  const near = useNearViewport(svg);
+  // The art that has loaded, not a flag: another bowl in the same place starts over.
+  const [loaded, setLoaded] = useState<BowlArt | null>(null);
+  const ready = loaded === art;
+
+  useEffect(() => {
+    if (!near || ready) return;
+    let live = true;
+    Promise.all(bowlArtSrcs(art).map(loadImage)).then(
+      () => {
+        if (live) setLoaded(art);
+      },
+      // Offline or missing: the vector bowl stays, and coming near again retries.
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [near, ready, art]);
+
+  const painted = near && ready;
+  const Drawn = painted ? PaintedBowl : VectorBowl;
   return (
     <svg
+      ref={svg}
       className={styles["thumb"]}
-      viewBox={`0 0 ${String(BOWL.size)} ${String(BOWL.size)}`}
+      viewBox={`0 0 ${n(BOWL.size)} ${n(BOWL.size)}`}
       aria-hidden="true"
+      data-bowl={painted ? "painted" : "vector"}
     >
-      <ellipse className={styles["thumbRim"]} cx={cx} cy={rim.cy} rx={rim.rx} ry={rim.ry} />
-      {left && <path d={floorPath(right ? "left" : "full")} fill={getArt(left.id).dominant} />}
-      {right && <path d={floorPath("right")} fill={getArt(right.id).dominant} />}
-      {drawOrder(spots).map((i) => {
-        const spot = spots[i];
-        if (!spot) return null;
-        const e = ovalOf(portionBox(MOUND, spot.size));
-        return (
-          <ellipse
-            key={spot.index}
-            className={styles["thumbSpot"]}
-            cx={spot.x + e.cx}
-            cy={spot.y + e.cy}
-            rx={e.rx}
-            ry={e.ry}
-            fill={getArt(toppings[i]?.id ?? "").dominant}
-          />
-        );
-      })}
-      {p.sauces.map((s, i) => (
-        <path
-          key={i}
-          d={`M${n(cx - 330)} ${n(projectY(420 + i * 140))}C${n(cx - 150)} ${n(projectY(240 + i * 140))} ${n(cx + 50)} ${n(projectY(560 + i * 140))} ${n(cx + 330)} ${n(projectY(380 + i * 140))}`}
-          className={styles["thumbSauce"]}
-          stroke={s.color}
-        />
-      ))}
+      <Drawn uid={uid} art={art} sauces={p.sauces} />
     </svg>
   );
 }

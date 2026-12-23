@@ -4,7 +4,7 @@
 // after the replay, the same path a shared link takes.
 import { useEffect, useMemo, useRef } from "react";
 import { AllergenTags } from "../components/AllergenTags/index.ts";
-import { BowlThumb } from "../components/MyBowls/BowlThumb.tsx";
+import { BowlPicture } from "../components/MyBowls/BowlPicture.tsx";
 import { ROUTES } from "../contracts/constants.ts";
 import type { Archetype, Diet, Step } from "../contracts/domain.ts";
 import { ARCHETYPES, ingredientById } from "../data/index.ts";
@@ -108,7 +108,7 @@ function Recipe({ archetype }: { archetype: Archetype }) {
       </header>
 
       <div className={styles["art"]} data-testid="archetype-bowl">
-        <BowlThumb bowl={bowl} sauces={derived.sauces} />
+        <BowlPicture archetype={archetype} />
       </div>
 
       <button

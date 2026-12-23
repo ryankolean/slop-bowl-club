@@ -102,28 +102,42 @@
 }
 
 .bowls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .bowl {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* A shorter pill squeezes the drawn line between its ends into a dent. */
-  min-width: calc(var(--s-6) * 2.25);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--s-1);
+  /* Every card in a row is as tall as the one whose name wraps. */
+  height: 100%;
+  box-sizing: border-box;
   min-height: var(--tap-min);
-  padding: 0 var(--s-4);
+  padding: var(--s-2) var(--s-3) var(--s-3);
   border-width: calc(var(--s-1) * 0.25);
   color: var(--c-ink);
   font-size: var(--t-4);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
   text-decoration: none;
   touch-action: manipulation;
   transition: transform var(--m-press);
+}
+
+/* The picture, or the bowl drawn in its place. Both are square, so the space is held either way.
+   Smaller in area than the headline: a picture on the first screen must never become the LCP. */
+.bowl > :is(img, svg) {
+  display: block;
+  width: min(100%, calc(var(--tap-min) * 2.25));
+  height: auto;
+  aspect-ratio: 1;
 }
 
 .bowl:active {
@@ -151,6 +165,10 @@
 @media (min-width: 600px) {
   .actions {
     grid-template-columns: repeat(auto-fit, minmax(calc(var(--s-6) * 6), 1fr));
+  }
+
+  .bowls {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -187,14 +205,18 @@
     flex-wrap: wrap;
   }
 
-  .bowls {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+  /* D03: the picture sits left of the name. */
+  .bowl {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    align-content: center;
+    justify-items: start;
+    gap: var(--s-3);
+    padding: var(--s-2) var(--s-3);
+    text-align: start;
   }
 
-  .bowl {
-    justify-content: flex-start;
-    padding: var(--s-3) var(--s-4);
-    font-weight: 700;
+  .bowl > :is(img, svg) {
+    width: calc(var(--tap-min) * 2);
   }
 }

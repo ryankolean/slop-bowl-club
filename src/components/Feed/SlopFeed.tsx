@@ -20,6 +20,7 @@ import { FeedControls, type FeedView } from "./FeedControls.tsx";
 import { Leaderboard } from "./Leaderboard.tsx";
 import { useBoard, useFeed } from "./useFeed.ts";
 import { LoadingMark } from "../LoadingMark/index.ts";
+import { BowlThumb } from "../MyBowls/BowlThumb.tsx";
 import styles from "./Feed.module.css";
 
 gsap.registerPlugin(useGSAP);
@@ -150,7 +151,9 @@ export function SlopFeed() {
         </div>
       ) : feed.status === "ready" && feed.items.length === 0 ? (
         <div className={styles["state"]} data-testid="feed-empty">
-          <div className={styles["emptyBowl"]} aria-hidden="true" />
+          <div className={styles["emptyBowl"]} aria-hidden="true">
+            <BowlThumb bowl={null} sauces={[]} />
+          </div>
           {narrowed ? (
             <>
               <p className={styles["stateTitle"]}>Nothing matches yet.</p>

@@ -1,6 +1,6 @@
 // T51: /b/:id (spec, Community (M2); W16): loading, a missing bowl, a failed read with Try again,
 // and a loaded bowl with its stats, spoons, Build this bowl and recipe.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { App } from "../../src/App.tsx";
 import type { BowlRes } from "../../src/components/Spoons/index.ts";
@@ -100,6 +100,20 @@ describe("Published page", () => {
     );
     expect(document.activeElement).toBe(screen.getByTestId("published-name"));
     expect(document.title).toBe(`${derived.name} | Slop Bowl Club`);
+  });
+
+  it("paints the bowl, its food in the food layers", async () => {
+    const id = nextId();
+    fetchMock.mockImplementation(() => json(bowlRes(id)));
+    await open(id);
+    const art = await screen.findByTestId("published-bowl");
+    await waitFor(() => {
+      expect(art.querySelector('[data-bowl="painted"]')).not.toBeNull();
+    });
+    const toppings = BOWL.protein.length + BOWL.veg.length;
+    expect(art.querySelectorAll('[data-part="portion-image"]')).toHaveLength(toppings);
+    expect(art.querySelectorAll('[data-part="base-image"]')).toHaveLength(BOWL.base.length);
+    expect(art.querySelectorAll('[data-layer^="sauce-"]')).toHaveLength(BOWL.sauces.length);
   });
 
   it("says when nobody has rated it yet", async () => {

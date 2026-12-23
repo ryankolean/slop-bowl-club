@@ -56,6 +56,15 @@ describe("Archetype page", () => {
     },
   );
 
+  it("shows the bowl's picture, with its space reserved", async () => {
+    await open("taco");
+    const img = screen.getByTestId("archetype-bowl").querySelector("img");
+    expect(img?.getAttribute("src")).toBe("/bowls/taco.webp");
+    expect(img?.getAttribute("alt")).toBe("");
+    expect(Number(img?.getAttribute("width"))).toBeGreaterThan(0);
+    expect(img?.getAttribute("height")).toBe(img?.getAttribute("width"));
+  });
+
   it("shows the diet and allergen tags with a link to what they mean", async () => {
     const a = ARCHETYPES.find((x) => x.slug === "gochujang-beef");
     if (!a) throw new Error("missing archetype");
