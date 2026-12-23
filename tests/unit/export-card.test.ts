@@ -1,7 +1,32 @@
 // T35: card text wrapping and photo inlining (spec: Sharing > Image cards, Export render). jsdom
 // has no canvas, so wrapping is measured with a fake context: 10 px per character.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { wrap } from "../../src/art/export/card.ts";
+import { renderCard, wrap, type CardTheme } from "../../src/art/export/card.ts";
+import { BOWL } from "../../src/art/types.ts";
+import { ARCHETYPES } from "../../src/data/index.ts";
+import { deriveBowl } from "../../src/lib/derive.ts";
+import { COLOR } from "../../src/styles/tokens.ts";
+
+const drawn = vi.hoisted(() => ({ layers: [] as string[], fills: [] as string[] }));
+vi.mock("../../src/art/export/raster.ts", () => {
+  // Every canvas call the card makes is accepted; only the full-size fills are noted.
+  const ctx: Record<string, unknown> = {
+    fillStyle: "",
+    fillRect: () => drawn.fills.push(String(ctx["fillStyle"])),
+    measureText: (s: string) => ({ width: s.length * 10 }),
+  };
+  for (const m of ["fillText", "beginPath", "roundRect", "fill", "stroke", "arc", "drawImage"])
+    ctx[m] = () => undefined;
+  return {
+    exportCanvas: () => ({ canvas: {}, ctx }),
+    drawSvgLayers: (_: unknown, layers: string[]) => {
+      drawn.layers.push(...layers);
+      return Promise.resolve();
+    },
+    nextTask: () => Promise.resolve(),
+    canvasBlob: () => Promise.resolve(new Blob(["x"])),
+  };
+});
 
 const ctx = {
   measureText: (s: string) => ({ width: s.length * 10 }),
@@ -25,6 +50,55 @@ describe("card text wrap", () => {
     const lines = wrap(ctx, ["Supercalifragilistic", "bowl"], " ", 100, 2);
     expect(lines[0]?.endsWith("…")).toBe(true);
     for (const l of lines) expect(l.length * 10).toBeLessThanOrEqual(100);
+  });
+});
+
+describe("card ground", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    drawn.layers.length = 0;
+    drawn.fills.length = 0;
+  });
+
+  async function draw(kind: "story" | "square" | "preview", theme?: CardTheme) {
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(new Response("x", { headers: { "content-type": "image/webp" } })),
+    );
+    vi.stubGlobal(
+      "Image",
+      class {
+        src = "";
+        naturalWidth = 100;
+        naturalHeight = 20;
+        decode = () => Promise.resolve();
+      },
+    );
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: { add: () => undefined, load: () => Promise.resolve([]), ready: Promise.resolve() },
+    });
+    const bowl = ARCHETYPES[0]?.bowl;
+    if (!bowl) throw new Error("no archetype");
+    await renderCard(kind, bowl, deriveBowl(bowl), theme);
+  }
+
+  it.each(["story", "square", "preview"] as const)(
+    "draws the %s card's bowl on its table shadow, on plain cream",
+    async (kind) => {
+      await draw(kind);
+      expect(drawn.fills).toEqual([COLOR.surface]);
+      const [ground = "", ...rest] = drawn.layers;
+      expect(ground).toContain('data-layer="surface"');
+      expect(ground).toContain(`cx="${String(BOWL.shadow.cx)}" cy="${String(BOWL.shadow.cy)}"`);
+      expect(ground).not.toMatch(/<image|mask/);
+      expect(rest.join("")).not.toMatch(/data-layer="surface"/);
+    },
+  );
+
+  it("keeps the video's end card on ink", async () => {
+    await draw("story", "ink");
+    expect(drawn.fills).toEqual([COLOR.ink]);
   });
 });
 
