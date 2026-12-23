@@ -23,8 +23,7 @@ const SAVED = {
 
 // As in rapid-taps.spec.ts: each pick and sauce layer's computed opacity, and each base and
 // portion group's opacity and box in units of the bowl's width, opacity first. Mid-replay some of these differ from
-// the finished bowl; once it ends none do. Layer boxes are left out: a sauce layer's box after the
-// replay's goo restore is not the box of a sauce drawn without motion.
+// the finished bowl; once it ends none do.
 const SNAPSHOT = `(() => {
   const svg = document.querySelector('[data-testid="bowl-stage"] > svg');
   if (!svg) return [];

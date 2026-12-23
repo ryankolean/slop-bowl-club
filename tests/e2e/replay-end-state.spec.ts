@@ -12,7 +12,7 @@ import { deriveBowl } from "../../src/lib/derive.ts";
 //
 // The parts compared are the ones motion moves: each pick and sauce layer, each base group, shadow
 // lift and portion group (the entrance and reflow targets), each portion or base photo and each
-// sauce stroke, with its computed opacity and its box in units of the bowl's width. The photo
+// sauce part, with its computed opacity and its box in units of the bowl's width. The photo
 // fallback (Review Focus 5) only shows a shape that is always drawn, so it never changes a box.
 const FRAME_MS = 16;
 // Longer than the 4 s replay cap.
@@ -26,7 +26,7 @@ const SNAPSHOT = `(() => {
   const box = svg.getBoundingClientRect();
   const r = (n) => Math.round((n * 1000) / box.width) / 1000;
   const op = (el) => Number(getComputedStyle(el).opacity);
-  const parts = '[data-part="base"], [data-part="lift"], [data-part="portion"], [data-part="base-image"], [data-part="portion-image"], [data-part="edge"], [data-part="color"], [data-part="highlight"]';
+  const parts = '[data-part="base"], [data-part="lift"], [data-part="portion"], [data-part="base-image"], [data-part="portion-image"], [data-part="body"], [data-part="drips"], [data-part="pool"], [data-part="highlight"]';
   return [...svg.querySelectorAll('[data-layer^="floor-"], [data-layer^="wedge-"], [data-layer^="sauce-"]')].flatMap((g) => {
     const name = g.getAttribute("data-layer");
     return [{ name, op: op(g), box: [] }, ...[...g.querySelectorAll(parts)].map((p, i) => {

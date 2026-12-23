@@ -2,18 +2,9 @@
 // (layers.tsx, sauce.tsx) and the export render's SVG string (export/svg.ts). No JSX, so Node renders
 // (T37) and the export can use it without React.
 import type { Portion } from "../contracts/domain.ts";
-import { mulberry32, seedFrom } from "../lib/rng.ts";
 import { COLOR } from "../styles/tokens.ts";
 import { pileScale } from "./placement.ts";
-import {
-  BOWL,
-  CAMERA,
-  MOTION_UNIT,
-  RING,
-  type FloorHalf,
-  type ManifestEntry,
-  type Spot,
-} from "./types.ts";
+import { BOWL, CAMERA, RING, type FloorHalf, type ManifestEntry, type Spot } from "./types.ts";
 
 export type Point = { x: number; y: number };
 export type Box = { x: number; y: number; w: number; h: number };
@@ -179,16 +170,31 @@ export function ovalOf(box: Box): { cx: number; cy: number; rx: number; ry: numb
 }
 
 /** The smallest tap target, in viewBox units: 44 px on the picked bowl of a 375 by 812 phone. */
-const HIT_MIN = 250;
+export const HIT_MIN = 250;
 
-/** The rounded box a portion is tapped and outlined by: its image box, never smaller than a finger. */
-export function hitBox(img: { w: number; h: number }, size: number): Box {
-  const box = portionBox(img, size);
+/** A portion's box, never smaller than a finger. */
+export function fingerBox(box: Box): Box {
   const w = Math.max(box.w, HIT_MIN);
   // Grows upward only: below the resting line it would run under the bowl's front lip.
   const h = Math.max(box.h, HIT_MIN);
-  return { x: -w / 2, y: -h, w, h };
+  return { x: box.x + (box.w - w) / 2, y: box.y + box.h - h, w, h };
 }
+
+/** The rounded box a portion is tapped and outlined by. */
+export function hitBox(img: { w: number; h: number }, size: number): Box {
+  return fingerBox(portionBox(img, size));
+}
+
+/** Whether another topping rests behind this one, so its tap area must give way (`crowdedHitBox`). */
+export const isCrowded = (spot: Spot, spots: readonly Spot[]): boolean =>
+  spots.some((o) => o.y < spot.y);
+
+/** In front of nothing the bowl's front lip hides, `margin` or more inside it. */
+export const clearsLip = (x: number, y: number, margin = 0): boolean =>
+  y <= BOWL.rim.cy ||
+  ((x - BOWL.cx) / (BOWL.rim.rx - margin)) ** 2 +
+    ((y - BOWL.rim.cy) / (BOWL.rim.ry - margin)) ** 2 <
+    1;
 
 /**
  * The hit box of a portion with another one resting behind it: only a finger tall, however tall the
@@ -270,161 +276,6 @@ export function poseTransform(rot: number, scale: number): string {
 export function badgePoint(spot: Spot, art: ManifestEntry, portion: Portion): Point {
   const { box } = portionImage(art, spot.size * pileScale(portion));
   return { x: (spot.x < BOWL.cx ? -1 : 1) * box.w * 0.25, y: box.y + box.h * 0.2 };
-}
-
-// Sauce geometry (brand guide section 6, Saucing the bowl): one squeeze-bottle wave in a single
-// pass, level across the middle of the bowl. A stand-in until sauce gets its own design: the old wave
-// and dollop, laid on the surface through projectY. Drawn in the guide's 200-unit bowl, then mapped
-// to the C6 viewBox with MOTION_UNIT. Upright strokes, about three and a half waves, long
-// round turns, a slight forward lean. Sauce 2 is thinner, with shorter waves, offset half a wave
-// to the right and a little lower, so the two lines weave as a pair.
-const WAVE = {
-  x0: 40,
-  x1: 160,
-  cy: 96,
-  amp: 21,
-  waves: 3.5,
-  // How long each stroke lingers upright before its round turn (0 is a plain sine).
-  upright: 0.25,
-  // Forward lean: x shifts against y, so the strokes tip to the right.
-  lean: 0.12,
-  bead: 4.6,
-  points: 160,
-} as const;
-const SECOND = { width: 0.75, amp: 0.8, dx: 6, dy: 6 } as const;
-/** Shines along the bead, each a short stroke offset up and left (the light). */
-const SHINES = 7;
-
-function guideToBowl(g: Point): Point {
-  return {
-    x: RING.cx + (g.x - 100) * MOTION_UNIT,
-    y: projectY(RING.cy + (g.y - 100) * MOTION_UNIT),
-  };
-}
-
-/** The wave's center line in viewBox units: what the bottle tip rides and the reveal follows. */
-export function drizzleLine(index: number): Point[] {
-  const second = index % 2 === 1;
-  const amp = WAVE.amp * (second ? SECOND.amp : 1);
-  const dx = second ? SECOND.dx : 0;
-  const dy = second ? SECOND.dy : 0;
-  const span = WAVE.x1 - WAVE.x0;
-  const perWave = span / WAVE.waves;
-  return Array.from({ length: WAVE.points + 1 }, (_, i) => {
-    const t = i / WAVE.points;
-    const ph = t * WAVE.waves * 2 * Math.PI;
-    const y = -Math.cos(ph) * amp * (0.85 + 0.15 * Math.sin(Math.PI * t));
-    const x = WAVE.x0 + span * t - ((WAVE.upright * perWave) / (4 * Math.PI)) * Math.sin(2 * ph);
-    return guideToBowl({ x: x - WAVE.lean * y + dx, y: WAVE.cy + y + dy });
-  });
-}
-
-const polyline = (pts: Point[]) =>
-  pts.map((p, i) => `${i === 0 ? "M" : "L"}${fmt(p.x)} ${fmt(p.y)}`).join("");
-
-export function drizzlePath(index: number): string {
-  return polyline(drizzleLine(index));
-}
-
-/** The bead's width in viewBox units. */
-export function drizzleBead(index: number): number {
-  return WAVE.bead * MOTION_UNIT * (index % 2 === 1 ? SECOND.width : 1);
-}
-
-/** The guide's painted offsets, in viewBox units: the light band and the contact shadow. */
-export const DRIZZLE_PAINT = {
-  light: { x: -0.9 * MOTION_UNIT, y: -1.1 * MOTION_UNIT },
-  contact: { x: 0.4 * MOTION_UNIT, y: 1.1 * MOTION_UNIT },
-  outline: 0.45 * MOTION_UNIT,
-  stainDilate: 0.8 * MOTION_UNIT,
-  stainBlur: 1.3 * MOTION_UNIT,
-  contactBlur: 0.6 * MOTION_UNIT,
-} as const;
-
-/** Short shine strokes spread along the bead, moved toward the light. */
-export function drizzleShines(index: number): string[] {
-  const pts = drizzleLine(index);
-  const w = drizzleBead(index);
-  const n = pts.length - 1;
-  const half = Math.round(n / 40);
-  return Array.from({ length: SHINES }, (_, k) => {
-    const c = Math.round(((k + 0.5) / SHINES) * n);
-    const seg = pts.slice(Math.max(0, c - half), Math.min(n, c + half) + 1);
-    return polyline(seg.map((p) => ({ x: p.x - w * 0.2, y: p.y - w * 0.24 })));
-  });
-}
-
-/** The painted wave's colors from the live mix: the hard lower-right band and the fine line. */
-export function drizzleInks(color: string): { band: string; line: string } {
-  return { band: sauceEdge(color, 0.8), line: sauceEdge(color, 0.45) };
-}
-
-/**
- * The squeeze bottle's tip, drawn in its own frame with the nozzle at the origin, leaning back 25
- * degrees the way the guide holds it. Only the entrance shows it; the static bowl keeps it hidden.
- */
-export const BOTTLE_TIP = {
-  turn: 25,
-  nozzle: `M0 0L${fmt(-9 * MOTION_UNIT)} ${fmt(-3 * MOTION_UNIT)}L${fmt(-9 * MOTION_UNIT)} ${fmt(3 * MOTION_UNIT)}Z`,
-  body: {
-    x: -34 * MOTION_UNIT,
-    y: -8 * MOTION_UNIT,
-    w: 26 * MOTION_UNIT,
-    h: 16 * MOTION_UNIT,
-    r: 5 * MOTION_UNIT,
-  },
-} as const;
-
-export const DOLLOP_R = 82;
-
-/** The dollop's shine, up and left of its center. */
-export function dollopGloss(index: number, bothDollops: boolean) {
-  const c = dollopCenter(index, bothDollops);
-  return {
-    cx: c.x - 14,
-    cy: c.y - 18 * CAMERA.tilt,
-    rx: DOLLOP_R * 0.6,
-    ry: DOLLOP_R * 0.45 * CAMERA.tilt,
-  };
-}
-
-/** Where a dollop pools: the center, nudged aside when the other sauce already pools there. */
-export function dollopCenter(index: number, bothDollops: boolean): Point {
-  if (!bothDollops) return { x: RING.cx, y: RING.cy };
-  const shift = index === 0 ? -55 : 55;
-  return { x: RING.cx + shift, y: projectY(RING.cy + shift * 0.6) };
-}
-
-/** A soft, seeded blob: a circle with gentle lobes, smoothed through its edge midpoints. */
-export function dollopPath(index: number, bothDollops: boolean): string {
-  const c = dollopCenter(index, bothDollops);
-  const rnd = mulberry32(seedFrom("dollop", String(index)));
-  const n = 9;
-  const pts = Array.from({ length: n }, (_, i) => {
-    const t = (i / n) * 2 * Math.PI;
-    const r = DOLLOP_R * (0.86 + rnd() * 0.28);
-    return { x: c.x + r * Math.sin(t), y: c.y - r * Math.cos(t) * CAMERA.tilt };
-  });
-  const mid = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-  const first = pts[0] ?? c;
-  const last = pts[n - 1] ?? c;
-  const start = mid(last, first);
-  let d = `M${fmt(start.x)} ${fmt(start.y)}`;
-  for (let i = 0; i < n; i++) {
-    const p = pts[i] ?? c;
-    const m = mid(p, pts[(i + 1) % n] ?? c);
-    d += `Q${fmt(p.x)} ${fmt(p.y)} ${fmt(m.x)} ${fmt(m.y)}`;
-  }
-  return `${d}Z`;
-}
-
-/** The edge stroke's color: the mix darkened, so the sauce reads as a raised, glossy line. */
-export function sauceEdge(hex: string, k = 0.72): string {
-  const m = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (!m?.[1]) return hex;
-  const v = parseInt(m[1], 16);
-  const ch = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map((c) => Math.round(c * k));
-  return `#${ch.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
 
 /** Three faint steam wisps rising from the back of the food: path and stroke width. */

@@ -40,11 +40,23 @@ const BOWLS: Record<string, Bowl> = {
     veg: [],
     sauces: [["s-tahini"]],
   },
-  "two dollops": {
+  "two mounds": {
     base: [{ id: "rice-brown", portion: "extra" }],
     protein: [{ id: "tofu", portion: "regular" }],
     veg: [{ id: "corn", portion: "light" }],
     sauces: [["s-yogurt"], ["s-sour-cream"]],
+  },
+  "a drape and a zigzag": {
+    base: [{ id: "rice-brown", portion: "regular" }],
+    protein: [{ id: "tofu", portion: "regular" }],
+    veg: [{ id: "corn", portion: "regular" }],
+    sauces: [["s-honey-base"], ["s-mayo", "s-sriracha"]],
+  },
+  "sauce on the base alone": {
+    base: [{ id: "rice-brown", portion: "regular" }],
+    protein: [],
+    veg: [],
+    sauces: [["s-tahini"], ["s-soy"]],
   },
 };
 
@@ -78,7 +90,6 @@ const ATTRS = [
 // Ids differ (the live bowl prefixes them with useId), so references are compared without prefix.
 function norm(name: string, v: string): string {
   if (name === "href" && v.startsWith("#")) return v.replace(/^#[^-]+-/, "#");
-  if (name === "fill" && v.startsWith("url(")) return "url(gloss)";
   if (v.startsWith("url(#"))
     return v.replace(/^url\(#[^-]+-/, "url(#").replace(/clip-.*\)$/, "clip)");
   return v;
@@ -102,8 +113,10 @@ const PARTS = [
   "pose",
   "portion-image",
   "front",
-  "edge",
-  "color",
+  "shade",
+  "body",
+  "drips",
+  "pool",
   "highlight",
 ];
 
@@ -121,9 +134,13 @@ function snapshot(root: Element) {
       ).map((p) => partSnapshot(p));
       const paths =
         layer === "steam" ? Array.from(l.querySelectorAll("path")).map((p) => partSnapshot(p)) : [];
-      const hit = Array.from(l.querySelectorAll('[data-part="hit"]')).map((p) =>
-        p.getAttribute("d"),
-      );
+      const hit = Array.from(l.querySelectorAll('[data-part="hit"]')).map((p) => partSnapshot(p));
+      // Each flat shape of a sauce, with its look and where it is placed.
+      const sauce = Array.from(l.querySelectorAll("[data-look], [data-look] path")).map((p) => ({
+        look: p.getAttribute("data-look"),
+        color: p.getAttribute("data-color"),
+        ...partSnapshot(p),
+      }));
       return {
         layer,
         item: l.getAttribute("data-item"),
@@ -132,6 +149,7 @@ function snapshot(root: Element) {
         images,
         paths,
         hit,
+        sauce,
       };
     });
 }
@@ -180,7 +198,12 @@ async function mountExport(bowl: Bowl) {
   const { renderBowlSvg } = await import("../../src/art/export/svg.ts");
   const { mountExportBowl } = await import("../../src/art/export/dom.ts");
   const { deriveBowl } = await import("../../src/lib/derive.ts");
-  return mountExportBowl(renderBowlSvg(bowl, deriveBowl(bowl), { size: 1080, images: "href" }));
+  const { liveBowl } = await import("../../src/lib/live.ts");
+  // An unfinished bowl has no derived data of its own: it borrows the rest and brings its sauces.
+  const derived = bowl.protein.length
+    ? deriveBowl(bowl)
+    : { ...deriveBowl(BOWLS["full"] as Bowl), sauces: liveBowl(bowl).sauces };
+  return mountExportBowl(renderBowlSvg(bowl, derived, { size: 1080, images: "href" }));
 }
 
 beforeEach(() => {
@@ -218,7 +241,10 @@ describe("export copy", () => {
         ]);
       }
       for (const l of live.filter((x) => x.layer.startsWith("sauce-"))) {
-        expect(l.parts.map((p) => p.part)).toEqual(["edge", "color", "highlight"]);
+        expect(l.parts.map((p) => p.part)).toContain(bowl.protein.length ? "body" : "pool");
+        expect(l.parts.map((p) => p.part)).toContain("highlight");
+        expect(l.hit).toHaveLength(1);
+        expect(l.sauce.length).toBeGreaterThan(4);
       }
       for (const [i, l] of live.entries()) expect(copy[i]).toEqual(l);
     });

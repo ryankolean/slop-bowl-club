@@ -1,7 +1,7 @@
-// T25: entrances, registry, replay, steam, goo and navigation (spec, Animation choreography and
+// T25: entrances, registry, replay, steam and navigation (spec, Animation choreography and
 // Reduced motion; W22; contract C7). jsdom has no SVG geometry, so GSAP writes transforms and
 // opacity to inline styles here; these tests check timing, order and end states, not pixels.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { BOWL, MOTION_UNIT, RING } from "../../src/art/types";
 import type { Bowl, Form } from "../../src/contracts/domain";
 import { gsap } from "../../src/motion/gsap";
@@ -15,7 +15,6 @@ import {
   masterReplay,
   play,
 } from "../../src/motion/registry";
-import { gooOn, resetGoo, setGooProbe } from "../../src/motion/goo";
 import { startSteam } from "../../src/motion/steam";
 import type { EntranceCtx } from "../../src/motion/types";
 
@@ -85,10 +84,6 @@ function ctx(form: Form, layer: SVGGElement, reduced = false): EntranceCtx {
 
 const portion = (layer: Element) => layer.querySelector('[data-part="portion"]') as SVGElement;
 const opacity = (e: Element) => (e as SVGElement).style.opacity;
-
-beforeEach(() => {
-  resetGoo();
-});
 
 afterEach(() => {
   finishAll();
@@ -564,102 +559,6 @@ describe("masterReplay", () => {
     const tl = masterReplay(scene(), bowl, { maxSeconds: 4, reduced: false });
     finishAll();
     expect(tl.progress()).toBe(1);
-  });
-
-  it("takes goo off the sauces while it plays and puts it back after", () => {
-    vi.stubGlobal("navigator", { hardwareConcurrency: 8 });
-    const root = scene();
-    const sauce = root.querySelector<SVGGElement>('[data-layer="sauce-0"]') as SVGGElement;
-    setGooProbe(() => undefined);
-    play("sauce:0", SAUCE_ENTRANCE.dollop(sauce, "#c8321f", false));
-    finishAll();
-    expect(gooOn(sauce)).toBe(true);
-    const tl = masterReplay(root, bowl, { maxSeconds: 4, reduced: false });
-    expect(gooOn(sauce)).toBe(false);
-    tl.progress(1);
-    expect(gooOn(sauce)).toBe(true);
-  });
-});
-
-describe("goo", () => {
-  function drawn(): SVGGElement {
-    const root = el("svg");
-    const layer = sauceLayer(0, "dollop");
-    root.appendChild(el("g", { "data-part": "stage" }, [layer]));
-    document.body.appendChild(root);
-    play("sauce:0", SAUCE_ENTRANCE.dollop(layer, "#c8321f", false));
-    finishAll();
-    return layer;
-  }
-
-  it("never goes on a drizzle: it would erase the fine line and the shines", () => {
-    vi.stubGlobal("navigator", { hardwareConcurrency: 8 });
-    setGooProbe(() => undefined);
-    const root = el("svg");
-    const layer = sauceLayer(0, "drizzle");
-    root.appendChild(el("g", { "data-part": "stage" }, [layer]));
-    document.body.appendChild(root);
-    play("sauce:0", SAUCE_ENTRANCE.drizzle(layer, "#c8321f", false));
-    finishAll();
-    expect(gooOn(layer)).toBe(false);
-  });
-
-  it("is set in one step on the static layer after the draw, with its filter in the svg", () => {
-    vi.stubGlobal("navigator", { hardwareConcurrency: 8 });
-    setGooProbe(() => undefined);
-    const layer = drawn();
-    expect(gooOn(layer)).toBe(true);
-    const id = /url\(#(.+)\)/.exec(layer.getAttribute("filter") ?? "")?.[1] ?? "";
-    expect(layer.ownerSVGElement?.querySelector(`filter[id="${id}"]`)).toBeTruthy();
-  });
-
-  it("is skipped on 4 cores or fewer", () => {
-    vi.stubGlobal("navigator", { hardwareConcurrency: 4 });
-    expect(gooOn(drawn())).toBe(false);
-  });
-
-  it("is skipped under reduced motion", () => {
-    vi.stubGlobal("navigator", { hardwareConcurrency: 8 });
-    document.documentElement.dataset["reducedMotion"] = "true";
-    try {
-      expect(gooOn(drawn())).toBe(false);
-    } finally {
-      delete document.documentElement.dataset["reducedMotion"];
-    }
-  });
-
-  it("is dropped for the session when its apply frame runs over 25 ms", () => {
-    vi.stubGlobal("navigator", { hardwareConcurrency: 8 });
-    let report: (ms: number) => void = () => undefined;
-    setGooProbe((cb) => {
-      report = cb;
-    });
-    const layer = drawn();
-    expect(gooOn(layer)).toBe(true);
-    report(31);
-    expect(gooOn(layer)).toBe(false);
-    play("sauce:0", SAUCE_ENTRANCE.dollop(layer, "#c8321f", false));
-    finishAll();
-    expect(gooOn(layer)).toBe(false);
-  });
-
-  it("comes off before a redraw and while an ancestor animates", () => {
-    vi.stubGlobal("navigator", { hardwareConcurrency: 8 });
-    setGooProbe(() => undefined);
-    const layer = drawn();
-    const redraw = SAUCE_ENTRANCE.dollop(layer, "#c8321f", false);
-    expect(gooOn(layer)).toBe(false);
-    redraw.progress(1);
-    play("sauce:0", SAUCE_ENTRANCE.dollop(layer, "#c8321f", false));
-    finishAll();
-    expect(gooOn(layer)).toBe(true);
-    const stage = layer.parentElement as Element;
-    const wobble = ENTRANCES.chunk(ctx("chunk", pickLayer("x:y", "tofu", "wedge-0")));
-    wobble.to(stage, { rotation: 3, duration: 0.4 }, 0);
-    play("bowl:wobble", wobble);
-    expect(gooOn(layer)).toBe(false);
-    wobble.progress(1);
-    expect(gooOn(layer)).toBe(true);
   });
 });
 

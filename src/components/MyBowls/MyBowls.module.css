@@ -37,12 +37,6 @@
   stroke-width: 16;
 }
 
-.thumbSauce {
-  fill: none;
-  stroke-width: 32;
-  stroke-linecap: round;
-}
-
 .text {
   min-width: 0;
 }

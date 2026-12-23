@@ -3,7 +3,7 @@
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BOWL, RING } from "../../src/art/types.ts";
+import { BOWL } from "../../src/art/types.ts";
 import type { Bowl, Step } from "../../src/contracts/domain.ts";
 import { initialState } from "../../src/state/reducer.ts";
 import type { BowlState, Rejection } from "../../src/state/types.ts";
@@ -358,6 +358,69 @@ describe("filtered, highlighted and hovered wedges", () => {
     expect(document.querySelectorAll('[data-testid^="bowl-badge-"]')).toHaveLength(1);
   });
 
+  const badge = () => byTestId("bowl-badge-tofu");
+  const sauced = (first: string) => ({ ...FULL, sauces: [[first], ["s-soy"]] });
+
+  it.each(["s-ketchup", "s-yogurt", "s-tahini", "s-honey-base", "s-soy"])(
+    "draws the badge over every sauce and out of the way of taps, with %s",
+    (id) => {
+      mount({ bowl: sauced(id), filteredIds: ["tofu"] });
+      const sauces = document.querySelectorAll('[data-layer^="sauce-"]');
+      expect(sauces).toHaveLength(2);
+      for (const shape of [badge(), badge().nextElementSibling]) {
+        for (const sauce of sauces)
+          expect(sauce.compareDocumentPosition(shape as Element)).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+          );
+        expect(shape?.getAttribute("pointer-events")).toBe("none");
+      }
+    },
+  );
+
+  it("opens the topping under a tapped badge, even where a sauce takes the tap", () => {
+    mount({ bowl: sauced("s-tahini"), filteredIds: ["tofu"] });
+    badge().getBoundingClientRect = () => new DOMRect(100, 100, 12, 12);
+    const tap = (clientX: number) => {
+      act(() => {
+        layer("sauce-0").dispatchEvent(
+          new MouseEvent("click", { bubbles: true, clientX, clientY: 106 }),
+        );
+      });
+    };
+    tap(106);
+    expect(layer("wedge-1").dataset["selected"]).toBe("true");
+    expect(layer("sauce-0").dataset["selected"]).toBe("false");
+    tap(120);
+    expect(layer("sauce-0").dataset["selected"]).toBe("true");
+  });
+
+  it("opens the topping whose badge is on top where two badges overlap", () => {
+    mount({ bowl: sauced("s-tahini"), filteredIds: ["chicken-thigh", "tofu"] });
+    const badges = [...document.querySelectorAll<SVGElement>("circle[data-badge]")];
+    expect(badges).toHaveLength(2);
+    for (const b of badges) b.getBoundingClientRect = () => new DOMRect(100, 100, 12, 12);
+    act(() => {
+      layer("sauce-0").dispatchEvent(
+        new MouseEvent("click", { bubbles: true, clientX: 106, clientY: 106 }),
+      );
+    });
+    // The last one drawn covers the others.
+    expect(q('[data-selected="true"]').dataset["key"]).toBe(badges.at(-1)?.dataset["badge"]);
+  });
+
+  it("keeps the badge with its topping while that glides, waits or fades", async () => {
+    mount({ bowl: sauced("s-tahini"), filteredIds: ["tofu"] });
+    const spot = layer("wedge-1").querySelector('[data-part="spot"]');
+    expect(badge().getAttribute("transform")).toBe(spot?.getAttribute("transform"));
+    spot?.setAttribute("transform", "translate(12 34)");
+    layer("wedge-1").style.opacity = "0.5";
+    await Promise.resolve();
+    for (const shape of [badge(), badge().nextElementSibling as SVGElement]) {
+      expect(shape.getAttribute("transform")).toBe("translate(12 34)");
+      expect(shape.style.opacity).toBe("0.5");
+    }
+  });
+
   it("highlights the wedge whose card is hovered and reports wedge hovers", () => {
     const onHover = vi.fn();
     mount({ bowl: FULL, highlight: "veg:corn", onHover });
@@ -374,79 +437,75 @@ describe("filtered, highlighted and hovered wedges", () => {
 });
 
 describe("sauce drawing", () => {
-  it("paints each drizzle as one level wave, sauce 2 thinner, lower and to the right", () => {
-    mount({
-      bowl: {
-        ...FULL,
-        sauces: [
-          ["s-kewpie", "s-sriracha"],
-          ["s-kewpie", "s-lime"],
-        ],
-      },
-    });
-    const parts = (n: number) =>
-      [...layer(`sauce-${String(n)}`).querySelectorAll("[data-part]")].map((p) =>
-        p.getAttribute("data-part"),
-      );
-    expect(parts(0)).toEqual([
-      "reveal",
-      "hit",
-      "drizzle",
-      "stain",
-      "contact",
-      "edge",
-      "band",
-      "color",
-      "highlight",
-      "tip",
-    ]);
-    const points = (n: number) =>
-      (
-        layer(`sauce-${String(n)}`)
-          .querySelector('[data-part="color"]')
-          ?.getAttribute("d") ?? ""
-      )
-        .slice(1)
-        .split("L")
-        .map((q) => q.split(" ").map(Number));
-    const p0 = points(0);
-    const p1 = points(1);
-    const mean = (ps: number[][], i: number) => ps.reduce((t, q) => t + (q[i] ?? 0), 0) / ps.length;
-    // Level across the middle: it runs left to right and stays near the ring's center height.
-    expect(p0[0]?.[0]).toBeLessThan(300);
-    expect(p0.at(-1)?.[0]).toBeGreaterThan(700);
-    expect(Math.abs(mean(p0, 1) - RING.cy)).toBeLessThan(60);
-    // Sauce 2: offset right and lower, so the two weave as a pair.
-    expect(mean(p1, 0)).toBeGreaterThan(mean(p0, 0));
-    expect(mean(p1, 1)).toBeGreaterThan(mean(p0, 1));
-    const width = (n: number) =>
-      Number(
-        layer(`sauce-${String(n)}`)
-          .querySelector('[data-part="band"]')
-          ?.getAttribute("stroke-width"),
-      );
-    expect(width(1) / width(0)).toBeCloseTo(0.75, 2);
-    const color = layer("sauce-0").querySelector('[data-part="color"]');
-    const edge = layer("sauce-0").querySelector('[data-part="edge"]');
-    expect(color?.getAttribute("stroke")).toMatch(/^#[0-9a-f]{6}$/);
-    expect(edge?.getAttribute("stroke")).not.toBe(color?.getAttribute("stroke"));
-    expect(color?.getAttribute("stroke-linecap")).toBe("round");
-    // The bottle tip shows only while the wave is drawn.
-    expect(layer("sauce-0").querySelector('[data-part="tip"]')?.getAttribute("opacity")).toBe("0");
-    // The reveal mask is the only thing holding the paint back.
-    const drizzle = layer("sauce-0").querySelector('[data-part="drizzle"]');
-    expect(drizzle?.getAttribute("mask")).toMatch(/^url\(#.+-reveal\)$/);
-  });
-
-  it("pools a dollop sauce in the center with a radial highlight", () => {
-    mount({ bowl: { ...FULL, sauces: [["s-yogurt", "s-dill", "s-garlic"]] } });
-    const parts = [...layer("sauce-0").querySelectorAll("[data-part]")].map((p) =>
+  const PAIR = [["s-yogurt", "s-dill", "s-garlic"], ["s-soy"]];
+  const parts = (n: number) =>
+    [...layer(`sauce-${String(n)}`).querySelectorAll("[data-part]")].map((p) =>
       p.getAttribute("data-part"),
     );
-    expect(parts).toEqual(["edge", "color", "highlight"]);
-    expect(layer("sauce-0").querySelector('[data-part="highlight"]')?.getAttribute("fill")).toMatch(
-      /^url\(#/,
-    );
+
+  it("draws each sauce's own look, in parts the motion can move", () => {
+    mount({ bowl: { ...FULL, sauces: PAIR } });
+    const look = (n: number) =>
+      layer(`sauce-${String(n)}`)
+        .querySelector("[data-look]")
+        ?.getAttribute("data-look");
+    expect([look(0), look(1)]).toEqual(["mound", "wet"]);
+    expect(new Set(parts(0))).toEqual(new Set(["hit", "body", "highlight"]));
+    expect(parts(1)).toEqual(expect.arrayContaining(["hit", "body", "drips", "highlight"]));
+  });
+
+  it("paints flat, opaque shapes: no filter, mask or gradient", () => {
+    mount({ bowl: { ...FULL, sauces: PAIR } });
+    for (const n of [0, 1]) {
+      const el = layer(`sauce-${String(n)}`);
+      expect(el.querySelector("filter, mask, radialGradient, linearGradient")).toBeNull();
+      expect(el.outerHTML).not.toMatch(/filter[=:(]|url\(|mix-blend/);
+    }
+  });
+
+  it("gives each sauce one see-through tap area a finger wide", () => {
+    mount({ bowl: { ...FULL, sauces: PAIR } });
+    for (const n of [0, 1]) {
+      const hits = layer(`sauce-${String(n)}`).querySelectorAll('[data-part="hit"]');
+      expect(hits).toHaveLength(1);
+      expect(hits[0]?.getAttribute("fill")).toBe("transparent");
+      // 44 px on the 176 px bowl of a 375 px phone.
+      for (const side of ["width", "height"]) {
+        expect((Number(hits[0]?.getAttribute(side)) * 176) / 1000).toBeGreaterThanOrEqual(44);
+      }
+    }
+  });
+
+  it("has an outline for focus on the sauce itself, not on its tap area, at no extra node", () => {
+    const looks = [["s-ketchup"], ["s-yogurt"], ["s-tahini"], ["s-honey-base"], ["s-soy"]];
+    for (const sauce of looks) {
+      mount({ bowl: { ...FULL, sauces: [sauce] } });
+      const outlined = [...layer("sauce-0").querySelectorAll('[class*="utline"]')];
+      expect(outlined.length, sauce.join()).toBeGreaterThan(0);
+      for (const el of outlined) {
+        expect(el.tagName).toBe("path");
+        expect(el.closest("[data-look]")).not.toBeNull();
+      }
+      act(() => root?.unmount());
+      document.body.replaceChildren();
+    }
+  });
+
+  it("shows the states a topping shows: selected, highlighted and filtered out", () => {
+    mount({ bowl: FULL, highlight: "sauce:1", filteredIds: ["s-soy"] });
+    expect(layer("sauce-0").dataset["highlight"]).toBe("false");
+    expect(layer("sauce-1").dataset["highlight"]).toBe("true");
+    expect(layer("sauce-0").dataset["filtered"]).toBe("false");
+    expect(layer("sauce-1").dataset["filtered"]).toBe("true");
+    expect(layer("sauce-1").getAttribute("aria-label")).toMatch(/ sauce, filtered out$/);
+    click(layer("sauce-0"));
+    expect(layer("sauce-0").dataset["selected"]).toBe("true");
+  });
+
+  it("repeats no id", () => {
+    mount({ bowl: { ...FULL, sauces: PAIR } });
+    const ids = [...document.querySelectorAll("[id]")].map((el) => el.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
 
