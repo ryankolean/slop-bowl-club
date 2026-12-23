@@ -8,6 +8,7 @@ import { SOUND_CREDITS } from "../audio/credits.ts";
 import { ALLERGENS, ROUTES, STORAGE_KEYS } from "../contracts/constants.ts";
 import { ALLERGEN_INFO, AllergenTag, NO_ALLERGENS } from "../components/AllergenTags/index.ts";
 import type { IconKind } from "../components/AllergenTags/index.ts";
+import { RELOADED_KEY } from "../platform/recovery.ts";
 import { Link } from "../router.ts";
 import styles from "./About.module.css";
 
@@ -112,6 +113,10 @@ export function About() {
           <li>Preview images for share links, one per unique bowl code.</li>
           <li>Daily counts of things like &quot;bowl revealed&quot;, never per person.</li>
         </ul>
+        <p>
+          One more for this tab only: <code className={styles["key"]}>{RELOADED_KEY}</code> notes
+          that a page went missing after an update, so the tab reloads once and not forever.
+        </p>
       </Section>
 
       <Section id="cookies" title="No cookies, no accounts">
