@@ -1,14 +1,6 @@
 // The finished bowl from the shared art layers, at rest and from 1x art (T71): what My bowls, the
 // feed and a published bowl show. The layers are the live bowl's own, so every page draws one bowl.
-import {
-  Base,
-  BowlPhoto,
-  FoodClip,
-  Steam,
-  Surface,
-  Topping,
-  baseArtUnder,
-} from "../../art/layers.tsx";
+import { Base, BowlPhoto, FoodClip, Steam, Surface, Topping } from "../../art/layers.tsx";
 import { baseImage, bowlImage, portionImage } from "../../art/geometry.ts";
 import { drawOrder, getArt } from "../../art/placement.ts";
 import { DollopGloss, SauceStrokes } from "../../art/sauce.tsx";
@@ -83,7 +75,7 @@ export function PaintedBowl(p: { uid: string; art: BowlArt; sauces: DerivedBowl[
                 spot={i.spot}
                 portion={i.portion}
                 art={i.art}
-                base={baseArtUnder(i.spot, bases)}
+                bases={bases}
               />
             </g>
           ))}

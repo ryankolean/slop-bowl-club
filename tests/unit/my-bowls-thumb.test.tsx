@@ -146,6 +146,22 @@ describe("bowl thumbnail near the viewport", () => {
     expect(hrefs.every((h) => h?.includes("@1x"))).toBe(true);
   });
 
+  it("draws the strip in front of a topping on the seam from both bases, in 1x art", async () => {
+    const [left = "", right = ""] = ids("base");
+    const bowl: Bowl = { ...LONE, base: [regular(left), regular(right)] };
+    const { container } = render(<BowlThumb bowl={bowl} sauces={[]} />);
+    act(() => {
+      only().see(() => true);
+    });
+    await waitFor(() => {
+      expect(container.querySelector(PAINTED)).not.toBeNull();
+    });
+    const strip = [...container.querySelectorAll('[data-part="front"] image')];
+    const srcs = [getArt(left).base?.src1x, getArt(right).base?.src1x];
+    expect(srcs.every((src) => src?.includes("@1x"))).toBe(true);
+    expect(strip.map((i) => i.getAttribute("href"))).toEqual(srcs);
+  });
+
   it("keeps the vector bowl when the art will not load", async () => {
     vi.stubGlobal(
       "Image",
