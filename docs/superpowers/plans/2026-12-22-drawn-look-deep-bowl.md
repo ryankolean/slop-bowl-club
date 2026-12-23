@@ -298,3 +298,24 @@ PR label: `visual-change`.
 - [ ] **Step 4:** Commit `feat(T74): pour the sauces`.
 
 PR label for both: `visual-change`.
+
+### Task 75: Mix sauce colors like paint
+
+The owner approved this on 2026-12-23, including the change to the C4 contract test and its text. Averaging in linear light lets pale parts win: teriyaki comes out tan and mayo with ketchup comes out dusty.
+
+**Files:** Modify `src/lib/colormix.ts` (`mixColor` only), `src/data/sauces.ts` (`colorWeight` values only), `tests/contract/colormix.test.ts` (the `mixColor` color values and the averaging case's name and header only), `docs/factory/contracts.md` (the C4 `mixColor` comment). Create `tests/unit/sauce-colors.test.ts`.
+
+**Interfaces:** `mixColor(sauce: Sauce): string` keeps its signature, its order independence and `#000000` for an empty sauce. A lone component still returns exactly its own color.
+
+**Rule:** per channel, the weighted geometric mean in linear light: `exp(sum(w * ln(max(linear, 0.004))) / sum(w))`, then back to sRGB. This is how layers of pigment darken each other.
+
+**New `colorWeight` values** (all others stay): soy 6; honey (sweet) 1.5; lime, lemon, cider vinegar, pickle brine, mirin 0.3; rice vinegar, garlic, ginger, dill, scallion, cucumber, onion powder, sesame seeds 0.2; sesame oil 0.5; cilantro 1. Clear juice and small flecks tint a sauce less than pastes do.
+
+**Target colors** (from the approved comparison, each channel within 2): spicy mayo `#e5835e`, gochujang mayo `#d06a56`, yum yum `#da7661`, chipotle mayo `#bd8561`, garlic aioli `#f4ebc6`, chipotle crema `#c08a52`, tzatziki `#e8ebca`, yogurt ranch `#eaead0`, buffalo ranch `#e7a672`, lemon tahini `#dcbf8a`, peanut sauce `#c86d33`, teriyaki `#65401c`, gochujang glaze `#76381c`, honey garlic `#623d1b`, sesame ginger `#65401b`, orange glaze `#6a401a`, hot honey `#d68325`, chili crisp lime `#5d2d15`. Salsa verde and cilantro lime contain cilantro: they must read green (green the largest channel), with no fixed value.
+
+- [ ] **Step 1: Failing tests:** the targets above; `mayo + ketchup` is `#de7866` and `mayo + ketchup + gochujang` is `#cd5043`; teriyaki is darker than half of its old lightness; every component alone returns its own color; order and duplicates change nothing. Update the contract test's three mixed values to the new rule's results, keeping every case and assertion.
+- [ ] **Step 2:** Run them. Expected: FAIL. Implement the rule and the weights.
+- [ ] **Step 3:** Draw before and after pictures of real built bowls for all 20 presets, plus the two mayo mixes, in the app's own painting code. If cilantro lime is still yellow, raise only cilantro's weight, to at most 2.
+- [ ] **Step 4:** Commit `feat(T75): mix sauce colors like paint`.
+
+PR labels: `contract-change` and `visual-change`.
