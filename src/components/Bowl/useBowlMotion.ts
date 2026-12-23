@@ -3,7 +3,7 @@
 // topping is set down as the others finish gliding), the portion tween on a portion change, and
 // the wobble and portion flash when a step is full, and the bowl-full beat when veg reaches its
 // limit (T60). Transform and opacity only.
-// A sauce that is new is poured; one whose topping moved, grew or left glides after it in the same reflow.
+// The sauces are poured and moved by sauceMotion.ts, some of it in the same reflow.
 // Under reduced motion, layout and portion changes snap.
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
@@ -14,21 +14,21 @@ import { BOWL, type ManifestEntry } from "../../art/types.ts";
 import type { Portion } from "../../contracts/domain.ts";
 import { SELECTION } from "../../contracts/constants.ts";
 import { bowlFull } from "../../motion/effects.ts";
-import {
-  ENTRANCES,
-  SAUCE_ENTRANCE,
-  finishEntrances,
-  finishPours,
-  hold,
-  play,
-  release,
-} from "../../motion/registry.ts";
+import { ENTRANCES, finishEntrances, hold, play, release } from "../../motion/registry.ts";
 import { startSteam } from "../../motion/steam.ts";
 import type { MotionKey } from "../../motion/types.ts";
 import type { LiveBowl, Rejection } from "../../state/types.ts";
 import { reducedMotion } from "../Scrim/index.ts";
 import type { BowlItem, SpotItem } from "./items.ts";
 import { reflowPlan } from "./reflow.ts";
+import {
+  readPoured,
+  sauceMotion,
+  wake,
+  type Arrivals,
+  type Shown,
+  type Way,
+} from "./sauceMotion.ts";
 
 gsap.registerPlugin(useGSAP);
 
@@ -61,10 +61,8 @@ function layerOf(root: Element, key: string): SVGGElement | null {
 type Seen = {
   items: Map<string, BowlItem>;
   spots: SpotItem[];
-  sauces: string[];
-  poured: Poured[];
   rejectionAt: number | null;
-};
+} & Shown;
 
 /**
  * Tweens a spot's or pose's transform by writing the same attribute the static bowl renders, from
@@ -126,14 +124,12 @@ function reflowLeft(root: Element | null): number {
   return tl?.isActive() ? tl.duration() - tl.time() : 0;
 }
 
-// Each bowl's bases that are drawn but have not landed, by key, with their layer. The strip of base in
-// front of a topping's foot is drawn with the topping, so it would show before its base does.
-const arrivals = new WeakMap<Element, Map<string, Element>>();
+// Each bowl's picks that are drawn but not at rest. The strip of base in front of a topping's foot is drawn
+// with the topping, so it would show before its base does, and a sauce before the topping it lies on.
+const arrivals = new WeakMap<Element, Arrivals>();
 
-function arrivalsOf(layer: SVGGElement): Map<string, Element> | undefined {
-  const root = layer.ownerSVGElement;
-  if (!root) return undefined;
-  const map = arrivals.get(root) ?? new Map<string, Element>();
+function arrivalsOf(root: Element): Arrivals {
+  const map = arrivals.get(root) ?? new Map<string, { layer: Element; down: boolean }>();
   arrivals.set(root, map);
   return map;
 }
@@ -142,8 +138,8 @@ function arrivalsOf(layer: SVGGElement): Map<string, Element> | undefined {
  * Holds a front strip back while any of the `bases` it is drawn from has not landed, else shows it. By
  * `visibility`, since the topping's own entrance sets the strip's opacity.
  */
-function holdStrip(strip: Element, bases: readonly string[], arriving: Map<string, Element>): void {
-  const waits = bases.filter((b) => arriving.has(b));
+function holdStrip(strip: Element, bases: readonly string[], arriving: Arrivals): void {
+  const waits = bases.filter((b) => arriving.get(b)?.down === false);
   if (waits.length) {
     strip.setAttribute("visibility", "hidden");
     strip.setAttribute("data-waits", waits.join(" "));
@@ -155,10 +151,8 @@ function holdStrip(strip: Element, bases: readonly string[], arriving: Map<strin
 
 /** Holds back the front strips whose bases have not all landed, and shows all the others. */
 function syncStrips(root: Element, items: readonly BowlItem[]): void {
-  const arriving = arrivals.get(root);
-  if (!arriving) return;
+  const arriving = arrivalsOf(root);
   const bases = items.filter((i) => i.kind === "floor").map((i) => i.key);
-  for (const key of arriving.keys()) if (!bases.some((b) => b === key)) arriving.delete(key);
   for (const item of items) {
     if (item.kind !== "spot") continue;
     const strip = layerOf(root, item.key)?.querySelector('[data-part="front"]');
@@ -170,112 +164,19 @@ function syncStrips(root: Element, items: readonly BowlItem[]): void {
   }
 }
 
-/** A base has landed: the strips that waited for it alone show. */
-function landed(key: string, layer: SVGGElement): void {
-  const arriving = arrivalsOf(layer);
-  // Not when the base was removed and picked again meanwhile: the new layer has yet to land.
-  if (arriving?.get(key) !== layer) return;
-  arriving.delete(key);
-  for (const strip of layer.ownerSVGElement?.querySelectorAll("[data-waits]") ?? [])
-    holdStrip(strip, strip.getAttribute("data-waits")?.split(" ") ?? [], arriving);
-}
-
-/** A sauce as the static bowl draws it: its place, its shape, and a copy to pour the next one over. */
-type Poured = { at: string; shape: string; look: SVGElement };
-
-type Glide = { last: string; to: string };
-// Where a gliding sauce was last put and where it is going, by its drawn group: how a place that React
-// has just written is told from one a glide wrote.
-const glides = new WeakMap<Element, Glide>();
-
-function sauceLayer(root: Element, i: number): SVGGElement | null {
-  return root.querySelector<SVGGElement>(`[data-layer="sauce-${String(i)}"]`);
-}
-
-/** Reads the sauces back as React has just drawn them, ending any pour or glide still on them. */
-function readPoured(root: Element, count: number): Poured[] {
-  finishPours();
-  const looks = Array.from({ length: count }, (_, i) => {
-    const look = sauceLayer(root, i)?.querySelector<SVGElement>("[data-look]");
-    if (!look) return null;
-    const now = look.getAttribute("transform") ?? "";
-    const glide = glides.get(look);
-    return { look, at: glide?.last === now ? glide.to : now };
-  });
-  reflows.get(root)?.progress(1);
-  return looks.flatMap((drawn) => {
-    if (!drawn) return [];
-    const { look, at } = drawn;
-    // A glide that was running has just written its own end.
-    if (look.getAttribute("transform") !== at) look.setAttribute("transform", at);
-    glides.delete(look);
-    const shape = `${look.dataset["look"] ?? ""} ${look.dataset["pool"] ?? ""}`;
-    return [{ at, shape, look: look.cloneNode(true) as SVGElement }];
-  });
-}
-
-/** Tweens `draw` from 0 to 1. Its end is drawn by value, so it leaves exactly what `draw(1)` writes. */
-function tweenShare(draw: (p: number) => void, duration: number, ease: string): gsap.core.Tween {
-  const v = { p: 0 };
-  draw(0);
-  return gsap.to(v, {
-    p: 1,
-    duration,
-    ease,
-    onUpdate: () => {
-      draw(v.p);
-    },
-  });
-}
-
-/** Shows a share of the opacity `el` is drawn with; the whole of it leaves no style behind. */
-function setShare(el: SVGElement, share: number): void {
-  el.style.opacity = share < 1 ? String(share * Number(el.getAttribute("opacity") ?? 1)) : "";
-  if (!el.getAttribute("style")) el.removeAttribute("style");
-}
-
-const PLACE = /-?[\d.]+/g;
-
 /**
- * A sauce already in the bowl, from where it lay to where it lies now. Its outline cannot morph, so where a
- * pool came, went or changed sides, what is new fades in on the way.
+ * A pick has landed, or with `rests` come to rest. The strips that waited for this base alone show. False
+ * when the pick was removed and picked again meanwhile: the new layer has yet to land.
  */
-function glideSauce(layer: SVGGElement, from: Poured, to: Poured) {
-  const look = layer.querySelector<SVGElement>("[data-look]");
-  if (!look) return null;
-  const a = (from.at.match(PLACE) ?? []).map(Number);
-  const b = (to.at.match(PLACE) ?? []).map(Number);
-  const between = (i: number, p: number) => fmt((a[i] ?? 0) + ((b[i] ?? 0) - (a[i] ?? 0)) * p);
-  const glide: Glide = { last: from.at, to: to.at };
-  glides.set(look, glide);
-  const whole = /puddle/.test(from.shape + to.shape);
-  const fresh = Array.from(look.querySelectorAll<SVGElement>(":scope > [data-part]")).filter(
-    (el) => whole || /shade|pool|highlight/.test(el.dataset["part"] ?? ""),
-  );
-  return (p: number) => {
-    glide.last =
-      p < 1 ? `translate(${between(0, p)} ${between(1, p)}) scale(${between(2, p)})` : to.at;
-    look.setAttribute("transform", glide.last);
-    if (from.shape !== to.shape) for (const el of fresh) setShare(el, p);
-  };
-}
-
-/** The sauce this one replaces stays under it until the new one covers the food, so none of it flashes bare. */
-function pourOver(layer: SVGGElement, old: SVGElement, tl: gsap.core.Timeline): void {
-  for (const el of [old, ...old.querySelectorAll<SVGElement>("*")]) {
-    for (const name of ["data-part", "data-look", "data-pool", "data-color", "class"])
-      el.removeAttribute(name);
-  }
-  old.setAttribute("data-under", "");
-  layer.querySelector("[data-look]")?.before(old);
-  const seconds = tl.duration();
-  tl.to(old, { opacity: 0, duration: seconds * 0.35, ease: "power1.in" }, seconds * 0.55);
-  // At the end by whatever way it comes: played out, jumped to, or thrown away.
-  const gone = () => {
-    old.remove();
-  };
-  tl.eventCallback("onComplete", gone);
-  tl.eventCallback("onInterrupt", gone);
+function landed(root: Element, key: string, layer: Element, rests: boolean): boolean {
+  const arriving = arrivalsOf(root);
+  const arrival = arriving.get(key);
+  if (arrival?.layer !== layer) return false;
+  arrival.down = true;
+  if (rests) arriving.delete(key);
+  for (const strip of root.querySelectorAll("[data-waits]"))
+    holdStrip(strip, strip.getAttribute("data-waits")?.split(" ") ?? [], arriving);
+  return true;
 }
 
 export function useBowlMotion(a: {
@@ -301,10 +202,13 @@ export function useBowlMotion(a: {
 
   // A new layer is held hidden (before paint) until its entrance starts, so it never shows its end
   // state during the decode wait. Reduced motion has no wait: its fade starts on the first frame.
-  const enter = contextSafe((item: BowlItem, layer: SVGGElement) => {
-    if (item.kind === "floor") arrivalsOf(layer)?.set(item.key, layer);
+  const enter = contextSafe((root: Element, item: BowlItem, layer: SVGGElement) => {
+    const lands = contextSafe((on: Element, rests: boolean) => {
+      if (landed(root, item.key, on, rests)) wake(root, arrivalsOf(root));
+    });
+    arrivalsOf(root).set(item.key, { layer, down: false });
     hold(item.key, layer, () => {
-      landed(item.key, layer);
+      lands(layer, true);
     });
     const start = contextSafe(() => {
       const now = a.scope.current ? layerOf(a.scope.current, item.key) : null;
@@ -320,7 +224,8 @@ export function useBowlMotion(a: {
         reduced,
       });
       // The reduced fade "lands" at its start, so there the strips wait for its end.
-      if (item.kind === "floor") tl.call(landed, [item.key, now], reduced ? "settle" : "land");
+      if (!reduced) tl.call(lands, [now, false], "land");
+      tl.call(lands, [now, true], "settle");
       const wait = reduced ? 0 : reflowLeft(a.scope.current);
       if (wait > 0) tl.delay(wait);
       play(item.key satisfies MotionKey, tl);
@@ -352,17 +257,21 @@ export function useBowlMotion(a: {
           a.spots.length !== prev.spots.length ||
           sauceSig.join("|") !== prev.sauces.join("|"))
       ) {
-        now.poured = readPoured(root, sauceSig.length);
+        now.poured = readPoured(root, sauceSig.length, () => {
+          reflows.get(root)?.progress(1);
+        });
       }
       // The first render shows the bowl as it is; replays are T25's masterReplay.
       if (!root || !prev) return;
       const reduced = reducedMotion();
+      const arriving = arrivalsOf(root);
+      for (const key of arriving.keys()) if (!now.items.has(key)) arriving.delete(key);
 
       for (const item of a.items) {
         const old = prev.items.get(item.key);
         if (!old) {
           const layer = layerOf(root, item.key);
-          if (layer) enter(item, layer);
+          if (layer) enter(root, item, layer);
           continue;
         }
         if (old.portion !== item.portion) {
@@ -380,48 +289,41 @@ export function useBowlMotion(a: {
         if (full) play("bowl:full", full);
       }
 
-      // Where each sauce was before: a sauce keeps its look and mix when the one before it is removed.
-      const was = sauceSig.map((sig, i) => (prev.sauces[i] === sig ? i : prev.sauces.indexOf(sig)));
-
-      if (!reduced) {
-        const tl = gsap.timeline();
-        const ease = "power2.out";
-        for (const move of moves) {
-          const layer = layerOf(root, move.key);
-          const spot = layer?.querySelector('[data-part="spot"]');
-          const now = a.spots.find((i) => i.key === move.key);
-          if (!layer || !spot || !now) continue;
-          const flip = { duration: FLIP_SECONDS, ease };
-          tl.add(tweenAttr(spot, { x: move.from.x, y: move.from.y }, move.to, at, flip), 0);
-          const from = pileScale(prev.items.get(move.key)?.portion ?? now.portion) * move.fromSize;
-          tl.add(tweenSize(layer, move.rot, from, pileScale(now.portion), flip), 0);
-        }
-        // With its topping: over the reflow, or over a portion change that moves nothing else.
-        const seconds = moves.length ? FLIP_SECONDS : PORTION_SECONDS;
-        now.poured.forEach((to, i) => {
-          const from = prev.poured[was[i] ?? -1];
-          const layer = sauceLayer(root, i);
-          if (!from || !layer || (from.at === to.at && from.shape === to.shape)) return;
-          const draw = glideSauce(layer, from, to);
-          if (draw) tl.add(tweenShare(draw, seconds, ease), 0);
-        });
-        if (tl.getChildren().length) {
-          reflows.set(root, tl);
-          play("bowl:reflow", tl);
-        }
+      const tl = gsap.timeline();
+      const ways = new Map<string, Way>();
+      for (const move of reduced ? [] : moves) {
+        const layer = layerOf(root, move.key);
+        const spot = layer?.querySelector('[data-part="spot"]');
+        const item = a.spots.find((i) => i.key === move.key);
+        if (!layer || !spot || !item) continue;
+        const flip = { duration: FLIP_SECONDS, ease: "power2.out" };
+        tl.add(tweenAttr(spot, { x: move.from.x, y: move.from.y }, move.to, at, flip), 0);
+        const from = pileScale(prev.items.get(move.key)?.portion ?? item.portion) * move.fromSize;
+        const to = pileScale(item.portion);
+        tl.add(tweenSize(layer, move.rot, from, to, flip), 0);
+        ways.set(move.key, { from: move.from, to: move.to, grows: to / from });
       }
-
-      was.forEach((before, i) => {
-        if (before >= 0) return;
-        const layer = sauceLayer(root, i);
-        const sauce = a.live.sauces[i];
-        if (!layer || !sauce) return;
-        const pour = SAUCE_ENTRANCE[sauce.style](layer, sauce.color, reduced);
-        const old = prev.poured[i];
-        // Not when the old one has only moved to the other slot: it is still in the bowl.
-        if (old && !reduced && !was.includes(i)) pourOver(layer, old.look, pour);
-        play(`sauce:${i}` satisfies MotionKey, pour);
-      });
+      if (now.sauces.join("|") !== prev.sauces.join("|") || now.poured !== prev.poured) {
+        sauceMotion({
+          root,
+          sauces: a.live.sauces,
+          prev,
+          now,
+          arriving,
+          fresh: a.items.some((i) => !prev.items.has(i.key)),
+          holds: (key) => now.items.has(key),
+          ways,
+          reflow: tl,
+          // With its topping: over the reflow, or over a portion change that moves nothing else.
+          seconds: moves.length ? FLIP_SECONDS : PORTION_SECONDS,
+          reduced,
+          safe: (fn) => contextSafe(fn),
+        });
+      }
+      if (tl.getChildren().length) {
+        reflows.set(root, tl);
+        play("bowl:reflow", tl);
+      }
 
       const r = a.rejection;
       if (

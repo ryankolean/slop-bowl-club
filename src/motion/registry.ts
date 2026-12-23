@@ -81,6 +81,8 @@ export function finishPours(): void {
 
 export function play(key: string, tl: Timeline): void {
   const prev = running.get(key);
+  // Last in the map, so `finishAll` still comes to it when it starts because another one ended.
+  running.delete(key);
   running.set(key, tl);
   const recipe = recipeOf(tl);
   const svg = layerOf(recipe)?.ownerSVGElement;
@@ -191,13 +193,15 @@ export function afterReplay(fn: () => void): void {
 }
 
 export function finishAll(): void {
-  for (const tl of [...running.values(), ...exiting]) tl.progress(1);
   // A pick still waiting on its art jumps to its end state too; its entrance is then skipped.
-  for (const { layer, skipped } of held.values()) {
+  for (const { layer, skipped } of [...held.values()]) {
     gsap.set(layer, { opacity: 1 });
     skipped?.();
   }
   held.clear();
+  // What lands may start a sauce that waited for it: that joins the map, and ends here as well.
+  for (const tl of running.values()) tl.progress(1);
+  for (const tl of [...exiting]) tl.progress(1);
   running.clear();
   roots.clear();
   exiting.clear();

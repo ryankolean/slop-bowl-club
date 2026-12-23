@@ -52,6 +52,7 @@ export function SaucePour({
         data-look={pour.look}
         data-pool={poolOf(pour.place)}
         data-color={color}
+        data-target={pour.place.target ?? undefined}
       >
         {parts.map(({ part, paint }, i) => {
           const [only] = paint;
