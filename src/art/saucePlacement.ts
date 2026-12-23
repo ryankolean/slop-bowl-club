@@ -66,6 +66,15 @@ const ALONG = [0, -0.06, 0.06, -0.12, 0.12, -0.18, 0.18, 0.24];
 const OFF_CENTER = 0.18;
 /** The most of any one nearer topping it covers where that is possible. */
 const MOST_COVERED = 1 / 3;
+/** What a full step costs a place: to the side, up or down, and hanging past the topping. */
+const ACROSS_COST = 0.8;
+const ALONG_COST = 0.5;
+const OVERHANG_COST = 1.5;
+/** What room for a pool is worth on an open topping, against a full size of 1. */
+const POOL_WORTH = 0.35;
+/** Added to the food covered, so a place over a limit loses to any place within it. */
+const OVER_COVERED = 9;
+const OVER_OFF_CENTER = 99;
 /** The least of a pool that lies off its own topping. */
 const POOL_OFF = 0.7;
 /** The most of a pool that lies on nearer food: the rest shows it reached the base. */
@@ -140,13 +149,16 @@ function onTopping(
       const from = home(full * k);
       for (const nx of ACROSS) {
         for (const ny of ALONG) {
-          const ideal = k * (open ? 1.35 : 1) - 0.8 * Math.abs(nx) - 0.5 * Math.abs(ny);
+          const ideal =
+            k * (open ? 1 + POOL_WORTH : 1) -
+            ACROSS_COST * Math.abs(nx) -
+            ALONG_COST * Math.abs(ny);
           if (best?.total === 0 && ideal <= best.worth) continue;
           const at = { ...from, x: from.x + nx * w, y: from.y + ny * h };
           const { cx, cy, rx, ry } = move(mid, at);
           if (cy - ry <= ledge) continue;
           const off = !open && Math.hypot(cx - shows.x, cy - shows.y) > OFF_CENTER * w;
-          if (off && best && best.total < 99) continue;
+          if (off && best && best.total < OVER_OFF_CENTER) continue;
           if (!every(body, at, fits) || (open && !every(body, at, clear))) continue;
           const spill = nearer.map((o) => covered(body, at, o));
           const overhang = Math.max(0, Math.abs(cx - own.cx) + rx - own.rx) / w;
@@ -154,15 +166,15 @@ function onTopping(
           // the bigger, better centered place wins.
           const total =
             Math.round((sum(spill) + (open ? 0 : overhang)) * 10) / 10 +
-            (Math.max(0, ...spill) > MOST_COVERED ? 9 : 0) +
-            (off ? 99 : 0);
+            (Math.max(0, ...spill) > MOST_COVERED ? OVER_COVERED : 0) +
+            (off ? OVER_OFF_CENTER : 0);
           if (best && total > best.total) continue;
           const pool = open ? poolAt(at, spill) : undefined;
           const worth =
             ideal -
-            (open && !pool ? 0.35 * k : 0) -
+            (open && !pool ? POOL_WORTH * k : 0) -
             (pool?.cost ?? 0) -
-            1.5 * overhang -
+            OVERHANG_COST * overhang -
             share(body, at, poured);
           if (!best || total < best.total || worth > best.worth) best = { at, spill, total, worth };
         }

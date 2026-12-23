@@ -396,7 +396,7 @@ describe("sauce drawing", () => {
     for (const n of [0, 1]) {
       const el = layer(`sauce-${String(n)}`);
       expect(el.querySelector("filter, mask, radialGradient, linearGradient")).toBeNull();
-      expect(el.outerHTML).not.toMatch(/filter|url\(|mix-blend/);
+      expect(el.outerHTML).not.toMatch(/filter[=:(]|url\(|mix-blend/);
     }
   });
 
@@ -411,6 +411,32 @@ describe("sauce drawing", () => {
         expect((Number(hits[0]?.getAttribute(side)) * 176) / 1000).toBeGreaterThanOrEqual(44);
       }
     }
+  });
+
+  it("has an outline for focus on the sauce itself, not on its tap area, at no extra node", () => {
+    const looks = [["s-ketchup"], ["s-yogurt"], ["s-tahini"], ["s-honey-base"], ["s-soy"]];
+    for (const sauce of looks) {
+      mount({ bowl: { ...FULL, sauces: [sauce] } });
+      const outlined = [...layer("sauce-0").querySelectorAll('[class*="utline"]')];
+      expect(outlined.length, sauce.join()).toBeGreaterThan(0);
+      for (const el of outlined) {
+        expect(el.tagName).toBe("path");
+        expect(el.closest("[data-look]")).not.toBeNull();
+      }
+      act(() => root?.unmount());
+      document.body.replaceChildren();
+    }
+  });
+
+  it("shows the states a topping shows: selected, highlighted and filtered out", () => {
+    mount({ bowl: FULL, highlight: "sauce:1", filteredIds: ["s-soy"] });
+    expect(layer("sauce-0").dataset["highlight"]).toBe("false");
+    expect(layer("sauce-1").dataset["highlight"]).toBe("true");
+    expect(layer("sauce-0").dataset["filtered"]).toBe("false");
+    expect(layer("sauce-1").dataset["filtered"]).toBe("true");
+    expect(layer("sauce-1").getAttribute("aria-label")).toMatch(/ sauce, filtered out$/);
+    click(layer("sauce-0"));
+    expect(layer("sauce-0").dataset["selected"]).toBe("true");
   });
 
   it("repeats no id", () => {

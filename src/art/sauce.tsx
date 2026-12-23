@@ -4,7 +4,9 @@ import { fmt as f, HIT_RADIUS } from "./geometry.ts";
 import { paintSauce, type SaucePaint } from "./saucePaint.ts";
 import type { Pour } from "./saucePlacement.ts";
 
-function Shape({ d, fill, opacity, transform, part }: SaucePaint & { part?: string }) {
+type ShapeProps = SaucePaint & { part?: string; outlineClass?: string | undefined };
+
+function Shape({ d, fill, opacity, transform, edge, part, outlineClass }: ShapeProps) {
   return (
     <path
       d={d}
@@ -12,15 +14,25 @@ function Shape({ d, fill, opacity, transform, part }: SaucePaint & { part?: stri
       fill={fill}
       opacity={opacity === 1 ? undefined : f(opacity)}
       data-part={part}
+      className={edge ? outlineClass : undefined}
     />
   );
 }
 
 /**
  * One sauce, inside its `sauce-<n>` layer: a see-through `hit` area a finger wide, and the paint, in
- * parts tagged `data-part` that move on their own (`shade`, `body`, `drips`, `pool`, `highlight`).
+ * parts tagged `data-part` that move on their own (`shade`, `body`, `drips`, `pool`, `highlight`). With an
+ * `outlineClass`, the shapes that make the sauce's rim carry it, so its outline costs no nodes.
  */
-export function SaucePour({ pour, color }: { pour: Pour; color: string }) {
+export function SaucePour({
+  pour,
+  color,
+  outlineClass,
+}: {
+  pour: Pour;
+  color: string;
+  outlineClass?: string | undefined;
+}) {
   const { transform, parts } = paintSauce(color, pour);
   const { hit } = pour;
   return (
@@ -37,11 +49,13 @@ export function SaucePour({ pour, color }: { pour: Pour; color: string }) {
       <g transform={transform} pointerEvents="none" data-look={pour.look} data-color={color}>
         {parts.map(({ part, paint }, i) => {
           const [only] = paint;
-          if (only && paint.length === 1) return <Shape key={i} {...only} part={part} />;
+          if (only && paint.length === 1) {
+            return <Shape key={i} {...only} part={part} outlineClass={outlineClass} />;
+          }
           return (
             <g key={i} data-part={part}>
               {paint.map((shape, n) => (
-                <Shape key={n} {...shape} />
+                <Shape key={n} {...shape} outlineClass={outlineClass} />
               ))}
             </g>
           );

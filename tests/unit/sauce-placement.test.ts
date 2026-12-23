@@ -1,11 +1,13 @@
 // T73: where a sauce goes. The five placement rules, over every topping count, protein count, Portion
 // size and pair of looks, checked on the outlines a sauce really draws.
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { portionImage } from "../../src/art/geometry.ts";
+import { tapBoxes } from "../../src/art/sauceHit.ts";
 import { drawOrder, getArt, pileScale, placePortion, spotLayout } from "../../src/art/placement.ts";
 import {
   placeSauces,
   pourSauces,
+  type Pour,
   type SaucePlace,
   type SauceTarget,
 } from "../../src/art/saucePlacement.ts";
@@ -250,31 +252,26 @@ describe("where on it", () => {
         expect(distance, name).toBeLessThanOrEqual(0.35);
       });
     }
-    console.info(`off center: ${String(off.length)} of ${String(sauces)} sauces`, off.slice(0, 9));
-    expect(off.length / sauces).toBeLessThanOrEqual(0.03);
+    const report = `off center: ${String(off.length)} of ${String(sauces)}; ${off.slice(0, 9).join("; ")}`;
+    expect(off.length / sauces, report).toBeLessThanOrEqual(0.03);
   });
 
-  it("rule 4: covers at most a third of any one nearer topping, unless its size needs more", () => {
+  it("rule 4: covers at most a third of any one nearer topping", () => {
     const over: string[] = [];
-    let sauces = 0;
     for (const { name, all, looks, places } of SCENES) {
       places.forEach((at, i) => {
         const t = all.find((o) => o.key === at.target);
         if (!t) return;
-        sauces++;
         const drawn = drawnRings(looks[i] ?? "wet", at);
         const most = Math.max(
           0,
           ...all.filter((n) => n.spot.y > t.spot.y).map((o) => coveredShare(drawn, o)),
         );
+        // Both sides measure on a grid, so a third may read a little over.
         if (most > 0.36) over.push(`${name}: ${most.toFixed(2)}`);
       });
     }
-    console.info(
-      `over a third: ${String(over.length)} of ${String(sauces)} sauces`,
-      over.slice(0, 5),
-    );
-    expect(over.length / sauces).toBeLessThanOrEqual(0.05);
+    expect(over).toEqual([]);
   });
 
   it("rule 4: covers no nearer topping where there is room for it", () => {
@@ -364,12 +361,20 @@ describe("the tap area", () => {
     wet: ["s-soy"],
   };
 
+  let poured: { scene: Scene; pours: Pour[] }[] = [];
+  beforeAll(() => {
+    poured = SCENES.map((scene) => ({
+      scene,
+      pours: pourSauces(
+        scene.looks.map((l) => BY_LOOK[l]),
+        scene.all,
+      ),
+    }));
+  }, 30_000);
+
   it("is a finger wide, inside the food's clip, and on the sauce", () => {
-    for (const { name, all, looks } of SCENES) {
-      const pours = pourSauces(
-        looks.map((l) => BY_LOOK[l]),
-        all,
-      );
+    for (const { scene, pours } of poured) {
+      const { name, looks } = scene;
       expect(pours.map((p) => p.look)).toEqual(looks);
       for (const { look, place, hit } of pours) {
         // 250 units are 44 px on the 176 px bowl of a 375 px phone.
@@ -391,19 +396,10 @@ describe("the tap area", () => {
   it("leaves every topping and sauce a square a finger can hit", () => {
     // On the 176 px bowl of a 375 px phone. Toppings alone leave 20 px at six (bowl-hit.test.tsx).
     const least: Record<string, { px: number; at: string }> = {};
-    for (const { name, all, looks } of SCENES) {
-      const hits = pourSauces(
-        looks.map((l) => BY_LOOK[l]),
-        all,
-      ).map((p) => p.hit);
-      const taps = drawOrder(all.map((t) => t.spot))
-        .flatMap((n) => all[n] ?? [])
-        .map((t) => {
-          const crowded = all.some((o) => o.spot.y < t.spot.y);
-          const w = Math.max(t.box.w, 250);
-          const h = crowded ? 250 : Math.max(t.box.h, 250);
-          return { x: t.spot.x - w / 2, y: t.spot.y - h, w, h };
-        });
+    for (const { scene, pours } of poured) {
+      const { name, all } = scene;
+      const hits = pours.map((p) => p.hit);
+      const taps = tapBoxes(drawOrder(all.map((t) => t.spot)).flatMap((n) => all[n] ?? []));
       const areas = [...taps, ...hits];
       areas.forEach((area, i) => {
         const px = freeSquare(area, areas.slice(i + 1)) * 0.176;
@@ -411,8 +407,7 @@ describe("the tap area", () => {
         if (px < (least[kind]?.px ?? Infinity)) least[kind] = { px, at: name };
       });
     }
-    console.info("smallest free square:", JSON.stringify(least));
     for (const [kind, { px, at }] of Object.entries(least))
-      expect(px, `${kind}: ${at}`).toBeGreaterThanOrEqual(LEAST_PX);
-  });
+      expect(px, `${kind}: ${px.toFixed(1)} px at ${at}`).toBeGreaterThanOrEqual(LEAST_PX);
+  }, 30_000);
 });

@@ -3,7 +3,11 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { sauceTarget } from "../../src/art/saucePlacement.ts";
+import { tapBoxes } from "../../src/art/sauceHit.ts";
+import { drawOrder } from "../../src/art/placement.ts";
 import { BOWL } from "../../src/art/types.ts";
+import { spotItems } from "../../src/components/Bowl/items.ts";
 import { Bowl as BowlStage } from "../../src/components/Bowl/index.ts";
 import type { Bowl, Portion } from "../../src/contracts/domain.ts";
 import { liveBowl } from "../../src/lib/live.ts";
@@ -156,5 +160,26 @@ describe("topping hit areas", () => {
     console.info(
       `least uncovered square, px on a ${String(ZONES.picked)} px bowl: ${seen.join("; ")}`,
     );
+  });
+
+  it("are the boxes a sauce's tap area is slid around, in a crowded and a roomy bowl", () => {
+    for (const n of [1, 2, 6]) {
+      for (const portion of ["light", "regular", "extra"] as const) {
+        const bowl = bowlOf(n, portion);
+        const spots = spotItems(bowl).map((i) =>
+          sauceTarget({ ...i, protein: i.step === "protein" }),
+        );
+        const drawn = drawOrder(spots.map((t) => t.spot)).flatMap((k) => spots[k] ?? []);
+        const boxes = tapBoxes(drawn);
+        const rendered = hits(bowl);
+        expect(rendered).toHaveLength(n);
+        rendered.forEach((r, i) => {
+          for (const side of ["x", "y", "w", "h"] as const) {
+            const at = `${String(n)} toppings, ${portion}, ${r.layer} ${side}`;
+            expect(Math.abs((boxes[i]?.[side] ?? NaN) - r[side]), at).toBeLessThan(0.02);
+          }
+        });
+      }
+    }
   });
 });

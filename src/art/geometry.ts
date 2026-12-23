@@ -172,14 +172,29 @@ export function ovalOf(box: Box): { cx: number; cy: number; rx: number; ry: numb
 /** The smallest tap target, in viewBox units: 44 px on the picked bowl of a 375 by 812 phone. */
 export const HIT_MIN = 250;
 
-/** The rounded box a portion is tapped and outlined by: its image box, never smaller than a finger. */
-export function hitBox(img: { w: number; h: number }, size: number): Box {
-  const box = portionBox(img, size);
+/** A portion's box, never smaller than a finger. */
+export function fingerBox(box: Box): Box {
   const w = Math.max(box.w, HIT_MIN);
   // Grows upward only: below the resting line it would run under the bowl's front lip.
   const h = Math.max(box.h, HIT_MIN);
-  return { x: -w / 2, y: -h, w, h };
+  return { x: box.x + (box.w - w) / 2, y: box.y + box.h - h, w, h };
 }
+
+/** The rounded box a portion is tapped and outlined by. */
+export function hitBox(img: { w: number; h: number }, size: number): Box {
+  return fingerBox(portionBox(img, size));
+}
+
+/** Whether another topping rests behind this one, so its tap area must give way (`crowdedHitBox`). */
+export const isCrowded = (spot: Spot, spots: readonly Spot[]): boolean =>
+  spots.some((o) => o.y < spot.y);
+
+/** In front of nothing the bowl's front lip hides, `margin` or more inside it. */
+export const clearsLip = (x: number, y: number, margin = 0): boolean =>
+  y <= BOWL.rim.cy ||
+  ((x - BOWL.cx) / (BOWL.rim.rx - margin)) ** 2 +
+    ((y - BOWL.rim.cy) / (BOWL.rim.ry - margin)) ** 2 <
+    1;
 
 /**
  * The hit box of a portion with another one resting behind it: only a finger tall, however tall the

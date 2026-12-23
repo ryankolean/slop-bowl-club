@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { encode } from "../../src/lib/codec.ts";
 
 // T24: the bowl fixtures (W18 popover and filtered wedge, F04 portions) at every width: they
 // render, nothing scrolls sideways, the console stays clean, and the wedge popover works by tap and
@@ -94,3 +95,67 @@ test("a wedge opens its popover by tap and by keyboard, and Esc gives focus back
   await expect(page.locator('[data-item="edamame"]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+const pick = (id: string) => ({ id, portion: "regular" as const });
+/** One sauce of each way to carry an outline: a melted one, a mound and a thin one. */
+const SAUCES = [
+  [["s-tahini"], ["s-yogurt"]],
+  [["s-soy"], ["s-tahini"]],
+];
+
+for (const sauces of SAUCES) {
+  test(`${sauces.flat().join(" and ")} show focus and selection, and the popover opens beside each`, async ({
+    page,
+  }) => {
+    // Reduced motion is where the popover once opened at the place of the part before it.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 375, height: 812 });
+    const bowl = {
+      base: [pick("rice-jasmine")],
+      protein: [pick("chicken-thigh"), pick("tofu")],
+      veg: [pick("carrot"), pick("corn")],
+      sauces,
+    };
+    await page.goto(`/s/${encode(bowl)}`);
+    const strokes = (n: number) =>
+      page.evaluate<{ stroke: string; opacity: string }[]>(
+        `[...document.querySelectorAll('[data-layer="sauce-${String(n)}"] [data-look] path[class]')]
+          .map((p) => ({ stroke: getComputedStyle(p).stroke, opacity: getComputedStyle(p).opacity }))`,
+      );
+    for (const n of [1, 0]) {
+      const sauce = page.locator(`[data-layer="sauce-${String(n)}"]`);
+      await expect(sauce).toBeVisible();
+      for (const s of await strokes(n)) expect(s.stroke).toBe("none");
+      await page.keyboard.press("Shift");
+      await sauce.focus();
+      const focused = await strokes(n);
+      expect(focused.length).toBeGreaterThan(0);
+      // --c-focus
+      for (const s of focused) expect(s).toEqual({ stroke: "rgb(29, 95, 209)", opacity: "1" });
+      await page.screenshot({
+        path: test.info().outputPath(`sauce-${String(n)}-focused-375.png`),
+      });
+
+      await page.keyboard.press("Enter");
+      const popover = page.getByTestId("popover-bowl");
+      await expect(popover).toHaveAttribute("data-state", "open");
+      // --c-accent
+      for (const s of await strokes(n)) expect(s.stroke).toBe("rgb(184, 64, 26)");
+      // Just below the sauce that is seen: one that stays elsewhere was placed by an old measure.
+      const below = async () => {
+        const seen = await sauce.locator("[data-look]").boundingBox();
+        const box = await popover.boundingBox();
+        if (!seen || !box) return "no box";
+        // 8 px from the sauce, less the outline that selecting it has drawn since.
+        const gap = Math.round(box.y - seen.y - seen.height);
+        return gap >= 0 && gap <= 8 ? "below" : `${String(gap)} px below`;
+      };
+      await expect.poll(below, `sauce ${String(n)}`).toBe("below");
+      await page.screenshot({
+        path: test.info().outputPath(`sauce-${String(n)}-selected-375.png`),
+      });
+      await page.keyboard.press("Escape");
+      await expect(popover).toHaveCount(0);
+    }
+  });
+}

@@ -8,8 +8,14 @@ import { SAUCE_SHAPES } from "./sauceShapes.ts";
 
 type Piece = { part: string; tones: Partial<Record<string, string>>; at?: At | undefined };
 
-/** One flat shape. */
-export type SaucePaint = { d: string; fill: string; opacity: number; transform: string | null };
+/** One flat shape. `edge` marks the ones that carry the editor's outline: together, the sauce's rim. */
+export type SaucePaint = {
+  d: string;
+  fill: string;
+  opacity: number;
+  transform: string | null;
+  edge?: boolean;
+};
 /** What moves together: `shade`, `body`, `drips`, `pool` or `highlight`. */
 export type SaucePart = { part: string; paint: SaucePaint[] };
 
@@ -50,7 +56,7 @@ export function paintSauce(
       const d = tones[outline];
       const own = move ? `translate(${fmt(move.x)} ${fmt(move.y)})` : null;
       const transform = at ? frame(at) + (own ?? "") : own;
-      return d ? [{ d, fill, opacity, transform }] : [];
+      return d ? [{ d, fill, opacity, transform, edge: outline === "line" }] : [];
     });
   const drawPieces = (list: SauceInk[]): SaucePart[] =>
     pieces
@@ -68,9 +74,13 @@ export function paintSauce(
         const d = pieces.map((p) => p.tones[ink.outline] ?? "").join("");
         return paint([ink], { [ink.outline]: d });
       });
+  // Its pieces are windows, whose own lines would cross the sauce: the shadow has the rim alone.
   const parts = [
-    { part: "shade", paint: whole("under") },
-    ...drawPieces(inks.filter((ink) => ink.on === undefined)),
+    { part: "shade", paint: whole("under").map((p) => ({ ...p, edge: true })) },
+    ...drawPieces(inks.filter((ink) => ink.on === undefined)).map(({ part, paint }) => ({
+      part,
+      paint: paint.map((p) => ({ ...p, edge: false })),
+    })),
     { part: "highlight", paint: whole("over") },
   ];
   return { transform: frame(place), parts };

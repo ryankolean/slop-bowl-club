@@ -1,5 +1,6 @@
 // What a sauce's outlines cover (T73): the geometry saucePlacement.ts weighs places with.
 import type { SauceLook } from "../lib/sauceLook.ts";
+import { clearsLip } from "./geometry.ts";
 import { SAUCE_SHAPES } from "./sauceShapes.ts";
 import { BOWL } from "./types.ts";
 
@@ -129,8 +130,7 @@ export function middleOf(
 
 /** Room kept for the line and the shadow around an outline, in bowl units. */
 export const MARGIN = 7;
-const RIM: Oval = { cx: BOWL.cx, ...BOWL.rim };
 
 /** Inside the canvas and in front of nothing the bowl's front lip hides. */
 export const inBowl = (x: number, y: number): boolean =>
-  x > MARGIN && x < BOWL.size - MARGIN && y > MARGIN && (y <= RIM.cy || within(RIM, x, y, -MARGIN));
+  x > MARGIN && x < BOWL.size - MARGIN && y > MARGIN && clearsLip(x, y, MARGIN);

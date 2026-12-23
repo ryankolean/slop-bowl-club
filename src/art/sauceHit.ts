@@ -1,6 +1,6 @@
 // Where a finger taps a sauce (T73). The area lies over the toppings, being drawn after them, so it is
 // slid to where it leaves every one of them the largest square to tap.
-import { HIT_MIN, type Box } from "./geometry.ts";
+import { clearsLip, crowdedHitBox, fingerBox, HIT_MIN, isCrowded, type Box } from "./geometry.ts";
 import { BOWL, type Spot } from "./types.ts";
 
 const STEP = 25;
@@ -13,11 +13,6 @@ const ENOUGH = 140;
 const holds = (b: Box, x: number, y: number): boolean =>
   x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h;
 
-/** The front lip cuts taps as it cuts paint. */
-const onFood = (x: number, y: number): boolean =>
-  y <= BOWL.rim.cy ||
-  ((x - BOWL.cx) / BOWL.rim.rx) ** 2 + ((y - BOWL.rim.cy) / BOWL.rim.ry) ** 2 <= 1;
-
 type Grid = Box & { columns: number; rows: number; free: Uint8Array; whole: number };
 
 /** The cells of a tap area that no area in `over` covers. */
@@ -27,7 +22,7 @@ function gridOf(b: Box, over: readonly Box[]): Grid {
   for (let n = 0; n < free.length; n++) {
     const x = b.x + ((n % columns) + 0.5) * CELL;
     const y = b.y + (Math.floor(n / columns) + 0.5) * CELL;
-    free[n] = onFood(x, y) && !over.some((o) => holds(o, x, y)) ? 1 : 0;
+    free[n] = clearsLip(x, y) && !over.some((o) => holds(o, x, y)) ? 1 : 0;
   }
   const grid = { ...b, columns, rows, free };
   return { ...grid, whole: squareLeft(grid, null) };
@@ -78,7 +73,8 @@ function optionsFor({ cx, cy }: Middle, grids: readonly Grid[]): Option[] {
     for (let dy = -SLIDE; dy <= SLIDE; dy += STEP) {
       const [x, y] = [cx + dx - HIT_MIN / 2, cy + dy - HIT_MIN / 2];
       const [right, foot] = [x + HIT_MIN, y + HIT_MIN];
-      if (x < 0 || y < 0 || right > BOWL.size || !onFood(x, foot) || !onFood(right, foot)) continue;
+      if (x < 0 || y < 0 || right > BOWL.size || !clearsLip(x, foot) || !clearsLip(right, foot))
+        continue;
       const box = { x, y, w: HIT_MIN, h: HIT_MIN };
       const left = grids.map((g) => (touch(box, g) ? squareLeft(g, box) : g.whole));
       options.push({ box, left, far: (Math.abs(dx) + Math.abs(dy)) / 100 });
@@ -111,13 +107,13 @@ function worthOf(sides: readonly number[], far: number): number {
   return least + sum / (10 * Math.max(1, sides.length)) - far;
 }
 
-/** Where each topping is tapped, back to front (layers.tsx draws the same boxes). */
-function tapBoxes(drawn: readonly { spot: Spot; box: Box }[]): Box[] {
+/** Where each topping of a bowl is tapped, in the order given: the `tap` layers.tsx draws, placed. */
+export function tapBoxes(drawn: readonly { spot: Spot; box: Box }[]): Box[] {
+  const spots = drawn.map((t) => t.spot);
   return drawn.map(({ spot, box }) => {
-    const crowded = drawn.some((o) => o.spot.y < spot.y);
-    const w = Math.max(box.w, HIT_MIN);
-    const h = crowded ? HIT_MIN : Math.max(box.h, HIT_MIN);
-    return { x: spot.x - w / 2, y: spot.y - h, w, h };
+    const finger = fingerBox(box);
+    const tap = isCrowded(spot, spots) ? crowdedHitBox(finger) : finger;
+    return { ...tap, x: tap.x + spot.x, y: tap.y + spot.y };
   });
 }
 

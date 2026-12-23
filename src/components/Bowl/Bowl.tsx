@@ -23,6 +23,7 @@ import {
   badgePoint,
   floorPath,
 } from "../../art/layers.tsx";
+import { isCrowded } from "../../art/geometry.ts";
 import { drawOrder, getArt } from "../../art/placement.ts";
 import { SaucePour } from "../../art/sauce.tsx";
 import { pourSauces, sauceTarget } from "../../art/saucePlacement.ts";
@@ -122,8 +123,10 @@ export function Bowl(p: BowlComponentProps) {
     if (!selected || !svg.current || !wrap.current) return;
     const part = svg.current.querySelector(`[data-key="${CSS.escape(selected)}"]`);
     if (!part) return;
-    // The outline, not the whole part: a topping's front strip is a clipped image as wide as the bowl.
-    const r = (part.querySelector('[data-part="outline"]') ?? part).getBoundingClientRect();
+    // What is seen, not the whole part: a topping's front strip is a clipped image as wide as the bowl,
+    // and a sauce's tap area is slid away from it.
+    const seen = part.querySelector('[data-part="outline"], [data-look]') ?? part;
+    const r = seen.getBoundingClientRect();
     const w = wrap.current.getBoundingClientRect();
     setAnchorBox({
       key: selected,
@@ -248,7 +251,10 @@ export function Bowl(p: BowlComponentProps) {
           art={i.art}
           bases={baseArt}
           outlineClass={styles["outline"]}
-          crowded={spots.some((o) => o.spot.y < i.spot.y)}
+          crowded={isCrowded(
+            i.spot,
+            spots.map((o) => o.spot),
+          )}
         >
           {isFiltered && (
             <>
@@ -315,14 +321,17 @@ export function Bowl(p: BowlComponentProps) {
               const key = `sauce:${String(i)}`;
               const pour = pours[i];
               if (!pour) return null;
+              const isFiltered = p.bowl.sauces[i]?.some((id) => filtered.has(id)) ?? false;
               return (
                 <g
                   key={key}
                   data-layer={`sauce-${String(i)}`}
+                  data-filtered={String(isFiltered)}
+                  data-highlight={String(p.highlight === key)}
                   className={styles["item"]}
-                  {...buttonProps(key, `${s.name} sauce`)}
+                  {...buttonProps(key, `${s.name} sauce${isFiltered ? ", filtered out" : ""}`)}
                 >
-                  <SaucePour pour={pour} color={s.color} />
+                  <SaucePour pour={pour} color={s.color} outlineClass={styles["sauceOutline"]} />
                 </g>
               );
             })}

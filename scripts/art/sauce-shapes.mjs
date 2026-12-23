@@ -652,9 +652,16 @@ function draped() {
       oval(530, 462, 70, 32),
     ),
   );
-  // Whole above the hem, and only the brow below it, where the drips cover it.
-  /** @type {Field} */
-  const body = (x, y) => (y < HEM + OVERLAP ? hung(x, y) : brow(x, y));
+  // Whole above the hem, and only the brow below it, where the drips cover it. Each tone switches where
+  // it is painted, not where it looks: a tone read a lip's height down would meet the brow too early and
+  // leave a dark hairline above the hem.
+  const [above, below] = [tones(hung), tones(brow)];
+  const body = Object.fromEntries(
+    Object.entries(above).map(([tone, f]) => [
+      tone,
+      /** @type {Field} */ ((x, y) => (y < HEM + OVERLAP ? f(x, y) : below[tone](x, y))),
+    ]),
+  );
   /** @type {Field} */
   const belowHem = (_x, y) => HEM - y;
   // The stream's neck, and everything under the drips.
@@ -669,12 +676,12 @@ function draped() {
     },
     pieces: {
       body: piece("body", {
-        ...tones(body),
+        ...body,
         // The lights lie over the drips, so the body's own stop where those take over.
-        light: cut(tones(hung).light, (_x, y) => y - HEM + 14),
-        glow: cut(tones(hung).glow, (_x, y) => y - HEM),
+        light: cut(above.light, (_x, y) => y - HEM + 14),
+        glow: cut(above.glow, (_x, y) => y - HEM),
       }),
-      drips: piece("drips", tones(hung), belowHem),
+      drips: piece("drips", above, belowHem),
       shine: shine(BROW_SHINE),
       left: piece("pool", tones(left), under(570, 644, 384)),
       leftShine: shine([

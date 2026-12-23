@@ -81,6 +81,72 @@ describe("the generated shapes", () => {
   });
 });
 
+describe("the melted pieces", () => {
+  type Pt = [number, number];
+  /** A path's outlines as polygons: `M`, relative `c` and `z` are all a melted shape uses. */
+  const polygons = (d: string): Pt[][] =>
+    d
+      .split("M")
+      .slice(1)
+      .map((loop) => {
+        const [start = "", ...curves] = loop.replace("z", "").split("c");
+        const nums = (s: string) => (s.match(/-?(?:\d+\.?\d*|\.\d+)/g) ?? []).map(Number);
+        let [x = 0, y = 0] = nums(start);
+        const out: Pt[] = [[x, y]];
+        for (const c of curves) {
+          const [a = 0, b = 0, e = 0, f = 0, g = 0, h = 0] = nums(c);
+          for (let k = 1; k <= 8; k++) {
+            const t = k / 8;
+            const [p, q, r] = [3 * (1 - t) ** 2 * t, 3 * (1 - t) * t * t, t ** 3];
+            out.push([x + p * a + q * e + r * g, y + p * b + q * f + r * h]);
+          }
+          [x, y] = [x + g, y + h];
+        }
+        return out;
+      });
+  /** Where a vertical line crosses the outlines, top to bottom. */
+  const crossings = (loops: Pt[][], x: number): number[] =>
+    loops
+      .flatMap((loop) =>
+        loop.flatMap(([ax, ay], i) => {
+          const [bx, by] = loop[(i + 1) % loop.length] ?? [ax, ay];
+          return ax > x === bx > x ? [] : [ay + ((by - ay) * (x - ax)) / (bx - ax)];
+        }),
+      )
+      .sort((a, b) => a - b);
+
+  it("join without a hairline: the body's own tone runs unbroken across the hem", () => {
+    const { body, drips } = SAUCE_SHAPES.draped.pieces;
+    const HEM = -100;
+    // What the drips piece paints of a tone hides the body piece there, darker tones included.
+    const at = (loops: Pt[][], x: number, y: number) =>
+      crossings(loops, x).filter((c) => c < y).length % 2 === 1;
+    const tops = [body, drips].map(({ tones }) =>
+      (["line", "lip", "body", "light"] as const).map((k) => polygons(tones[k])),
+    );
+    const seen = (x: number, y: number) => {
+      let top = "none";
+      for (const piece of tops)
+        piece.forEach((loops, i) => {
+          if (at(loops, x, y)) top = i > 1 ? "body" : "edge";
+        });
+      return top;
+    };
+    const breaks: string[] = [];
+    for (let x = -150.25; x < 150; x += 2) {
+      const column = Array.from({ length: 41 }, (_, i) => seen(x, HEM - 10 + i / 2));
+      // A dark run of a few units with the body's tone on both sides is a line across the sauce.
+      column.forEach((tone, i) => {
+        if (tone !== "edge" || column[i - 1] !== "body") return;
+        const next = column.findIndex((c, n) => n > i && c !== "edge");
+        if (next > 0 && column[next] === "body")
+          breaks.push(`x ${String(x)}: ${String((next - i) / 2)}`);
+      });
+    }
+    expect(breaks).toEqual([]);
+  });
+});
+
 describe("the tones", () => {
   it("are valid colors for any mix, pale, dark or bright", () => {
     for (const look of LOOKS) {
