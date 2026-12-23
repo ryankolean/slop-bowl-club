@@ -101,7 +101,7 @@ export default function Landing() {
                 className={`${styles["bowl"]} frame-card`}
                 data-testid={`landing-bowl-${a.slug}`}
               >
-                <BowlPicture archetype={a} />
+                <BowlPicture archetype={a} small />
                 <span>{a.name}</span>
               </Link>
             </li>

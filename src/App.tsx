@@ -3,6 +3,7 @@
 import { Suspense, useLayoutEffect } from "react";
 import type { AppProps, FixtureFlags } from "./contracts/ui.ts";
 import { FlagsContext, Shell } from "./components/Shell/index.ts";
+import { PageBoundary } from "./components/SystemStates/index.ts";
 import { PAGES, RouterProvider, useRoute } from "./router.ts";
 import { useFilters } from "./state/filters.ts";
 import { BowlProvider } from "./state/store.tsx";
@@ -11,11 +12,14 @@ import { useOverlay } from "./state/ui.ts";
 const NO_FLAGS: FixtureFlags = {};
 
 function Page() {
-  const Current = PAGES[useRoute().page];
+  const { page, path } = useRoute();
+  const Current = PAGES[page];
   return (
-    <Suspense fallback={null}>
-      <Current />
-    </Suspense>
+    <PageBoundary path={path}>
+      <Suspense fallback={null}>
+        <Current />
+      </Suspense>
+    </PageBoundary>
   );
 }
 

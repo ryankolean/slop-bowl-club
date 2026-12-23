@@ -6,11 +6,13 @@ import type { Archetype } from "../../contracts/domain.ts";
 import { deriveBowl } from "../../lib/derive.ts";
 import { BowlThumb } from "./BowlThumb.tsx";
 
-/** The picture's width and height in pixels; bowl-pictures-postbuild.test.ts holds the files to it. */
+/** Each picture's width and height in pixels; bowl-pictures-postbuild.test.ts holds the files to them. */
 export const PICTURE_PX = 576;
+/** For the landing's twelve, never wider than 99 CSS px: a full one there is 90% waste. */
+export const SMALL_PX = 300;
 
-export function pictureSrc(slug: string): string {
-  return `/bowls/${slug}.webp`;
+export function pictureSrc(slug: string, small = false): string {
+  return `/bowls/${slug}${small ? "-small" : ""}.webp`;
 }
 
 function DrawnBowl({ archetype }: { archetype: Archetype }) {
@@ -18,15 +20,16 @@ function DrawnBowl({ archetype }: { archetype: Archetype }) {
   return <BowlThumb bowl={archetype.bowl} sauces={sauces} />;
 }
 
-export function BowlPicture({ archetype }: { archetype: Archetype }) {
+export function BowlPicture({ archetype, small }: { archetype: Archetype; small?: boolean }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <DrawnBowl archetype={archetype} />;
+  const px = small ? SMALL_PX : PICTURE_PX;
   return (
     <img
-      src={pictureSrc(archetype.slug)}
+      src={pictureSrc(archetype.slug, small)}
       alt=""
-      width={PICTURE_PX}
-      height={PICTURE_PX}
+      width={px}
+      height={px}
       loading="lazy"
       decoding="async"
       onError={() => {

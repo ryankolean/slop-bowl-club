@@ -64,16 +64,7 @@ export function bowlImage(art: ManifestEntry): { src: string; box: Box } | null 
   return { src: art.hero.src, box: { x, y: foot - h, w, h } };
 }
 
-/**
- * The bowl drawn in vector at this camera, for a placeholder: its photo is seen from straight above,
- * so it cannot stand in for a deep bowl. The outside wall and foot, the rim, then the inside.
- */
-export const VECTOR_BOWL = {
-  body: "M75 420C80 620 210 770 335 820C335 850 330 872 340 880C400 907 600 907 660 880C670 872 665 850 665 820C790 770 920 620 925 420Z",
-  rim: { cx: BOWL.cx, cy: BOWL.rim.cy, rx: 425, ry: 236 },
-  inside: { cx: BOWL.cx, cy: BOWL.rim.cy, rx: BOWL.rim.rx, ry: BOWL.rim.ry },
-  line: 5,
-} as const;
+export { VECTOR_BOWL } from "./vectorBowl.ts";
 
 /** Half the bowl's width either side of the soft seam between two bases (brand guide: 4 px). */
 export const SEAM = 4;
