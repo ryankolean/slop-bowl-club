@@ -52,7 +52,7 @@
 | `docs/superpowers/specs/2026-12-22-sauce-*` | sauce research and examples | T69 |
 | baselines, reports | release checks | T72 |
 
-Order: T61, T62, T63, T64 in sequence. T65 and T66 to T68 touch no file of theirs and may run alongside. T69 is research only and runs any time. T70 needs T62 and T65. T71 needs T62, T65 and T67. T72 is last.
+Order: T61, T62, T63, T64 in sequence. T65 needs T62. T66 and T67 touch no file of theirs and may run alongside. T68 needs T63 (both own the Hero styles). T69 is research only and runs any time. T70 needs T62 and T65. T71 needs T62, T65, T67 and T68 (both own pages, My bowls and the feed). T72 is last.
 
 ---
 
@@ -155,7 +155,7 @@ PR label: `contract-change` if a `tests/contract/` value changes.
 ### Task 65: Art
 
 **Files:**
-- Modify: `scripts/art/pipeline/{kit,budgets,image,run}.mjs`, `scripts/art/prompts.json`, `docs/brand/tools/examples-art.json`, `src/art/kit.schema.json`, `scripts/art/{lint,build-manifest}.mjs`, `src/art/kits/**`, `src/art/placeholders/**`
+- Modify: `scripts/art/pipeline/{kit,budgets,image,run}.mjs`, `scripts/art/prompts.json`, `docs/brand/tools/examples-art.json`, `src/art/kit.schema.json`, `scripts/art/{lint,build-manifest}.mjs`, `src/art/kits/**`, `src/art/placeholders/**`, `src/contracts/domain.ts` (`Img.src1x` and the `ArtEntry` comments only, contract C6), `src/art/types.ts` (the `KitPipeline` type only), new `scripts/art/pipeline/vessel.mjs` and `scripts/art/pipeline/vessels.json`
 - Delete: `src/art/kits/linen`, the linen placeholder and its pipeline branch
 - Test: `tests/unit/{art-pipeline,art-prompts}.test.ts`
 
