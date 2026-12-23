@@ -3,13 +3,13 @@
   "placeholder": false,
   "hero": {
     "w": 320,
-    "h": 320
+    "h": 240
   },
   "portion": {
-    "w": 309,
-    "h": 384
+    "w": 378,
+    "h": 374
   },
-  "dominant": "#a4b245",
+  "dominant": "#a3b144",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -29,7 +29,12 @@
     "date": "2026-12-11",
     "source": "romaine/seed-3.png",
     "pipeline": {
-      "kind": "portion"
+      "kind": "portion",
+      "tilt": 0.8,
+      "drop": [
+        "#d6b39d",
+        "#d0b5a5"
+      ]
     }
   }
 }

@@ -19,14 +19,13 @@ const { INGREDIENTS, SAUCE_COMPONENTS } = await import(path.join(ROOT, "src/data
 
 const SHARED = [
   { id: "bowl", name: "Bowl, empty" },
-  { id: "linen", name: "Linen surface" },
 ];
 const GROUPS = [
   { title: "Bases", note: "base in the bowl, and the card hero cropped from it", items: INGREDIENTS.filter((i) => i.step === "base") },
-  { title: "Proteins", note: "portion, and the card hero on linen", items: INGREDIENTS.filter((i) => i.step === "protein") },
-  { title: "Veggies", note: "portion, and the card hero on linen", items: INGREDIENTS.filter((i) => i.step === "veg") },
-  { title: "Sauce components", note: "ramekin chip on linen", items: SAUCE_COMPONENTS },
-  { title: "Shared", note: "the bowl every build sits in, and the table under it", items: SHARED },
+  { title: "Proteins", note: "portion, and the card hero", items: INGREDIENTS.filter((i) => i.step === "protein") },
+  { title: "Veggies", note: "portion, and the card hero", items: INGREDIENTS.filter((i) => i.step === "veg") },
+  { title: "Sauce components", note: "sauce cup", items: SAUCE_COMPONENTS },
+  { title: "Shared", note: "the bowl every build sits in", items: SHARED },
 ];
 
 const STYLE_START = " Classic hand-drawn anime food illustration";

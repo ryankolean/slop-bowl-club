@@ -1,9 +1,13 @@
 // T62: the bowl seen from slightly above. Spots are resting points on a tilted ring, and these are the
 // limits the ring's sizes and radii may be tuned inside (design, The bowl > Spots).
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   baseUnder,
   foodClipPath,
+  frontBases,
   frontStrip,
   hitBox,
   portionBox,
@@ -86,6 +90,59 @@ function leastVisible(n: number, scale: number): number {
     return seen.length / pts.length;
   });
   return Math.min(...shares);
+}
+
+type P = { x: number; y: number };
+
+/** A path of M, L, Q and T commands as a closed run of points, each curve cut into short lines. */
+function flatten(path: string): P[] {
+  const out: P[] = [];
+  let at: P = { x: 0, y: 0 };
+  let control = at;
+  for (const [, cmd = "", args = ""] of path.matchAll(/([MLQTZ])([^MLQTZ]*)/g)) {
+    if (cmd === "Z") break;
+    const n = (args.match(/-?[\d.]+/g) ?? []).map(Number);
+    const to = { x: n.at(-2) ?? 0, y: n.at(-1) ?? 0 };
+    if (cmd === "Q" || cmd === "T") {
+      control =
+        cmd === "Q"
+          ? { x: n[0] ?? 0, y: n[1] ?? 0 }
+          : { x: 2 * at.x - control.x, y: 2 * at.y - control.y };
+      for (let i = 1; i <= 40; i++) {
+        const t = i / 40;
+        const mix = (a: number, b: number, c: number) =>
+          (1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * c;
+        out.push({ x: mix(at.x, control.x, to.x), y: mix(at.y, control.y, to.y) });
+      }
+    } else {
+      out.push(to);
+    }
+    at = to;
+  }
+  return out;
+}
+
+/** The front strip's reach to each side, and its lower edge at `x`, as shares of the foot's width. */
+function stripEdge(): { left: number; right: number; lower: (x: number) => number } {
+  const size = 1000;
+  const pts = flatten(frontStrip(size)).map((p) => ({ x: p.x / size, y: p.y / size }));
+  const lower = (x: number) => {
+    let y = -Infinity;
+    pts.forEach((a, i) => {
+      const b = pts[(i + 1) % pts.length] ?? a;
+      if (x < Math.min(a.x, b.x) || x > Math.max(a.x, b.x)) return;
+      y = Math.max(
+        y,
+        a.x === b.x ? Math.max(a.y, b.y) : a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x),
+      );
+    });
+    return y;
+  };
+  return {
+    left: Math.min(...pts.map((p) => p.x)),
+    right: Math.max(...pts.map((p) => p.x)),
+    lower,
+  };
 }
 
 describe("camera", () => {
@@ -215,6 +272,22 @@ describe("a portion on its spot", () => {
     expect(baseUnder(at(300), 1)).toBe("full");
   });
 
+  it("a front strip takes both bases exactly when it reaches into their seam", () => {
+    const at = (x: number): Spot => ({ index: 0, x, y: 500, rot: 0, size: 300 });
+    const foot = 200;
+    const xs = [...frontStrip(foot).matchAll(/(-?[\d.]+) -?[\d.]+/g)].map((m) => Number(m[1]));
+    // The seam's cross-fade is 2 units either side of the middle.
+    const reach = Math.max(...xs) + 2;
+    const two = ["left", "right"];
+    for (const x of [500, 500 - reach + 0.5, 500 + reach - 0.5]) {
+      expect(frontBases(at(x), foot, two)).toEqual(two);
+    }
+    expect(frontBases(at(500 - reach - 0.5), foot, two)).toEqual(["left"]);
+    expect(frontBases(at(500 + reach + 0.5), foot, two)).toEqual(["right"]);
+    expect(frontBases(at(500), foot, ["only"])).toEqual(["only"]);
+    expect(frontBases(at(500), foot, [])).toEqual([]);
+  });
+
   it("a portion scales around its resting point", () => {
     for (const s of [0.7, 1, 1.15]) {
       const b = portionBox(MOUND, 300 * s);
@@ -249,4 +322,48 @@ describe("a portion on its spot", () => {
     expect(Math.max(...ys)).toBeGreaterThan(0);
     expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(15);
   });
+
+  it("the front strip's lower edge never rises above the resting line, also for a tilted portion", () => {
+    const { left, right, lower } = stripEdge();
+    const tilt = Math.tan((CAMERA.jitterDeg * Math.PI) / 180);
+    expect(right - left).toBeGreaterThan(0.7);
+    for (let i = 0; i <= 100; i++) {
+      const x = left + ((right - left) * i) / 100;
+      // The strip lies on the food and does not turn with the portion, whose foot dips on one side.
+      expect(lower(x), `at ${x.toFixed(2)}`).toBeGreaterThanOrEqual(Math.abs(x) * tilt);
+    }
+  });
+
+  it("no real portion shows below the front strip", async () => {
+    const repo = join(import.meta.dirname, "../..");
+    const { readImage } = (await import(
+      /* @vite-ignore */ pathToFileURL(join(repo, "scripts/art/pipeline/image.mjs")).href
+    )) as {
+      readImage: (path: string) => Promise<{ w: number; h: number; data: Uint8ClampedArray }>;
+    };
+    const { left, right, lower } = stripEdge();
+    const kits = join(repo, "src/art/kits");
+    let checked = 0;
+    for (const id of readdirSync(kits)) {
+      const file = join(kits, id, "portion.webp");
+      if (!existsSync(file)) continue;
+      checked += 1;
+      const { w, h, data } = await readImage(file);
+      const below = [-CAMERA.jitterDeg, 0, CAMERA.jitterDeg].map((deg) => {
+        const [sin, cos] = [Math.sin((deg * Math.PI) / 180), Math.cos((deg * Math.PI) / 180)];
+        let count = 0;
+        for (let row = Math.floor(h * 0.7); row < h; row++)
+          for (let col = 0; col < w; col++) {
+            if ((data[(row * w + col) * 4 + 3] ?? 0) < 128) continue;
+            const px = (col + 0.5) / w - 0.5;
+            const py = (row + 0.5 - h) / w;
+            const x = px * cos - py * sin;
+            if (x >= left && x <= right && px * sin + py * cos > lower(x)) count += 1;
+          }
+        return count;
+      });
+      expect.soft(below, `${id}: pixels below the strip at each tilt`).toEqual([0, 0, 0]);
+    }
+    expect(checked).toBe(31);
+  }, 60_000);
 });

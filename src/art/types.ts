@@ -65,10 +65,16 @@ export type KitPipeline = {
   kind: KitKind;
   crop?: [number, number, number, number]; // [left, top, right, bottom] in original pixels
   round?: boolean; // clip to the fitted rim circle (the sauce cup)
-  normalize?: string; // linen only: target mean color
-  contrast?: number; // linen only: weave contrast around the target
+  tilt?: number; // portions: vertical scale, 1 for art painted at the drawn look's camera
+  area?: [number, number, number, number]; // the ellipse a food surface fills in the original
+  rim?: [number, number, number, number]; // the bowl: the ellipse where inner wall meets lip
+  drop?: string[]; // colors of painted shadow the ground's flood fill may cross too
+  open?: [number, number][]; // a place in each gap the food closes in, in original pixels
+  gaps?: { at: [number, number]; drop: string }[]; // more of them, each crossing a color of its own
+  vessel?: { id: "bowl" | "ramekin"; seed: number }; // what the hero is served in (vessels.json)
+  empty?: boolean; // the bowl: painted full, cleared to bare glaze
 };
-export type KitKind = "portion" | "base" | "ramekin" | "bowl" | "linen" | "gear";
+export type KitKind = "portion" | "base" | "ramekin" | "bowl" | "gear";
 export type KitSidecar = Omit<ArtEntry, "hero" | "portion" | "base"> & {
   hero: KitImg;
   portion?: KitImg;

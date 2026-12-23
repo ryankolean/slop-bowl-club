@@ -398,15 +398,5 @@
   "source": "https://commons.wikimedia.org/wiki/File:Empty_white_bowl.png",
   "kind": "stock",
   "placeholder": true
- },
- {
-  "id": "linen",
-  "title": "Procedural linen texture",
-  "author": "Slop Bowl Club",
-  "license": "Original work",
-  "license_url": "",
-  "source": "generated with ImageMagick (noise + motion blur)",
-  "kind": "generated",
-  "placeholder": true
  }
 ]

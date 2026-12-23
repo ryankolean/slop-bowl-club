@@ -3,13 +3,13 @@
   "placeholder": false,
   "hero": {
     "w": 320,
-    "h": 320
+    "h": 240
   },
   "base": {
-    "w": 557,
-    "h": 551
+    "w": 640,
+    "h": 344
   },
-  "dominant": "#f0cb9c",
+  "dominant": "#f1c993",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -29,7 +29,17 @@
     "date": "2026-12-09",
     "source": "rice-brown/seed-1.png",
     "pipeline": {
-      "kind": "base"
+      "kind": "base",
+      "area": [
+        386,
+        383,
+        202,
+        192
+      ],
+      "vessel": {
+        "id": "bowl",
+        "seed": 2
+      }
     }
   }
 }

@@ -14,9 +14,9 @@ import {
   STEAM_WISPS,
   TABLE_SHADOW_OPACITY,
   VECTOR_BOWL,
-  baseArtUnder,
   baseImage,
   bowlImage,
+  bowlTransform,
   contactOpacity,
   dollopGloss,
   dollopPath,
@@ -27,6 +27,7 @@ import {
   floorPath,
   fmt,
   foodClipPath,
+  frontBases,
   frontStrip,
   halfMaskPath,
   ovalOf,
@@ -75,8 +76,8 @@ type Item =
       portion: Portion;
       art: ManifestEntry;
       spot: Spot;
-      /** The base under the spot, for the strip in front of its foot. */
-      base: ManifestEntry | undefined;
+      /** The bowl's bases, for the strip in front of the topping's foot. */
+      bases: readonly ManifestEntry[];
     };
 
 const esc = (v: string): string =>
@@ -116,9 +117,8 @@ function items(bowl: Bowl): Item[] {
     if (!at || !pick) return [];
     const spot = placePortion({ itemId: pick.id, spot: at });
     const art = getArt(pick.id);
-    const base = baseArtUnder(spot, baseArt);
     const layer = `wedge-${String(i)}`;
-    return [{ kind: "spot", layer, id: pick.id, portion: pick.portion, art, spot, base }];
+    return [{ kind: "spot", layer, id: pick.id, portion: pick.portion, art, spot, bases: baseArt }];
   });
   return [...floors, ...spots];
 }
@@ -147,6 +147,21 @@ function clipId(item: Item): string {
   return `${ID}-clip-${item.layer}`;
 }
 
+/** The mask that keeps one of two bases to its half, with the soft seam. */
+function halfMaskSvg(id: string, half: Exclude<FloorHalf, "full">): string {
+  const g = seamGradient(half);
+  return el(
+    "mask",
+    { id, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: BOWL.size, height: BOWL.size },
+    el(
+      "linearGradient",
+      { id: `${id}-seam`, gradientUnits: "userSpaceOnUse", x1: g.x1, y1: 0, x2: g.x2, y2: 0 },
+      el("stop", { offset: "0", "stop-color": "white" }) +
+        el("stop", { offset: "1", "stop-color": "black" }),
+    ) + el("path", { d: halfMaskPath(half), fill: `url(#${id}-seam)` }),
+  );
+}
+
 /** A base, as the live bowl's `Base` draws it (layers.tsx). */
 function baseSvg(item: Item & { kind: "floor" }, href: (src: string) => string): string {
   const img = baseImage(item.art);
@@ -155,17 +170,7 @@ function baseSvg(item: Item & { kind: "floor" }, href: (src: string) => string):
   let shape = "";
   let attach: Record<string, Attr> = {};
   if (!img.crop && half !== "full") {
-    const g = seamGradient(half);
-    shape = el(
-      "mask",
-      { id, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: BOWL.size, height: BOWL.size },
-      el(
-        "linearGradient",
-        { id: `${id}-seam`, gradientUnits: "userSpaceOnUse", x1: g.x1, y1: 0, x2: g.x2, y2: 0 },
-        el("stop", { offset: "0", "stop-color": "white" }) +
-          el("stop", { offset: "1", "stop-color": "black" }),
-      ) + el("path", { d: halfMaskPath(half), fill: `url(#${id}-seam)` }),
-    );
+    shape = halfMaskSvg(id, half);
     attach = { mask: `url(#${id})` };
   } else if (img.crop) {
     shape = el(
@@ -193,7 +198,7 @@ function toppingSvg(item: Item & { kind: "spot" }, href: (src: string) => string
   const scale = pileScale(item.portion);
   const img = portionImage(item.art, item.spot.size);
   const foot = img.box.w * scale;
-  const front = item.base && baseImage(item.base);
+  const [front, right] = frontBases(item.spot, foot, item.bases).map(baseImage);
   const id = clipId(item);
   const clips =
     (img.oval
@@ -205,6 +210,9 @@ function toppingSvg(item: Item & { kind: "spot" }, href: (src: string) => string
           { id: `${id}-front`, clipPathUnits: "userSpaceOnUse" },
           el("path", { d: frontStrip(foot) }),
         )
+      : "") +
+    (right
+      ? halfMaskSvg(`${id}-front-left`, "left") + halfMaskSvg(`${id}-front-right`, "right")
       : "");
   const contact = el("ellipse", {
     ...restShadow(foot),
@@ -227,18 +235,34 @@ function toppingSvg(item: Item & { kind: "spot" }, href: (src: string) => string
     { "data-part": "pose", transform: poseTransform(item.spot.rot, scale) },
     image,
   );
-  const strip = front
-    ? el("image", {
-        href: href(front.src),
-        x: front.box.x - item.spot.x,
-        y: front.box.y - item.spot.y,
-        width: front.box.w,
-        height: front.box.h,
-        preserveAspectRatio: front.crop ? "xMidYMid slice" : "xMidYMid meet",
-        "clip-path": `url(#${id}-front)`,
-        "data-part": "front",
-      })
-    : "";
+  const base = (
+    b: ReturnType<typeof baseImage>,
+    at: { x: number; y: number },
+    more: Record<string, Attr>,
+  ) =>
+    el("image", {
+      href: href(b.src),
+      ...at,
+      width: b.box.w,
+      height: b.box.h,
+      preserveAspectRatio: b.crop ? "xMidYMid slice" : "xMidYMid meet",
+      ...more,
+    });
+  const clip = { "clip-path": `url(#${id}-front)`, "data-part": "front" };
+  const { x, y } = item.spot;
+  const transform = bowlTransform(item.spot);
+  let strip = "";
+  if (front && right) {
+    const mask = (half: string) => ({ mask: `url(#${id}-front-${half})` });
+    strip = el(
+      "g",
+      clip,
+      base(front, front.box, { transform, ...mask("left") }) +
+        base(right, right.box, { transform, ...mask("right") }),
+    );
+  } else if (front) {
+    strip = base(front, { x: front.box.x - x, y: front.box.y - y }, clip);
+  }
   return el(
     "g",
     { "data-part": "spot", transform: spotTransform(item.spot) },
