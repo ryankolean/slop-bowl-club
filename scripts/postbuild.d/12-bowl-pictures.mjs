@@ -1,7 +1,7 @@
 // @ts-check
-// The 12 house bowls as pictures (T71): dist/bowls/<slug>.webp on a clear ground, for the landing's
-// popular bowls and the recipe pages. The same export SVG the share cards use, rasterized in Node.
-// One size serves both: the recipe page shows it at up to 288 CSS px, so this is its 2x.
+// The 12 house bowls as pictures (T71) on a clear ground: dist/bowls/<slug>.webp for the recipe
+// pages and <slug>-small.webp for the landing's popular bowls. The same export SVG the share cards use, rasterized in Node.
+// The recipe page shows its picture at up to 288 CSS px (2x here), the landing at up to 99 (3x).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,9 +13,11 @@ import { inlineImages } from "../render/images.mjs";
 import { initCodec } from "../render/wasm.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-/** PICTURE_PX in src/components/MyBowls/BowlPicture.tsx; bowl-pictures-postbuild.test.ts compares them. */
-const SIZE = 576;
-const MAX_BYTES = 40_000;
+/** PICTURE_PX and SMALL_PX in src/components/MyBowls/BowlPicture.tsx; bowl-pictures-postbuild.test.ts compares them. */
+const PICTURES = [
+  { suffix: "", size: 576, maxBytes: 40_000 },
+  { suffix: "-small", size: 300, maxBytes: 16_000 },
+];
 /** Tried in order until the file fits. */
 const QUALITIES = [80, 72, 64, 56, 48];
 
@@ -68,21 +70,23 @@ mkdirSync(out, { recursive: true });
 let largest = 0;
 for (const { slug, bowl } of ARCHETYPES) {
   const imageData = await inlineImages(bowlImageSrcs(bowl));
-  const svg = renderBowlSvg(bowl, deriveBowl(bowl), { size: SIZE, images: "data-uri", imageData });
-  const { width, height, pixels } = new Resvg(svg).render();
-  const image = { data: unmultiply(pixels), width, height, colorSpace: "srgb" };
-  /** @type {Uint8Array | undefined} */
-  let file;
-  for (const quality of QUALITIES) {
-    file = new Uint8Array(await encodeWebp(image, { quality, method: 6 }));
-    if (file.byteLength < MAX_BYTES) break;
+  for (const { suffix, size, maxBytes } of PICTURES) {
+    const svg = renderBowlSvg(bowl, deriveBowl(bowl), { size, images: "data-uri", imageData });
+    const { width, height, pixels } = new Resvg(svg).render();
+    const image = { data: unmultiply(pixels), width, height, colorSpace: "srgb" };
+    /** @type {Uint8Array | undefined} */
+    let file;
+    for (const quality of QUALITIES) {
+      file = new Uint8Array(await encodeWebp(image, { quality, method: 6 }));
+      if (file.byteLength < maxBytes) break;
+    }
+    if (!file || file.byteLength >= maxBytes) {
+      throw new Error(`bowl-pictures: ${slug}${suffix} is still over ${String(maxBytes)} bytes`);
+    }
+    largest = Math.max(largest, file.byteLength);
+    writeFileSync(join(out, `${slug}${suffix}.webp`), file);
   }
-  if (!file || file.byteLength >= MAX_BYTES) {
-    throw new Error(`bowl-pictures: ${slug} is still over ${String(MAX_BYTES)} bytes`);
-  }
-  largest = Math.max(largest, file.byteLength);
-  writeFileSync(join(out, `${slug}.webp`), file);
 }
 console.log(
-  `bowl-pictures: wrote ${String(ARCHETYPES.length)} pictures (largest ${String(largest)} bytes)`,
+  `bowl-pictures: wrote ${String(ARCHETYPES.length * PICTURES.length)} pictures (largest ${String(largest)} bytes)`,
 );
