@@ -6,8 +6,8 @@ RAW_DIR holds <id>-s<seed>.png and their .metadata.json sidecars from generate_e
 examples-picks.json (optional) names the chosen seed per item; the default is seed 1.
 Writes docs/brand/examples/art/:
   <id>.webp          cutout portions, the base in its bowl, the empty bowl and sauce gear
-                     (transparent), and the linen tile
-  hero-<food>.webp   the portion composited on linen, the card hero (spec: Cards)
+                     (transparent)
+  hero-<food>.webp   the portion centered on a clear square, the card hero (spec: Cards)
   credits.json       model, quantization, steps, size, seed, seconds and full prompt per image
 and rewrites the Example art gallery in examples/index.html between its art: markers.
 """
@@ -115,27 +115,20 @@ for id_, item in cfg.items():
             cut[id_] = trim(round_clip(cut[id_]))
         save(fit(cut[id_], 640 if id_ in ("base-rice", "bowl") else 384), id_, 82)
     else:
-        if "normalize" in item:  # the spec's color normalization: match the tile's mean to the brand linen
-            target = np.array([int(item["normalize"][i:i + 2], 16) for i in (1, 3, 5)], float)
-            arr = np.asarray(img).astype(float)
-            arr = arr * target / arr.reshape(-1, 3).mean(0)
-            arr = target + (arr - target) * item.get("contrast", 1)  # softer weave behind the food
-            img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
         cut[id_] = fit(img, 512)
         save(cut[id_], id_, 78)
     credits.append({
         "id": id_, "file": f"{id_}.webp", "model": meta["model"], "baseModel": meta["base_model"],
         "quantize": meta["quantize"], "steps": meta["steps"], "seed": meta["seed"],
         "width": meta["width"], "height": meta["height"], "seconds": meta["generation_time_seconds"],
-        "prompt": meta["prompt"], **{k: item[k] for k in ("crop", "normalize", "contrast") if k in item},
+        "prompt": meta["prompt"], **{k: item[k] for k in ("crop",) if k in item},
     })
 
-linen = cut["linen"].convert("RGBA").resize((640, 640), Image.LANCZOS)
 for food, portion in HEROES.items():
-    hero = linen.copy()
+    hero = Image.new("RGBA", (640, 640))
     p = fit(cut[portion], int(640 * 0.85))
     hero.alpha_composite(p, ((640 - p.width) // 2, (640 - p.height) // 2))
-    save(hero.convert("RGB"), f"hero-{food}", 80)
+    save(hero, f"hero-{food}", 80)
 
 (OUT / "credits.json").write_text(json.dumps(credits, indent=2) + "\n")
 
@@ -150,7 +143,7 @@ def figure(c):
 
 heroes = "".join(
     f'<figure class="art-fig"><div class="art-imgs"><img src="art/hero-{f}.webp" alt="" loading="lazy"></div>'
-    f'<figcaption><b>{f.capitalize()} card hero</b><span>Composited: {cfg[p]["name"]} on linen, 85%</span></figcaption></figure>'
+    f'<figcaption><b>{f.capitalize()} card hero</b><span>Composited: {cfg[p]["name"]} on clear ground, 85%</span></figcaption></figure>'
     for f, p in HEROES.items())
 gallery = (
     '<p class="muted">Every image the examples use, as generated (FLUX.1-schnell, 4-bit, 4 steps, guidance 0, run locally) '

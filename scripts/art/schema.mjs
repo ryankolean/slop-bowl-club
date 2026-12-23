@@ -26,6 +26,9 @@ export function validate(schema, value, at, rootSchema) {
   if (typeof value === "number" && schema.minimum !== undefined && value < schema.minimum) {
     errors.push(`${at} must be at least ${schema.minimum}`);
   }
+  const { exclusiveMinimum: above } = schema;
+  if (typeof value === "number" && above !== undefined && value <= above)
+    errors.push(`${at} must be above ${above}`);
   if (Array.isArray(value)) {
     if (schema.minItems !== undefined && value.length < schema.minItems)
       errors.push(`${at} needs at least ${schema.minItems} items`);

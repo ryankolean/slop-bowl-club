@@ -5,7 +5,7 @@
     "w": 320,
     "h": 320
   },
-  "dominant": "#eed7b7",
+  "dominant": "#f8e6c0",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -25,7 +25,11 @@
     "date": "2026-12-10",
     "source": "s-onion-powder/seed-1.png",
     "pipeline": {
-      "kind": "ramekin"
+      "kind": "ramekin",
+      "vessel": {
+        "id": "ramekin",
+        "seed": 12
+      }
     }
   }
 }

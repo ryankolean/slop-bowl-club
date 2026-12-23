@@ -3,19 +3,19 @@
   "placeholder": false,
   "hero": {
     "w": 320,
-    "h": 320
+    "h": 240
   },
   "portion": {
-    "w": 384,
-    "h": 152
+    "w": 380,
+    "h": 292
   },
-  "dominant": "#e68d4f",
+  "dominant": "#b06739",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
     "author": "Slop Bowl Club",
     "license": "Apache-2.0",
-    "prompt": "Six seared seitan strips laid side by side in a neat slightly fanned row, browned glossy edges, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow."
+    "prompt": "One small neat mound of seared seitan strips piled on each other, browned glossy edges, centered, alone on a plain flat light grey background. Three-quarter view from slightly above, camera tilted down about 35 degrees. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, cel shading in two tones with a clearly darker warm shadow on the lower right, rounded solid volume with real depth, rich warm natural food colors, small crisp white shine marks. Flat painted look, no realism, no faces, no text."
   },
   "generation": {
     "model": "mflux-community/flux-1-schnell-mflux-q4",
@@ -25,11 +25,22 @@
     "width": 768,
     "height": 768,
     "seed": 1,
-    "prompt": "Six seared seitan strips laid side by side in a neat slightly fanned row, browned glossy edges, alone on a plain flat light grey background. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, flat cel shading in two tones with a clearly darker warm shadow on the lower right of each piece, simple rounded shapes, rich warm natural food colors, small crisp white shine marks on oily and wet surfaces. Flat painted look, no texture noise, no realism, no faces, no text. Seen from directly above, flat top-down view. No cast shadow.",
-    "date": "2026-12-09",
+    "prompt": "One small neat mound of seared seitan strips piled on each other, browned glossy edges, centered, alone on a plain flat light grey background. Three-quarter view from slightly above, camera tilted down about 35 degrees. Classic hand-drawn anime food illustration from a 1990s Japanese animated film. Fine thin warm-brown line art, cel shading in two tones with a clearly darker warm shadow on the lower right, rounded solid volume with real depth, rich warm natural food colors, small crisp white shine marks. Flat painted look, no realism, no faces, no text.",
+    "date": "2026-12-22",
     "source": "seitan/seed-1.png",
     "pipeline": {
-      "kind": "portion"
+      "kind": "portion",
+      "crop": [
+        100,
+        120,
+        574,
+        620
+      ],
+      "tilt": 1,
+      "drop": [
+        "#fdbc7b",
+        "#fcb570"
+      ]
     }
   }
 }

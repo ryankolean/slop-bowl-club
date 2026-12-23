@@ -5,7 +5,7 @@
     "w": 320,
     "h": 320
   },
-  "dominant": "#ebc99f",
+  "dominant": "#fad299",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -25,7 +25,11 @@
     "date": "2026-12-09",
     "source": "s-tahini/seed-1.png",
     "pipeline": {
-      "kind": "ramekin"
+      "kind": "ramekin",
+      "vessel": {
+        "id": "ramekin",
+        "seed": 12
+      }
     }
   }
 }

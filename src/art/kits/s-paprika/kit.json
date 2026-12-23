@@ -5,7 +5,7 @@
     "w": 320,
     "h": 320
   },
-  "dominant": "#ac5c3a",
+  "dominant": "#932e10",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -25,7 +25,11 @@
     "date": "2026-12-11",
     "source": "s-paprika/seed-4.png",
     "pipeline": {
-      "kind": "ramekin"
+      "kind": "ramekin",
+      "vessel": {
+        "id": "ramekin",
+        "seed": 12
+      }
     }
   }
 }

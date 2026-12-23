@@ -4,6 +4,7 @@
 import { blank } from "./image.mjs";
 
 /** @typedef {import("./image.mjs").Image} Image */
+/** @typedef {{ at: [number, number], drop: string }} Gap a place in a gap, and the color it adds */
 
 /** Per-channel median of the outermost ring of pixels: the painted ground. @param {Image} img */
 export function groundColor(img) {
@@ -26,10 +27,10 @@ export function groundColor(img) {
 }
 
 /**
- * Pixels reachable from the border through `pass` (4-connected).
- * @param {Uint8Array} pass @param {number} w @param {number} h
+ * Pixels reachable through `pass` (4-connected) from the pixels in `starts`.
+ * @param {ArrayLike<number>} pass @param {number} w @param {number} h @param {Iterable<number>} starts
  */
-function floodFromBorder(pass, w, h) {
+function flood(pass, w, h, starts) {
   const seen = new Uint8Array(w * h);
   const stack = new Int32Array(w * h);
   let top = 0;
@@ -39,14 +40,7 @@ function floodFromBorder(pass, w, h) {
       stack[top++] = i;
     }
   };
-  for (let x = 0; x < w; x++) {
-    seed(x);
-    seed((h - 1) * w + x);
-  }
-  for (let y = 0; y < h; y++) {
-    seed(y * w);
-    seed(y * w + w - 1);
-  }
+  for (const i of starts) seed(i);
   while (top > 0) {
     const i = stack[--top];
     const x = i % w;
@@ -56,6 +50,18 @@ function floodFromBorder(pass, w, h) {
     if (i < w * (h - 1)) seed(i + w);
   }
   return seen;
+}
+
+/** The index of every pixel on the picture's edge. @param {number} w @param {number} h */
+function* border(w, h) {
+  for (let x = 0; x < w; x++) {
+    yield x;
+    yield (h - 1) * w + x;
+  }
+  for (let y = 0; y < h; y++) {
+    yield y * w;
+    yield y * w + w - 1;
+  }
 }
 
 /** Binary erosion or dilation with the 3x3 cross; outside the image counts as 0. */
@@ -84,7 +90,7 @@ function morph(m, w, h, erode) {
  */
 const KEEP_SHARE = 0.15;
 
-/** @param {Uint8Array} m @param {number} w @param {number} h */
+/** @param {ArrayLike<number>} m @param {number} w @param {number} h */
 function mainParts(m, w, h) {
   const label = new Int32Array(w * h);
   const stack = new Int32Array(w * h);
@@ -148,11 +154,31 @@ function gaussian(v, w, h, sigma) {
  * fine outline closes every element, so a fill that may only cross ground-colored or
  * shadow-colored pixels stops at it, and light food inside (rice, tofu tops, the bowl glaze) is
  * never reached. Every piece of the portion is kept; stray crumbs and drips are dropped.
- * @param {Image} img @returns {Image}
+ *
+ * Paper or shadow that the food closes in has the same colors as shine marks and pale flesh, so no
+ * rule can tell them apart: `open` names each such gap by a point inside it, and the same fill
+ * runs from there.
+ * @param {Image} img
+ * @param {{ drop?: string[] | undefined, open?: [number, number][] | undefined,
+ *   gaps?: Gap[] | undefined, repaint?: boolean,
+ *   opened?: (at: [number, number], px: number) => void }} [marks]
+ *   `drop`: colors (#rrggbb) of painted shadows that are not an even darkening of the ground; a
+ *   fill may cross them too. `open`: [x, y] in this image's pixels. `gaps`: places whose fill may
+ *   also cross one color of their own, for a shadow that the food's own edges come close to.
+ *   `opened`: told how many pixels each place cleared, `open` first. `repaint`: clean the rim by
+ *   color (`repaintRim`) instead of shaving a pixel off it, so a fine outline stays whole.
+ * @returns {Image}
  */
-export function cutout(img) {
+export function cutout(
+  img,
+  { drop = [], open = [], gaps = [], repaint = false, opened = () => undefined } = {},
+) {
   const { w, h } = img;
   const ground = groundColor(img);
+  const like = (/** @type {number} */ i, /** @type {string} */ hex) =>
+    [1, 3, 5].every(
+      (at, c) => Math.abs(img.data[i * 4 + c] - parseInt(hex.slice(at, at + 2), 16)) < 16,
+    );
   const pass = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) {
     const p = [img.data[i * 4], img.data[i * 4 + 1], img.data[i * 4 + 2]];
@@ -162,24 +188,83 @@ export function cutout(img) {
     const ratio = p.map((v, c) => v / Math.max(ground[c], 1));
     const shadow =
       Math.max(...ratio) - Math.min(...ratio) < 0.12 && (ratio[0] + ratio[1] + ratio[2]) / 3 > 0.55;
-    pass[i] = near || shadow ? 1 : 0;
+    pass[i] = near || shadow || drop.some((hex) => like(i, hex)) ? 1 : 0;
   }
-  const outside = floodFromBorder(pass, w, h);
+  // Checked by color only: a place on a shine mark or on flesh as pale as the paper passes, and cuts a
+  // hole there. Nothing here can tell; `opened` gives each hole's size for a person to judge.
+  const places = [...open.map((at) => ({ at, drop: "" })), ...gaps].map((gap) => {
+    const [x, y] = gap.at;
+    if (x < 0 || y < 0 || x >= w || y >= h) throw new Error(`open [${x}, ${y}] is outside the art`);
+    const from = y * w + x;
+    const through = gap.drop ? pass.map((v, i) => (v || like(i, gap.drop) ? 1 : 0)) : pass;
+    if (!through[from])
+      throw new Error(`open [${x}, ${y}] is on food, not on the ground or its shadow`);
+    return { at: gap.at, from, through };
+  });
+  const outside = flood(pass, w, h, border(w, h));
   let fg = outside.map((v) => 1 - v);
   for (const erode of [true, true, false, false]) fg = morph(fg, w, h, erode);
-  const background = floodFromBorder(
+  const background = flood(
     fg.map((v) => 1 - v),
     w,
     h,
+    border(w, h),
   );
-  fg = background.map((v) => 1 - v);
-  fg = mainParts(fg, w, h);
-  const soft = gaussian(Float64Array.from(morph(fg, w, h, true)), w, h, 0.7);
+  // Gaps open after that smoothing, which would eat the thin strands around them.
+  for (const { at, from, through } of places) {
+    let px = 0;
+    flood(through, w, h, [from]).forEach((v, i) => {
+      if (!v || background[i]) return;
+      background[i] = 1;
+      px += 1;
+    });
+    opened(at, px);
+  }
+  fg = mainParts(
+    background.map((v) => 1 - v),
+    w,
+    h,
+  );
+  const soft = gaussian(Float64Array.from(repaint ? fg : morph(fg, w, h, true)), w, h, 0.7);
   const out = blank(w, h);
   out.data.set(img.data);
   for (let i = 0; i < w * h; i++)
     out.data[i * 4 + 3] = Math.floor(Math.min(1, Math.max(0, soft[i])) * 255);
+  if (repaint) repaintRim(out, fg, ground);
   return out;
+}
+
+// How deep paper can show through the paint at a cut edge, and how far to look for clean paint.
+const RIM = { depth: 3, reach: 2 };
+
+/**
+ * Repaints the rim of a cutout, in place. Its outermost pixels are part food and part paper (or
+ * painted shadow), which shows as a pale line on a dark bowl. Each takes the color least like the
+ * ground among itself and its deeper neighbors: the outline, or the food where it has none.
+ * @param {Image} cut @param {ArrayLike<number>} mask what was kept @param {number[]} ground
+ */
+function repaintRim(cut, mask, ground) {
+  const { w, h } = cut;
+  const src = cut.data.slice();
+  const depth = new Uint8Array(w * h);
+  for (let k = 0, m = mask; k <= RIM.depth; k++) {
+    for (let i = 0; i < w * h; i++) depth[i] += m[i] ? 1 : 0;
+    m = morph(m, w, h, true);
+  }
+  const far = (/** @type {number} */ i) =>
+    ground.reduce((sum, g, c) => sum + Math.abs(src[i * 4 + c] - g), 0);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (depth[i] > RIM.depth || src[i * 4 + 3] === 0) continue;
+      let best = i;
+      for (let v = Math.max(0, y - RIM.reach); v <= Math.min(h - 1, y + RIM.reach); v++)
+        for (let u = Math.max(0, x - RIM.reach); u <= Math.min(w - 1, x + RIM.reach); u++) {
+          const j = v * w + u;
+          if (depth[j] > depth[i] && far(j) > far(best)) best = j;
+        }
+      for (let c = 0; c < 3; c++) cut.data[i * 4 + c] = src[best * 4 + c];
+    }
 }
 
 /**
@@ -275,55 +360,5 @@ export function balance(img) {
     for (let c = 0; c < 3; c++) out.data[i * 4 + c] = Math.round(img.data[i * 4 + c] * gain[c]);
     out.data[i * 4 + 3] = img.data[i * 4 + 3];
   }
-  return out;
-}
-
-/**
- * Linen only: scales the tile so its mean is `target`, then pulls the weave toward the mean by
- * `contrast` (1 keeps it, 0.5 halves it), so food reads in front of it.
- * @param {Image} img @param {string} target #rrggbb @param {number} contrast
- */
-export function normalizeMean(img, target, contrast = 1) {
-  const t = [1, 3, 5].map((i) => parseInt(target.slice(i, i + 2), 16));
-  const mean = [0, 0, 0];
-  const n = img.w * img.h;
-  for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) mean[c] += img.data[i * 4 + c] / n;
-  const out = blank(img.w, img.h);
-  for (let i = 0; i < n; i++) {
-    for (let c = 0; c < 3; c++) {
-      const v = (img.data[i * 4 + c] * t[c]) / Math.max(mean[c], 1);
-      out.data[i * 4 + c] = Math.round(t[c] + (v - t[c]) * contrast);
-    }
-    out.data[i * 4 + 3] = 255;
-  }
-  return out;
-}
-
-/**
- * Makes a square tile wrap without a seam, one axis at a time: the tile is blended with a copy
- * rolled by half its size along that axis, the copy taking over toward the two edges it joins.
- * The copy's own seam sits mid-tile, where its weight is 0. Blending along y with weights that
- * depend only on y keeps the x pass's wrap intact.
- * @param {Image} img square @returns {Image}
- */
-export function seamless(img) {
-  return roll(roll(img, true), false);
-}
-
-/** @param {Image} img @param {boolean} alongX */
-function roll(img, alongX) {
-  const n = img.w;
-  const half = n >> 1;
-  const ramp = n / 4;
-  const out = blank(n, n);
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const t = alongX ? x : y;
-      const wgt = Math.max(0, 1 - Math.min(t, n - 1 - t) / ramp);
-      const i = (y * n + x) * 4;
-      const j = alongX ? (y * n + ((x + half) % n)) * 4 : (((y + half) % n) * n + x) * 4;
-      for (let c = 0; c < 4; c++)
-        out.data[i + c] = Math.round(img.data[i + c] * (1 - wgt) + img.data[j + c] * wgt);
-    }
   return out;
 }

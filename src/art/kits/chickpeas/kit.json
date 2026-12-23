@@ -3,13 +3,13 @@
   "placeholder": false,
   "hero": {
     "w": 320,
-    "h": 320
+    "h": 240
   },
   "portion": {
     "w": 384,
-    "h": 373
+    "h": 291
   },
-  "dominant": "#d69041",
+  "dominant": "#d68f3d",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -29,7 +29,47 @@
     "date": "2026-12-09",
     "source": "chickpeas/seed-1.png",
     "pipeline": {
-      "kind": "portion"
+      "kind": "portion",
+      "tilt": 0.8,
+      "drop": [
+        "#ba9c84",
+        "#a38070",
+        "#a07260"
+      ],
+      "open": [
+        [
+          396,
+          279
+        ],
+        [
+          320,
+          396
+        ],
+        [
+          348,
+          510
+        ],
+        [
+          518,
+          336
+        ],
+        [
+          253,
+          358
+        ],
+        [
+          319,
+          473
+        ],
+        [
+          254,
+          428
+        ],
+        [
+          326,
+          533
+        ]
+      ]
     }
   }
 }

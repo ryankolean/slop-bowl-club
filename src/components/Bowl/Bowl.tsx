@@ -21,7 +21,6 @@ import {
   Surface,
   Topping,
   badgePoint,
-  baseArtUnder,
   floorPath,
 } from "../../art/layers.tsx";
 import { drawOrder, getArt } from "../../art/placement.ts";
@@ -235,7 +234,7 @@ export function Bowl(p: BowlComponentProps) {
           spot={i.spot}
           portion={i.portion}
           art={i.art}
-          base={baseArtUnder(i.spot, baseArt)}
+          bases={baseArt}
           outlineClass={styles["outline"]}
           crowded={spots.some((o) => o.spot.y < i.spot.y)}
         >
