@@ -292,23 +292,48 @@ Rules: going over a limit returns a state with `rejection` set and the bowl unch
 
 **Files:** `src/art/types.ts`, `src/art/version.ts`, `src/art/manifest.ts` (generated), `src/art/placement.ts` (stub), `scripts/art/build-manifest.mjs`, the sidecar JSON schema `src/art/kit.schema.json`. **Tests:** `tests/contract/art.test.ts`.
 
-- **One sidecar per item:** `src/art/kits/<id>/kit.json`, holding `ArtEntry` minus `src` paths, plus `placeholder: boolean` and, for generated art (the only kind the brand guide allows), a `generation` record: `model`, `baseModel`, `quantize`, `steps`, `width`, `height`, `seed`, the full `prompt` (equal to `credit.prompt`), the generation `date` (YYYY-MM-DD), the original's `source` (`<id>/seed-<n>.png`, relative to the run folder; originals never enter the repo) and the `pipeline` choices (`kind`, and optional `crop`, `round`, `normalize`, `contrast`), so `npm run art:pipeline -- --rerun` rebuilds the kit from the record alone (T55). `npm run art:lint` requires the record on every generated kit; the manifest build validates it when present. `src/art/manifest.ts` and `src/art/credits.json` are **generated at build time** by `npm run art:manifest`, which runs from `predev`, `prebuild`, `pretypecheck`, `prelint`, `pretest` and `preverify`. Both files are gitignored, so parallel art tasks never conflict on them. The About page and `dist/credits.txt` render the per-asset credits from `credits.json`. `docs/credits.md` keeps only the hand-written sections.
-- **Placeholder fallback:** an id with no kit gets `placeholder: true` and a hero from `placeholders/<id>.webp` (ingredients) or `placeholders/sauces/<id>.svg` (components). `SHARED_ART_IDS = ["bowl", "linen", "cup", "bottle"]`; `cup` and `bottle` fall back to a vector stub until T44d. Placeholders have no portion or base, so the bowl draws their hero: cropped round in a topping's spot, or into the floor for a base.
-- **A kit is one image per item, plus its hero (T55, brand guide section 7, Plating):** a topping kit holds one arranged `portion` cutout, set whole in its spot on the bowl's ring; a base kit holds one `base` image, the base filling the bowl, cut out with the bowl. There are no piles, no pieces and no atlas. `ArtEntry` is `{ id, hero, portion?, base?, dominant, credit }`.
-- **Kit files:** `src/art/kits/<id>/` holds `kit.json` and, each at 2x and as an `@1x` twin at half size: `hero.webp` always; `portion.webp` (a topping) or `base.webp` (a base). Heroes are composited, not generated: a portion or a sauce ramekin scaled to fill about 85% of the square on a crop of the linen tile; a base's hero is a crop from inside the rim of its base-in-bowl image. Shared ids hold only `hero.webp`: the bowl and the sauce cup and bottle as cutouts, the linen as a seamless tile. Budgets (2x WebP, `npm run art:lint`, part of `verify`): hero 320 px square 25 KB; portion 384 px 45 KB; base 640 px 60 KB; bowl 640 px 60 KB; linen 512 px square 20 KB; cup and bottle 384 px 45 KB. Cutouts have clear corners; heroes and the linen are opaque.
+- **One sidecar per item:** `src/art/kits/<id>/kit.json`, holding `ArtEntry` minus `src` paths, plus `placeholder: boolean` and, for generated art (the only kind the brand guide allows), a `generation` record: `model`, `baseModel`, `quantize`, `steps`, `width`, `height`, `seed`, the full `prompt` (equal to `credit.prompt`), the generation `date` (YYYY-MM-DD), the original's `source` (`<id>/seed-<n>.png`, relative to the run folder; originals never enter the repo) and the `pipeline` choices (`kind`, and optional `tilt`, `crop`, `round`, `normalize`, `contrast`), so `npm run art:pipeline -- --rerun` rebuilds the kit from the record alone (T55). `npm run art:lint` requires the record on every generated kit; the manifest build validates it when present. `src/art/manifest.ts` and `src/art/credits.json` are **generated at build time** by `npm run art:manifest`, which runs from `predev`, `prebuild`, `pretypecheck`, `prelint`, `pretest` and `preverify`. Both files are gitignored, so parallel art tasks never conflict on them. The About page and `dist/credits.txt` render the per-asset credits from `credits.json`. `docs/credits.md` keeps only the hand-written sections.
+- **Placeholder fallback:** an id with no kit gets `placeholder: true` and a hero from `placeholders/<id>.webp` (ingredients) or `placeholders/sauces/<id>.svg` (components). `SHARED_ART_IDS = ["bowl", "cup", "bottle"]`; `cup` and `bottle` fall back to a vector stub until T44d. Placeholders have no portion or base, so the bowl draws their hero: cropped round in a topping's spot, or into the food surface for a base, with the same geometry as real kits.
+- **A kit is one image per item, plus its hero (T55, brand guide section 7, Plating):** a topping kit holds one arranged `portion` cutout, trimmed so its bottom edge is the resting line; a base kit holds one `base` image, the food surface alone, without a bowl. There are no piles, no pieces and no atlas. `ArtEntry` is `{ id, hero, portion?, base?, dominant, credit }`. The art image type takes an optional 1x `src`, `src1x`, for list rows.
+- **Kit files:** `src/art/kits/<id>/` holds `kit.json` and, each at 2x and as an `@1x` twin at half size: `hero.webp` always; `portion.webp` (a topping) or `base.webp` (a base). Heroes are composited, not generated, and transparent: cards supply the background. A topping's hero is its portion; a base's hero is a small deep bowl filled with that base, composited from the bowl asset; a sauce chip is its sauce surface set into the empty ramekin. Shared ids hold only `hero.webp`: the empty deep bowl and the sauce cup and bottle, as cutouts. **Tilt:** the pipeline records `pipeline.tilt` (vertical scale, default 0.8 for art drawn at the old camera, 1 for originals drawn at the new one); it is baked into the file, never applied in the browser. Budgets (2x WebP, `npm run art:lint`, part of `verify`): hero 320 px square 25 KB; portion 384 px 45 KB; base 640 px 60 KB; bowl 960 px 80 KB; cup and bottle 384 px 45 KB. Cutouts and heroes have clear corners.
 - **`ManifestEntry` is `ArtEntry & { placeholder }` (T56):** the bowl, motion and export code read `portion` and `base` directly; there is no renderer bridge.
 - **`version.ts` is generated, not hand-edited:** `npm run art:manifest` also writes `src/art/version.ts` (gitignored) with `export const ART_VERSION: string`. The value is the first 8 hex characters of a SHA-256 over every input to a rendered preview: `src/art/**` (excluding generated files), `src/data/**`, `src/lib/{colormix,name,placement}.ts`, `src/styles/tokens.ts` and the font files. Any art change, including placement or export code, gives a new version automatically. The SPA and the Worker come from the same build, so they always agree. Nothing to bump, no merge conflicts, and deploys never block. URLs carry it as `/img/v<ART_VERSION>/<code>.jpg`.
-- **Bowl coordinate system:** SVG `viewBox="0 0 1000 1000"`, center `(500, 500)`, bowl rim radius 470, floor radius 400. A base fills the bowl (two bases split down the middle, the first on the left). Toppings sit in fixed spots on a ring, clockwise from the top right, proteins first, then veg, each in pick order (T56, brand guide section 7, Plating).
-  - Angles are in degrees, with 0 at 12 o'clock and increasing clockwise: `x = 500 + r * sin(θ)`, `y = 500 - r * cos(θ)`.
-  - The guide's ring is drawn on a 200-unit bowl; `RING.unit = 470 / 98` maps it to the viewBox. For 1 to 6 toppings the portion size is `RING.size` (76, 66, 59, 52, 49, 46 units, the largest that keep an Extra portion at maximum jitter within `BOWL.floor` plus 8 viewBox units) and the ring radius `RING.radius` (36, 42, 46, 50, 52, 54 units); the first spot is at 30 degrees and the rest share the circle evenly.
-  - `Spot.x` and `y` are the portion center in viewBox units, `rot` its turn in degrees (equal to the spot angle, so it follows the ring) and `size` the portion's long edge in viewBox units.
+- **Bowl coordinate system:** SVG `viewBox="0 0 1000 1000"`. The camera is fixed, slightly above the bowl, with no perspective: a circle on the food is an ellipse `CAMERA.tilt` (0.54) as tall as it is wide ([design](../superpowers/specs/2026-12-22-drawn-look-deep-bowl-design.md#camera-and-geometry)).
+  - Toppings sit in spots on a tilted ring, clockwise from the back, proteins first, then veg, each in pick order. For `n` toppings the first spot is at `180 / n` degrees and the rest share the ring evenly. Angles are in degrees, 0 at the back, increasing clockwise: `x = 500 + r * sin(θ)`, `y = RING.cy - 0.54 * r * cos(θ)`, with `r = RING.radius[n - 1]`. Portion width at Regular is `RING.size[n - 1]`.
+  - `Spot.x` and `y` are the portion's **resting point** in viewBox units, `rot` a small tilt in degrees (0 before jitter; portions do not turn to follow the rim) and `size` the portion's width at Regular. Portion scale and jitter apply around the resting point.
+  - **Drawing order** is back to front: `drawOrder` sorts spot indices by `y`, ties by `index`. Layer ids stay in pick order.
+  - **Layers, back to front:** `surface` (the table shadow, one flat ellipse), `bowl` (the empty deep bowl), the bases, the toppings (each a contact shadow, the portion, then a strip of the base under it), sauce, steam, effects. The food layers share one clip (`foodClipPath`): open above the rim's widest line, following the inner rim ellipse below it. Shadows are flat ellipses with no blur.
+  - **Visibility limits**, for 1 to 6 toppings at Extra with maximum jitter: each contact shadow stays inside the inner rim ellipse; no portion's image crosses the canvas edge; the front lip hides none of a portion; every portion stays at least 65% visible with all at Regular and at least 40% with all at Extra, measured on an ellipse fitted to the portion's image box. These replace any limit on how much neighbors overlap. `RING` values may be tuned only inside these limits.
+  - **Sauce** geometry is projected through `projectY`. Its look is pending owner approval.
 
 ```ts
-export type Spot = { index: number; x: number; y: number; rot: number; size: number };
+export const CAMERA = { tilt: 0.54, jitterDeg: 2, maxAspect: 0.95 } as const;
+export const BOWL = {
+  size: 1000, cx: 500,
+  rim: { cy: 420, rx: 400, ry: 215 },
+  image: { x: 75, w: 850, foot: 900 },
+  shadow: { cx: 525, cy: 868, rx: 293, ry: 52 },
+} as const;
+export const RING = {
+  cx: 500, cy: 470,
+  size: [400, 396, 360, 330, 295, 280],
+  radius: [0, 164, 190, 203, 213, 230],
+} as const;
+export const SHARED_ART_IDS = ["bowl", "cup", "bottle"] as const;
+export type Spot = { index: number; x: number; y: number; rot: number; size: number }; // x,y = resting point
 export function spotLayout(count: number): Spot[];                     // count 0..6
 export function floorLayout(baseCount: 1 | 2): { half: "full" | "left" | "right" }[];
-export function placePortion(a: { itemId: string; spot: Spot }): Spot;  // seed = seedFrom(itemId, String(spot.index)) picks only rot +-6 degrees and size +-4%: stable while picking, identical in live bowl, replay and export
+export function placePortion(a: { itemId: string; spot: Spot }): Spot;  // seed = seedFrom(itemId, String(spot.index)) picks only rot +-2 degrees (CAMERA.jitterDeg) and size +-4%: stable while picking, identical in live bowl, replay and export
 export function pileScale(portion: Portion): number;                   // a topping's Portion scale: light 0.7, regular 1, extra 1.15; bases fill the bowl at every portion
+export function drawOrder(spots: readonly Spot[]): number[];           // indices sorted by y, ties by index
+// src/art/geometry.ts: pure, shared by the live bowl, replay, cards, link images and video
+export function portionBox(img: { w: number; h: number }, size: number): Box;  // origin at the resting point, so y = -h
+export function restShadow(size: number): { cx: number; cy: number; rx: number; ry: number };
+export function foodClipPath(): string;
+export function baseUnder(spot: Spot, baseCount: 1 | 2): "full" | "left" | "right";
+export function frontStrip(size: number): string;                      // path, local to the spot
+export function projectY(y: number): number;                           // RING.cy + (y - RING.cy) * 0.54
+export function hitBox(img: { w: number; h: number }, size: number): Box;
 export function getArt(id: string): ArtEntry & { placeholder: boolean };
 // src/art/export/card.ts (T35): browser only; T36 and T45 consume
 export function renderCard(kind: "story" | "square" | "preview", bowl: Bowl, derived: DerivedBowl): Promise<Blob>;  // PNG for story/square, JPEG for preview
@@ -317,7 +342,7 @@ export function renderCard(kind: "story" | "square" | "preview", bowl: Bowl, der
 export function renderBowlSvg(bowl: Bowl, derived: DerivedBowl, opts: { size: number; images: "href" | "data-uri"; imageData?: Record<string, string> }): string;  // end state of the bowl as one SVG string
 ```
 
-**Layer ids:** the DOM contract between the bowl, motion, export and tests. They are `data-layer` attributes: `surface`, `bowl`, `floor-0`, `floor-1`, `wedge-<n>`, `sauce-0`, `sauce-1` and `steam`. `wedge-<n>` keeps its name but is topping spot `n` (T56). Each floor and wedge layer has `data-item` and `data-portion` attributes.
+**Layer ids:** the DOM contract between the bowl, motion, export and tests. They are `data-layer` attributes: `surface`, `bowl`, `floor-0`, `floor-1`, `wedge-<n>`, `sauce-0`, `sauce-1` and `steam`. `wedge-<n>` keeps its name but is topping spot `n` (T56), numbered in pick order whatever the drawing order. `surface` is the table shadow. Inside a topping layer the `data-part` names are `spot`, `portion`, `pose`, `shadow` and `front` (the base strip); bases are `base` and sauces `sauce-<n>`. Each floor and wedge layer has `data-item` and `data-portion` attributes.
 
 ## C7. Motion (task T10; implemented by T25; T19 is a throwaway spike)
 
@@ -335,6 +360,8 @@ export function masterReplay(root: SVGSVGElement, bowl: Bowl, opts: { maxSeconds
 export function finishAll(): void;                                    // interruptibility: everything to progress 1
 ```
 
+Every squash, scale and grow has its origin at the portion's resting point, and the contact shadow stays on the food, appearing at `land`. The base rises into place, a slice slides in from behind its spot, and a round tilts in from the nearer side of the bowl ([design](../superpowers/specs/2026-12-22-drawn-look-deep-bowl-design.md#motion), brand guide section 6). Sauce entrances are designed with the sauce look, pending owner approval.
+
 Keys are `<step>:<id>` and `sauce:<index>`. Under `reduced`, every entrance is a single 150 ms opacity fade. `finishEntrances()` jumps running pick and sauce entrances to their end (a removal, Portion change or step change calls it). Effects (`src/motion/effects.ts`) play only where the svg has a `data-fx-host` group, so exports never get them.
 
 ## C8. Design tokens (task T11)
@@ -343,7 +370,7 @@ Keys are `<step>:<id>` and `sauce:<index>`. Under `reduced`, every entrance is a
 
 | Group | Names (values from the spec where it gives them) |
 |---|---|
-| Color | `--c-surface`, `--c-card`, `--c-ink`, `--c-ink-2`, `--c-accent`, `--c-accent-ink`, `--c-focus`, `--c-danger`, `--c-allergen-<allergen>` x9, `--c-diet-<diet>` x3 |
+| Color | `--c-surface`, `--c-card`, `--c-ink`, `--c-ink-2`, `--c-accent`, `--c-accent-ink`, `--c-focus`, `--c-danger`, `--c-allergen-<allergen>` x9, `--c-diet-<diet>` x3, `--c-line` `#3d2614` (drawn outline), `--c-card-shade` `#eadcc2`, `--c-accent-shade` `#96300f`, `--c-selected` `#fff3e4` |
 | Space | `--s-1..--s-6` = 4 / 8 / 12 / 16 / 24 / 32 px; `--gutter` 16 px |
 | Zones | `--z-header` 44, `--z-meter` 40, `--z-tabs` 40, `--z-steprow` 40, `--z-actionbar` 60; bowl zone 40% / 28% / 112 px (short phones 36% / 24% / 96 px; caps 360 / 260 at 430 to 599 wide) |
 | Breakpoints | `bp.xs` 360, `bp.phoneL` 430, `bp.tablet` 600, `bp.desktop` 1024, `bp.wide` 1280, `bp.xl` 1600, `bp.shortH` 700 (height); content max 1440 |

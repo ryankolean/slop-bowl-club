@@ -2,7 +2,7 @@
 // mask stroke along its center line, 1000 ms at an even squeeze, with the bottle tip riding the line;
 // a dollop drops, squashes and spreads, 450 ms. Goo comes off before any redraw (the registry sets it
 // again on a dollop once it lands), so a filtered layer is never animated.
-import { BOWL } from "../../art/types.ts";
+import { RING } from "../../art/types.ts";
 import { clearGoo } from "../goo.ts";
 import { gsap } from "../gsap.ts";
 import type { SauceEntranceFn, Timeline } from "../types.ts";
@@ -82,7 +82,7 @@ function centerOf(el: SVGElement | undefined): { x: number; y: number } {
   } catch {
     // Not rendered yet (or no SVG geometry): the bowl center is where dollops pool anyway.
   }
-  return { x: BOWL.cx, y: BOWL.cy };
+  return { x: RING.cx, y: RING.cy };
 }
 
 /**

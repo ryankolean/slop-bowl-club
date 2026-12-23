@@ -3,13 +3,13 @@
 // the share card, the OG image and the video copy have none, so they never get an effect and the
 // video drawer never sees one. Every effect is a transient node, removed when its beat ends, so the
 // bowl's node budget holds at rest. Never under reduced motion, never on a leaving copy.
-import { RING } from "../art/types.ts";
+import { MOTION_UNIT } from "../art/types.ts";
 import { gsap } from "./gsap.ts";
 import { DRAWING, stepped } from "./stepped.ts";
 import type { Timeline } from "./types.ts";
 
 const NS = "http://www.w3.org/2000/svg";
-const U = RING.unit;
+const U = MOTION_UNIT;
 const LINE = "var(--c-art-line)";
 const CREAM = "var(--c-card)";
 /** The kit outlines' stroke at bowl scale (guide: 1.2 on the 200-unit bowl). */

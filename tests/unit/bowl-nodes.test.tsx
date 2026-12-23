@@ -1,6 +1,6 @@
 // Node budget (spec, Animation choreography > Node budget; T56). The worst case is 2 bases, 6
-// toppings at Extra and 2 sauces. With one portion per spot there are no pieces: about 8 `<image>`
-// nodes (linen, bowl, the bases and one per topping), and the budget counts rendered nodes,
+// toppings at Extra and 2 sauces. Its `<image>` nodes are the bowl, the bases, and per topping the
+// portion and the strip of base in front of it, and the budget counts rendered nodes,
 // everything outside `<defs>`, the `<svg>` included. The total, `<defs>` included, is reported.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -70,12 +70,12 @@ describe("node budget", () => {
     const svg = document.querySelector<SVGSVGElement>('[data-testid="bowl-svg"]');
     if (!svg) throw new Error("no bowl");
 
-    // One image per topping, one per base, plus the linen and the bowl.
+    // Two images per topping (portion and front strip), one per base, plus the bowl.
     for (let n = 0; n < 6; n++) {
-      expect(svg.querySelectorAll(`[data-layer="wedge-${String(n)}"] image`)).toHaveLength(1);
+      expect(svg.querySelectorAll(`[data-layer="wedge-${String(n)}"] image`)).toHaveLength(2);
     }
     expect(svg.querySelectorAll("use")).toHaveLength(0);
-    expect(svg.querySelectorAll("image")).toHaveLength(10);
+    expect(svg.querySelectorAll("image")).toHaveLength(15);
 
     const nodes = count(svg);
     const images = svg.querySelectorAll("image").length;

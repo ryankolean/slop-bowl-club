@@ -101,6 +101,7 @@ const PARTS = [
   "shadow",
   "pose",
   "portion-image",
+  "front",
   "edge",
   "color",
   "highlight",
@@ -115,7 +116,7 @@ function snapshot(root: Element) {
       const parts = Array.from(l.querySelectorAll("[data-part]"))
         .filter((p) => PARTS.includes(p.getAttribute("data-part") ?? ""))
         .map((p) => ({ part: p.getAttribute("data-part"), ...partSnapshot(p) }));
-      const images = Array.from(l.querySelectorAll(":scope > image, :scope > circle")).map((p) =>
+      const images = Array.from(l.querySelectorAll(":scope > image, :scope > ellipse")).map((p) =>
         partSnapshot(p),
       );
       const paths =
@@ -209,10 +210,11 @@ describe("export copy", () => {
       for (const l of live.filter((x) => x.layer.startsWith("wedge-"))) {
         expect(l.parts.map((p) => p.part)).toEqual([
           "spot",
-          "lift",
           "shadow",
+          "lift",
           "pose",
           "portion-image",
+          "front",
         ]);
       }
       for (const l of live.filter((x) => x.layer.startsWith("sauce-"))) {
