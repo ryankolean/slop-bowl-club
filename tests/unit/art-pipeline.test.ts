@@ -84,7 +84,7 @@ type KitApi = {
 type LintApi = { lintKits(kits: string): Promise<Map<string, string[]>> };
 
 const repo = join(import.meta.dirname, "../..");
-const examples = join(repo, "docs/brand/examples/art");
+const examples = join(repo, "tests/fixtures/art-pipeline");
 const load = async <T>(rel: string) =>
   (await import(/* @vite-ignore */ pathToFileURL(join(repo, rel)).href)) as T;
 
