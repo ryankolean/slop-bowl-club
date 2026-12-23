@@ -22,10 +22,10 @@ Intake answers (owner, 2026-12-07): art style hand-drawn Japanese animated-film 
 
 `examples/index.html` holds mockups and demos for this guide. Open it in a browser (it uses the logo files next to it).
 
-**The page shows version 2.0:** the deep bowl, the drawn frames and the finished art, with the tokens and frames loaded from `src/styles`. The one exception is sauce: its demo shows the sauce on the site today and is marked "Being redesigned" (Saucing the bowl). Where the page and this guide differ, this guide wins.
+**The page shows version 2.0:** the deep bowl, the drawn frames and the finished art, with the tokens and frames loaded from `src/styles`. The sauce demo runs the site's own pour code. Where the page and this guide differ, this guide wins.
 
 - **Part one, include and leave out:** eight pairs, each a mockup of what ships next to a mistake that is easy to make, with the reasons: landing hero, selected ingredient card, allergen tags, copy in the moment, story share card, decoration, Reveal screen, feed card.
-- **Part two, creative elements and how they move:** a live demo for every moving element, each with its trigger, motion, timing, easing and reduced-motion behavior: loading mark, press and select, step change, idle steam, picks by ingredient form (grain, chunk, slice, shred, round, floret), portion, today's sauce (being redesigned), protein meter pop, "Named it" stamp, Reveal, limit wobble and toast, share card.
+- **Part two, creative elements and how they move:** a live demo for every moving element, each with its trigger, motion, timing, easing and reduced-motion behavior: loading mark, press and select, step change, idle steam, picks by ingredient form (grain, chunk, slice, shred, round, floret), portion, the five sauce pours, protein meter pop, "Named it" stamp, Reveal, limit wobble and toast, share card.
 - **Show reduced motion** switches every demo to what reduced-motion users get.
 - **Example art:** the finished pictures the page uses, with prompts.
 - **Art catalog:** every kit the site ships, grouped by step, loaded straight from `src/art/kits/` (Imagery, Art catalog).
@@ -204,7 +204,16 @@ Every squash, scale and grow happens around the portion's resting point, so a po
 | Rapid input | a running set-down jumps to its end before the next pick, removal, Portion or step change | instant | G (replaces the spec's 90% rule) |
 | Reflow | other portions glide in straight lines to their new spots and sizes (GSAP Flip), with no turning; the new one is set down as they finish | 300 ms, power2.out | S (Flip), G |
 | Portion change | the portion scales around its resting point (Light 0.7, Regular 1, Extra 1.15); the contact shadow scales with it | about 250 ms (S), power2.out | S, G |
-| Sauce | not designed yet; its motion is designed with the sauce look (Saucing the bowl) | pending owner approval | |
+| Sauce: thick, squeezed | squeezed on along its line under a falling strand, a bead swelling at each low turn; the stack sinks to 0.975 of its height and comes back | 640 ms: squeeze 420 ms even, settle sine.inOut; smooth | G |
+| Sauce: thick, spooned | three spoonfuls drop 130 ms apart; each squashes to 0.74 as it lands and presses the ones below to 0.94; the peak is pulled up last | 640 ms: falls power2.in, settles sine.inOut; smooth | G |
+| Sauce: medium (honey too) | spreads from where it lands, then five drips let go one by one; with room beside the topping, one runs on into a pool that grows | 680 ms: spread power2.out, drips sine.inOut, pool power2.out; smooth | G |
+| Sauce: thin | splashes flat, runs down at once, spreads into a pool, and the stain soaks in last | 600 ms: splash and pool power3.out, runs sine.inOut; smooth | G |
+| Sauce on the base alone | lands in the middle and levels out | its look's time; power2.out, thin power3.out | G |
+| Sauce when a topping moves | glides with its topping in the same reflow; if its topping goes, it glides to its next one; it is not poured again | the reflow's 300 ms or the portion change's 250 ms, power2.out | G |
+| Sauce when a new topping takes it | stays where it is, or on its old topping, until the new one lands, then glides over | 300 ms from the landing, power2.out | G |
+| Sauce between base and topping | the new shape fades in over the old one, which goes once it is covered, so some sauce always shows | with the glide | G |
+| Two sauces at once | the second starts while the first still drips | 300 ms apart | G |
+| Sauce change | the new sauce is poured over the old one, which fades once it is covered | the new look's time | G |
 | Meter | count-up and fill | 400 ms, power2.out | G |
 | Meter tick pop | scale 1.6 and back, tick turns card-white | 420 ms, back.out | G |
 | "Named it" stamp | scale 1.6 to 1 at -6 degrees, 2 px shake, hold, fade | 220 ms in, back.out; 1.5 s hold | G |
@@ -252,15 +261,23 @@ The bowl is plated, not filled. The eater mixes the bowl, so it does not need to
 
 #### Saucing the bowl
 
-**The sauce look is pending owner approval. Do not design or ship one from this guide.** Sauce is a large part of the product and gets its own research, examples and approval before it is built.
+The owner approved the three levels and the five looks. The pours are built and await the owner's review. Sauce looks fluid, has substance and looks rich to eat, drawn in the same style as the food: a dark rim, flat fills, one hard shade and small sharp white lights. Its color is mixed live from its components, and it draws over the toppings.
 
-What the owner has set:
+Sauces differ by **viscosity**: how well they hold their shape. The level is the weighted average of the components; how the sauce is served picks the look.
 
-- Sauce looks fluid, has substance and looks rich to eat, drawn in the same style as the food.
-- Sauces differ by **viscosity**: how well they hold their shape. There are three levels, thin to thick. A ketchup-like sauce holds its shape; a thin one runs.
-- Sauce is live: its color is mixed from its components, and it draws over the toppings.
+| Level | Look | Drawn as | Poured |
+|---|---|---|---|
+| Thick | Squeezed (ketchup, mayo) | a zigzag strand that stands up and stacks | squeezed along its line, then it sinks into itself |
+| Thick | Spooned (yogurt, sour cream) | a mound in three layers with a peak | spoonful by spoonful, each pressing the last |
+| Medium | Blanket (tahini) | a coat over the top of the topping with fat drips | spreads, then drips with weight, then pools |
+| Medium | Glaze (honey) | the same coat, clearer and shinier | the same |
+| Thin | Wet (soy) | a see-through film, long thin runs, a wide pool and a stain in the rice | runs fast, then the pool spreads |
 
-The three levels, their looks and their motion are pending owner approval.
+- **A sauce lies on a topping** and moves with it, never over an empty spot: a topping that is still in the air gets its sauce, moved or poured, only once it is down. A pool shows only where there is room beside the topping. With no topping, the sauce is a puddle on the base.
+- **A pour is one body of sauce.** The falling stream is a drawn, uneven strand that narrows as it falls, joins the sauce with no line across, and thins to a thread and drops. Thick is the heaviest, wet a thread.
+- **Nothing shows before the sauce that feeds it:** the coat before its drips, the drip before its pool, the lights after the sauce has spread that far.
+- **Never** a curtain wipe, a part that pops in, a bottle, or a sauce poured again because a topping moved.
+- The motion is in the table in section 6. It is smooth, not in held drawings: liquid has no poses.
 
 **Never name a studio, film, director or artist** in a prompt, in kit sidecars or in public copy. The repo is public, and the goal is our own style described by its traits, not a lookalike of someone else's. The style block below describes the look in plain visual terms.
 
@@ -352,7 +369,7 @@ Rebuild it after any kit lands or changes: `node docs/brand/tools/catalog.mjs`. 
 
 - **One set, drawn:** every icon (back, share, undo, sound, close, header icons, allergen and diet icons, spoons) is drawn with a slightly uneven 2 px ink stroke, round caps and joins, on a 24 px grid, and stays recognizable at 16 px.
 - **Allergen and diet icons stay vector**, ink on a neutral pill, the allergen color as a left border or a dot. No painted icons, no filled color icons.
-- Steam is vector. Sauce is colored live from its components; its look is pending (Saucing the bowl).
+- Steam is vector. Sauce is colored live from its components; its look follows its thickness (Saucing the bowl).
 
 ## 9. Share card, OG and video end card
 
@@ -418,7 +435,7 @@ Files in `assets/logos/`, built by `tools/logos.mjs` (wordmark outlined from M P
 - Let the painted food be the only big color on screen.
 - Plate the bowl: each topping one whole or neatly cut portion in its own spot, standing in the rice, seen from slightly above.
 - Draw every component: wobbled ink outline, flat fill, one hard-edged shade.
-- Wait for owner approval before building a sauce look.
+- Pick a sauce's look by its thickness, and pour it that way.
 - Use the wedge mark as the only decorative device.
 - Keep allergen icons vector, on neutral pills.
 - Build every prompt from the style block and record the seed.

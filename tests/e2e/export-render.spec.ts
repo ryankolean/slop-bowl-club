@@ -245,30 +245,76 @@ test("video frames match the browser's drawing of the bowl all through the repla
 type SauceFrame = { moment: number; parts: Record<string, { ink: number; wrong: number }> };
 const SAUCE_TOLERANCE = 0.05;
 const SAUCES = [
-  { style: "line", id: "s-kewpie" },
-  { style: "dollop", id: "s-yogurt" },
+  { look: "zigzag", id: "s-kewpie", parts: ["body", "highlight"] },
+  { look: "mound", id: "s-yogurt", parts: ["body", "highlight"] },
+  { look: "blanket", id: "s-tahini", parts: ["body", "drips", "pool", "highlight"] },
+  { look: "glaze", id: "s-honey-base", parts: ["body", "drips", "pool", "highlight"] },
+  { look: "wet", id: "s-soy", parts: ["body", "drips", "pool", "highlight"] },
 ] as const;
 
-for (const { style, id } of SAUCES) {
-  test(`a ${style} sauce in video frames is the live bowl's, as it arrives and at the end`, async ({
+for (const { look, id, parts: drawn } of SAUCES) {
+  test(`a ${look} sauce in video frames is the live bowl's, as it is poured and at the end`, async ({
     page,
   }) => {
     await openHarness(page);
     const bowl = { ...ON_SEAM, base: ONE_BASE.base, sauces: [[id]] };
-    const moments = [0.25, 0.5, 0.75, 1];
+    const moments = [0.1, 0.25, 0.5, 0.75, 0.9, 1];
     const frames = await page.evaluate<SauceFrame[]>(
       `import("/tests/e2e/export/sauce-frames.js").then((m) =>
         m.sauceFrames(${JSON.stringify(bowl)}, ${JSON.stringify(moments)}))`,
     );
     expect(frames.map((f) => f.moment)).toEqual(moments);
+    // The share of the pour at which each part first shows.
+    const first = new Map<string, number>();
     for (const { moment, parts } of frames) {
-      expect(Object.keys(parts)).toEqual(expect.arrayContaining(["sauce", "body", "highlight"]));
+      expect(Object.keys(parts)).toEqual(expect.arrayContaining(["sauce", ...drawn]));
       for (const [part, { ink, wrong }] of Object.entries(parts)) {
         const at = `${id} ${part}, ${String(moment * 100)}% in`;
         console.log(`${at}: ${(wrong * 100).toFixed(2)}% wrong, ink ${String(ink)}`);
-        expect.soft(ink, `${at} is on the live bowl`).toBeGreaterThan(0);
+        // Under a thousandth of the sauce is the soft edge where two parts overlap, not a part that shows.
+        if (ink > 0.001 * (parts["sauce"]?.ink ?? 0) && !first.has(part)) first.set(part, moment);
         expect.soft(wrong, at).toBeLessThanOrEqual(SAUCE_TOLERANCE);
       }
+    }
+    const from = (part: string) => first.get(part) ?? Infinity;
+    expect(from("sauce"), "it shows from the start").toBe(0.1);
+    for (const part of drawn) expect(from(part), `${part} shows`).toBeLessThanOrEqual(1);
+    // Nothing shows before the sauce that feeds it.
+    expect(from("body")).toBe(0.1);
+    if (look === "blanket" || look === "glaze") {
+      expect(from("drips")).toBeGreaterThan(from("body"));
+      expect(from("pool")).toBeGreaterThan(from("drips"));
+    }
+    if (look === "wet") expect(from("pool")).toBeGreaterThan(from("body"));
+  });
+}
+
+// T74: a pour is drawn with masks, copies and a stream, and then hands over to the static drawing.
+const RESTS = {
+  "a topping in the middle": { protein: ["chicken-thigh"], veg: [] },
+  "a topping on the right": { protein: ["tofu"], veg: ["corn"] },
+  "a full bowl": { protein: ["chicken-thigh", "tofu"], veg: ["broccoli", "corn", "kimchi"] },
+  "the base alone": { protein: [], veg: [] },
+};
+for (const { look, id } of SAUCES) {
+  test(`a ${look} pour ends without a jump, wherever it lies`, async ({ page }) => {
+    await openHarness(page);
+    const picks = (ids: string[]) => ids.map((pick) => ({ id: pick, portion: "regular" }));
+    for (const [where, { protein, veg }] of Object.entries(RESTS)) {
+      const bowl = {
+        base: ONE_BASE.base,
+        protein: picks(protein),
+        veg: picks(veg),
+        sauces: [[id]],
+      };
+      const r = await page.evaluate<{ pouring: boolean; ink: number; wrong: number }>(
+        `import("/tests/e2e/export/sauce-frames.js").then((m) => m.sauceLands(${JSON.stringify(bowl)}))`,
+      );
+      console.log(`${look} on ${where}: ${(r.wrong * 100).toFixed(2)}% still moves`);
+      // A mound lands whole layers, so its pour adds nothing to the drawing.
+      expect(r.pouring, "still pouring").toBe(look !== "mound");
+      expect(r.ink).toBeGreaterThan(0);
+      expect.soft(r.wrong, where).toBeLessThanOrEqual(0.02);
     }
   });
 }

@@ -80,7 +80,7 @@ describe("Landing", () => {
       const link = screen.getByRole("link", { name: a.name });
       expect(link).toBe(screen.getByTestId(`landing-bowl-${a.slug}`));
       const img = link.querySelector("img");
-      expect(img?.getAttribute("src")).toBe(`/bowls/${a.slug}.webp`);
+      expect(img?.getAttribute("src")).toBe(`/bowls/${a.slug}-small.webp`);
       expect(img?.getAttribute("alt")).toBe("");
       expect(img?.getAttribute("loading")).toBe("lazy");
       expect(Number(img?.getAttribute("width"))).toBeGreaterThan(0);

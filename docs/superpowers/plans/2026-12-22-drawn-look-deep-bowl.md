@@ -292,10 +292,10 @@ PR label: `visual-change`.
 
 **Interfaces:** `SAUCE_ENTRANCE` keeps its contract keys and signature. The entrance reads the look from the layer's `data-look`.
 
-- [ ] **Step 1: Failing tests:** each look's timeline settles within 700 ms (`zigzag` 640, `mound` 640, `blanket` and `glaze` 680, `wet` 600); only transform, opacity and mask strokes change; the end state equals the static bowl; reduced motion is one 150 ms fade; when a pick moves the target, the sauce glides with it in the same reflow; when the target is removed, the sauce settles on its next one; video frames match the live bowl.
-- [ ] **Step 2:** Run them. Expected: FAIL. Implement: `zigzag` is squeezed along its line, `mound` lands layer by layer and settles, `blanket` and `glaze` spread over the brow then their drips run down and the pool grows, `wet` runs quickly then its pools spread.
-- [ ] **Step 3:** Update the guide and its demo from "Being redesigned" to the shipped look. Run `docs/brand/tools/check-motion-demo.mjs`.
-- [ ] **Step 4:** Commit `feat(T74): pour the sauces`.
+- [x] **Step 1: Failing tests:** each look's timeline settles within 700 ms (`zigzag` 640, `mound` 640, `blanket` and `glaze` 680, `wet` 600); only transform, opacity and mask strokes change; the end state equals the static bowl; reduced motion is one 150 ms fade; when a pick moves the target, the sauce glides with it in the same reflow; when the target is removed, the sauce settles on its next one; video frames match the live bowl.
+- [x] **Step 2:** Run them. Expected: FAIL. Implement: `zigzag` is squeezed along its line, `mound` lands layer by layer and settles, `blanket` and `glaze` spread over the brow then their drips run down and the pool grows, `wet` runs quickly then its pools spread.
+- [x] **Step 3:** Update the guide and its demo from "Being redesigned" to the shipped look. Run `docs/brand/tools/check-motion-demo.mjs`.
+- [x] **Step 4:** Commit `feat(T74): pour the sauces`.
 
 PR label for both: `visual-change`.
 

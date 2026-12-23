@@ -2,8 +2,11 @@
 // Reduced motion; W22; contract C7). jsdom has no SVG geometry, so GSAP writes transforms and
 // opacity to inline styles here; these tests check timing, order and end states, not pixels.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BOWL, MOTION_UNIT, RING } from "../../src/art/types";
+import { renderBowlSvg } from "../../src/art/export/svg";
+import { BOWL, MOTION_UNIT } from "../../src/art/types";
 import type { Bowl, Form } from "../../src/contracts/domain";
+import { liveBowl } from "../../src/lib/live";
+import type { SauceLook } from "../../src/lib/sauceLook";
 import { gsap } from "../../src/motion/gsap";
 import {
   ENTRANCES,
@@ -57,25 +60,43 @@ function pickLayer(key: string, id: string, layerId: string): SVGGElement {
   );
 }
 
-function sauceLayer(index: number, style: "drizzle" | "dollop"): SVGGElement {
-  const parts =
-    style === "drizzle"
-      ? ["reveal", "hit", "edge", "color", "highlight", "tip"]
-      : ["edge", "color", "highlight"];
-  return el(
-    "g",
-    { "data-layer": `sauce-${String(index)}`, "data-key": `sauce:${String(index)}` },
-    parts.map((p) =>
-      el(p === "highlight" && style === "dollop" ? "ellipse" : p === "tip" ? "g" : "path", {
-        "data-part": p,
-        ...(p === "color"
-          ? style === "drizzle"
-            ? { stroke: "#c8321f" }
-            : { fill: "#c8321f" }
-          : {}),
-      }),
-    ),
-  );
+const EMPTY_BOWL: Bowl = {
+  base: [{ id: "rice-jasmine", portion: "regular" }],
+  protein: [],
+  veg: [],
+  sauces: [],
+};
+const LOOKS: Record<SauceLook, string> = {
+  zigzag: "s-ketchup",
+  mound: "s-yogurt",
+  blanket: "s-tahini",
+  glaze: "s-honey-base",
+  wet: "s-soy",
+};
+/** Open on both sides, so a sauce has its pool; full, so it has none; and no topping, so it is a puddle. */
+const PLACES: Record<string, string[]> = {
+  "one topping": ["chicken-thigh"],
+  "a full bowl": ["chicken-thigh", "tofu", "salmon", "eggs"],
+  "the base alone": [],
+};
+
+/** A sauce's layer exactly as the static bowl draws it. */
+function sauceLayer(
+  look: SauceLook,
+  toppings: string[] = ["chicken-thigh"],
+  index = 0,
+): SVGGElement {
+  const bowl: Bowl = {
+    ...EMPTY_BOWL,
+    protein: toppings.map((id) => ({ id, portion: "regular" })),
+    sauces: [[LOOKS[look]], [LOOKS[look]]],
+  };
+  const derived = { sauces: liveBowl(bowl).sauces } as Parameters<typeof renderBowlSvg>[1];
+  const svg = renderBowlSvg(bowl, derived, { size: 1000, images: "href" });
+  const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+  const layer = doc.querySelector(`[data-layer="sauce-${String(index)}"]`);
+  if (!layer) throw new Error(`no ${look} drawn`);
+  return document.importNode<Element>(layer, true) as SVGGElement;
 }
 
 function ctx(form: Form, layer: SVGGElement, reduced = false): EntranceCtx {
@@ -121,48 +142,177 @@ describe("entrances", () => {
     tl.progress(1);
     expect(opacity(layer)).toBe("1");
   });
+});
 
-  it("a drizzle is revealed by its mask stroke over 1000 ms, with the bottle tip riding the line", () => {
-    const layer = sauceLayer(0, "drizzle");
-    for (const p of layer.querySelectorAll("path")) {
-      Object.assign(p, {
-        getTotalLength: () => 600,
-        getPointAtLength: (d: number) => ({ x: d, y: 2 * d }),
-      });
+describe("sauce pours", () => {
+  const looks = Object.keys(LOOKS) as SauceLook[];
+  const cases = looks.flatMap((look) =>
+    Object.entries(PLACES).map(([place, toppings]) => ({ look, place, toppings })),
+  );
+  const SECONDS: Record<SauceLook, number> = {
+    zigzag: 0.64,
+    mound: 0.64,
+    blanket: 0.68,
+    glaze: 0.68,
+    wet: 0.6,
+  };
+  const pour = (layer: SVGGElement, reduced = false) =>
+    SAUCE_ENTRANCE.drizzle(layer, "#c8321f", reduced);
+
+  it.each(looks)("%s settles in its own time, whichever way the sauce is served", (look) => {
+    for (const style of ["drizzle", "dollop"] as const) {
+      const tl = SAUCE_ENTRANCE[style](sauceLayer(look), "#c8321f", false).pause();
+      const { land, settle, end } = tl.labels;
+      expect(settle).toBeCloseTo(SECONDS[look], 6);
+      expect(settle).toBeLessThanOrEqual(0.7);
+      expect(land).toBeLessThan(settle ?? 0);
+      expect(end).toBeCloseTo(tl.duration(), 6);
     }
-    const tl = SAUCE_ENTRANCE.drizzle(layer, "#c8321f", false).pause(0);
-    // jsdom cannot render a dash offset, so read what the timeline draws instead.
-    const drawn = tl
-      .getChildren(true, true, false)
-      .filter((t) => "drawSVG" in t.vars)
-      .flatMap((t) => (t as gsap.core.Tween).targets<Element>())
-      .map((e) => e.getAttribute("data-part"));
-    expect(drawn).toEqual(["reveal"]);
-    expect(tl.labels["land"]).toBe(1);
-    const tip = layer.querySelector('[data-part="tip"]') as SVGElement;
-    tl.progress(0.5 / tl.duration());
-    expect(tip.getAttribute("transform")).toBe("translate(300.0 600.0)");
-    expect(opacity(tip)).toBe("1");
-    tl.progress(1);
-    expect(opacity(tip)).toBe("0");
   });
 
-  it("a drizzle without SVG geometry falls back to a fade", () => {
-    const layer = sauceLayer(0, "drizzle");
-    const tl = SAUCE_ENTRANCE.drizzle(layer, "#c8321f", false).pause(0);
+  it.each(cases)(
+    "$look on $place changes transform, opacity and mask strokes only",
+    ({ look, toppings }) => {
+      const layer = sauceLayer(look, toppings);
+      const tl = pour(layer).pause(0);
+      const read = () =>
+        [layer, ...layer.querySelectorAll("*")].map((e) => ({
+          e,
+          attrs: new Map(Array.from(e.attributes, (x) => [x.name, x.value])),
+        }));
+      const changed = new Set<string>();
+      let last = read();
+      for (let t = 0.01; t < tl.duration() - 0.005; t += 0.01) {
+        tl.time(t);
+        const now = read();
+        expect(now.map((x) => x.e)).toEqual(last.map((x) => x.e));
+        now.forEach(({ e, attrs }, i) => {
+          const before = last[i]?.attrs ?? new Map<string, string>();
+          for (const name of new Set([...attrs.keys(), ...before.keys()])) {
+            if (attrs.get(name) === before.get(name)) continue;
+            if (name === "stroke-dashoffset")
+              expect(e.closest("mask"), "only a mask is drawn on").not.toBeNull();
+            if (name === "style") expect(attrs.get(name) ?? "").toMatch(/^(opacity: [\d.]+;)?$/);
+            changed.add(name === "style" ? "opacity" : name);
+          }
+        });
+        last = now;
+      }
+      expect(changed.has("transform")).toBe(true);
+      for (const name of changed)
+        expect(["transform", "opacity", "stroke-dashoffset"]).toContain(name);
+      expect(layer.querySelector("filter, [filter]")).toBeNull();
+    },
+  );
+
+  it.each(cases)(
+    "$look on $place ends exactly as the static bowl draws it, however it gets there",
+    ({ look, toppings }) => {
+      const layer = sauceLayer(look, toppings);
+      const still = layer.outerHTML;
+      const tl = pour(layer).pause(0);
+      expect(layer.outerHTML).not.toBe(still);
+      tl.progress(1);
+      expect(layer.outerHTML).toBe(still);
+      // As the video encoder does it: back from the end, with or without callbacks.
+      for (const quiet of [false, true]) {
+        tl.time(0.3, quiet);
+        const mid = layer.outerHTML;
+        expect(mid).not.toBe(still);
+        tl.time(0.1, quiet).time(0.3, quiet);
+        expect(layer.outerHTML).toBe(mid);
+        tl.progress(1, quiet);
+        expect(layer.outerHTML).toBe(still);
+      }
+    },
+  );
+
+  it("shows nothing before it starts", () => {
+    for (const { look, toppings } of cases) {
+      const layer = sauceLayer(look, toppings);
+      pour(layer).pause(0);
+      const shown = [...layer.querySelectorAll<SVGElement>("path")].filter((p) => {
+        for (let e: Element | null = p; e && e !== layer.parentNode; e = e.parentElement) {
+          if (e.closest("defs")) return false;
+          if (e.getAttribute("opacity") === "0" || opacity(e) === "0") return false;
+          if (/scale\(0( 0)?\)/.test(e.getAttribute("transform") ?? "")) return false;
+          // Masked: every shape in the mask is still undrawn.
+          const id = /#([^)]+)/.exec(e.getAttribute("mask") ?? "")?.[1];
+          const holes = id ? [...(layer.querySelector(`[id="${id}"]`)?.children ?? [])] : [];
+          if (
+            holes.length &&
+            holes.every(
+              (h) =>
+                h.getAttribute("opacity") === "0" ||
+                (h.getAttribute("transform") ?? "").includes("scale(0 0)"),
+            )
+          )
+            return false;
+        }
+        return true;
+      });
+      expect(shown.length, `${look} on ${String(toppings.length)} toppings`).toBe(0);
+    }
+  });
+
+  it("names its masks apart, so two sauces and two bowls on a page never share one", () => {
+    const layers = looks.flatMap((look) => [
+      sauceLayer(look),
+      sauceLayer(look, ["tofu", "salmon"], 1),
+    ]);
+    for (const layer of layers) pour(layer).pause(0.2);
+    const ids = layers.flatMap((l) => [...l.querySelectorAll("[id]")].map((e) => e.id));
+    expect(ids.length).toBeGreaterThan(8);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const layer of layers) {
+      for (const [, id] of layer.outerHTML.matchAll(/url\(#([^)]+)\)/g))
+        expect(layer.querySelector(`[id="${id ?? ""}"]`)).not.toBeNull();
+    }
+  });
+
+  it("a pour that replaces one still running leaves nothing of the first", () => {
+    const layer = sauceLayer("blanket");
+    const still = layer.outerHTML;
+    const first = pour(layer).pause(0.3);
+    const second = pour(layer).pause(0.2);
+    const mid = layer.outerHTML;
+    first.progress(1);
+    expect(layer.outerHTML).toBe(mid);
+    second.progress(1);
+    expect(layer.outerHTML).toBe(still);
+  });
+
+  it("keeps what React writes on the sauce while it is poured", () => {
+    const layer = sauceLayer("wet");
+    const tl = pour(layer).pause(0.3);
+    const pool = layer.querySelector('[data-part="pool"]') as SVGElement;
+    pool.setAttribute("transform", "translate(5 5)");
+    tl.progress(1);
+    expect(pool.getAttribute("transform")).toBe("translate(5 5)");
+    expect(layer.querySelector("[data-pour], [mask], [style]")).toBeNull();
+  });
+
+  it.each(looks)("under reduced motion %s is one 150 ms fade of the whole sauce", (look) => {
+    const layer = sauceLayer(look);
+    const still = layer.outerHTML;
+    const tl = pour(layer, true).pause(0);
+    expect(tl.duration()).toBeCloseTo(0.15, 6);
+    expect(opacity(layer)).toBe("0");
+    tl.time(0.075);
+    expect(Number(opacity(layer))).toBeCloseTo(0.5, 2);
+    layer.style.opacity = "";
+    layer.removeAttribute("style");
+    expect(layer.outerHTML).toBe(still);
+    tl.progress(1);
+    expect(layer.outerHTML).toBe(still);
+  });
+
+  it("a layer that names no look fades in", () => {
+    const layer = el("g", { "data-layer": "sauce-0" }, [el("path")]);
+    const tl = pour(layer).pause(0);
     expect(opacity(layer)).toBe("0");
     tl.progress(1);
-    expect(opacity(layer)).toBe("1");
-  });
-
-  it("a dollop drops in and spreads", () => {
-    const layer = sauceLayer(1, "dollop");
-    const tl = SAUCE_ENTRANCE.dollop(layer, "#c8321f", false).pause(0);
-    const color = layer.querySelector('[data-part="color"]') as SVGElement;
-    expect(opacity(color)).toBe("0");
-    tl.progress(1);
-    expect(opacity(color)).toBe("1");
-    expect(tl.labels["settle"]).toBeGreaterThan(tl.labels["land"] ?? 0);
+    expect(layer.getAttribute("style")).toBeNull();
   });
 });
 
@@ -208,7 +358,10 @@ describe("anime set-downs", () => {
 
   it("soft food jiggles, glossy food glints, eggs do both in exactly 600 ms of tail", () => {
     const tail = (form: Form, itemId: string) => {
-      const { settle, end } = ENTRANCES[form]({ ...ctx(form, pickLayer("veg:t", itemId, "wedge-0")), itemId }).pause().labels;
+      const { settle, end } = ENTRANCES[form]({
+        ...ctx(form, pickLayer("veg:t", itemId, "wedge-0")),
+        itemId,
+      }).pause().labels;
       return (end ?? 0) - (settle ?? 0);
     };
     expect(tail("slice", "eggs")).toBeCloseTo(0.6, 6);
@@ -243,9 +396,10 @@ describe("anime set-downs", () => {
 
   it("the same pick in the same spot moves the same way; another spot varies", () => {
     const build = (index: number) =>
-      ENTRANCES.chunk({ ...ctx("chunk", pickLayer("protein:v", "tofu", "wedge-0")), spot: { ...SPOT, index } })
-        .pause()
-        .labels["settle"];
+      ENTRANCES.chunk({
+        ...ctx("chunk", pickLayer("protein:v", "tofu", "wedge-0")),
+        spot: { ...SPOT, index },
+      }).pause().labels["settle"];
     expect(build(2)).toBe(build(2));
     expect(new Set([0, 1, 2, 3, 4].map(build)).size).toBeGreaterThan(1);
   });
@@ -292,7 +446,9 @@ describe("entrances at the deep bowl's camera", () => {
   /** Every tween of `e` in `tl`, the inner timelines its stepped drivers play included. */
   function tweensOf(tl: gsap.core.Timeline, e: Element): gsap.core.Tween[] {
     const all = tl.getChildren(true, true, false) as gsap.core.Tween[];
-    const inner = new Set(all.flatMap((t) => t.targets<unknown>()).filter((t) => t instanceof gsap.core.Timeline));
+    const inner = new Set(
+      all.flatMap((t) => t.targets<unknown>()).filter((t) => t instanceof gsap.core.Timeline),
+    );
     return [
       ...all.filter((t) => t.targets<unknown>().includes(e)),
       ...[...inner].flatMap((t) => tweensOf(t, e)),
@@ -385,7 +541,9 @@ describe("entrances at the deep bowl's camera", () => {
   it.each(FORMS)("a base of form %s rises into the bowl instead of popping in", (form) => {
     const base = el("g", { "data-part": "base" });
     const layer = el("g", { "data-layer": "floor-0", "data-item": "potato-crispy" }, [base]);
-    const tl = ENTRANCES[form]({ ...ctx(form, layer), itemId: "potato-crispy", spot: null }).pause(0);
+    const tl = ENTRANCES[form]({ ...ctx(form, layer), itemId: "potato-crispy", spot: null }).pause(
+      0,
+    );
     expect(at(base).y).toBeCloseTo(14 * u, 1);
     expect(opacity(base)).toBe("0");
     tl.progress(1);
@@ -400,16 +558,6 @@ describe("entrances at the deep bowl's camera", () => {
       expect(at(portion)).toEqual(REST);
       expect(portion.style.opacity).toBe("1");
     }
-  });
-
-  it("a dollop falls from above onto its place", () => {
-    const layer = sauceLayer(0, "dollop");
-    const color = layer.querySelector('[data-part="color"]') as SVGElement;
-    Object.assign(color, { getBBox: () => ({ x: 400, y: RING.cy - 30, width: 200, height: 60 }) });
-    const tl = SAUCE_ENTRANCE.dollop(layer, "#c8321f", false).pause(0);
-    expect(at(color).y).toBeLessThan(0);
-    tl.progress(1);
-    expect(at(color)).toEqual(REST);
   });
 });
 
@@ -442,9 +590,9 @@ describe("registry", () => {
   });
 
   it("replaying the same key finishes the earlier timeline", () => {
-    const first = SAUCE_ENTRANCE.dollop(sauceLayer(0, "dollop"), "#c8321f", false);
+    const first = SAUCE_ENTRANCE.dollop(sauceLayer("mound"), "#c8321f", false);
     play("sauce:0", first);
-    play("sauce:0", SAUCE_ENTRANCE.dollop(sauceLayer(0, "dollop"), "#c8321f", false));
+    play("sauce:0", SAUCE_ENTRANCE.dollop(sauceLayer("mound"), "#c8321f", false));
     expect(first.progress()).toBe(1);
   });
 
@@ -523,8 +671,8 @@ describe("masterReplay", () => {
         pickLayer(`${i === 0 ? "protein" : "veg"}:${p.id}`, p.id, `wedge-${String(i)}`),
       );
     });
-    root.appendChild(sauceLayer(0, "drizzle"));
-    root.appendChild(sauceLayer(1, "dollop"));
+    root.appendChild(sauceLayer("zigzag"));
+    root.appendChild(sauceLayer("wet", ["chicken-thigh", "tofu"], 1));
     document.body.appendChild(root);
     return root;
   }
@@ -546,6 +694,15 @@ describe("masterReplay", () => {
     expect(opacity(pile)).toBe("0");
     tl.progress(1);
     expect(opacity(pile)).toBe("1");
+  });
+
+  it("pours each sauce its own look's way", () => {
+    const root = scene();
+    const tl = masterReplay(root, bowl, { maxSeconds: 4, reduced: false }).pause();
+    const pours = tl.getChildren(false).slice(-2);
+    expect(pours.map((c) => c.duration())).toEqual(
+      [0.64, 0.6].map((s) => expect.closeTo(s, 6) as number),
+    );
   });
 
   it("under reduced motion jumps to the end", () => {

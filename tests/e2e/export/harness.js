@@ -1,4 +1,4 @@
-/* global window, document, createImageBitmap, getComputedStyle, XMLSerializer */
+/* global window, document, createImageBitmap, XMLSerializer */
 // T35 export harness: runs in the browser on export-render.spec.ts's own Vite dev server and
 // exposes the export render to the spec as plain data. `window.__exportGeometry` comes from the
 // spec's init script, so the live bowl and the export copy are measured by the same code.
@@ -104,30 +104,6 @@ window.exportHarness = {
     tl.kill();
     remove();
     return out;
-  },
-
-  // T70: how far the sauce bottle's tip is from the end of the drawn line, in viewBox units, on
-  // each video frame while the first drizzle is running.
-  bottleGaps(bowl) {
-    const { root, remove } = mount(bowl);
-    const tl = buildReplay(root, bowl, { maxSeconds: 4, reduced: false }).pause();
-    const line = root.querySelector('[data-layer="sauce-0"] [data-part="reveal"]');
-    const tip = root.querySelector('[data-layer="sauce-0"] [data-part="tip"]');
-    const length = line.getTotalLength();
-    const gaps = [];
-    // From the end, as the encoder rewinds after its hook frame.
-    seekFrame(tl, { kind: "hook" });
-    for (let time = 0; time < tl.duration(); time += 1 / 30) {
-      seekFrame(tl, { kind: "replay", time });
-      const drawn = parseFloat(getComputedStyle(line).strokeDasharray);
-      if (!(drawn > 1 && drawn < length - 1)) continue;
-      const end = line.getPointAtLength(drawn);
-      const at = tip.transform.baseVal.consolidate()?.matrix ?? { e: 0, f: 0 };
-      gaps.push(Math.hypot(at.e - end.x, at.f - end.y));
-    }
-    tl.kill();
-    remove();
-    return gaps;
   },
 
   async card(kind, bowl) {

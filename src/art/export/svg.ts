@@ -38,7 +38,7 @@ import {
   placePortion,
   spotLayout,
 } from "../placement.ts";
-import { paintSauce } from "../saucePaint.ts";
+import { paintSauce, poolOf } from "../saucePaint.ts";
 import { pourSauces, sauceTarget, type Pour } from "../saucePlacement.ts";
 import { BOWL, MAX_SPOTS, type FloorHalf, type ManifestEntry, type Spot } from "../types.ts";
 
@@ -320,7 +320,7 @@ function bowlSvg(href: (src: string) => string): string {
 /** A sauce as the live bowl draws it (sauce.tsx). */
 function sauceSvg(color: string, pour: Pour, index: number): string {
   const { transform, parts } = paintSauce(color, pour);
-  const { hit, look } = pour;
+  const { hit, look, place } = pour;
   const paint = parts.map(({ part, paint: shapes }) => {
     const shape = (p: (typeof shapes)[number], tag?: string) =>
       el("path", {
@@ -345,7 +345,12 @@ function sauceSvg(color: string, pour: Pour, index: number): string {
       rx: HIT_RADIUS,
       fill: "transparent",
       "data-part": "hit",
-    }) + el("g", { transform, "data-look": look, "data-color": color }, paint.join("")),
+    }) +
+      el(
+        "g",
+        { transform, "data-look": look, "data-pool": poolOf(place), "data-color": color },
+        paint.join(""),
+      ),
   );
 }
 

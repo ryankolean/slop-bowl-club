@@ -736,6 +736,485 @@ describe("full motion: the shadow and front strip scale with the food", () => {
   });
 });
 
+describe("full motion: a sauce with its topping", () => {
+  const TWO: Bowl = {
+    base: [{ id: "rice-jasmine", portion: "regular" }],
+    protein: [{ id: "chicken-thigh", portion: "regular" }],
+    veg: [],
+    sauces: [["s-tahini"]],
+  };
+  /** An element and all in it, whatever order React wrote its attributes in. */
+  const written = (e: Element): string =>
+    `${e.tagName} ${Array.from(e.attributes, (x) => `${x.name}="${x.value}"`)
+      .sort()
+      .join(" ")} [${Array.from(e.children, written).join(" ")}]`;
+  /** What the static bowl draws for the sauces now, from a second bowl that never moved. */
+  const still = (): string[] => {
+    const host = document.createElement("div");
+    const other = createRoot(host);
+    document.documentElement.dataset["reducedMotion"] = "true";
+    act(() => {
+      other.render(
+        <store.BowlProvider initial={{ ...initialState, bowl: latest.state.bowl }}>
+          <Inner bowl={latest.state.bowl} />
+        </store.BowlProvider>,
+      );
+    });
+    const drawn = [...host.querySelectorAll('[data-layer^="sauce-"]')].map(written);
+    act(() => {
+      other.unmount();
+    });
+    delete document.documentElement.dataset["reducedMotion"];
+    return drawn;
+  };
+  const drawn = () => [...document.querySelectorAll('[data-layer^="sauce-"]')].map(written);
+  const place = (n = 0) =>
+    layer(`sauce-${String(n)}`)
+      .querySelector("[data-look]")
+      ?.getAttribute("transform")
+      ?.trim();
+  const wait = async (ms: number) => {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, ms));
+    });
+  };
+  const change = (sauces: Bowl["sauces"]) => {
+    act(() => {
+      latest.dispatch({ type: "load", source: "surprise", bowl: { ...latest.state.bowl, sauces } });
+    });
+  };
+  const pouring = () => document.querySelector("[data-pour]") !== null;
+
+  beforeEach(() => {
+    delete document.documentElement.dataset["reducedMotion"];
+  });
+
+  it("glides with the topping in the same reflow, and is not poured again", async () => {
+    mount({ bowl: TWO });
+    const before = place();
+    toggle("veg", "corn");
+    // Both start where they were and end together.
+    expect(place()).toBe(before);
+    expect(pouring()).toBe(false);
+    await wait(150);
+    const mid = place();
+    expect(mid).not.toBe(before);
+    expect(mid).not.toBe(/ transform="([^"]+)"/.exec(still()[0] ?? "")?.[1]);
+    await wait(700);
+    expect(drawn()).toEqual(still());
+  });
+
+  it("settles onto its next topping when its own is removed", async () => {
+    mount({ bowl: { ...TWO, veg: [{ id: "corn", portion: "regular" }] } });
+    const before = place();
+    toggle("protein", "chicken-thigh");
+    expect(place()).toBe(before);
+    expect(pouring()).toBe(false);
+    await wait(900);
+    expect(place()).not.toBe(before);
+    expect(drawn()).toEqual(still());
+  });
+
+  it("settles onto the base when its last topping is removed", async () => {
+    mount({ bowl: TWO });
+    toggle("protein", "chicken-thigh");
+    await wait(900);
+    expect(layer("sauce-0").querySelector("[data-look]")?.getAttribute("data-pool")).toBe("puddle");
+    expect(drawn()).toEqual(still());
+  });
+
+  it("grows with its topping when the portion changes", async () => {
+    mount({ bowl: TWO });
+    const before = place();
+    act(() => {
+      latest.dispatch({ type: "portion", step: "protein", id: "chicken-thigh", portion: "extra" });
+    });
+    expect(place()).toBe(before);
+    await wait(400);
+    expect(place()).not.toBe(before);
+    expect(drawn()).toEqual(still());
+  });
+
+  it("pours an edited sauce over the old one, which goes once it is covered", async () => {
+    mount({ bowl: TWO });
+    change([["s-soy"]]);
+    const under = q("[data-under]");
+    expect(under.nextElementSibling).toBe(layer("sauce-0").querySelector("[data-look]"));
+    expect(under.querySelector("[data-part], [class], [id]")).toBeNull();
+    expect(pouring()).toBe(true);
+    await wait(900);
+    expect(document.querySelector("[data-under], [data-pour]")).toBeNull();
+    expect(drawn()).toEqual(still());
+  });
+
+  it("stays put when its topping's move is undone before the first frame", async () => {
+    mount({ bowl: TWO });
+    for (const portion of ["extra", "regular"] as const) {
+      act(() => {
+        latest.dispatch({ type: "portion", step: "protein", id: "chicken-thigh", portion });
+      });
+    }
+    await wait(400);
+    expect(drawn()).toEqual(still());
+  });
+
+  it("the sauce that stays when the first is removed glides over, and is not poured again", async () => {
+    mount({
+      bowl: {
+        ...TWO,
+        veg: [{ id: "corn", portion: "regular" }],
+        sauces: [["s-tahini"], ["s-soy"]],
+      },
+    });
+    const before = place(1);
+    act(() => {
+      latest.dispatch({ type: "sauceRemove", index: 0 });
+    });
+    expect(place()).toBe(before);
+    expect(pouring()).toBe(false);
+    await wait(500);
+    expect(drawn()).toEqual(still());
+  });
+
+  // Every change that can cut a pour short, 200 ms into it.
+  const CUTS: Record<string, () => void> = {
+    "another sauce": () => {
+      change([["s-yogurt"]]);
+    },
+    "the sauce's removal": () => {
+      change([]);
+    },
+    "its topping's removal": () => {
+      toggle("protein", "chicken-thigh");
+    },
+    "a new topping": () => {
+      toggle("veg", "corn");
+    },
+    "a portion change": () => {
+      act(() => {
+        latest.dispatch({
+          type: "portion",
+          step: "protein",
+          id: "chicken-thigh",
+          portion: "light",
+        });
+      });
+    },
+    "a second sauce": () => {
+      change([["s-honey-base"], ["s-soy"]]);
+    },
+    undo: () => {
+      act(() => {
+        latest.dispatch({ type: "undo" });
+      });
+    },
+    "a jump to the end": () => {
+      act(() => {
+        motion.finishAll();
+      });
+    },
+  };
+  it.each(Object.keys(CUTS))("a pour cut short by %s leaves only the static bowl", async (cut) => {
+    mount({ bowl: { ...TWO, sauces: [] } });
+    change([["s-honey-base"]]);
+    await wait(200);
+    expect(pouring()).toBe(true);
+    CUTS[cut]?.();
+    await wait(1300);
+    expect(document.querySelector("[data-pour], [data-under], [mask*='sauce-pour']")).toBeNull();
+    expect(drawn()).toEqual(still());
+  });
+
+  it("a full step's wobble lets the pour run on", async () => {
+    mount({ bowl: { ...TWO, sauces: [] } });
+    change([["s-tahini"]]);
+    act(() => {
+      root?.render(
+        <store.BowlProvider initial={initialState}>
+          <Inner
+            bowl={TWO}
+            rejection={{ target: { kind: "step", step: "veg" }, reason: "full", at: 1 }}
+          />
+        </store.BowlProvider>,
+      );
+    });
+    expect(pouring()).toBe(true);
+    await wait(900);
+    expect(drawn()).toEqual(still());
+  });
+
+  it("pours a second sauce like the first, which stays where it is", async () => {
+    mount({ bowl: TWO });
+    const before = place();
+    change([["s-tahini"], ["s-tahini"]]);
+    expect(place()).toBe(before);
+    expect(layer("sauce-0").querySelector("[data-pour]")).toBeNull();
+    expect(layer("sauce-1").querySelector("[data-pour]")).not.toBeNull();
+    await wait(900);
+    expect(drawn()).toEqual(still());
+  });
+
+  it("pours a sauce edited into a copy of the other over the old one", async () => {
+    mount({ bowl: { ...TWO, sauces: [["s-tahini"], ["s-soy"]] } });
+    const before = place();
+    change([["s-tahini"], ["s-tahini"]]);
+    expect(place()).toBe(before);
+    expect(layer("sauce-0").querySelector("[data-pour]")).toBeNull();
+    expect(layer("sauce-1").querySelector("[data-pour]")).not.toBeNull();
+    expect(layer("sauce-1").querySelector("[data-under]")).not.toBeNull();
+    await wait(900);
+    expect(drawn()).toEqual(still());
+  });
+
+  it("pours two new sauces one after the other, neither popping in", async () => {
+    mount({ bowl: { ...TWO, sauces: [] } });
+    change([["s-honey-base"], ["s-soy"]]);
+    const pours = () => [0, 1].map((n) => layer(`sauce-${String(n)}`).querySelector("[data-pour]"));
+    expect(pours()).not.toContain(null);
+    await wait(150);
+    expect(pours()).not.toContain(null);
+    await wait(1200);
+    expect(pours()).toEqual([null, null]);
+    expect(drawn()).toEqual(still());
+  });
+
+  it("leaves nothing running when the bowl goes in the middle of a pour", async () => {
+    const { gsap } = await import("gsap");
+    mount({ bowl: { ...TWO, sauces: [] } });
+    change([["s-tahini"], ["s-soy"]]);
+    await wait(150);
+    expect(pouring()).toBe(true);
+    act(() => {
+      root?.unmount();
+    });
+    root = null;
+    expect(document.querySelector("[data-pour], [data-under]")).toBeNull();
+    expect(gsap.globalTimeline.getChildren()).toEqual([]);
+  });
+
+  it("a filter badge follows its topping while a sauce pours on it, and when that is cut short", async () => {
+    mount({ bowl: { ...TWO, sauces: [] }, filteredIds: ["chicken-thigh"] });
+    const badge = () => q('[data-badge="protein:chicken-thigh"]').getAttribute("transform");
+    const spot = () =>
+      q('[data-key="protein:chicken-thigh"] [data-part="spot"]').getAttribute("transform");
+    const before = spot();
+    change([["s-tahini"]]);
+    for (let i = 0; i < 10; i++) {
+      expect(pouring()).toBe(true);
+      expect(badge()).toBe(spot());
+      await wait(16);
+    }
+    toggle("veg", "corn");
+    for (let i = 0; i < 30; i++) {
+      await wait(16);
+      expect(badge()).toBe(spot());
+    }
+    expect(spot()).not.toBe(before);
+  });
+
+  describe("between the base and a topping, or onto a new one", () => {
+    const BARE: Bowl = { ...TWO, protein: [] };
+    const CORN: Bowl = { ...BARE, veg: [{ id: "corn", portion: "regular" }] };
+    /** How much of the sauce shows: the more solid of its new drawing and the copy of its old one. */
+    const seen = () => {
+      const l = layer("sauce-0");
+      /** The share of its drawn opacity that an element shows, with the fullest of its parts. */
+      const alone = (e: SVGElement) =>
+        e.getAttribute("visibility") === "hidden"
+          ? 0
+          : Number(e.style.opacity || 1) /
+            (e.style.opacity ? Number(e.getAttribute("opacity") ?? 1) : 1);
+      const share = (e: SVGElement | null) =>
+        e
+          ? alone(e) *
+            Math.max(...Array.from(e.children, (c) => (c instanceof SVGElement ? alone(c) : 0)))
+          : 0;
+      const copy = l.querySelector<SVGElement>("[data-under]");
+      const now = l.querySelector<SVGElement>("[data-look]");
+      return { most: Math.max(share(copy), share(now)), now: share(now), copy: copy !== null };
+    };
+    /** Whether a topping is down: its contact shadow shows from the moment it lands. */
+    const down = (key: string) =>
+      q(`[data-key="${key}"]`).style.opacity !== "0" &&
+      q(`[data-key="${key}"] [data-part="shadow"]`).style.opacity !== "0";
+    /** Follows the sauce for `ms`, about every frame. */
+    const follow = async (key: string, ms: number) => {
+      const frames: (ReturnType<typeof seen> & { at: string; down: boolean })[] = [];
+      const from = performance.now();
+      while (performance.now() - from < ms) {
+        frames.push({ ...seen(), at: place() ?? "", down: down(key) });
+        await wait(8);
+      }
+      return frames;
+    };
+
+    it("lies on the base until the first topping lands, then climbs it without a gap", async () => {
+      mount({ bowl: BARE });
+      const before = place();
+      toggle("protein", "chicken-thigh");
+      const frames = await follow("protein:chicken-thigh", 1300);
+      const waiting = frames.filter((f) => !f.down);
+      expect(waiting.length).toBeGreaterThan(3);
+      for (const f of waiting) expect(f).toMatchObject({ most: 1, now: 0, copy: true, at: before });
+      expect(Math.min(...frames.map((f) => f.most))).toBeGreaterThan(0.9);
+      expect(frames.some((f) => f.copy && f.now > 0 && f.now < 1)).toBe(true);
+      expect(document.querySelector("[data-under], [data-pour]")).toBeNull();
+      expect(drawn()).toEqual(still());
+    });
+
+    it("sinks onto the base without a gap when the last topping goes", async () => {
+      mount({ bowl: TWO });
+      toggle("protein", "chicken-thigh");
+      const shares: number[] = [];
+      for (let i = 0; i < 40; i++) {
+        shares.push(seen().most);
+        await wait(8);
+      }
+      expect(Math.min(...shares)).toBeGreaterThan(0.9);
+      await wait(500);
+      expect(document.querySelector("[data-under]")).toBeNull();
+      expect(drawn()).toEqual(still());
+    });
+
+    it("stays on its topping until the new one it goes to has landed", async () => {
+      mount({ bowl: CORN });
+      const spot = () => q('[data-key="veg:corn"] [data-part="spot"]').getAttribute("transform");
+      const [x0 = 0, y0 = 0] = (spot()?.match(/-?[\d.]+/g) ?? []).map(Number);
+      const [sx = 0, sy = 0] = (place()?.match(/-?[\d.]+/g) ?? []).map(Number);
+      toggle("protein", "tofu");
+      expect(layer("sauce-0").querySelector("[data-look]")?.getAttribute("data-target")).toBe(
+        "protein:tofu",
+      );
+      let waited = 0;
+      while (!down("protein:tofu") && waited++ < 200) {
+        const [x = 0, y = 0] = (spot()?.match(/-?[\d.]+/g) ?? []).map(Number);
+        const [px = 0, py = 0] = (place()?.match(/-?[\d.]+/g) ?? []).map(Number);
+        // It rides on the corn, which makes room meanwhile.
+        expect(Math.hypot(px - sx - (x - x0), py - sy - (y - y0))).toBeLessThan(30);
+        await wait(8);
+      }
+      expect(waited).toBeGreaterThan(3);
+      const left = place();
+      await wait(900);
+      expect(place()).not.toBe(left);
+      expect(drawn()).toEqual(still());
+    });
+
+    it("is not poured in the air: it waits for a topping that comes with it", async () => {
+      mount({ bowl: { ...BARE, sauces: [] } });
+      act(() => {
+        latest.dispatch({ type: "load", source: "surprise", bowl: TWO });
+      });
+      let waited = 0;
+      while (!down("protein:chicken-thigh") && waited++ < 200) {
+        expect(seen().most).toBe(0);
+        expect(pouring()).toBe(false);
+        await wait(8);
+      }
+      expect(waited).toBeGreaterThan(3);
+      let poured = false;
+      for (let i = 0; i < 60; i++) {
+        poured ||= pouring();
+        await wait(8);
+      }
+      expect(poured).toBe(true);
+      await wait(900);
+      expect(drawn()).toEqual(still());
+    });
+
+    it("goes with a topping that is swapped, and is poured on the next one", async () => {
+      mount({ bowl: TWO });
+      act(() => {
+        latest.dispatch({ type: "load", source: "surprise", bowl: CORN });
+      });
+      await wait(230);
+      if (!down("veg:corn")) expect(seen().most).toBe(0);
+      await wait(1500);
+      expect(drawn()).toEqual(still());
+    });
+
+    const DURING: Record<string, () => void> = {
+      undo: () => {
+        act(() => {
+          latest.dispatch({ type: "undo" });
+        });
+      },
+      "the new topping's removal": () => {
+        toggle("protein", "tofu");
+      },
+      "another topping": () => {
+        toggle("protein", "chicken-thigh");
+      },
+      "the old topping's removal": () => {
+        toggle("veg", "corn");
+      },
+      "another sauce": () => {
+        change([["s-soy"]]);
+      },
+      "a second sauce": () => {
+        change([["s-tahini"], ["s-soy"]]);
+      },
+      "the sauce's removal": () => {
+        change([]);
+      },
+      "a portion change": () => {
+        act(() => {
+          latest.dispatch({ type: "portion", step: "protein", id: "tofu", portion: "light" });
+        });
+      },
+      "a jump to the end": () => {
+        act(() => {
+          motion.finishAll();
+        });
+        expect(document.querySelector("[data-pour], [data-under]")).toBeNull();
+        expect(drawn()).toEqual(still());
+      },
+    };
+    describe.each([
+      ["on the base", BARE],
+      ["on a topping", CORN],
+    ])("a wait %s", (_, bowl) => {
+      const cuts = Object.keys(DURING).filter((c) => bowl === CORN || !c.startsWith("the old"));
+      it.each(cuts)("cut short by %s leaves only the static bowl", async (cut) => {
+        mount({ bowl });
+        toggle("protein", "tofu");
+        await wait(60);
+        expect(down("protein:tofu"), "it still waits").toBe(false);
+        DURING[cut]?.();
+        await wait(1700);
+        expect(
+          document.querySelector("[data-pour], [data-under], [mask*='sauce-pour']"),
+        ).toBeNull();
+        expect(drawn()).toEqual(still());
+      });
+    });
+
+    it("an undo during the wait moves the sauce nowhere", async () => {
+      mount({ bowl: BARE });
+      const before = place();
+      toggle("protein", "tofu");
+      await wait(60);
+      toggle("protein", "tofu");
+      expect(place()).toBe(before);
+      expect(seen()).toEqual({ most: 1, now: 1, copy: false });
+    });
+  });
+
+  it("fades once under reduced motion, and moves nothing", async () => {
+    document.documentElement.dataset["reducedMotion"] = "true";
+    mount({ bowl: TWO });
+    change([["s-soy"]]);
+    expect(document.querySelector("[data-pour], [data-under]")).toBeNull();
+    expect(Number(layer("sauce-0").style.opacity)).toBeLessThan(1);
+    await wait(300);
+    const after = drawn();
+    expect(after).toEqual(still());
+    document.documentElement.dataset["reducedMotion"] = "true";
+    toggle("veg", "corn");
+    expect(drawn()).toEqual(still());
+  });
+});
+
 describe("full motion: the limit wobble", () => {
   it("rocks the bowl on its foot and ends upright", async () => {
     // The instance the freshly imported Bowl animates with (modules reset per test).

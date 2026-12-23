@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { Bowl } from "../../src/contracts/domain.ts";
 import { ARCHETYPES } from "../../src/data/index.ts";
 import { encode } from "../../src/lib/codec.ts";
-import { deriveBowl } from "../../src/lib/derive.ts";
+import { sauceLook, type SauceLook } from "../../src/lib/sauceLook.ts";
 
 // T25d (SUMMIT-537): a finished master replay leaves the bowl exactly as the static render draws
 // it. Each case loads a shared link (`/s/`, which replays) with full motion and finishes the replay
@@ -52,6 +53,7 @@ function differences(got: Part[], want: Part[]): string[] {
       w.box.some((v, i) => Math.abs((g.box[i] ?? Infinity) - v) > BOX_TOLERANCE);
     if (off) out.push(`${w.name}: ${JSON.stringify(g ?? null)} vs ${JSON.stringify(w)}`);
   }
+  // Including what a pour adds while it runs: a leftover copy of a part would be one part too many.
   if (got.length !== want.length)
     out.push(`part count ${String(got.length)} vs ${String(want.length)}`);
   return out;
@@ -87,12 +89,24 @@ async function midReplay(page: Page, code: string, want: Part[]): Promise<void> 
 
 test.describe.configure({ timeout: 60_000 });
 
-// The first archetype with a dollop and the first with a drizzle, so both sauce entrances are
-// covered whatever order the data takes.
-const BOWLS = (["dollop", "drizzle"] as const).map((style) => {
-  const a = ARCHETYPES.find((x) => deriveBowl(x.bowl).sauces.some((s) => s.style === style));
-  if (!a) throw new Error(`no archetype with a ${style}`);
-  return { slug: a.slug, code: encode(a.bowl) };
+// A bowl for every way a sauce pours: the first archetype with that look, or else a bowl made for it.
+const pick = (id: string) => ({ id, portion: "regular" as const });
+const LOOKS: Record<SauceLook, string> = {
+  zigzag: "s-kewpie",
+  mound: "s-yogurt",
+  blanket: "s-tahini",
+  glaze: "s-honey-base",
+  wet: "s-soy",
+};
+const BOWLS = (Object.keys(LOOKS) as SauceLook[]).map((look) => {
+  const a = ARCHETYPES.find((x) => x.bowl.sauces.some((s) => sauceLook(s) === look));
+  const bowl: Bowl = a?.bowl ?? {
+    base: [pick("rice-jasmine")],
+    protein: [pick("chicken-thigh")],
+    veg: [pick("corn")],
+    sauces: [[LOOKS[look]]],
+  };
+  return { slug: `${a?.slug ?? "a plain bowl"} (${look})`, code: encode(bowl) };
 });
 
 for (const { slug, code } of BOWLS) {
