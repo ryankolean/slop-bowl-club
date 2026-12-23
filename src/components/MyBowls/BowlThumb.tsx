@@ -1,9 +1,9 @@
 // A bowl at rest (W11, W15, W16; T71). Near the viewport it is the painted bowl. Until then, and
-// until every image it needs has loaded, it is a small vector bowl at the same camera, a handful of
+// until its images have loaded, it is a small vector bowl at the same camera, a handful of
 // nodes and no images, so a long list never costs what the live bowl's images do. Without a bowl it
 // is the empty bowl.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { MOUND, floorPath, ovalOf, portionBox, projectY } from "../../art/geometry.ts";
+import { MOUND, bowlImage, floorPath, ovalOf, portionBox, projectY } from "../../art/geometry.ts";
 import { BowlPhoto, FoodClip, Surface } from "../../art/layers.tsx";
 import { drawOrder } from "../../art/placement.ts";
 import { BOWL } from "../../art/types.ts";
@@ -76,7 +76,11 @@ export function BowlThumb(p: { bowl: Bowl | null; sauces: DerivedBowl["sauces"] 
   useEffect(() => {
     if (!near || ready) return;
     let live = true;
-    Promise.all(bowlArtSrcs(art).map(loadImage)).then(
+    // Only the bowl itself is a must: the layers' own stand-in covers a missing base or topping.
+    const must = bowlImage(art.vessel)?.src;
+    const load = (src: string) =>
+      src === must ? loadImage(src) : loadImage(src).catch(() => undefined);
+    Promise.all(bowlArtSrcs(art).map(load)).then(
       () => {
         if (live) setLoaded(art);
       },

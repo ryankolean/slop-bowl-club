@@ -51,6 +51,9 @@ export const PILE_FALLBACK_MS = 300;
  * the image's href, adds no node, paints no new image (a bowl image must never become the LCP
  * element), and never downloads the art twice. A ref with the element's own load and error events
  * keeps the art layer free of React hooks, and nothing here calls `decode()` (T25b counts those).
+ * React can hold a finished tree back before it puts it on the page and calls the ref, so the load
+ * event may already be gone, and an SVG image has no `complete` to ask. When the time is up, an
+ * Image that never joins the page asks instead: the browser answers from the art it already has.
  * Engines that never load SVG images (jsdom has no `getBBox`) are left alone.
  */
 function watchArt(src: string) {
@@ -64,26 +67,39 @@ function watchArt(src: string) {
       if (el.dataset["fallback"] !== "true") return;
       delete el.dataset["fallback"];
       fallback?.setAttribute("opacity", "0");
+      el.style.visibility = "";
     };
     // A new image on the same element starts clean: the old one's color no longer applies.
     restore();
+    const done = () => {
+      if (!current()) return;
+      loaded = true;
+      clearTimeout(timer);
+      restore();
+    };
     const show = () => {
       if (!current() || loaded || !fallback || el.dataset["fallback"] === "true") return;
       el.dataset["fallback"] = "true";
       fallback.setAttribute("opacity", "1");
     };
-    const timer = setTimeout(show, PILE_FALLBACK_MS);
-    el.addEventListener("load", () => {
-      if (!current()) return;
-      loaded = true;
-      clearTimeout(timer);
-      restore();
-    });
-    el.addEventListener("error", () => {
-      if (!current()) return;
+    // The browser's own broken-image icon must not sit on top of the stand-in.
+    const fail = () => {
+      if (!current() || loaded || !fallback) return;
       clearTimeout(timer);
       show();
-    });
+      el.style.visibility = "hidden";
+    };
+    const timer = setTimeout(() => {
+      if (!current()) return;
+      const held = new Image();
+      held.addEventListener("load", done);
+      held.addEventListener("error", fail);
+      held.src = src;
+      if (held.complete && held.naturalWidth > 0) done();
+      else show();
+    }, PILE_FALLBACK_MS);
+    el.addEventListener("load", done);
+    el.addEventListener("error", fail);
   };
 }
 

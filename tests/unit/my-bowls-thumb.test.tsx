@@ -165,6 +165,29 @@ describe("bowl thumbnail near the viewport", () => {
     expect(container.querySelector(VECTOR)).not.toBeNull();
   });
 
+  it("paints the bowl when only a topping will not load, and leaves the gap to its stand-in", async () => {
+    const missing = getArt(first("protein")).portion?.src1x;
+    vi.stubGlobal(
+      "Image",
+      class {
+        src = "";
+        decode() {
+          return this.src === missing ? Promise.reject(new Error("404")) : Promise.resolve();
+        }
+      },
+    );
+    const { container } = render(<BowlThumb bowl={LONE} sauces={[]} />);
+    act(() => {
+      only().see(() => true);
+    });
+    await waitFor(() => {
+      expect(container.querySelector(PAINTED)).not.toBeNull();
+    });
+    expect(
+      container.querySelector('[data-part="fallback"] + [data-part="portion-image"]'),
+    ).not.toBeNull();
+  });
+
   it("gives every painted bowl its own clip ids", async () => {
     const { container } = render(
       <>
