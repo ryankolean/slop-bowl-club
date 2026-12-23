@@ -1,4 +1,4 @@
-/* global document, Node, XMLSerializer */
+/* global document, XMLSerializer */
 // T73: the sauce in a video frame against the same sauce in a bowl the browser plays and draws, while it
 // arrives. Runs on export-render.spec.ts's own Vite dev server, like harness.js.
 import { mountExportBowl } from "/src/art/export/dom.ts";
@@ -6,6 +6,7 @@ import { inlineImages } from "/src/art/export/images.ts";
 import { decodeSvg, exportCanvas } from "/src/art/export/raster.ts";
 import { bowlImageSrcs, renderBowlSvg } from "/src/art/export/svg.ts";
 import { deriveBowl } from "/src/lib/derive.ts";
+import { liveBowl } from "/src/lib/live.ts";
 import { buildReplay } from "/src/motion/replay.ts";
 import { FrameDrawer, loadImages } from "/src/share/video/draw.ts";
 import { seekFrame } from "/src/share/video/encode.ts";
@@ -37,7 +38,7 @@ async function browserPixels(root, drop) {
 
 /**
  * How wrong the video is about what the sauce (or one part of it) paints, as a share of what it paints: 0
- * is the same, 1 is leaving it out. Each side is first compared with itself without that paint, so a
+ * is the same, 1 is leaving it out. Where the live bowl has none of it yet, any of it in the video is wrong. Each side is first compared with itself without that paint, so a
  * base's grain, which WebKit draws differently on a canvas, stays out of it.
  */
 function wrong(video, live) {
@@ -48,19 +49,16 @@ function wrong(video, live) {
     ink += Math.abs(painted);
     off += Math.abs(video.whole[i] - video.without[i] - painted);
   }
-  return { ink, wrong: off / ink };
+  return { ink, wrong: ink > 0 ? off / ink : off };
 }
 
 /** When the sauce's own entrance runs in the replay, in the replay's seconds. */
 function sauceSpan(tl, root) {
   const layer = root.querySelector(SAUCE);
+  // Its one tween runs a clock; the layer it draws is the tween's `data` (motion/entrances/sauce.ts).
   const own = tl
     .getChildren(false, false, true)
-    .find((c) =>
-      c
-        .getChildren(true, true, false)
-        .some((t) => t.targets().some((el) => el instanceof Node && layer.contains(el))),
-    );
+    .find((c) => c.getChildren(true, true, false).some((t) => t.vars.data === layer));
   return { from: own.startTime(), seconds: own.duration() / own.timeScale() };
 }
 
@@ -126,4 +124,26 @@ export async function sauceFrames(bowl, moments) {
   tl.kill();
   remove();
   return out;
+}
+
+/**
+ * How much of the sauce still jumps when its pour hands over to the static drawing, as a share of its ink:
+ * the last moment of the pour against the end. A mask that misses an edge, or a copy out of place, shows here.
+ */
+export async function sauceLands(bowl) {
+  const { sauces } = liveBowl(bowl);
+  const imageData = await inlineImages(bowlImageSrcs(bowl));
+  const svg = renderBowlSvg(bowl, { sauces }, { size: SIDE, images: "data-uri", imageData });
+  const { root, remove } = mountExportBowl(svg);
+  const tl = buildReplay(root, bowl, { maxSeconds: 4, reduced: false }).pause();
+  const { from, seconds } = sauceSpan(tl, root);
+  tl.time(from + seconds * 0.998);
+  const pouring = root.querySelector(`${SAUCE} [data-pour]`) !== null;
+  const before = await browserPixels(root);
+  tl.progress(1);
+  const after = await browserPixels(root);
+  const bare = await browserPixels(root, SAUCE);
+  tl.kill();
+  remove();
+  return { pouring, ...wrong({ whole: before, without: bare }, { whole: after, without: bare }) };
 }

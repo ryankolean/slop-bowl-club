@@ -105,9 +105,6 @@ function watchArt(src: string) {
   };
 }
 
-/** A drawn SVG element, typed without importing React (src/art stays framework free). */
-type Drawn = ReturnType<typeof Surface>;
-
 /** The mask that keeps one of two bases to its half, with the soft seam. */
 function HalfMask({ id, half }: { id: string; half: Exclude<FloorHalf, "full"> }) {
   const g = seamGradient(half);
@@ -137,8 +134,7 @@ function HalfMask({ id, half }: { id: string; half: Exclude<FloorHalf, "full"> }
  * put while the portion comes down. `bases` is the art of the bowl's bases: the strip shows the one
  * under it, or both, as one `front` group, where it crosses their seam.
  * With an `outlineClass` it can be tapped: the outline fits the portion, and the invisible `tap` is where
- * it takes taps, trimmed when it is `crowded` (another topping rests behind it). `children` go on top:
- * the filter badge.
+ * it takes taps, trimmed when it is `crowded` (another topping rests behind it).
  */
 export function Topping(p: {
   clipId: string;
@@ -148,7 +144,6 @@ export function Topping(p: {
   bases: readonly ManifestEntry[];
   outlineClass?: string | undefined;
   crowded?: boolean;
-  children?: Drawn | false | null | undefined;
 }) {
   const scale = pileScale(p.portion);
   const img = portionImage(p.art, p.spot.size);
@@ -267,7 +262,6 @@ export function Topping(p: {
           data-part="front"
         />
       )}
-      {p.children}
     </g>
   );
 }

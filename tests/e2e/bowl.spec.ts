@@ -231,6 +231,87 @@ for (const [look, sauce] of Object.entries({
   });
 }
 
+// T74: the sauce rides with the topping it lies on, frame by frame, and ends as the still bowl draws it.
+for (const [look, sauce] of Object.entries({
+  squeezed: "s-ketchup",
+  mound: "s-yogurt",
+  blanket: "s-tahini",
+  glaze: "s-honey-base",
+  wet: "s-soy",
+})) {
+  test(`a ${look} sauce moves in the same frames as its topping and leaves nothing behind`, async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.setViewportSize({ width: 375, height: 812 });
+    const draft = {
+      base: [pick("rice-jasmine")],
+      protein: [pick("chicken-thigh"), pick("tofu")],
+      veg: [pick("carrot"), pick("corn")],
+      sauces: [[sauce]],
+    };
+    await page.addInitScript(
+      ([bowl, filters]) => {
+        sessionStorage.setItem("sbc:v1:draft", bowl ?? "");
+        localStorage.setItem("sbc:v1:filters", filters ?? "");
+      },
+      [JSON.stringify(draft), JSON.stringify({ diet: "vegan", freeOf: ["soy"] })],
+    );
+    await page.goto("/build");
+    await expect(page.getByTestId("bowl-badge-chicken-thigh")).toBeVisible();
+    // Attributes sorted: React adds one that is new to an element at its end.
+    const drawn = () =>
+      page.evaluate<string>(
+        `(function write(e) {
+          const own = [...e.attributes].map((a) => a.name + "='" + a.value + "'").sort().join(" ");
+          return "<" + e.tagName + " " + own + ">" + [...e.children].map(write).join("");
+        })(document.querySelector('[data-layer="sauce-0"] [data-look]'))`,
+      );
+    const seen = page.evaluate<{ sauce: number; topping: number; poured: number; last: number[] }>(
+      `new Promise((done) => {
+        const at = { sauce: "", topping: "" };
+        const out = { sauce: 0, topping: 0, poured: 0, last: [0, 0] };
+        let frame = 0;
+        const look = () => {
+          const now = {
+            sauce: document.querySelector('[data-layer="sauce-0"] [data-look]')?.getAttribute("transform") ?? "",
+            topping: document.querySelector('[data-key="protein:tofu"] [data-part="spot"]')?.getAttribute("transform") ?? "",
+          };
+          ["sauce", "topping"].forEach((k, i) => {
+            if (at[k] && at[k] !== now[k]) { out[k]++; out.last[i] = frame; }
+            at[k] = now[k];
+          });
+          if (document.querySelector("[data-pour]")) out.poured++;
+          if (++frame < 90) requestAnimationFrame(look); else done(out);
+        };
+        requestAnimationFrame(look);
+      })`,
+    );
+    await tapBadge(page, "chicken-thigh");
+    await page.getByTestId("bowl-popover-remove").click();
+    const { sauce: moved, topping, poured, last } = await seen;
+    expect(topping, "frames the topping moved").toBeGreaterThan(3);
+    expect(moved, "frames the sauce moved").toBeGreaterThan(3);
+    expect(Math.abs((last[0] ?? 0) - (last[1] ?? 0)), "they stop together").toBeLessThanOrEqual(1);
+    expect(poured, "it is not poured again").toBe(0);
+
+    const settled = await drawn();
+    expect(settled).not.toMatch(/style=|mask=|data-pour/);
+    // The same bowl drawn afresh, with no motion behind it.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(
+      (bowl) => {
+        sessionStorage.setItem("sbc:v1:draft", bowl);
+      },
+      JSON.stringify({ ...draft, protein: [pick("tofu")] }),
+    );
+    await page.reload();
+    await expect(page.locator('[data-layer="sauce-0"] [data-look]')).toBeVisible();
+    await expect.poll(drawn).toBe(settled);
+    expect(errors).toEqual([]);
+  });
+}
+
 test("a tap on a badge in the collapsed bowl expands it, as a tap anywhere there does (F02)", async ({
   page,
 }) => {

@@ -77,7 +77,7 @@ export function ctxFromLayer(
   };
 }
 
-/** Every sauce is poured the one way, and names its live color on what it draws (art/sauce.tsx). */
+/** A sauce pours the way its look says; it names that and its live color on what it draws (art/sauce.tsx). */
 function sauceTimeline(layer: SVGGElement, reduced: boolean): Timeline {
   const color = layer.querySelector("[data-color]")?.getAttribute("data-color") ?? "";
   return SAUCE_ENTRANCE.drizzle(layer, color, reduced);

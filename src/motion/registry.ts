@@ -74,6 +74,11 @@ export function finishEntrances(except?: string): void {
   }
 }
 
+/** Ends the running pours alone: the sauce under them has been drawn anew, or its topping has moved. */
+export function finishPours(): void {
+  for (const [k, tl] of running) if (k.startsWith("sauce:")) tl.progress(1);
+}
+
 export function play(key: string, tl: Timeline): void {
   const prev = running.get(key);
   running.set(key, tl);

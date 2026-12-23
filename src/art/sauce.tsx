@@ -1,7 +1,7 @@
 // One poured sauce (F04 layer 6; T73): the one vector layer, since its color is a live mix. What it
 // draws and where are worked out in saucePaint.ts and saucePlacement.ts, which the export shares; this only renders it.
 import { fmt as f, HIT_RADIUS } from "./geometry.ts";
-import { paintSauce, type SaucePaint } from "./saucePaint.ts";
+import { paintSauce, poolOf, type SaucePaint } from "./saucePaint.ts";
 import type { Pour } from "./saucePlacement.ts";
 
 type ShapeProps = SaucePaint & { part?: string; outlineClass?: string | undefined };
@@ -46,7 +46,13 @@ export function SaucePour({
         fill="transparent"
         data-part="hit"
       />
-      <g transform={transform} pointerEvents="none" data-look={pour.look} data-color={color}>
+      <g
+        transform={transform}
+        pointerEvents="none"
+        data-look={pour.look}
+        data-pool={poolOf(pour.place)}
+        data-color={color}
+      >
         {parts.map(({ part, paint }, i) => {
           const [only] = paint;
           if (only && paint.length === 1) {

@@ -44,6 +44,16 @@ function piecesOf(look: SauceLook, p: SaucePlace): Piece[] {
 
 const frame = (at: At): string => `translate(${fmt(at.x)} ${fmt(at.y)}) scale(${fmt(at.scale)})`;
 
+/** Which pool a placed sauce drew, for the pour: beside its topping, or the sauce itself on the base. */
+export function poolOf({
+  target,
+  pool,
+  side,
+}: SaucePlace): "left" | "right" | "puddle" | undefined {
+  if (!pool) return undefined;
+  return target === null ? "puddle" : side;
+}
+
 /** A placed sauce in its color: its parts in painting order, inside a group moved by `transform`. */
 export function paintSauce(
   color: string,
