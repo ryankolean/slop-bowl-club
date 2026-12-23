@@ -1,6 +1,6 @@
 // Contract C4, colormix.ts (T15). Spec: Sauce station. The cup color is the components' colors
-// weighted by colorWeight and averaged in linear-light sRGB (IEC 61966-2-1 transfer), returned
-// as lowercase "#rrggbb". The style (drizzle or dollop) comes from the base component.
+// mixed like paint: a geometric mean weighted by colorWeight in linear light (IEC 61966-2-1), as
+// lowercase "#rrggbb". The style (drizzle or dollop) comes from the base component.
 import { describe, expect } from "vitest";
 import * as C from "../../src/lib/colormix.ts";
 import { contractIt } from "./helpers.ts";
@@ -13,13 +13,13 @@ describe("C4 mixColor", () => {
     expect(C.mixColor(["s-soy"])).toBe("#4a2a14");
   });
 
-  contractIt(C, "averages by colorWeight in linear light", () => {
+  contractIt(C, "mixes by colorWeight like pigment in linear light", () => {
     // Mayo #f4ecd2 (weight 3) and sriracha #d8321e (weight 2).
-    expect(C.mixColor(["s-mayo", "s-sriracha"])).toBe("#e9bea8");
+    expect(C.mixColor(["s-mayo", "s-sriracha"])).toBe("#e88367");
     // Kewpie (3), sriracha (2), lime (1).
-    expect(C.mixColor(["s-kewpie", "s-sriracha", "s-lime"])).toBe("#e3bd8c");
+    expect(C.mixColor(["s-kewpie", "s-sriracha", "s-lime"])).toBe("#e5835e");
     // Soy (4) and garlic (0.5): the heavy base dominates.
-    expect(C.mixColor(["s-soy", "s-garlic"])).toBe("#6e5d4e");
+    expect(C.mixColor(["s-soy", "s-garlic"])).toBe("#4d2d16");
   });
 
   contractIt(C, "is lowercase #rrggbb and ignores component order", () => {

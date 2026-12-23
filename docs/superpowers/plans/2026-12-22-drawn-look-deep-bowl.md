@@ -313,9 +313,9 @@ The owner approved this on 2026-12-23, including the change to the C4 contract t
 
 **Target colors** (from the approved comparison, each channel within 2): spicy mayo `#e5835e`, gochujang mayo `#d06a56`, yum yum `#da7661`, chipotle mayo `#bd8561`, garlic aioli `#f4ebc6`, chipotle crema `#c08a52`, tzatziki `#e8ebca`, yogurt ranch `#eaead0`, buffalo ranch `#e7a672`, lemon tahini `#dcbf8a`, peanut sauce `#c86d33`, teriyaki `#65401c`, gochujang glaze `#76381c`, honey garlic `#623d1b`, sesame ginger `#65401b`, orange glaze `#6a401a`, hot honey `#d68325`, chili crisp lime `#5d2d15`. Salsa verde and cilantro lime contain cilantro: they must read green (green the largest channel), with no fixed value.
 
-- [ ] **Step 1: Failing tests:** the targets above; `mayo + ketchup` is `#de7866` and `mayo + ketchup + gochujang` is `#cd5043`; teriyaki is darker than half of its old lightness; every component alone returns its own color; order and duplicates change nothing. Update the contract test's three mixed values to the new rule's results, keeping every case and assertion.
-- [ ] **Step 2:** Run them. Expected: FAIL. Implement the rule and the weights.
-- [ ] **Step 3:** Draw before and after pictures of real built bowls for all 20 presets, plus the two mayo mixes, in the app's own painting code. If cilantro lime is still yellow, raise only cilantro's weight, to at most 2.
-- [ ] **Step 4:** Commit `feat(T75): mix sauce colors like paint`.
+- [x] **Step 1: Failing tests:** the targets above; `mayo + ketchup` is `#de7866` and `mayo + ketchup + gochujang` is `#cd5043`; teriyaki is darker than half of its old lightness; every component alone returns its own color; order and duplicates change nothing. Update the contract test's three mixed values to the new rule's results, keeping every case and assertion.
+- [x] **Step 2:** Run them. Expected: FAIL. Implement the rule and the weights.
+- [x] **Step 3:** Draw before and after pictures of real built bowls for all 20 presets, plus the two mayo mixes, in the app's own painting code. If cilantro lime is still yellow, raise only cilantro's weight, to at most 2.
+- [x] **Step 4:** Commit `feat(T75): mix sauce colors like paint`.
 
 PR labels: `contract-change` and `visual-change`.
