@@ -16,9 +16,9 @@ describe("C4 mixColor", () => {
   contractIt(C, "mixes by colorWeight like pigment in linear light", () => {
     // Mayo #f4ecd2 (weight 3) and sriracha #d8321e (weight 2).
     expect(C.mixColor(["s-mayo", "s-sriracha"])).toBe("#e88367");
-    // Kewpie (3), sriracha (2), lime (1).
+    // Kewpie (3), sriracha (2), lime (0.3).
     expect(C.mixColor(["s-kewpie", "s-sriracha", "s-lime"])).toBe("#e5835e");
-    // Soy (4) and garlic (0.5): the heavy base dominates.
+    // Soy (6) and garlic (0.2): the heavy base dominates.
     expect(C.mixColor(["s-soy", "s-garlic"])).toBe("#4d2d16");
   });
 

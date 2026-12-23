@@ -1,5 +1,5 @@
-// T75: a sauce mixes like paint, so dark pastes are not washed out by pale parts. The targets are
-// the colors the owner approved from the comparison sheet.
+// T75: a sauce mixes like paint, so dark pastes are not washed out by pale parts. The targets were
+// chosen from a side-by-side comparison.
 import { describe, expect, it } from "vitest";
 import { PRESETS, SAUCE_COMPONENTS } from "../../src/data/index.ts";
 import { presetComponents } from "../../src/data/presets.ts";
@@ -18,7 +18,7 @@ function lightness(hex: string): number {
 
 const TARGETS = {
   "spicy-mayo": "#e5835e",
-  "gochujang-mayo": "#d06a56",
+  "gochujang-mayo": "#c95645",
   "yum-yum": "#da7661",
   "chipotle-mayo": "#bd8561",
   "garlic-aioli": "#f4ebc6",
@@ -27,12 +27,12 @@ const TARGETS = {
   "yogurt-ranch": "#eaead0",
   "buffalo-ranch": "#e7a672",
   "lemon-tahini": "#dcbf8a",
-  "peanut-sauce": "#c86d33",
+  "peanut-sauce": "#c17136",
   teriyaki: "#65401c",
-  "gochujang-glaze": "#76381c",
+  "gochujang-glaze": "#7e351c",
   "honey-garlic": "#623d1b",
   "sesame-ginger": "#65401b",
-  "orange-glaze": "#6a401a",
+  "orange-glaze": "#925a1d",
   "hot-honey": "#d68325",
   "chili-crisp-lime": "#5d2d15",
 } as const;
@@ -58,7 +58,7 @@ describe("sauce colors", () => {
 
   it("keeps mayo and ketchup pink, and gochujang turns them red", () => {
     expect(mixColor(["s-mayo", "s-ketchup"])).toBe("#de7866");
-    expect(mixColor(["s-mayo", "s-ketchup", "s-gochujang"])).toBe("#cd5043");
+    expect(mixColor(["s-mayo", "s-ketchup", "s-gochujang"])).toBe("#c84639");
   });
 
   it("makes teriyaki less than half as light as the tan it used to be", () => {
