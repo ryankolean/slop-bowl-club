@@ -13,6 +13,7 @@ import {
   baseImage,
   bowlImage,
   contactOpacity,
+  crowdedHitBox,
   floorPath,
   fmt as f,
   foodClipPath,
@@ -95,7 +96,9 @@ type Drawn = ReturnType<typeof Surface>;
  * tilt and the Portion scale; a reflow or a portion change tweens it) > the fallback and the image,
  * and the `front` strip of the base under it. The shadow and the strip lie on the food, so they stay
  * put while the portion comes down. `base` is the art of the base under the spot, if there is one.
- * `children` go on top: the filter badge.
+ * With an `outlineClass` it can be tapped: the outline fits the portion, and the invisible `tap` is where
+ * it takes taps, trimmed when it is `crowded` (another topping rests behind it). `children` go on top:
+ * the filter badge.
  */
 export function Topping(p: {
   clipId: string;
@@ -104,6 +107,7 @@ export function Topping(p: {
   art: ManifestEntry;
   base: ManifestEntry | undefined;
   outlineClass?: string | undefined;
+  crowded?: boolean;
   children?: Drawn | false | null | undefined;
 }) {
   const scale = pileScale(p.portion);
@@ -112,7 +116,8 @@ export function Topping(p: {
   const foot = img.box.w * scale;
   const sh = restShadow(foot);
   const front = p.base && baseImage(p.base);
-  const hit = hitBox(img.box, p.spot.size * scale);
+  const around = hitBox(img.box, p.spot.size * scale);
+  const hit = p.crowded ? crowdedHitBox(around) : around;
   return (
     <g data-part="spot" transform={spotTransform(p.spot)}>
       <defs>
@@ -161,15 +166,27 @@ export function Topping(p: {
             />
           </g>
           {p.outlineClass !== undefined && (
-            <rect
-              x={f(hit.x)}
-              y={f(hit.y)}
-              width={f(hit.w)}
-              height={f(hit.h)}
-              rx={HIT_RADIUS}
-              className={p.outlineClass}
-              data-part="outline"
-            />
+            <>
+              <rect
+                x={f(around.x)}
+                y={f(around.y)}
+                width={f(around.w)}
+                height={f(around.h)}
+                rx={HIT_RADIUS}
+                className={p.outlineClass}
+                pointerEvents="none"
+                data-part="outline"
+              />
+              <rect
+                x={f(hit.x)}
+                y={f(hit.y)}
+                width={f(hit.w)}
+                height={f(hit.h)}
+                rx={HIT_RADIUS}
+                fill="transparent"
+                data-part="tap"
+              />
+            </>
           )}
         </g>
       </g>

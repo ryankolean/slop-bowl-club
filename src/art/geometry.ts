@@ -190,6 +190,14 @@ export function hitBox(img: { w: number; h: number }, size: number): Box {
   return { x: -w / 2, y: -h, w, h };
 }
 
+/**
+ * The hit box of a portion with another one resting behind it: only a finger tall, however tall the
+ * food, so it cannot cover the one behind. The outline still fits the whole portion.
+ */
+export function crowdedHitBox(box: Box): Box {
+  return { ...box, y: -HIT_MIN, h: HIT_MIN };
+}
+
 /** The corner radius of the hit box. */
 export const HIT_RADIUS = 48;
 

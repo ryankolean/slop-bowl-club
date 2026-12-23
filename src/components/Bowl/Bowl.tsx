@@ -112,9 +112,10 @@ export function Bowl(p: BowlComponentProps) {
   // HTML anchor and the part is SVG.
   useLayoutEffect(() => {
     if (!selected || !svg.current || !wrap.current) return;
-    const el = svg.current.querySelector(`[data-key="${CSS.escape(selected)}"]`);
-    if (!el) return;
-    const r = el.getBoundingClientRect();
+    const part = svg.current.querySelector(`[data-key="${CSS.escape(selected)}"]`);
+    if (!part) return;
+    // The outline, not the whole part: a topping's front strip is a clipped image as wide as the bowl.
+    const r = (part.querySelector('[data-part="outline"]') ?? part).getBoundingClientRect();
     const w = wrap.current.getBoundingClientRect();
     setAnchorBox({
       key: selected,
@@ -122,21 +123,39 @@ export function Bowl(p: BowlComponentProps) {
     });
   }, [selected]);
 
-  // Focus returns to the part that opened the popover, or to the bowl when that part was removed.
-  // Moving on to another overlay (Edit sauce) leaves focus to it.
-  // A popover opened from outside (a fixture, or T30 restoring it) has no opener: the selected part
-  // stands in for it.
+  // Focus returns to the part that opened the popover. Moving on to another overlay (Edit sauce) leaves
+  // focus to it. A popover opened from outside (a fixture, or T30 restoring it) has no opener: the
+  // selected part stands in for it. The part that has focus also keeps it when an edit from elsewhere
+  // (Undo, a filter's Remove) reorders the drawing. If either part was removed, the next one in tab
+  // order takes focus, else the one before it, else the bowl, so focus never falls to the page.
   const wasOpen = useRef<string | null>(null);
+  const focused = useRef<string | null>(null);
+  const tabOrder = useRef<string[]>([]);
   useLayoutEffect(() => {
+    const root = svg.current;
+    if (!root) return;
+    const buttons = [...root.querySelectorAll<SVGGElement>('[role="button"]')];
+    const byKey = new Map(buttons.map((el) => [el.dataset["key"] ?? "", el]));
+    const focusPart = (key: string) => {
+      const n = tabOrder.current.indexOf(key);
+      const near = [
+        key,
+        ...tabOrder.current.slice(n + 1),
+        ...tabOrder.current.slice(0, Math.max(0, n)).reverse(),
+      ].find((k) => byKey.has(k));
+      ((near !== undefined && !collapsed && byKey.get(near)) || root).focus();
+    };
     const last = wasOpen.current;
     if (last !== null && selected === null && overlay === null) {
-      const part = svg.current?.querySelector<SVGGElement>(`[data-key="${CSS.escape(last)}"]`);
-      const back = opener.current?.isConnected ? opener.current : (part ?? svg.current);
-      back?.focus();
+      if (opener.current?.isConnected) opener.current.focus();
+      else focusPart(last);
       opener.current = null;
+    } else if (focused.current !== null && document.activeElement === document.body) {
+      focusPart(focused.current);
     }
     wasOpen.current = selected;
-  }, [selected, overlay]);
+    tabOrder.current = [...byKey.keys()];
+  });
 
   const names = new Map(items.map((i) => [i.id, i.name]));
   const close = () => {
@@ -163,6 +182,13 @@ export function Bowl(p: BowlComponentProps) {
       if (e.key !== "Enter" && e.key !== " ") return;
       e.preventDefault();
       open(key, e.currentTarget);
+    },
+    // A blur during React's own commit is not reported, so `focused` outlives the part's removal.
+    onFocus: () => {
+      focused.current = key;
+    },
+    onBlur: () => {
+      focused.current = null;
     },
     onPointerEnter: () => {
       p.onHover?.(key);
@@ -211,6 +237,7 @@ export function Bowl(p: BowlComponentProps) {
           art={i.art}
           base={baseArtUnder(i.spot, baseArt)}
           outlineClass={styles["outline"]}
+          crowded={spots.some((o) => o.spot.y < i.spot.y)}
         >
           {isFiltered && (
             <>
@@ -236,6 +263,11 @@ export function Bowl(p: BowlComponentProps) {
       </g>
     );
   };
+
+  // A topping on its way out keeps its old place among the others. It goes first, so that at an equal
+  // height the pick order decides as it did before it left.
+  const gone = leaving.filter((i) => i.kind === "spot");
+  const standing = [...gone, ...spots];
 
   const dollops = p.live.sauces.filter((s) => s.style === "dollop").length;
   const glossId = `${uid}-gloss`;
@@ -270,11 +302,10 @@ export function Bowl(p: BowlComponentProps) {
           <g data-part="food" clipPath={`url(#${uid}-food)`}>
             {floors.map((i) => renderItem(i, false))}
             {leaving.filter((i) => i.kind === "floor").map((i) => renderItem(i, true))}
-            {drawOrder(spots.map((i) => i.spot)).map((n) => {
-              const i = spots[n];
-              return i && renderItem(i, false);
+            {drawOrder(standing.map((i) => i.spot)).map((n) => {
+              const i = standing[n];
+              return i && renderItem(i, n < gone.length);
             })}
-            {leaving.filter((i) => i.kind === "spot").map((i) => renderItem(i, true))}
             {p.live.sauces.slice(0, 2).map((s, i) => {
               const key = `sauce:${String(i)}`;
               return (
