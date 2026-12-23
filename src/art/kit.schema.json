@@ -57,7 +57,7 @@
           "required": ["kind"],
           "additionalProperties": false,
           "properties": {
-            "kind": { "enum": ["portion", "base", "ramekin", "bowl", "linen", "gear"] },
+            "kind": { "enum": ["portion", "base", "ramekin", "bowl", "gear"] },
             "crop": {
               "type": "array",
               "minItems": 4,
@@ -65,14 +65,26 @@
               "items": { "type": "integer", "minimum": 0 }
             },
             "round": { "type": "boolean" },
-            "normalize": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
-            "contrast": { "type": "number" }
+            "tilt": { "type": "number" },
+            "area": { "$ref": "#/$defs/ellipse" },
+            "rim": { "$ref": "#/$defs/ellipse" },
+            "empty": { "type": "boolean" },
+            "drop": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "^#[0-9a-f]{6}$" }
+            }
           }
         }
       }
     }
   },
   "$defs": {
+    "ellipse": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": { "type": "number", "minimum": 0 }
+    },
     "img": {
       "type": "object",
       "required": ["w", "h"],

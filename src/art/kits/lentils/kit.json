@@ -3,11 +3,11 @@
   "placeholder": false,
   "hero": {
     "w": 320,
-    "h": 320
+    "h": 240
   },
   "portion": {
     "w": 321,
-    "h": 304
+    "h": 241
   },
   "dominant": "#7c5715",
   "credit": {
@@ -29,7 +29,8 @@
     "date": "2026-12-09",
     "source": "lentils/seed-1.png",
     "pipeline": {
-      "kind": "portion"
+      "kind": "portion",
+      "tilt": 0.8
     }
   }
 }

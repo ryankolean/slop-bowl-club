@@ -3,11 +3,11 @@
   "placeholder": false,
   "hero": {
     "w": 320,
-    "h": 320
+    "h": 240
   },
   "portion": {
     "w": 384,
-    "h": 350
+    "h": 278
   },
   "dominant": "#dccd57",
   "credit": {
@@ -29,7 +29,8 @@
     "date": "2026-12-09",
     "source": "avocado/seed-1.png",
     "pipeline": {
-      "kind": "portion"
+      "kind": "portion",
+      "tilt": 0.8
     }
   }
 }

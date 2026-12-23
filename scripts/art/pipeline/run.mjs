@@ -6,25 +6,28 @@
 //
 // --run    originals, one folder per id: <id>/seed-<n>.png with mflux's seed-<n>.metadata.json
 //          (default ~/slop-bowl-art/run). Originals never enter the repo.
-// --picks  JSON, id -> seed, or id -> { seed, crop?, round?, normalize?, contrast? } for an item
-//          that needs a crop, the rim clip (the sauce cup) or the linen's color target
-//          (default <run>/picks.json).
+// --picks  JSON, id -> seed, or id -> { seed, crop?, round?, tilt?, area? } for an item that needs
+//          a crop, the rim clip (the sauce cup), its own tilt (1 for art painted at the drawn look's
+//          camera) or the ellipse its food surface fills (default <run>/picks.json).
 // --rerun  takes every pick from the kit.json records already in --out, so the kits rebuild from
 //          their recorded inputs alone.
 // --out    kits folder (default src/art/kits).
-// Linen is built first: portion and ramekin heroes sit on it. Without a linen pick, the linen kit
-// in --out is used.
+// The empty bowl and ramekin come from vessels.json: base and sauce heroes are set into them.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { buildKit, kindOf } from "./kit.mjs";
+import { buildKit, kindOf, vessel } from "./kit.mjs";
 import { readImage } from "./image.mjs";
 
 /** @typedef {import("./kit.mjs").Generation} Generation */
 /** @typedef {import("./kit.mjs").Pipeline} Pipeline */
 /** @typedef {{ seed: number } & Omit<Partial<Pipeline>, "kind">} Pick */
+
+// Art painted from straight above is squashed to this height for the bowl's lower camera.
+const TILT = 0.8;
+const VESSELS = fileURLToPath(new URL("./vessels.json", import.meta.url));
 
 /** @param {string} message @returns {never} */
 function fail(message) {
@@ -65,8 +68,11 @@ export function generationFor(run, id, pick) {
   const pipeline = { kind: kindOf(id) };
   if (pick.crop) pipeline.crop = pick.crop;
   if (pick.round) pipeline.round = true;
-  if (pick.normalize) pipeline.normalize = pick.normalize;
-  if (pick.contrast !== undefined) pipeline.contrast = pick.contrast;
+  if (pipeline.kind === "portion") pipeline.tilt = pick.tilt ?? TILT;
+  if (pick.area) pipeline.area = pick.area;
+  if (pick.rim) pipeline.rim = pick.rim;
+  if (pick.empty) pipeline.empty = true;
+  if (pick.drop) pipeline.drop = pick.drop;
   return {
     model: m.model ?? m.model_path,
     baseModel: m.base_model,
@@ -83,7 +89,7 @@ export function generationFor(run, id, pick) {
 }
 
 /** @param {string} out @returns {Map<string, Pick>} picks rebuilt from the kit records */
-function picksFromKits(out) {
+export function picksFromKits(out) {
   /** @type {Map<string, Pick>} */
   const picks = new Map();
   if (!existsSync(out)) return picks;
@@ -102,33 +108,41 @@ function picksFromKits(out) {
 
 /**
  * @param {{ run: string, picks: Map<string, Pick>, out: string, only?: string[],
- *   log?: (line: string) => void }} a
+ *   vessels?: Record<string, import("./kit.mjs").VesselPick>, log?: (line: string) => void }} a
  */
-export async function runPipeline({ run, picks, out, only, log = console.log }) {
+export async function runPipeline({
+  run,
+  picks,
+  out,
+  only,
+  vessels = readJson(VESSELS),
+  log = console.log,
+}) {
   const ids = [...picks.keys()].filter((id) => !only || only.includes(id));
   if (ids.length === 0) fail("nothing to do: no picks match");
   for (const id of ids) kindOf(id);
-  // Linen first: the heroes need it.
-  ids.sort((a, b) => Number(b === "linen") - Number(a === "linen") || a.localeCompare(b));
-  /** @type {import("./image.mjs").Image | null} */
-  let linen = null;
-  if (!ids.includes("linen") && picks.has("linen")) {
-    // A partial run (--only) composites on the linen rebuilt from its original, as the full run
-    // did, without rewriting the linen kit.
-    const g = generationFor(run, "linen", /** @type {Pick} */ (picks.get("linen")));
-    const tile = await buildKit({
-      id: "linen",
-      original: await readImage(join(run, g.source)),
-      generation: g,
-    });
-    linen = tile.tile ?? null;
-  } else if (!ids.includes("linen") && existsSync(join(out, "linen", "hero.webp")))
-    linen = await readImage(join(out, "linen", "hero.webp"));
+  ids.sort((a, b) => a.localeCompare(b));
+  /** @type {Partial<Record<"bowl" | "ramekin", import("./kit.mjs").Vessel>>} */
+  const empties = {};
+  /** @param {"bowl" | "ramekin"} name */
+  const empty = async (name) => {
+    const v = vessels[name];
+    if (!v) return fail(`vessels.json has no ${name}`);
+    const path = join(run, name, `seed-${String(v.seed)}.png`);
+    if (!existsSync(path)) fail(`${name}/seed-${String(v.seed)}.png is missing in ${run}`);
+    return (empties[name] ??= vessel(await readImage(path), v));
+  };
   for (const id of ids) {
     const generation = generationFor(run, id, /** @type {Pick} */ (picks.get(id)));
     const original = await readImage(join(run, generation.source));
-    const kit = await buildKit({ id, original, generation, linen });
-    if (kit.tile) linen = kit.tile;
+    const { kind } = generation.pipeline;
+    const kit = await buildKit({
+      id,
+      original,
+      generation,
+      ...(kind === "base" ? { into: await empty("bowl") } : {}),
+      ...(kind === "ramekin" ? { into: await empty("ramekin") } : {}),
+    });
     const dir = join(out, id);
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });

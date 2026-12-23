@@ -29,16 +29,30 @@ type ImageApi = {
   composite(dst: Image, src: Image, x: number, y: number): void;
 };
 type CutoutApi = {
-  cutout(img: Image): Image;
-  seamless(img: Image): Image;
+  cutout(img: Image, drop?: string[]): Image;
   REFERENCE_GROUND: number[];
 };
-type Pick = { seed: number; round?: boolean };
+type Ellipse = [number, number, number, number];
+type VesselApi = {
+  emptied(img: Image, rim: Ellipse): Image;
+  surface(img: Image, area: Ellipse, w: number, h: number): Image;
+  filled(vessel: Image, rim: Ellipse, food: Image): Image;
+};
+type Pick = {
+  seed: number;
+  round?: boolean;
+  tilt?: number;
+  rim?: Ellipse;
+  empty?: boolean;
+  drop?: string[];
+};
 type RunApi = {
+  picksFromKits(out: string): Map<string, Pick>;
   runPipeline(a: {
     run: string;
     picks: Map<string, Pick>;
     out: string;
+    vessels?: Record<string, { seed: number; rim: Ellipse; empty?: boolean }>;
     log?: (line: string) => void;
   }): Promise<void>;
 };
@@ -53,15 +67,39 @@ let image: ImageApi;
 let cut: CutoutApi;
 let pipeline: RunApi;
 let lint: LintApi;
+let vessels: VesselApi;
 
 // Kit id -> the example it is staged from, and the pick.
 const STAGED: Record<string, { from: string; pick: Pick }> = {
-  linen: { from: "linen", pick: { seed: 1 } },
   "chicken-thigh": { from: "chicken-thigh", pick: { seed: 1 } },
   "rice-jasmine": { from: "base-rice", pick: { seed: 1 } },
   "s-gochujang": { from: "ramekin-gochujang", pick: { seed: 1 } },
   cup: { from: "sauce-cup", pick: { seed: 1, round: true } },
 };
+
+// A bowl seen from the drawn look's camera, drawn here: the committed examples predate it.
+const RIM: Ellipse = [150, 110, 90, 48];
+const VESSELS = { bowl: { seed: 1, rim: RIM, empty: true }, ramekin: { seed: 1, rim: RIM } };
+function drawBowl(food: number[]): Image {
+  const img = image.blank(300, 300);
+  const [cx, cy, rx, ry] = RIM;
+  for (let y = 0; y < img.h; y++)
+    for (let x = 0; x < img.w; x++) {
+      const at = (k: number) => Math.hypot((x - cx) / (rx + k), (y - cy) / (ry + k));
+      const drop = (y - cy) / 130;
+      const side = y >= cy && drop <= 1 && Math.abs(x - cx) < (rx + 10) * (1 - drop * drop * 0.6);
+      let rgb = cut.REFERENCE_GROUND;
+      if (side || at(10) < 1) rgb = [246, 214, 172];
+      if (at(10) < 1 && at(7) >= 1) rgb = [120, 70, 40];
+      // The food sits below the lip, so the back wall shows above it.
+      if (Math.hypot((x - cx) / (rx * 0.85), (y - cy - ry * 0.12) / (ry * 0.85)) < 1) rgb = food;
+      img.data.set([rgb[0] ?? 0, rgb[1] ?? 0, rgb[2] ?? 0, 255], (y * img.w + x) * 4);
+    }
+  return img;
+}
+const pixel = (img: Image, x: number, y: number) => [
+  ...img.data.slice((y * img.w + x) * 4, (y * img.w + x) * 4 + 4),
+];
 
 type Credit = {
   id: string;
@@ -79,15 +117,12 @@ async function stage(run: string): Promise<void> {
   const credits = JSON.parse(readFileSync(join(examples, "credits.json"), "utf8")) as Credit[];
   for (const [id, { from, pick }] of Object.entries(STAGED)) {
     const art = await image.readImage(join(examples, `${from}.webp`));
-    let original = art;
-    if (from !== "linen") {
-      const margin = 48;
-      original = image.blank(art.w + 2 * margin, art.h + 2 * margin);
-      const [r, g, b] = cut.REFERENCE_GROUND;
-      for (let i = 0; i < original.w * original.h; i++)
-        original.data.set([r ?? 0, g ?? 0, b ?? 0, 255], i * 4);
-      image.composite(original, art, margin, margin);
-    }
+    const margin = 48;
+    const original = image.blank(art.w + 2 * margin, art.h + 2 * margin);
+    const [r, g, b] = cut.REFERENCE_GROUND;
+    for (let i = 0; i < original.w * original.h; i++)
+      original.data.set([r ?? 0, g ?? 0, b ?? 0, 255], i * 4);
+    image.composite(original, art, margin, margin);
     const c = credits.find((x) => x.id === from);
     if (!c) throw new Error(`no example credit for ${from}`);
     mkdirSync(join(run, id), { recursive: true });
@@ -106,6 +141,10 @@ async function stage(run: string): Promise<void> {
         created_at: "2026-12-07T16:16:49.296951",
       }),
     );
+  }
+  for (const id of ["bowl", "ramekin"]) {
+    mkdirSync(join(run, id), { recursive: true });
+    writeFileSync(join(run, id, "seed-1.png"), image.encodePng(drawBowl([250, 250, 250])));
   }
 }
 
@@ -140,7 +179,7 @@ describe("T55 art pipeline on the approved example art", () => {
     out = join(root, "kits");
     await stage(run);
     const picks = new Map(Object.entries(STAGED).map(([id, s]) => [id, s.pick]));
-    await pipeline.runPipeline({ run, picks, out, log: () => undefined });
+    await pipeline.runPipeline({ run, picks, out, vessels: VESSELS, log: () => undefined });
   }, 120_000);
   afterAll(() => {
     rmSync(root, { recursive: true, force: true });
@@ -164,11 +203,31 @@ describe("T55 art pipeline on the approved example art", () => {
     expect(corners(portion)).toEqual([0, 0, 0, 0]);
     expect(alphaAt(portion, portion.w >> 1, portion.h >> 1)).toBe(255);
     const hero = await image.readImage(join(out, "chicken-thigh/hero.webp"));
-    expect([hero.w, hero.h]).toEqual([320, 320]);
-    expect(corners(hero)).toEqual([255, 255, 255, 255]);
+    // The card's art area is 4:3, so the hero is too and the food fills it.
+    expect([hero.w, hero.h]).toEqual([320, 240]);
+    // The card supplies the ground, so the hero is clear around the food.
+    expect(corners(hero)).toEqual([0, 0, 0, 0]);
+    expect(alphaAt(hero, 160, 120)).toBe(255);
   });
 
-  it("a base kit is its base-in-bowl cutout plus a hero cropped from inside the rim", async () => {
+  it("squashes art painted from straight above and rests its last row on the food", async () => {
+    const original = cut.cutout(await image.readImage(join(run, "chicken-thigh/seed-1.png")));
+    const box = (img: Image) => {
+      let [x0, y0, x1, y1] = [img.w, img.h, 0, 0];
+      for (let y = 0; y < img.h; y++)
+        for (let x = 0; x < img.w; x++)
+          if ((alphaAt(img, x, y) ?? 0) > 127) {
+            [x0, y0] = [Math.min(x0, x), Math.min(y0, y)];
+            [x1, y1] = [Math.max(x1, x), Math.max(y1, y)];
+          }
+      return { ratio: (y1 - y0) / (x1 - x0), bottom: y1 };
+    };
+    const portion = await image.readImage(join(out, "chicken-thigh/portion.webp"));
+    expect(box(portion).ratio / box(original).ratio).toBeCloseTo(0.8, 1);
+    expect(box(portion).bottom).toBeGreaterThanOrEqual(portion.h - 4);
+  });
+
+  it("a base kit is its food surface alone plus a hero of a small filled bowl", async () => {
     expect(readdirSync(join(out, "rice-jasmine")).sort()).toEqual([
       "base.webp",
       "base@1x.webp",
@@ -177,10 +236,15 @@ describe("T55 art pipeline on the approved example art", () => {
       "kit.json",
     ]);
     const base = await image.readImage(join(out, "rice-jasmine/base.webp"));
-    expect(Math.max(base.w, base.h)).toBeLessThanOrEqual(640);
+    expect([base.w, base.h]).toEqual([640, 344]);
     expect(corners(base)).toEqual([0, 0, 0, 0]);
     // White rice on a white glaze is the hardest cutout: the middle must stay solid.
     expect(alphaAt(base, base.w >> 1, base.h >> 1)).toBe(255);
+    // The hero shows the bowl's outside wall under the rice, not only the rice.
+    const hero = await image.readImage(join(out, "rice-jasmine/hero.webp"));
+    expect(corners(hero)).toEqual([0, 0, 0, 0]);
+    const [r = 0, , b = 0] = pixel(hero, 160, 180);
+    expect(r - b).toBeGreaterThan(40);
     const kit = JSON.parse(readFileSync(join(out, "rice-jasmine/kit.json"), "utf8")) as {
       base?: unknown;
       portion?: unknown;
@@ -205,21 +269,21 @@ describe("T55 art pipeline on the approved example art", () => {
       seed: 1,
       date: "2026-12-07",
       source: "chicken-thigh/seed-1.png",
-      pipeline: { kind: "portion" },
+      pipeline: { kind: "portion", tilt: 0.8 },
     });
     expect(kit.generation["prompt"]).toBe(kit.credit.prompt);
     expect(kit.credit.prompt).toMatch(/^One seared chicken thigh.*No cast shadow\.$/);
   });
 
-  it("reruns from the recorded inputs alone and gives the same files", () => {
+  it("reruns from the recorded inputs alone and gives the same files", async () => {
     const before = listFiles(out);
-    const r = spawnSync(
-      process.execPath,
-      [join(repo, "scripts/art/pipeline/run.mjs"), "--rerun", "--run", run, "--out", out],
-      { encoding: "utf8" },
-    );
-    expect(r.stderr).toBe("");
-    expect(r.status).toBe(0);
+    await pipeline.runPipeline({
+      run,
+      picks: pipeline.picksFromKits(out),
+      out,
+      vessels: VESSELS,
+      log: () => undefined,
+    });
     expect(listFiles(out)).toEqual(before);
   }, 120_000);
 
@@ -294,10 +358,11 @@ describe("T55 art pipeline on the approved example art", () => {
   });
 });
 
-describe("T55 cutout and linen", () => {
+describe("T55 cutout, T65 vessels", () => {
   beforeAll(async () => {
     image = await load<ImageApi>("scripts/art/pipeline/image.mjs");
     cut = await load<CutoutApi>("scripts/art/pipeline/cutout.mjs");
+    vessels = await load<VesselApi>("scripts/art/pipeline/vessel.mjs");
   });
 
   it("keeps pale food inside the brown outline solid and drops the ground", () => {
@@ -315,6 +380,27 @@ describe("T55 cutout and linen", () => {
     expect(alphaAt(out, 140, 100)).toBe(255);
     expect(alphaAt(out, 5, 5)).toBe(0);
     expect(alphaAt(out, 100, 180)).toBe(0);
+  });
+
+  it("opens a paper gap the food closes in, and keeps the shine marks of the same color", () => {
+    // An outlined onion ring on cream paper: a 40 px hole in the middle and a 6 px shine mark.
+    const n = 200;
+    const paper = [249, 239, 229];
+    const img = image.blank(n, n);
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const d = Math.hypot(x - 100, y - 100);
+        const shine = Math.hypot(x - 100, y - 45) < 3;
+        const food = d < 80 && d >= 20;
+        const line = food && (d >= 76 || d < 24);
+        const rgb = line ? [160, 40, 60] : food && !shine ? [240, 110, 140] : paper;
+        img.data.set([...rgb, 255], (y * n + x) * 4);
+      }
+    expect(alphaAt(cut.cutout(img), 100, 100), "closed in, so kept unless asked").toBe(255);
+    const out = cut.cutout(img, ["#f9efe5"]);
+    expect(alphaAt(out, 100, 100)).toBe(0);
+    expect(alphaAt(out, 100, 45)).toBe(255);
+    expect(alphaAt(out, 100, 150)).toBe(255);
   });
 
   it("keeps every piece of a multi-piece portion and drops only small strays", () => {
@@ -340,46 +426,53 @@ describe("T55 cutout and linen", () => {
         img.data.set([...rgb, 255], (y * n + x) * 4);
       }
     const out = cut.cutout(img);
-    for (const [bx, by, s] of boxes.slice(0, 4)) expect(alphaAt(out, bx + s / 2, by + s / 2)).toBe(255);
+    for (const [bx, by, s] of boxes.slice(0, 4))
+      expect(alphaAt(out, bx + s / 2, by + s / 2)).toBe(255);
     expect(alphaAt(out, 98, 98)).toBe(0);
   });
 
-  it("makes a tile wrap: its opposite edges match as closely as neighbouring pixels", () => {
-    const n = 128;
+  it("cuts away a recorded shadow color, also where food closes it in", () => {
+    // An orange ring on the ground, its hole full of painted shadow.
+    const n = 200;
     const img = image.blank(n, n);
     for (let y = 0; y < n; y++)
       for (let x = 0; x < n; x++) {
-        // A gradient plus weave: wrapping it as-is shows a hard seam.
-        const v = 60 + x / 2 + y / 2 + (x % 4 === 0 ? 20 : 0) + (y % 4 === 0 ? 15 : 0);
-        img.data.set([v, v, v, 255], (y * n + x) * 4);
+        const d = Math.hypot(x - 100, y - 100);
+        const rgb = d < 30 ? [186, 150, 120] : d < 70 ? [240, 130, 20] : [244, 239, 229];
+        img.data.set([...rgb, 255], (y * n + x) * 4);
       }
-    const tile = cut.seamless(img);
-    const px = (t: Image, x: number, y: number) => t.data[(y * n + x) * 4] ?? 0;
-    const seam = (t: Image, alongX: boolean) => {
-      let s = 0;
-      for (let i = 0; i < n; i++)
-        s += alongX
-          ? Math.abs(px(t, n - 1, i) - px(t, 0, i))
-          : Math.abs(px(t, i, n - 1) - px(t, i, 0));
-      return s / n;
-    };
-    // The largest step between two neighbouring columns (or rows) inside the image: a weave
-    // line is as hard an edge as the wrap may show.
-    const inner = (t: Image, alongX: boolean) => {
-      let worst = 0;
-      for (let k = 0; k < n - 1; k++) {
-        let s = 0;
-        for (let i = 0; i < n; i++)
-          s += alongX
-            ? Math.abs(px(t, k + 1, i) - px(t, k, i))
-            : Math.abs(px(t, i, k + 1) - px(t, i, k));
-        worst = Math.max(worst, s / n);
-      }
-      return worst;
-    };
-    expect(seam(img, true)).toBeGreaterThan(2 * inner(img, true));
-    expect(seam(img, false)).toBeGreaterThan(2 * inner(img, false));
-    expect(seam(tile, true)).toBeLessThanOrEqual(inner(tile, true) + 1);
-    expect(seam(tile, false)).toBeLessThanOrEqual(inner(tile, false) + 1);
+    expect(alphaAt(cut.cutout(img), 100, 100)).toBe(255);
+    const out = cut.cutout(img, ["#ba9678"]);
+    expect(alphaAt(out, 100, 100)).toBe(0);
+    expect(alphaAt(out, 150, 100)).toBe(255);
+  });
+
+  it("clears a painted bowl to bare glaze and leaves the outside alone", () => {
+    const full = drawBowl([90, 160, 40]);
+    const empty = vessels.emptied(full, RIM);
+    for (const [x, y] of [
+      [150, 110],
+      [150, 75],
+      [200, 110],
+    ] as const) {
+      const [r = 0, g = 0, b = 0] = pixel(empty, x, y);
+      expect(r, `${String(x)},${String(y)}`).toBeGreaterThan(g);
+      expect(g, `${String(x)},${String(y)}`).toBeGreaterThan(b);
+    }
+    expect(pixel(empty, 150, 200)).toEqual(pixel(full, 150, 200));
+  });
+
+  it("sets a food surface behind the front lip with the back wall showing", () => {
+    const empty = cut.cutout(vessels.emptied(drawBowl([250, 250, 250]), RIM));
+    const green = image.blank(64, 64);
+    for (let i = 0; i < 64 * 64; i++) green.data.set([40, 160, 60, 255], i * 4);
+    const food = vessels.surface(green, [32, 32, 32, 32], 640, 344);
+    expect([food.w, food.h]).toEqual([640, 344]);
+    expect(corners(food)).toEqual([0, 0, 0, 0]);
+    const bowl = vessels.filled(empty, RIM, food);
+    expect(pixel(bowl, 150, 110).slice(0, 3)).toEqual([40, 160, 60]);
+    // Just inside the back of the rim is wall, and just past the front of it is lip.
+    expect(pixel(bowl, 150, 65)).toEqual(pixel(empty, 150, 65));
+    expect(pixel(bowl, 150, 162)).toEqual(pixel(empty, 150, 162));
   });
 });

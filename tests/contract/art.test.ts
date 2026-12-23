@@ -99,9 +99,7 @@ describe("C6 manifest from a clean clone", () => {
     expect(build(root).status).toBe(0);
     const built = await loadManifest(root);
     const placeholders = join(root, "src/art/placeholders");
-    // The linen placeholder left SHARED_ART_IDS with T62; its file and manifest entry go with T65,
-    // which drops it from this list.
-    const shared: readonly string[] = [...SHARED_ART_IDS, "linen"];
+    const shared: readonly string[] = SHARED_ART_IDS;
     const ingredients = readdirSync(placeholders)
       .filter((f) => f.endsWith(".webp"))
       .map((f) => f.slice(0, -".webp".length))

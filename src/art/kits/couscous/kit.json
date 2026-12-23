@@ -3,13 +3,13 @@
   "placeholder": false,
   "hero": {
     "w": 320,
-    "h": 320
+    "h": 240
   },
   "base": {
-    "w": 590,
-    "h": 582
+    "w": 640,
+    "h": 344
   },
-  "dominant": "#f3d6a2",
+  "dominant": "#fcecb0",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",

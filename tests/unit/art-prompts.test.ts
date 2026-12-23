@@ -31,19 +31,26 @@ const examples = JSON.parse(
 
 const BG = "alone on a plain flat light grey background.";
 const BASE_HEAD =
-  "One round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, filled to just below the rim with ";
-const BASE_TAIL = ", smooth even surface, centered, " + BG;
-const RAMEKIN_HEAD = "One small round ceramic ramekin filled with ";
-const SHARED = ["bowl", "linen", "sauce-cup", "squeeze-bottle"];
+  "One deep round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, filled to just below the rim with ";
+const BASE_TAIL = ", centered, " + BG;
+const RAMEKIN_HEAD =
+  "One small round ceramic dipping sauce cup with straight sides, a warm off-white glaze and a thin soy-brown rim line, the whole outside wall and base visible, filled with ";
+const SHARED = ["bowl", "sauce-cup", "squeeze-bottle"];
 
 describe("art prompts", () => {
-  it("has one prompt per catalog entry plus the 4 shared assets", () => {
-    expect(cfg.items).toHaveLength(82);
+  it("has one prompt per catalog entry plus the 3 shared assets", () => {
+    expect(cfg.items).toHaveLength(81);
     expect(cfg.items.map((i) => i.id)).toEqual([...REGISTRY.map((r) => r.id), ...SHARED]);
   });
 
   it("uses the brand guide's style block verbatim", () => {
     expect(cfg.style).toBe(examples.style);
+  });
+
+  it("asks for the drawn look's camera, never a top-down view", () => {
+    expect(cfg.style).toContain("camera tilted down about 35 degrees");
+    for (const item of cfg.items)
+      expect(`${item.framing} ${cfg.style}`, item.id).not.toMatch(/directly above|top-down|linen/i);
   });
 
   it("frames each kind with the guide's template and size", () => {
@@ -66,7 +73,7 @@ describe("art prompts", () => {
       } else {
         expect(item.kind, item.id).toBe(item.id);
       }
-      expect(item.size, item.id).toBe(["bowl", "linen"].includes(item.id) ? 1024 : 768);
+      expect(item.size, item.id).toBe(item.id === "bowl" ? 1024 : 768);
       expect(item.size % 16, item.id).toBe(0);
       expect(item.seeds.length, item.id).toBeGreaterThan(0);
     }
@@ -81,7 +88,7 @@ describe("art prompts", () => {
 
   it("reuses the approved example prompts verbatim", () => {
     const reused = cfg.items.filter((i) => i.example);
-    expect(reused.length).toBe(13);
+    expect(reused.length).toBe(11);
     for (const item of reused) {
       const ex = examples.items.find((e) => e.id === item.example);
       expect(ex, item.id).toBeDefined();
@@ -109,7 +116,7 @@ describe("art prompts", () => {
         env: { ...process.env, HOME: "/nonexistent" },
       },
     );
-    expect(out).toContain("82 images (82 prompts)");
+    expect(out).toContain("81 images (81 prompts)");
     expect(() =>
       execFileSync("node", [script, "--dry-run", "--only", "not-an-id"], {
         stdio: "pipe",

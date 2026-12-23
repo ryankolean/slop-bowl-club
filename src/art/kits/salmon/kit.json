@@ -3,11 +3,11 @@
   "placeholder": false,
   "hero": {
     "w": 320,
-    "h": 320
+    "h": 240
   },
   "portion": {
     "w": 384,
-    "h": 189
+    "h": 150
   },
   "dominant": "#f89257",
   "credit": {
@@ -29,7 +29,8 @@
     "date": "2026-12-10",
     "source": "salmon/seed-2.png",
     "pipeline": {
-      "kind": "portion"
+      "kind": "portion",
+      "tilt": 0.8
     }
   }
 }

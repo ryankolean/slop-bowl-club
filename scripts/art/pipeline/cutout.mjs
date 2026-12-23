@@ -86,6 +86,12 @@ const KEEP_SHARE = 0.15;
 
 /** @param {Uint8Array} m @param {number} w @param {number} h */
 function mainParts(m, w, h) {
+  return partsOver(m, w, h, (largest) => largest * KEEP_SHARE);
+}
+
+/** The 4-connected parts of `m` whose area reaches `floorOf(area of the largest)`. */
+/** @param {ArrayLike<number>} m @param {number} w @param {number} h @param {(largest: number) => number} floorOf */
+function partsOver(m, w, h, floorOf) {
   const label = new Int32Array(w * h);
   const stack = new Int32Array(w * h);
   /** @type {number[]} */
@@ -111,9 +117,12 @@ function mainParts(m, w, h) {
     }
     sizes.push(size);
   }
-  const floor = Math.max(...sizes) * KEEP_SHARE;
+  const floor = floorOf(Math.max(...sizes));
   return label.map((l) => (l > 0 && sizes[l] >= floor ? 1 : 0));
 }
+
+/** Paper seen through a gap in the food is larger than this, in px; a shine mark is smaller. */
+const PAPER_GAP = 150;
 
 /** Separable Gaussian, scipy's default reflect mode and truncate 4. */
 /** @param {Float64Array} v @param {number} w @param {number} h @param {number} sigma */
@@ -150,10 +159,17 @@ function gaussian(v, w, h, sigma) {
  * never reached. Every piece of the portion is kept; stray crumbs and drips are dropped.
  * @param {Image} img @returns {Image}
  */
-export function cutout(img) {
+export function cutout(img, drop = []) {
   const { w, h } = img;
   const ground = groundColor(img);
+  // Painted shadows the ratio test misses, by their recorded color.
+  const extra = drop.map((hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)));
   const pass = new Uint8Array(w * h);
+  /** @type {ArrayLike<number>} */
+  let holes = new Uint8Array(w * h);
+  const paper = new Uint8Array(w * h);
+  // A recorded color that is the ground itself is also the color of the shine marks.
+  const isPaper = extra.map((e) => Math.max(...e.map((v, c) => Math.abs(v - ground[c]))) < 22);
   for (let i = 0; i < w * h; i++) {
     const p = [img.data[i * 4], img.data[i * 4 + 1], img.data[i * 4 + 2]];
     const near = Math.max(...p.map((v, c) => Math.abs(v - ground[c]))) < 22;
@@ -162,7 +178,11 @@ export function cutout(img) {
     const ratio = p.map((v, c) => v / Math.max(ground[c], 1));
     const shadow =
       Math.max(...ratio) - Math.min(...ratio) < 0.12 && (ratio[0] + ratio[1] + ratio[2]) / 3 > 0.55;
-    pass[i] = near || shadow ? 1 : 0;
+    const matches = extra.map((e) => Math.max(...p.map((v, c) => Math.abs(v - e[c]))) < 16);
+    const dropped = matches.some((m, k) => m && !isPaper[k]);
+    paper[i] = matches.some((m, k) => m && isPaper[k]) ? 1 : 0;
+    pass[i] = near || shadow || dropped ? 1 : 0;
+    holes[i] = dropped ? 1 : 0;
   }
   const outside = floodFromBorder(pass, w, h);
   let fg = outside.map((v) => 1 - v);
@@ -173,7 +193,14 @@ export function cutout(img) {
     h,
   );
   fg = background.map((v) => 1 - v);
-  fg = mainParts(fg, w, h);
+  // The same shadow seen between strands is closed in by food, so the flood never reaches it.
+  for (const erode of [true, false]) holes = morph(holes, w, h, erode);
+  const gaps = partsOver(paper, w, h, () => PAPER_GAP);
+  fg = mainParts(
+    fg.map((v, i) => (holes[i] || gaps[i] ? 0 : v)),
+    w,
+    h,
+  );
   const soft = gaussian(Float64Array.from(morph(fg, w, h, true)), w, h, 0.7);
   const out = blank(w, h);
   out.data.set(img.data);
@@ -275,55 +302,5 @@ export function balance(img) {
     for (let c = 0; c < 3; c++) out.data[i * 4 + c] = Math.round(img.data[i * 4 + c] * gain[c]);
     out.data[i * 4 + 3] = img.data[i * 4 + 3];
   }
-  return out;
-}
-
-/**
- * Linen only: scales the tile so its mean is `target`, then pulls the weave toward the mean by
- * `contrast` (1 keeps it, 0.5 halves it), so food reads in front of it.
- * @param {Image} img @param {string} target #rrggbb @param {number} contrast
- */
-export function normalizeMean(img, target, contrast = 1) {
-  const t = [1, 3, 5].map((i) => parseInt(target.slice(i, i + 2), 16));
-  const mean = [0, 0, 0];
-  const n = img.w * img.h;
-  for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) mean[c] += img.data[i * 4 + c] / n;
-  const out = blank(img.w, img.h);
-  for (let i = 0; i < n; i++) {
-    for (let c = 0; c < 3; c++) {
-      const v = (img.data[i * 4 + c] * t[c]) / Math.max(mean[c], 1);
-      out.data[i * 4 + c] = Math.round(t[c] + (v - t[c]) * contrast);
-    }
-    out.data[i * 4 + 3] = 255;
-  }
-  return out;
-}
-
-/**
- * Makes a square tile wrap without a seam, one axis at a time: the tile is blended with a copy
- * rolled by half its size along that axis, the copy taking over toward the two edges it joins.
- * The copy's own seam sits mid-tile, where its weight is 0. Blending along y with weights that
- * depend only on y keeps the x pass's wrap intact.
- * @param {Image} img square @returns {Image}
- */
-export function seamless(img) {
-  return roll(roll(img, true), false);
-}
-
-/** @param {Image} img @param {boolean} alongX */
-function roll(img, alongX) {
-  const n = img.w;
-  const half = n >> 1;
-  const ramp = n / 4;
-  const out = blank(n, n);
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const t = alongX ? x : y;
-      const wgt = Math.max(0, 1 - Math.min(t, n - 1 - t) / ramp);
-      const i = (y * n + x) * 4;
-      const j = alongX ? (y * n + ((x + half) % n)) * 4 : (((y + half) % n) * n + x) * 4;
-      for (let c = 0; c < 4; c++)
-        out.data[i + c] = Math.round(img.data[i + c] * (1 - wgt) + img.data[j + c] * wgt);
-    }
   return out;
 }

@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { BUDGETS, CUTOUT_BUDGETS, KIT_FILES } from "./pipeline/budgets.mjs";
+import { BUDGETS, KIT_FILES } from "./pipeline/budgets.mjs";
 import { readImage } from "./pipeline/image.mjs";
 import { kindOf } from "./pipeline/kit.mjs";
 import { validate } from "./schema.mjs";
@@ -95,11 +95,10 @@ export async function lintKit(dir, id) {
         );
       if (scale === 1 && Math.max(img.w, img.h) > b.px)
         errors.push(`${name} is ${String(Math.max(img.w, img.h))} px, over ${String(b.px)} px`);
-      if (scale === 1 && b.square && img.w !== img.h) errors.push(`${name} must be square`);
-      const cutout = CUTOUT_BUDGETS.has(budget);
-      if (cutout && corners(img).some((a) => a > 0))
+      if (scale === 1 && b.h !== undefined && (img.w !== b.px || img.h !== b.h))
+        errors.push(`${name} must be ${String(b.px)} by ${String(b.h)} px`);
+      if (corners(img).some((a) => a > 0))
         errors.push(`${name} is a cutout: its corners must be clear`);
-      if (!cutout && corners(img).some((a) => a < 255)) errors.push(`${name} must be opaque`);
     }
   }
   return errors;

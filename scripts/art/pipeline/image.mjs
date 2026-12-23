@@ -181,12 +181,16 @@ export function alphaBox(img) {
   return r < 0 ? null : /** @type {[number, number, number, number]} */ ([l, t, r + 1, b + 1]);
 }
 
-/** Crops to the visible pixels plus a transparent margin. @param {Image} img @param {number} pad */
-export function trim(img, pad = 8) {
+/**
+ * Crops to the visible pixels plus a transparent margin. A portion passes `bottom` 0, so its last
+ * row of pixels is the line it rests on.
+ * @param {Image} img @param {number} pad @param {number} bottom
+ */
+export function trim(img, pad = 8, bottom = pad) {
   const box = alphaBox(img);
   if (!box) throw new Error("nothing left after cutout");
   const inner = crop(img, box);
-  const out = blank(inner.w + 2 * pad, inner.h + 2 * pad);
+  const out = blank(inner.w + 2 * pad, inner.h + pad + bottom);
   composite(out, inner, pad, pad);
   return out;
 }
