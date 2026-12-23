@@ -25,7 +25,7 @@
 - 375, 768 and 1280: `document.documentElement.scrollWidth === clientWidth` at 375, no console errors.
 - Reduced motion, keyboard, screen reader text and forced colors keep working.
 - Tests and dev runs are silent. Free tiers only. No new runtime dependency.
-- Sauce keeps a stand-in drawing until the owner approves a look. Nothing merges to `main` before that.
+- Sauce look approved by the owner on 2026-12-23 (T73, T74). Nothing merges to `main` before both are in.
 
 ## Review Focus
 
@@ -254,3 +254,47 @@ PR label: `visual-change`.
 - [ ] **Step 2:** Run `npm run verify`, `npm run test:e2e`, `npm run test:visual` and Lighthouse on `drawn-look`. Expected: all pass.
 - [ ] **Step 3:** Capture every page at 375, 768 and 1280, plus bowls at 72 px, and grade them against the spec with the evaluator agent.
 - [ ] **Step 4:** Open the PR from `drawn-look` to `main` as a draft. It stays a draft until sauce is approved and built.
+
+### Task 73: Draw the approved sauces
+
+**Approved by the owner, 2026-12-23** ([study](../specs/2026-12-22-sauce-research.md), "Choices for the owner", every recommended option): thick squeezed sauces zigzag and thick spooned ones mound; medium is a blanket over one topping; a mix's level is the average by weight. The two study pictures are the target. Where the study's recipes differ from its pictures, the pictures win.
+
+**Files:** Create `src/data/sauceLevels.ts`, `src/lib/sauceLook.ts`, `src/art/saucePlacement.ts`, `src/art/sauceInks.ts`, `scripts/art/sauce-shapes.mjs`, `src/art/sauceShapes.ts` (generated, committed). Modify `src/art/{sauce.tsx,geometry.ts,export/svg.ts}`, `src/components/Bowl/Bowl.tsx`, `src/components/Hero/Hero.tsx`, `src/components/MyBowls/{PaintedBowl,BowlThumb}.tsx`, their CSS where a sauce rule dies. Test: `tests/unit/{sauce-look,sauce-placement,sauce-shapes}.test.ts`, and the sauce cases of `tests/unit/{bowl,bowl-nodes,export-svg,export-svg-layers,my-bowls-thumb,drawn-pages}.test.ts(x)`.
+
+**Interfaces (produces):**
+
+- `SAUCE_LEVEL: Readonly<Record<string, 1 | 2 | 3 | null>>` in `src/data/sauceLevels.ts`: thin 1, medium 2, thick 3, null for no vote. All 39 values from the study's component tables.
+- `sauceLevel(sauce: Sauce): 1 | 2 | 3` and `sauceLook(sauce: Sauce): SauceLook` in `src/lib/sauceLook.ts`, with `type SauceLook = "zigzag" | "mound" | "blanket" | "glaze" | "wet"`. Level: average of the voting components weighted by `grams`, halves going up, compared in whole tenths of a gram (`sum of g*score*2 >= 5*sum of g` is thick, `>= 3*` is medium), nothing voting is medium. Look: 3 with `sauceStyle` dollop is `mound`, 3 otherwise `zigzag`, 2 is `glaze` when honey (`s-honey-base`, `s-honey`) is more than half the voting grams, else `blanket`, 1 is `wet`.
+- `placeSauces(looks: readonly SauceLook[], toppings: readonly SauceTarget[]): SaucePlace[]` in `src/art/saucePlacement.ts`. `SauceTarget = { key: string; protein: boolean; spot: Spot; box: Box }` (box in the portion's own frame, at its Portion scale). `SaucePlace = { target: string | null; x: number; y: number; scale: number; pool: boolean }`.
+- `sauceInks(color: string, look: SauceLook)`: every tone the look needs.
+- `SAUCE_SHAPES`: path strings per look and part, in a local frame whose origin is the topping's resting point.
+
+`src/contracts/**` does not change: every caller already holds the `Bowl`, so the look is derived from it, never added to `DerivedBowl`.
+
+**Placement rules:**
+
+1. Sauce 1 goes on the protein resting nearest the front. No protein: the front-most topping. Sauce 2 goes on the next protein, else the next front-most topping not yet used. Only one topping: sauce 2 sits on the rice beside its foot, on the side with more room.
+2. No toppings: the sauce lies on the base, centered; two sit side by side. `blanket`, `glaze` and `wet` draw only their pool there; `zigzag` and `mound` draw whole.
+3. It scales with the topping's drawn box, and stays inside the canvas and the food clip at every count, Portion size and pair.
+4. A sauce never paints over a different topping standing nearer the front. The pool is drawn only when open food lies in front of the target; otherwise the drips end on the target itself.
+5. A `mound` sits on the front shoulder of its topping and does not hide more than half of it.
+
+- [ ] **Step 1: Failing tests, look:** the study's 20 presets give exactly its table (3 thick, 11 medium, 6 thin); lemon tahini is medium; hot honey is `glaze`; tzatziki, yogurt ranch and buffalo ranch are `mound`; component order and duplicates change nothing; a sauce of only garlic is medium; every id in `SAUCE_COMPONENTS` has a level and no other id does.
+- [ ] **Step 2: Failing tests, placement:** rules 1 to 5 over 0 to 6 toppings, both protein counts, all Portion sizes and all pairs of looks.
+- [ ] **Step 3: Failing tests, drawing:** each look has its own silhouette; no `filter` anywhere in a sauce layer; every sauce has one transparent `data-part="hit"` area at least 44 px on a 375 phone; ids stay unique per bowl; the worst bowl stays within 150 rendered nodes with each pair of looks; the export's sauce markup has the same paths, fills and transforms as the live bowl's; `sauceShapes.ts` matches a fresh run of its script.
+- [ ] **Step 4:** Run them. Expected: FAIL. Implement. Port the field and contour code of `/Users/ryankolean/slop-bowl-art/scenes/sauce3.mjs` into `scripts/art/sauce-shapes.mjs` (Node built-ins only) and emit the approved outlines: `squeezed`, `mound`, `blanket`, `clear`, `wet`, with pool and body as separate parts. No contour is calculated in the browser. Two decimals at most. Generated file under 60 KB raw.
+- [ ] **Step 5:** Delete the old wave, dollop, gloss, bottle and goo use that nothing needs any more. `VectorBowl` draws the look's plain silhouette at the same place. Entrances may fade until T74; nothing may throw and the replay must still find each sauce.
+- [ ] **Step 6:** Draw a contact sheet of real built bowls (real kits): each look on 1, 3 and 6 toppings, a pair, a bowl without toppings, a very pale sauce and soy, at full size and at 72 px. Compare it with the study pictures and redo what is weaker. Commit `feat(T73): thick, medium and thin sauces`.
+
+### Task 74: Pour the sauces
+
+**Files:** Modify `src/motion/entrances/{sauce,index}.ts`, `src/motion/{replay,registry,goo,types}.ts`, `src/components/Bowl/useBowlMotion.ts`, `src/share/video/draw.ts` if a part is not yet drawn, `docs/brand/brand-guidelines.md` (sauce sections and motion row), `docs/brand/examples/index.html` (sauce demo), `docs/factory/contracts.md` (C7 notes). Test: `tests/unit/{motion,rebuild-replay,video-frames}.test.ts`, `tests/e2e/{export-render,replay-end-state}.spec.ts`.
+
+**Interfaces:** `SAUCE_ENTRANCE` keeps its contract keys and signature. The entrance reads the look from the layer's `data-look`.
+
+- [ ] **Step 1: Failing tests:** each look's timeline settles within 700 ms (`zigzag` 640, `mound` 640, `blanket` and `glaze` 680, `wet` 600); only transform, opacity and mask strokes change; the end state equals the static bowl; reduced motion is one 150 ms fade; when a pick moves the target, the sauce glides with it in the same reflow; when the target is removed, the sauce settles on its next one; video frames match the live bowl.
+- [ ] **Step 2:** Run them. Expected: FAIL. Implement: `zigzag` is squeezed along its line, `mound` lands layer by layer and settles, `blanket` and `glaze` spread over the brow then their drips run down and the pool grows, `wet` runs quickly then its pools spread.
+- [ ] **Step 3:** Update the guide and its demo from "Being redesigned" to the shipped look. Run `docs/brand/tools/check-motion-demo.mjs`.
+- [ ] **Step 4:** Commit `feat(T74): pour the sauces`.
+
+PR label for both: `visual-change`.

@@ -1,6 +1,6 @@
 # Sauce research: thick, medium, thin
 
-Date: 2026-12-22. Status: waiting for the owner's choice. Nothing here is built into the site.
+Date: 2026-12-22. Status: the owner chose every recommended option on 2026-12-23. Built in T73 and T74.
 
 How to read this:
 
