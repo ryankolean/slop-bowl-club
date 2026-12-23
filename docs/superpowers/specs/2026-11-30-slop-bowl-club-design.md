@@ -246,7 +246,7 @@ Name recognition: each preset is a set of components. A sauce matches a preset w
 
 Presets (20): spicy mayo, gochujang mayo, yum yum, chipotle mayo, garlic aioli, chipotle crema, tzatziki, yogurt ranch, buffalo ranch, lemon tahini, peanut sauce, teriyaki, gochujang glaze, honey garlic, sesame ginger, orange glaze, hot honey, chili crisp lime, cilantro lime, salsa verde. Picking a preset fills the slots; the user can then tweak.
 
-"Add to bowl" confirms the sauce and triggers the drizzle or dollop. A second sauce can then be built.
+"Add to bowl" confirms the sauce and puts the sauce on the bowl (look pending owner approval). A second sauce can then be built.
 
 ### Reveal
 
@@ -352,7 +352,7 @@ On by default, but audio starts only after the first user gesture. Where support
 
 ### Reduced motion (full coverage)
 
-Fades only. Counters jump to their value, no type-in (the name just appears), no wobble (the toast still shows), no goo, no idle loop, replays jump to the end, hero shows the finished bowl. Video export is unaffected (it renders its own timeline).
+Fades only. Counters jump to their value, no type-in (the name just appears), no wobble (the toast still shows), no idle loop, replays jump to the end, hero shows the finished bowl. Video export is unaffected (it renders its own timeline).
 
 ### Gestures
 
@@ -591,7 +591,7 @@ Revised 2026-12-22 ([drawn look design](2026-12-22-drawn-look-deep-bowl-design.m
 
 ### Export render
 
-One mechanism for everything turned into pixels: an offscreen (hidden, `aria-hidden`) DOM copy of the bowl SVG in "export mode": same art components and the same GSAP timeline code, but no goo filter, no CSS-dependent styling, inline attributes only. Art images in export mode are inlined as data URIs (an SVG loaded as an image cannot fetch external files), taken from the already-decoded asset cache. To get a bitmap: serialize with `XMLSerializer`, wrap in a Blob URL, decode with `Image.decode()` (or `createImageBitmap`), `drawImage` to a canvas, then draw text and tags on the canvas with the site font loaded via `document.fonts`. Images use the timeline's end state; video frames seek the paused export timeline. Motion is never defined twice.
+One mechanism for everything turned into pixels: an offscreen (hidden, `aria-hidden`) DOM copy of the bowl SVG in "export mode": same art components and the same GSAP timeline code, but no CSS-dependent styling, inline attributes only. Art images in export mode are inlined as data URIs (an SVG loaded as an image cannot fetch external files), taken from the already-decoded asset cache. To get a bitmap: serialize with `XMLSerializer`, wrap in a Blob URL, decode with `Image.decode()` (or `createImageBitmap`), `drawImage` to a canvas, then draw text and tags on the canvas with the site font loaded via `document.fonts`. Images use the timeline's end state; video frames seek the paused export timeline. Motion is never defined twice.
 
 ### Video export
 

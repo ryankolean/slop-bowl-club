@@ -196,18 +196,18 @@ M2      T48 -> {T49, T50} -> {T51, T52}
 | T58 | Brand guide and demo page: anime set-down and ramen plating | 7 | brand | T57, T44 (PR 116) | [SUMMIT-552](https://ryan-kolean.atlassian.net/browse/SUMMIT-552) |
 | T59 | Ramen plating in the bowl renderer (C6) | 7 | art | T58 (owner approves the demo) | [SUMMIT-553](https://ryan-kolean.atlassian.net/browse/SUMMIT-553) |
 | T60 | Anime set-down motion and effects layer (C7) | 7 | motion | T58 (owner approves the demo), T59 | [SUMMIT-554](https://ryan-kolean.atlassian.net/browse/SUMMIT-554) |
-| T61 | Guide 2.0 and written rules | 8 | brand | T60 | pending |
-| T62 | Camera, spots and layers | 8 | art | T61 | pending |
-| T63 | Live bowl editing and hero | 8 | builder | T62 | pending |
-| T64 | Motion at the new camera | 8 | motion | T63 | pending |
-| T65 | Art for the deep bowl | 8 | art | T61 | pending |
-| T66 | Drawn frames and tokens | 8 | brand | T61 | pending |
-| T67 | Builder components | 8 | builder | T66 | pending |
-| T68 | Sheets, panels, pages and icons | 8 | pages | T63, T66 | pending |
-| T69 | Sauce research and examples | 8 | art | none | pending |
-| T70 | Sharing: cards, link images, video | 8 | share | T62, T65 | pending |
-| T71 | Pages and lists | 8 | pages | T62, T65, T67, T68 | pending |
-| T72 | Release check | 8 | quality | T61 to T71 | pending |
+| T61 | Guide 2.0 and written rules | 8 | brand | T60 | [SUMMIT-557](https://ryan-kolean.atlassian.net/browse/SUMMIT-557) |
+| T62 | Camera, spots and layers | 8 | art | T61 | [SUMMIT-558](https://ryan-kolean.atlassian.net/browse/SUMMIT-558) |
+| T63 | Live bowl editing and hero | 8 | builder | T62 | [SUMMIT-559](https://ryan-kolean.atlassian.net/browse/SUMMIT-559) |
+| T64 | Motion at the new camera | 8 | motion | T63 | [SUMMIT-560](https://ryan-kolean.atlassian.net/browse/SUMMIT-560) |
+| T65 | Art for the deep bowl | 8 | art | T61, T62 | [SUMMIT-561](https://ryan-kolean.atlassian.net/browse/SUMMIT-561) |
+| T66 | Drawn frames and tokens | 8 | brand | T61 | [SUMMIT-562](https://ryan-kolean.atlassian.net/browse/SUMMIT-562) |
+| T67 | Builder components | 8 | builder | T66 | [SUMMIT-563](https://ryan-kolean.atlassian.net/browse/SUMMIT-563) |
+| T68 | Sheets, panels, pages and icons | 8 | pages | T63, T66 | [SUMMIT-564](https://ryan-kolean.atlassian.net/browse/SUMMIT-564) |
+| T69 | Sauce research and examples | 8 | art | none | [SUMMIT-565](https://ryan-kolean.atlassian.net/browse/SUMMIT-565) |
+| T70 | Sharing: cards, link images, video | 8 | share | T62, T65 | [SUMMIT-566](https://ryan-kolean.atlassian.net/browse/SUMMIT-566) |
+| T71 | Pages and lists | 8 | pages | T62, T65, T67, T68 | [SUMMIT-567](https://ryan-kolean.atlassian.net/browse/SUMMIT-567) |
+| T72 | Release check | 8 | quality | T61 to T71 | [SUMMIT-568](https://ryan-kolean.atlassian.net/browse/SUMMIT-568) |
 
 
 `D-ImageGen` is the owner's open decision on the image generator ([open-decisions.md](../../factory/open-decisions.md)).
@@ -448,7 +448,7 @@ Besides what is listed, each task creates its own task plan and any new tests an
 | T62 | `src/art/{types,placement,geometry}.ts`, `src/art/layers.tsx`, `src/art/sauce.tsx`, `src/art/export/svg.ts`, callers that stop compiling (smallest change only), `tests/contract/art.test.ts` (`contract-change`; only the five retired tests are removed), new `src/dev/fixtures/b01.ts`, `tests/unit/{bowl-camera,placement,export-svg,export-svg-layers,contact-shadow,bowl-nodes}.test.ts(x)` |
 | T63 | `src/components/Bowl/{Bowl.tsx,Bowl.module.css,items.ts,reflow.ts,useBowlMotion.ts}`, `src/components/Hero/{Hero.tsx,Hero.module.css}`, `tests/unit/{bowl,bowl-reflow,bowl-hit}.test.tsx`, `tests/e2e/bowl-tap.spec.ts` |
 | T64 | `src/motion/entrances/{forms,sauce,shared}.ts`, `src/motion/{effects,replay,steam}.ts`, `tests/unit/{motion,effects,rebuild-replay}.test.ts` |
-| T65 | `scripts/art/pipeline/{kit,budgets,image,run}.mjs`, `scripts/art/prompts.json`, `docs/brand/tools/examples-art.json`, `src/art/kit.schema.json`, `scripts/art/{lint,build-manifest}.mjs`, `src/art/kits/**` (deletes `linen`), `src/art/placeholders/**` (deletes the linen placeholder), `tests/unit/{art-pipeline,art-prompts}.test.ts` |
+| T65 | `scripts/art/pipeline/{kit,budgets,image,run}.mjs`, `scripts/art/prompts.json`, `docs/brand/tools/examples-art.json`, `src/art/kit.schema.json`, `scripts/art/{lint,build-manifest}.mjs`, `src/art/kits/**` (deletes `linen`), `src/art/placeholders/**` (deletes the linen placeholder), `src/contracts/domain.ts` (`Img.src1x` and the `ArtEntry` comments only, contract C6), `src/art/types.ts` (the `KitPipeline` type only), new `scripts/art/pipeline/vessel.mjs` and `scripts/art/pipeline/vessels.json`, `tests/unit/{art-pipeline,art-prompts}.test.ts` |
 | T66 | new `scripts/frames/build.mjs`, `src/styles/frames/*.svg`, `src/styles/frames.css`, `src/styles/{tokens.css,tokens.ts}` (the four new tokens and the frames import only; `contract-change`), `package.json` (script `frames:build`), `tests/unit/frames.test.ts` |
 | T67 | The CSS modules, and markup only where a frame needs an element, of `IngredientCard`, `PortionControl`, `ServingsStepper`, `FilterBar`, `FiltersSheet`, `StepTabs`, `ProteinMeter`, `Legend`, `AllergenTags`, `SauceStation`, `SauceChip`, `SaucePad`, `SauceSummary`, `BuilderLayout`, and the shared button styles; `tests/unit/ingredient-card.test.tsx` and the existing tests of those components |
 | T68 | The CSS modules of `Sheet`, `Popover`, `BowlPopover`, `Toast`, `OfflineBanner`, `SystemStates`, `InstallCard`, `ShareSheet`, `VideoProgress`, `Reveal`, `MacroPanel`, `GroceryList`, `MyBowls`, `Feed`, `Header`, the `Hero` buttons, and the pages `Landing`, `Published`, `About`, `Archetype`, `Build`, `ShortcutList`; icon SVGs in `AllergenIcon.tsx`, `Spoons.tsx`, `Cup.tsx`, `MiniCup.tsx` and the header |

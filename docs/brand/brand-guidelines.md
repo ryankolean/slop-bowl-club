@@ -20,7 +20,9 @@ Intake answers (owner, 2026-12-07): art style hand-drawn Japanese animated-film 
 
 ## Examples
 
-`examples/index.html` is the visual half of this guide. Open it in a browser (it uses the logo files next to it).
+`examples/index.html` holds mockups and demos for this guide. Open it in a browser (it uses the logo files next to it).
+
+**The demos were drawn before version 2.0.** Their camera, table surface, component styling and sauce are not the current look. Where they differ, this guide wins.
 
 - **Part one, include and leave out:** eight pairs, each a mockup of what ships next to a mistake that is easy to make, with the reasons: landing hero, selected ingredient card, allergen tags, copy in the moment, story share card, decoration, Reveal screen, feed card.
 - **Part two, creative elements and how they move:** a live demo for every moving element, each with its trigger, motion, timing, easing and reduced-motion behavior: loading mark, press and select, step change, idle steam, picks by ingredient form (grain, chunk, slice, shred, round, floret), portion, sauce drizzle and dollop, protein meter pop, "Named it" stamp, Reveal, limit wobble and toast, share card.
@@ -29,7 +31,7 @@ Intake answers (owner, 2026-12-07): art style hand-drawn Japanese animated-film 
 - **Art catalog:** every kit the site ships, grouped by step, loaded straight from `src/art/kits/` (Imagery, Art catalog).
 - **Element inventory:** what each element is made from (painted, vector, tokens) and whether it moves.
 
-Food in the demos is the painted example art from the style test. The demos were drawn before version 2.0: their camera, table surface, component styling and sauce are not the current look. Where they differ, this guide wins.
+Food in the demos is the painted example art from the style test.
 
 ## 1. Color
 
@@ -152,39 +154,13 @@ Never add other motifs, patterns or textures to the UI.
 
 ## 5. Components
 
-Every component is drawn: an ink outline with a slight wobble, a flat fill and one hard-edged shade at the lower right. Sizes, shapes and variants are in the [design](../superpowers/specs/2026-12-22-drawn-look-deep-bowl-design.md#components).
+Every component is drawn: an ink outline with a slight wobble, a flat fill and one hard-edged shade at the lower right. The design holds the [frames](../superpowers/specs/2026-12-22-drawn-look-deep-bowl-design.md#the-drawn-frame), the [states](../superpowers/specs/2026-12-22-drawn-look-deep-bowl-design.md#states) and [what changes on each component](../superpowers/specs/2026-12-22-drawn-look-deep-bowl-design.md#what-changes-where). The brand rules:
 
-**Frames.**
-
-- Frames are pre-drawn SVG files applied with `border-image`, generated from the tokens and a fixed seed. Never a live distortion filter.
-- Three wobble variants per shape, assigned by position, so neighbors do not match.
-- The frame sits behind the content. Text, icons and food are never filtered or distorted.
-- A plain CSS border and background sit underneath, for forced-colors mode and while a frame loads.
-- A frame never changes an element's size.
-
-**States.**
-
-| State | Look |
-|---|---|
-| Rest | ink outline, paper fill, lower-right shade |
-| Pressed | scale 0.96 |
-| Selected | gochujang outline, slightly thicker, pale warm fill, drawn check badge |
-| Disabled | outline and text at disabled strength, no shade |
-| Focus | a crisp 2 px `--c-focus` ring, 2 px offset, outside the frame, never wobbled, on every interactive element |
-| Error or filtered | danger color outline, with its text or badge |
-
-**Components.**
-
-- **Primary button:** pill frame, gochujang fill, white 700 label, one small shine mark. One per screen.
-- **Secondary button, portion control, servings stepper:** pill frame, ink 700 label.
-- **Ingredient card:** card frame, the whole food visible on the card's own paper in a 4:3 art area, name in 800, grams and macros for the selected portion in 400 ink-2. Selected: the selected state. Never a gochujang fill on a card.
-- **Step tabs:** ink-2 labels, the active one ink with a gochujang brush-stroke underline.
-- **Protein meter:** drawn track and fill, hand-drawn ticks at 20 / 30 / 40 g. Fill stays gochujang. A crossed tick turns card-white over the fill (5.46:1) and pops for the signature beat.
-- **Tags, filter chips, legend:** pill frame, ink 700 label. The allergen color is a dot or a left border, never a fill.
-- **Sheets, popovers, toasts, offline banner, install card, share sheet, skeletons:** card, sheet or pill frame. The toast keeps its ink fill and cream text.
-- **Sauce station:** cup and bottle drawn in vector at the bowl's camera angle, chips from the drawn ramekin.
-- **Reveal, recipe card, macros, grocery list:** card frame.
-- **Loading mark and logo:** not framed, not redrawn.
+- One primary button per screen.
+- Never a gochujang fill on a card.
+- The allergen color is a dot or a left border, never a fill.
+- The focus ring is crisp, never wobbled.
+- A frame never filters or distorts text, icons or food, and never changes an element's size.
 
 ## 6. Motion character
 
@@ -198,7 +174,7 @@ Every squash, scale and grow happens around the portion's resting point, so a po
 - **Never slower to build.** A set-down's move lasts at most 700 ms. Its tail (jiggle, still beat, glint) adds at most 600 ms and never blocks input. Any new pick, removal, Portion change or step change first jumps a running set-down to its end.
 - **No two picks stamped alike.** Each set-down gets a seeded ±8% duration and ±4 degree start rotation, seeded from the item and its spot, so a replay matches the live build.
 - **Feedback in the art's own line.** Effects are drawn in the art line color `--c-art-line` (#7a4f1e: a warm brown a step darker than the median kit outline, #8e5f1d, so it reads on white rice), at the stroke width of the kit outlines at bowl scale. They are vector, sit above the portions, follow their spot, never cover food, never outlast their beat and are never exported. No screen shake, confetti, full-screen flash or flash above 0.6 opacity.
-- **Overshoot is allowed only on:** the floret pop, the chunk settle, the slice's 1 degree overshoot, the soft jiggle, the base scoop, the card check pop, the meter tick pop, the "Named it" stamp, the Reveal opening and the Reveal name slam. The three signature beats (meter pop, stamp, name slam) and the Reveal opening stay under 600 ms (spec).
+- **Overshoot is allowed only on:** the floret pop, the chunk settle, the slice's 1 degree overshoot, the soft jiggle, the card check pop, the meter tick pop, the "Named it" stamp, the Reveal opening and the Reveal name slam. The three signature beats (meter pop, stamp, name slam) and the Reveal opening stay under 600 ms (spec).
 - Reduced motion: every entrance is a 150 ms fade, with no effects, no steam, no wobble and no overshoot; the hero shows the finished bowl; the loading mark is static. This is a requirement, not a preference.
 - Transform and opacity only (plus stroke draw-on for sauce and line effects), per the repo's motion rules. No SVG filter on anything that animates.
 - The spec sets the vocabulary (press, swap, toast, error, signature beats, reduced motion) and leaves exact easing and durations to the builder (spec, Left to the builder). The table below sets them, and `examples/index.html` runs exactly these numbers.
@@ -284,7 +260,7 @@ What the owner has set:
 - Sauces differ by **viscosity**: how well they hold their shape. There are three levels, thin to thick. A ketchup-like sauce holds its shape; a thin one runs.
 - Sauce is live: its color is mixed from its components, and it draws over the toppings.
 
-The three levels, their looks and their motion are pending owner approval. Until then the `drawn-look` branch shows a stand-in drawing that is not a proposal and never ships.
+The three levels, their looks and their motion are pending owner approval.
 
 **Never name a studio, film, director or artist** in a prompt, in kit sidecars or in public copy. The repo is public, and the goal is our own style described by its traits, not a lookalike of someone else's. The style block below describes the look in plain visual terms.
 
