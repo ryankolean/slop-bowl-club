@@ -27,12 +27,6 @@
   height: auto;
 }
 
-.ghost {
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--c-card);
-}
-
 .intro {
   grid-area: intro;
   display: grid;

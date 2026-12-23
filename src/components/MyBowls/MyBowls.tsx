@@ -115,7 +115,9 @@ export function MyBowls(p: MyBowlsProps & MyBowlsExtraProps) {
   if (p.bowls.length === 0) {
     return (
       <section className={styles["empty"]} data-testid="my-bowls-empty" aria-labelledby="my-empty">
-        <div className={styles["emptyBowl"]} aria-hidden="true" />
+        <div className={styles["emptyBowl"]} aria-hidden="true">
+          <BowlThumb bowl={null} sauces={[]} />
+        </div>
         <h3 id="my-empty" className={styles["emptyTitle"]}>
           Nothing yet
         </h3>
