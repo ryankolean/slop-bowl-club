@@ -5,6 +5,7 @@
 // The archetype links and the About footer link live here, so T41 and T42 never edit this page.
 import { useRef, useState, type MouseEvent } from "react";
 import { Hero, pickHeroArchetype, type HeroHandle } from "../components/Hero/index.ts";
+import { BowlPicture } from "../components/MyBowls/BowlPicture.tsx";
 import { ROUTES } from "../contracts/constants.ts";
 import { ARCHETYPES } from "../data/index.ts";
 import { surpriseBowl } from "../lib/surprise.ts";
@@ -97,10 +98,11 @@ export default function Landing() {
             <li key={a.slug} className="frame-slot">
               <Link
                 to={`/bowls/${a.slug}`}
-                className={`${styles["bowl"]} frame-pill`}
+                className={`${styles["bowl"]} frame-card`}
                 data-testid={`landing-bowl-${a.slug}`}
               >
-                {a.name}
+                <BowlPicture archetype={a} />
+                <span>{a.name}</span>
               </Link>
             </li>
           ))}

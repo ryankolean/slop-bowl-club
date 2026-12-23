@@ -103,14 +103,13 @@
   width: min(60vw, var(--z-bowl-picked-cap));
   aspect-ratio: 1;
   margin-block-end: var(--s-4);
-  border: calc(var(--s-2) * 1.25) solid var(--c-ink);
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--c-ink) 6%, var(--c-card)) 78%,
-    var(--c-card) 79%
-  );
-  box-shadow: var(--shadow-table);
+}
+
+/* BowlThumb sizes itself for a My bowls row; here it fills this box. */
+.emptyBowl > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .floorTitle {

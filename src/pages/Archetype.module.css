@@ -51,8 +51,9 @@
   width: min(100%, calc(var(--s-6) * 9));
 }
 
-/* BowlThumb sizes itself for a My bowls row; here it fills the column. */
-.art > svg {
+/* The picture, or the bowl drawn in its place, fills the column. */
+.art > :is(img, svg) {
+  display: block;
   width: 100%;
   height: auto;
 }
