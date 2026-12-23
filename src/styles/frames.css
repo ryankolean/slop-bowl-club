@@ -1,0 +1,275 @@
+/* Drawn frames (T66; design: docs/superpowers/specs/2026-12-22-drawn-look-deep-bowl-design.md,
+   Components). The SVGs come from scripts/frames/build.mjs: run `npm run frames:build`, never edit
+   them by hand. Vite inlines them, so they cost no requests.
+
+   Use: put `frame-card` (or pill, sheet, circle, track, fill) on the element. Everything here has
+   zero specificity, so a CSS module always wins:
+   - `border-width` keeps a component's present box. Never the `border` shorthand: it clears the
+     drawing.
+   - a state sets `border-image-source: var(--frame-card-selected)`, plus `border-color` and
+     `background-color` for the plain version underneath.
+   - `border-image-outset: 0` or a smaller one for a 24 px tag, whose frame is drawn scaled down.
+   The line reaches up to 2 px outside the box, which no layout or scroll size counts. */
+
+:root {
+  --frame-card-1: url("./frames/card-rest-1.svg");
+  --frame-card-2: url("./frames/card-rest-2.svg");
+  --frame-card-3: url("./frames/card-rest-3.svg");
+  --frame-card: var(--frame-card-1);
+  --frame-card-selected-1: url("./frames/card-selected-1.svg");
+  --frame-card-selected-2: url("./frames/card-selected-2.svg");
+  --frame-card-selected-3: url("./frames/card-selected-3.svg");
+  --frame-card-selected: var(--frame-card-selected-1);
+  --frame-card-error-1: url("./frames/card-error-1.svg");
+  --frame-card-error-2: url("./frames/card-error-2.svg");
+  --frame-card-error-3: url("./frames/card-error-3.svg");
+  --frame-card-error: var(--frame-card-error-1);
+  --frame-pill-1: url("./frames/pill-rest-1.svg");
+  --frame-pill-2: url("./frames/pill-rest-2.svg");
+  --frame-pill-3: url("./frames/pill-rest-3.svg");
+  --frame-pill: var(--frame-pill-1);
+  --frame-pill-primary-1: url("./frames/pill-primary-1.svg");
+  --frame-pill-primary-2: url("./frames/pill-primary-2.svg");
+  --frame-pill-primary-3: url("./frames/pill-primary-3.svg");
+  --frame-pill-primary: var(--frame-pill-primary-1);
+  --frame-pill-selected-1: url("./frames/pill-selected-1.svg");
+  --frame-pill-selected-2: url("./frames/pill-selected-2.svg");
+  --frame-pill-selected-3: url("./frames/pill-selected-3.svg");
+  --frame-pill-selected: var(--frame-pill-selected-1);
+  --frame-pill-disabled-1: url("./frames/pill-disabled-1.svg");
+  --frame-pill-disabled-2: url("./frames/pill-disabled-2.svg");
+  --frame-pill-disabled-3: url("./frames/pill-disabled-3.svg");
+  --frame-pill-disabled: var(--frame-pill-disabled-1);
+  --frame-pill-ink-1: url("./frames/pill-ink-1.svg");
+  --frame-pill-ink-2: url("./frames/pill-ink-2.svg");
+  --frame-pill-ink-3: url("./frames/pill-ink-3.svg");
+  --frame-pill-ink: var(--frame-pill-ink-1);
+  --frame-sheet-1: url("./frames/sheet-rest-1.svg");
+  --frame-sheet-2: url("./frames/sheet-rest-2.svg");
+  --frame-sheet-3: url("./frames/sheet-rest-3.svg");
+  --frame-sheet: var(--frame-sheet-1);
+  --frame-circle-1: url("./frames/circle-rest-1.svg");
+  --frame-circle-2: url("./frames/circle-rest-2.svg");
+  --frame-circle-3: url("./frames/circle-rest-3.svg");
+  --frame-circle: var(--frame-circle-1);
+  --frame-circle-selected-1: url("./frames/circle-selected-1.svg");
+  --frame-circle-selected-2: url("./frames/circle-selected-2.svg");
+  --frame-circle-selected-3: url("./frames/circle-selected-3.svg");
+  --frame-circle-selected: var(--frame-circle-selected-1);
+  --frame-track-1: url("./frames/track-rest-1.svg");
+  --frame-track-2: url("./frames/track-rest-2.svg");
+  --frame-track-3: url("./frames/track-rest-3.svg");
+  --frame-track: var(--frame-track-1);
+  --frame-fill-1: url("./frames/fill-rest-1.svg");
+  --frame-fill-2: url("./frames/fill-rest-2.svg");
+  --frame-fill-3: url("./frames/fill-rest-3.svg");
+  --frame-fill: var(--frame-fill-1);
+}
+
+/* The plain border and background show while a drawing loads, if it fails, and in forced colors.
+   The background stops inside the border, so it never peeps out where the line sways inward. */
+:where(.frame-card) {
+  border: calc(var(--s-1) * 0.5) solid var(--c-line);
+  border-radius: var(--r-card);
+  background: var(--c-card) padding-box;
+  border-image: var(--frame-card) 22 fill / calc(var(--s-1) * 5.5) / calc(var(--s-1) * 0.5);
+}
+:where(.frame-pill) {
+  border: calc(var(--s-1) * 0.5) solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-card) padding-box;
+  border-image: var(--frame-pill) 24 fill / calc(var(--s-1) * 6) / calc(var(--s-1) * 0.5);
+}
+/* Open at the bottom, where a sheet meets the screen's edge. */
+:where(.frame-sheet) {
+  border: calc(var(--s-1) * 0.5) solid var(--c-line);
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  background: var(--c-card) padding-box;
+  border-image: var(--frame-sheet) 22 22 0 fill / calc(var(--s-1) * 5.5) calc(var(--s-1) * 5.5) 0 /
+    calc(var(--s-1) * 0.5) calc(var(--s-1) * 0.5) 0;
+}
+/* Round only on a square element: the drawing scales with it. */
+:where(.frame-circle) {
+  border: calc(var(--s-1) * 0.5) solid var(--c-line);
+  border-radius: 50%;
+  background: var(--c-card) padding-box;
+  border-image: var(--frame-circle) 20 fill / 50% / calc(var(--s-1) * 0.5);
+}
+:where(.frame-track) {
+  border: calc(var(--s-1) * 0.5) solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-card) padding-box;
+  border-image: var(--frame-track) 8 fill / calc(var(--s-1) * 2) / calc(var(--s-1) * 0.5);
+}
+:where(.frame-fill) {
+  border: calc(var(--s-1) * 0.5) solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-accent) padding-box;
+  border-image: var(--frame-fill) 8 fill / calc(var(--s-1) * 2) / calc(var(--s-1) * 0.5);
+}
+
+/* Neighbors get different lines. The variant follows the element's place among its siblings, or its
+   `frame-slot` parent's when each framed element sits alone in a wrapper or list item. */
+:where(.frame-card:nth-child(3n + 1)) {
+  --frame-card: var(--frame-card-1);
+  --frame-card-selected: var(--frame-card-selected-1);
+  --frame-card-error: var(--frame-card-error-1);
+}
+:where(.frame-pill:nth-child(3n + 1)) {
+  --frame-pill: var(--frame-pill-1);
+  --frame-pill-primary: var(--frame-pill-primary-1);
+  --frame-pill-selected: var(--frame-pill-selected-1);
+  --frame-pill-disabled: var(--frame-pill-disabled-1);
+  --frame-pill-ink: var(--frame-pill-ink-1);
+}
+:where(.frame-sheet:nth-child(3n + 1)) {
+  --frame-sheet: var(--frame-sheet-1);
+}
+:where(.frame-circle:nth-child(3n + 1)) {
+  --frame-circle: var(--frame-circle-1);
+  --frame-circle-selected: var(--frame-circle-selected-1);
+}
+:where(.frame-track:nth-child(3n + 1)) {
+  --frame-track: var(--frame-track-1);
+}
+:where(.frame-fill:nth-child(3n + 1)) {
+  --frame-fill: var(--frame-fill-1);
+}
+:where(.frame-card:nth-child(3n + 2)) {
+  --frame-card: var(--frame-card-2);
+  --frame-card-selected: var(--frame-card-selected-2);
+  --frame-card-error: var(--frame-card-error-2);
+}
+:where(.frame-pill:nth-child(3n + 2)) {
+  --frame-pill: var(--frame-pill-2);
+  --frame-pill-primary: var(--frame-pill-primary-2);
+  --frame-pill-selected: var(--frame-pill-selected-2);
+  --frame-pill-disabled: var(--frame-pill-disabled-2);
+  --frame-pill-ink: var(--frame-pill-ink-2);
+}
+:where(.frame-sheet:nth-child(3n + 2)) {
+  --frame-sheet: var(--frame-sheet-2);
+}
+:where(.frame-circle:nth-child(3n + 2)) {
+  --frame-circle: var(--frame-circle-2);
+  --frame-circle-selected: var(--frame-circle-selected-2);
+}
+:where(.frame-track:nth-child(3n + 2)) {
+  --frame-track: var(--frame-track-2);
+}
+:where(.frame-fill:nth-child(3n + 2)) {
+  --frame-fill: var(--frame-fill-2);
+}
+:where(.frame-card:nth-child(3n + 3)) {
+  --frame-card: var(--frame-card-3);
+  --frame-card-selected: var(--frame-card-selected-3);
+  --frame-card-error: var(--frame-card-error-3);
+}
+:where(.frame-pill:nth-child(3n + 3)) {
+  --frame-pill: var(--frame-pill-3);
+  --frame-pill-primary: var(--frame-pill-primary-3);
+  --frame-pill-selected: var(--frame-pill-selected-3);
+  --frame-pill-disabled: var(--frame-pill-disabled-3);
+  --frame-pill-ink: var(--frame-pill-ink-3);
+}
+:where(.frame-sheet:nth-child(3n + 3)) {
+  --frame-sheet: var(--frame-sheet-3);
+}
+:where(.frame-circle:nth-child(3n + 3)) {
+  --frame-circle: var(--frame-circle-3);
+  --frame-circle-selected: var(--frame-circle-selected-3);
+}
+:where(.frame-track:nth-child(3n + 3)) {
+  --frame-track: var(--frame-track-3);
+}
+:where(.frame-fill:nth-child(3n + 3)) {
+  --frame-fill: var(--frame-fill-3);
+}
+:where(.frame-slot:nth-child(3n + 1) > .frame-card) {
+  --frame-card: var(--frame-card-1);
+  --frame-card-selected: var(--frame-card-selected-1);
+  --frame-card-error: var(--frame-card-error-1);
+}
+:where(.frame-slot:nth-child(3n + 1) > .frame-pill) {
+  --frame-pill: var(--frame-pill-1);
+  --frame-pill-primary: var(--frame-pill-primary-1);
+  --frame-pill-selected: var(--frame-pill-selected-1);
+  --frame-pill-disabled: var(--frame-pill-disabled-1);
+  --frame-pill-ink: var(--frame-pill-ink-1);
+}
+:where(.frame-slot:nth-child(3n + 1) > .frame-sheet) {
+  --frame-sheet: var(--frame-sheet-1);
+}
+:where(.frame-slot:nth-child(3n + 1) > .frame-circle) {
+  --frame-circle: var(--frame-circle-1);
+  --frame-circle-selected: var(--frame-circle-selected-1);
+}
+:where(.frame-slot:nth-child(3n + 1) > .frame-track) {
+  --frame-track: var(--frame-track-1);
+}
+:where(.frame-slot:nth-child(3n + 1) > .frame-fill) {
+  --frame-fill: var(--frame-fill-1);
+}
+:where(.frame-slot:nth-child(3n + 2) > .frame-card) {
+  --frame-card: var(--frame-card-2);
+  --frame-card-selected: var(--frame-card-selected-2);
+  --frame-card-error: var(--frame-card-error-2);
+}
+:where(.frame-slot:nth-child(3n + 2) > .frame-pill) {
+  --frame-pill: var(--frame-pill-2);
+  --frame-pill-primary: var(--frame-pill-primary-2);
+  --frame-pill-selected: var(--frame-pill-selected-2);
+  --frame-pill-disabled: var(--frame-pill-disabled-2);
+  --frame-pill-ink: var(--frame-pill-ink-2);
+}
+:where(.frame-slot:nth-child(3n + 2) > .frame-sheet) {
+  --frame-sheet: var(--frame-sheet-2);
+}
+:where(.frame-slot:nth-child(3n + 2) > .frame-circle) {
+  --frame-circle: var(--frame-circle-2);
+  --frame-circle-selected: var(--frame-circle-selected-2);
+}
+:where(.frame-slot:nth-child(3n + 2) > .frame-track) {
+  --frame-track: var(--frame-track-2);
+}
+:where(.frame-slot:nth-child(3n + 2) > .frame-fill) {
+  --frame-fill: var(--frame-fill-2);
+}
+:where(.frame-slot:nth-child(3n + 3) > .frame-card) {
+  --frame-card: var(--frame-card-3);
+  --frame-card-selected: var(--frame-card-selected-3);
+  --frame-card-error: var(--frame-card-error-3);
+}
+:where(.frame-slot:nth-child(3n + 3) > .frame-pill) {
+  --frame-pill: var(--frame-pill-3);
+  --frame-pill-primary: var(--frame-pill-primary-3);
+  --frame-pill-selected: var(--frame-pill-selected-3);
+  --frame-pill-disabled: var(--frame-pill-disabled-3);
+  --frame-pill-ink: var(--frame-pill-ink-3);
+}
+:where(.frame-slot:nth-child(3n + 3) > .frame-sheet) {
+  --frame-sheet: var(--frame-sheet-3);
+}
+:where(.frame-slot:nth-child(3n + 3) > .frame-circle) {
+  --frame-circle: var(--frame-circle-3);
+  --frame-circle-selected: var(--frame-circle-selected-3);
+}
+:where(.frame-slot:nth-child(3n + 3) > .frame-track) {
+  --frame-track: var(--frame-track-3);
+}
+:where(.frame-slot:nth-child(3n + 3) > .frame-fill) {
+  --frame-fill: var(--frame-fill-3);
+}
+
+/* The source, not the shorthand: the CSS minifier turns `border-image-source: none !important` into an
+   empty value, which browsers ignore. */
+@media (forced-colors: active) {
+  .frame-card,
+  .frame-pill,
+  .frame-sheet,
+  .frame-circle,
+  .frame-track,
+  .frame-fill {
+    border-image-source: none !important;
+  }
+}

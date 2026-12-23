@@ -10,6 +10,11 @@ export const COLOR = {
   ink2: "#5f5346",
   /** The art's line (brand guide section 6): set-down effects (T60). */
   artLine: "#7a4f1e",
+  /** Drawn frames (T66): the outline, the hard shade on paper and on the accent, a picked fill. */
+  line: "#3d2614",
+  cardShade: "#eadcc2",
+  accentShade: "#96300f",
+  selected: "#fff3e4",
   accent: "#b8401a",
   accentInk: "#ffffff",
   focus: "#1d5fd1",
@@ -111,6 +116,10 @@ export function cssVars(): Record<string, string> {
     "--c-ink": COLOR.ink,
     "--c-ink-2": COLOR.ink2,
     "--c-art-line": COLOR.artLine,
+    "--c-line": COLOR.line,
+    "--c-card-shade": COLOR.cardShade,
+    "--c-accent-shade": COLOR.accentShade,
+    "--c-selected": COLOR.selected,
     "--c-accent": COLOR.accent,
     "--c-accent-ink": COLOR.accentInk,
     "--c-focus": COLOR.focus,

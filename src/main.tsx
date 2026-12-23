@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles/reset.css";
 import "./styles/tokens.css";
+import "./styles/frames.css";
 import { addBrandFonts, loadBrandFonts } from "./styles/fonts.ts";
 
 const root = document.getElementById("root");
