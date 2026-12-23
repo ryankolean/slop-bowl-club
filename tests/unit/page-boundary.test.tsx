@@ -138,6 +138,17 @@ describe("PageBoundary", () => {
     expect(screen.getByTestId("page-error")).toBeTruthy();
   });
 
+  it("draws its bowl and button without any file that could be missing too", () => {
+    render(show(Broken));
+    const screenEl = screen.getByTestId("page-error");
+    const bowl = screenEl.querySelector("svg");
+    expect(bowl?.getAttribute("viewBox")).toBe("0 0 1000 1000");
+    expect(bowl?.closest("[aria-hidden='true']")).not.toBeNull();
+    expect(bowl?.querySelectorAll("path, ellipse")).toHaveLength(4);
+    expect(screenEl.querySelector("image, img")).toBeNull();
+    expect(screen.getByTestId("page-error-reload").classList.contains("frame-pill")).toBe(true);
+  });
+
   it("clears the error screen when the person goes to another page", async () => {
     const { rerender } = render(show(Broken));
     rerender(show(Fine, "/my"));
