@@ -203,7 +203,7 @@ export function roundMacros(m: Macros): Macros;
 // matcher.ts: all preset components present with at most 1 extra; tie: most matched, fewest extras, catalog order
 export function matchPreset(sauce: Sauce): SaucePreset | null;
 export function sauceName(sauce: Sauce): string;                        // preset name or "<Flavor>-<flavor> <base> sauce"
-// colormix.ts: weighted by colorWeight, averaged in linear-light sRGB, returns "#rrggbb"
+// colormix.ts: geometric mean in linear light weighted by colorWeight, like paint; returns "#rrggbb"
 export function mixColor(sauce: Sauce): string;
 export function sauceStyle(sauce: Sauce): "drizzle" | "dollop";         // from the base component
 // diet.ts
