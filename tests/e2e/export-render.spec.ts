@@ -15,7 +15,6 @@ type Harness = {
   cardBowlVsOneShot: (kind: "story" | "square", bowl: unknown) => Promise<Diff>;
   layersVsOneShot: (kind: "story" | "square", bowl: unknown) => Promise<Diff & { layers: number }>;
   layerRepeats: (kind: "story" | "square", bowl: unknown, times: number) => Promise<number[]>;
-  bottleGaps: (bowl: unknown) => number[];
   card: (kind: "story" | "square" | "preview", bowl: unknown) => Promise<Card>;
   paint: (bowl: unknown) => Promise<{ allData: boolean; inlined: number[]; linked: number[] }>;
   replay: (bowl: unknown) => { before: Geometry; mid: Geometry; after: Geometry; seconds: number };
@@ -241,19 +240,38 @@ test("video frames match the browser's drawing of the bowl all through the repla
   await expectVideoMatches(page, browserName, times);
 });
 
-// T73 drew the sauces anew, without the bottle or its line. T74 pours them, and replaces this with a
-// check that a seeked video frame runs the pour's own updates.
-test.fixme("the sauce bottle rides the end of the line in video frames, as in the live bowl", async ({
-  page,
-}) => {
-  await openHarness(page);
-  const gaps = await page.evaluate(
-    (b) => (globalThis as unknown as HarnessWindow).exportHarness.bottleGaps(b),
-    { ...FULL, sauces: [["s-soy", "s-ginger"]] },
-  );
-  expect(gaps.length).toBeGreaterThan(5);
-  expect(Math.max(...gaps)).toBeLessThan(5);
-});
+// T73: a sauce arrives in a video frame as it does in the bowl on the page. The checks above count the whole
+// bowl's pixels, where a missing highlight is lost; this holds each part of the sauce to its own paint.
+type SauceFrame = { moment: number; parts: Record<string, { ink: number; wrong: number }> };
+const SAUCE_TOLERANCE = 0.05;
+const SAUCES = [
+  { style: "line", id: "s-kewpie" },
+  { style: "dollop", id: "s-yogurt" },
+] as const;
+
+for (const { style, id } of SAUCES) {
+  test(`a ${style} sauce in video frames is the live bowl's, as it arrives and at the end`, async ({
+    page,
+  }) => {
+    await openHarness(page);
+    const bowl = { ...ON_SEAM, base: ONE_BASE.base, sauces: [[id]] };
+    const moments = [0.25, 0.5, 0.75, 1];
+    const frames = await page.evaluate<SauceFrame[]>(
+      `import("/tests/e2e/export/sauce-frames.js").then((m) =>
+        m.sauceFrames(${JSON.stringify(bowl)}, ${JSON.stringify(moments)}))`,
+    );
+    expect(frames.map((f) => f.moment)).toEqual(moments);
+    for (const { moment, parts } of frames) {
+      expect(Object.keys(parts)).toEqual(expect.arrayContaining(["sauce", "body", "highlight"]));
+      for (const [part, { ink, wrong }] of Object.entries(parts)) {
+        const at = `${id} ${part}, ${String(moment * 100)}% in`;
+        console.log(`${at}: ${(wrong * 100).toFixed(2)}% wrong, ink ${String(ink)}`);
+        expect.soft(ink, `${at} is on the live bowl`).toBeGreaterThan(0);
+        expect.soft(wrong, at).toBeLessThanOrEqual(SAUCE_TOLERANCE);
+      }
+    }
+  });
+}
 
 test("the export copy matches the live w18 bowl's end state", async ({ page }) => {
   const errors = trackErrors(page);
