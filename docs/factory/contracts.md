@@ -299,7 +299,7 @@ Rules: going over a limit returns a state with `rejection` set and the bowl unch
 - **`ManifestEntry` is `ArtEntry & { placeholder }` (T56):** the bowl, motion and export code read `portion` and `base` directly; there is no renderer bridge.
 - **`version.ts` is generated, not hand-edited:** `npm run art:manifest` also writes `src/art/version.ts` (gitignored) with `export const ART_VERSION: string`. The value is the first 8 hex characters of a SHA-256 over every input to a rendered preview: `src/art/**` (excluding generated files), `src/data/**`, `src/lib/{colormix,name,placement}.ts`, `src/styles/tokens.ts` and the font files. Any art change, including placement or export code, gives a new version automatically. The SPA and the Worker come from the same build, so they always agree. Nothing to bump, no merge conflicts, and deploys never block. URLs carry it as `/img/v<ART_VERSION>/<code>.jpg`.
 - **Bowl coordinate system:** SVG `viewBox="0 0 1000 1000"`. The camera is fixed, slightly above the bowl, with no perspective: a circle on the food is an ellipse `CAMERA.tilt` (0.54) as tall as it is wide ([design](../superpowers/specs/2026-12-22-drawn-look-deep-bowl-design.md#camera-and-geometry)).
-  - Toppings sit in spots on a tilted ring, clockwise from the back, proteins first, then veg, each in pick order. For `n` toppings the first spot is at `180 / n` degrees and the rest share the ring evenly. Angles are in degrees, 0 at the back, increasing clockwise: `x = 500 + r * sin(θ)`, `y = 500 - 0.54 * r * cos(θ)`, with `r = RING.radius[n - 1]`. Portion width at Regular is `RING.size[n - 1]`.
+  - Toppings sit in spots on a tilted ring, clockwise from the back, proteins first, then veg, each in pick order. For `n` toppings the first spot is at `180 / n` degrees and the rest share the ring evenly. Angles are in degrees, 0 at the back, increasing clockwise: `x = 500 + r * sin(θ)`, `y = RING.cy - 0.54 * r * cos(θ)`, with `r = RING.radius[n - 1]`. Portion width at Regular is `RING.size[n - 1]`.
   - `Spot.x` and `y` are the portion's **resting point** in viewBox units, `rot` a small tilt in degrees (0 before jitter; portions do not turn to follow the rim) and `size` the portion's width at Regular. Portion scale and jitter apply around the resting point.
   - **Drawing order** is back to front: `drawOrder` sorts spot indices by `y`, ties by `index`. Layer ids stay in pick order.
   - **Layers, back to front:** `surface` (the table shadow, one flat ellipse), `bowl` (the empty deep bowl), the bases, the toppings (each a contact shadow, the portion, then a strip of the base under it), sauce, steam, effects. The food layers share one clip (`foodClipPath`): open above the rim's widest line, following the inner rim ellipse below it. Shadows are flat ellipses with no blur.
@@ -315,9 +315,9 @@ export const BOWL = {
   shadow: { cx: 525, cy: 868, rx: 293, ry: 52 },
 } as const;
 export const RING = {
-  cx: 500, cy: 500,
-  size: [430, 390, 355, 330, 320, 280],
-  radius: [0, 200, 230, 225, 230, 230],
+  cx: 500, cy: 470,
+  size: [400, 396, 360, 330, 295, 280],
+  radius: [0, 164, 190, 203, 213, 230],
 } as const;
 export const SHARED_ART_IDS = ["bowl", "cup", "bottle"] as const;
 export type Spot = { index: number; x: number; y: number; rot: number; size: number }; // x,y = resting point
@@ -332,7 +332,7 @@ export function restShadow(size: number): { cx: number; cy: number; rx: number; 
 export function foodClipPath(): string;
 export function baseUnder(spot: Spot, baseCount: 1 | 2): "full" | "left" | "right";
 export function frontStrip(size: number): string;                      // path, local to the spot
-export function projectY(y: number): number;                           // 500 + (y - 500) * 0.54
+export function projectY(y: number): number;                           // RING.cy + (y - RING.cy) * 0.54
 export function hitBox(img: { w: number; h: number }, size: number): Box;
 export function getArt(id: string): ArtEntry & { placeholder: boolean };
 // src/art/export/card.ts (T35): browser only; T36 and T45 consume

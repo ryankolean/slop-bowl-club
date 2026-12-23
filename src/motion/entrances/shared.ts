@@ -4,7 +4,7 @@
 // Transform and opacity only, and every timeline ends with the labels land, settle and end. Each
 // timeline remembers how it was built, so `exit` can rebuild it on the leaving copy of the layer
 // and play it backwards.
-import { RING } from "../../art/types.ts";
+import { MOTION_UNIT } from "../../art/types.ts";
 import { gsap } from "../gsap.ts";
 import { REDUCED_FADE_SECONDS } from "../types.ts";
 import type { EntranceCtx, SauceStyle, Timeline } from "../types.ts";
@@ -29,7 +29,7 @@ export function parts(layer: Element, name: string): SVGElement[] {
 }
 
 /** The guide's motion distances are in the 200-unit demo bowl; this is one of them here. */
-export const U = RING.unit;
+export const U = MOTION_UNIT;
 /**
  * The portion group scales and turns around the spot's center, its parent's origin. GSAP's
  * smoothOrigin would add an x/y offset each time a tween sets svgOrigin on an element it has already

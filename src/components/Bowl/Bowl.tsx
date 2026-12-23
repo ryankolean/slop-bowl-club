@@ -1,7 +1,7 @@
 // The bowl stage (spec: Bowl composition, Animation choreography; W18, F04; contracts C6, C7, C9).
 // A stack of layers in the C6 viewBox with the C6 `data-layer` ids: surface, bowl, floor-0 and
-// floor-1 (bases), wedge-<n> (one topping spot each, proteins then veggies in pick order; the id
-// predates the brand guide's spots), sauce-0 and sauce-1, steam.
+// floor-1 (bases), wedge-<n> (one topping spot each, numbered proteins then veggies in pick order and
+// drawn back to front; the id predates the brand guide's spots), sauce-0 and sauce-1, steam.
 // It is also an editor: each base, spot and sauce line is a button that opens the W18 popover.
 import {
   useId,
@@ -16,13 +16,15 @@ import {
 import {
   Base,
   BowlPhoto,
+  FoodClip,
   Steam,
   Surface,
   Topping,
   badgePoint,
+  baseArtUnder,
   floorPath,
 } from "../../art/layers.tsx";
-import { getArt } from "../../art/placement.ts";
+import { drawOrder, getArt } from "../../art/placement.ts";
 import { DollopGloss, SauceStrokes } from "../../art/sauce.tsx";
 import { BOWL } from "../../art/types.ts";
 import type { Bowl as BowlData, Step } from "../../contracts/domain.ts";
@@ -176,6 +178,8 @@ export function Bowl(p: BowlComponentProps) {
   const clipId = (i: BowlItem, gone: boolean) =>
     `${uid}-clip-${i.key.replace(/[^a-zA-Z0-9]/g, "")}${gone ? "-out" : ""}`;
 
+  const baseArt = floors.map((i) => i.art);
+
   const renderItem = (i: BowlItem, gone: boolean): ReactNode => {
     const isFiltered = filtered.has(i.id);
     const key = `${i.key}${gone ? ":out" : ""}`;
@@ -197,7 +201,7 @@ export function Bowl(p: BowlComponentProps) {
         </g>
       );
     }
-    const badge = badgePoint(i.spot);
+    const badge = badgePoint(i.spot, i.art, i.portion);
     return (
       <g key={key} data-layer={`wedge-${String(i.index)}`} {...common}>
         <Topping
@@ -205,6 +209,7 @@ export function Bowl(p: BowlComponentProps) {
           spot={i.spot}
           portion={i.portion}
           art={i.art}
+          base={baseArtUnder(i.spot, baseArt)}
           outlineClass={styles["outline"]}
         >
           {isFiltered && (
@@ -258,33 +263,39 @@ export function Bowl(p: BowlComponentProps) {
         <defs>
           <DollopGloss id={glossId} />
         </defs>
-        <Surface art={getArt("linen")} maskId={`${uid}-linen`} />
+        <Surface />
         <g data-part="stage">
-          <BowlPhoto art={getArt("bowl")} clipId={`${uid}-rim`} />
-          {floors.map((i) => renderItem(i, false))}
-          {leaving.filter((i) => i.kind === "floor").map((i) => renderItem(i, true))}
-          {spots.map((i) => renderItem(i, false))}
-          {leaving.filter((i) => i.kind === "spot").map((i) => renderItem(i, true))}
-          {p.live.sauces.slice(0, 2).map((s, i) => {
-            const key = `sauce:${String(i)}`;
-            return (
-              <g
-                key={key}
-                data-layer={`sauce-${String(i)}`}
-                className={styles["item"]}
-                {...buttonProps(key, `${s.name} sauce`)}
-              >
-                <SauceStrokes
-                  index={i}
-                  style={s.style}
-                  color={s.color}
-                  bothDollops={dollops === 2}
-                  glossId={glossId}
-                  idPrefix={`${uid}-sauce-${String(i)}`}
-                />
-              </g>
-            );
-          })}
+          <BowlPhoto art={getArt("bowl")} />
+          <FoodClip id={`${uid}-food`} />
+          <g data-part="food" clipPath={`url(#${uid}-food)`}>
+            {floors.map((i) => renderItem(i, false))}
+            {leaving.filter((i) => i.kind === "floor").map((i) => renderItem(i, true))}
+            {drawOrder(spots.map((i) => i.spot)).map((n) => {
+              const i = spots[n];
+              return i && renderItem(i, false);
+            })}
+            {leaving.filter((i) => i.kind === "spot").map((i) => renderItem(i, true))}
+            {p.live.sauces.slice(0, 2).map((s, i) => {
+              const key = `sauce:${String(i)}`;
+              return (
+                <g
+                  key={key}
+                  data-layer={`sauce-${String(i)}`}
+                  className={styles["item"]}
+                  {...buttonProps(key, `${s.name} sauce`)}
+                >
+                  <SauceStrokes
+                    index={i}
+                    style={s.style}
+                    color={s.color}
+                    bothDollops={dollops === 2}
+                    glossId={glossId}
+                    idPrefix={`${uid}-sauce-${String(i)}`}
+                  />
+                </g>
+              );
+            })}
+          </g>
           <Steam />
           {/* T60: transient set-down effects (motion/effects.ts); never in an export. */}
           <g data-fx-host="" pointerEvents="none" />

@@ -5,7 +5,15 @@ import type { Portion } from "../contracts/domain.ts";
 import { mulberry32, seedFrom } from "../lib/rng.ts";
 import { COLOR } from "../styles/tokens.ts";
 import { pileScale } from "./placement.ts";
-import { BOWL, RING, type FloorHalf, type ManifestEntry, type Spot } from "./types.ts";
+import {
+  BOWL,
+  CAMERA,
+  MOTION_UNIT,
+  RING,
+  type FloorHalf,
+  type ManifestEntry,
+  type Spot,
+} from "./types.ts";
 
 export type Point = { x: number; y: number };
 export type Box = { x: number; y: number; w: number; h: number };
@@ -13,37 +21,68 @@ export type Box = { x: number; y: number; w: number; h: number };
 /** Two decimals: short attributes, and the error is far below a device pixel. */
 export const fmt = (n: number): string => String(Math.round(n * 100) / 100);
 
-export function polarXY(theta: number, r: number): Point {
-  return { x: BOWL.cx + r * Math.sin(theta), y: BOWL.cy - r * Math.cos(theta) };
+/** A point on the food's surface: its distance from the ring's center, foreshortened by the camera. */
+export function projectY(y: number): number {
+  return RING.cy + (y - RING.cy) * CAMERA.tilt;
 }
 
-function circlePath(r: number, sweep: 0 | 1): string {
-  const { cx, cy } = BOWL;
-  return `M${fmt(cx)} ${fmt(cy - r)}A${fmt(r)} ${fmt(r)} 0 1 ${sweep} ${fmt(cx)} ${fmt(cy + r)}A${fmt(r)} ${fmt(r)} 0 1 ${sweep} ${fmt(cx)} ${fmt(cy - r)}Z`;
-}
+/**
+ * The food's surface: the inner rim's ellipse, smaller and lower, so the inside of the bowl's back
+ * wall shows above it. Its front edge falls behind the front lip, where the food clip ends it.
+ */
+const FOOD = {
+  cx: BOWL.cx,
+  cy: BOWL.rim.cy + 0.1 * BOWL.rim.ry,
+  rx: 0.93 * BOWL.rim.rx,
+  ry: 0.93 * BOWL.rim.ry,
+} as const;
 
-/** The floor area for one base: the whole floor, or the left or right half. */
+/** The box a kit's `base` image fills. The art pipeline cuts the food's surface to match it. */
+export const SURFACE_BOX: Box = {
+  x: FOOD.cx - FOOD.rx,
+  y: FOOD.cy - FOOD.ry,
+  w: 2 * FOOD.rx,
+  h: 2 * FOOD.ry,
+};
+
+/** The food's surface under one base: all of it, or its left or right half. */
 export function floorPath(half: FloorHalf): string {
-  const { cx, cy, floor: r } = BOWL;
-  if (half === "full") return circlePath(r, 1);
-  const sweep = half === "right" ? 1 : 0;
-  return `M${fmt(cx)} ${fmt(cy - r)}A${fmt(r)} ${fmt(r)} 0 0 ${sweep} ${fmt(cx)} ${fmt(cy + r)}Z`;
+  const { cx, cy, rx, ry } = FOOD;
+  const arc = (sweep: 0 | 1, y: number) =>
+    `A${fmt(rx)} ${fmt(ry)} 0 0 ${String(sweep)} ${fmt(cx)} ${fmt(y)}`;
+  const top = `M${fmt(cx)} ${fmt(cy - ry)}`;
+  if (half === "full") return `${top}${arc(1, cy + ry)}${arc(1, cy - ry)}Z`;
+  return `${top}${arc(half === "right" ? 1 : 0, cy + ry)}Z`;
 }
 
-/** The rim box: a base-in-bowl image fills it, the way the empty bowl art does. */
-export const RIM_BOX: Box = {
-  x: BOWL.cx - BOWL.rim,
-  y: BOWL.cy - BOWL.rim,
-  w: 2 * BOWL.rim,
-  h: 2 * BOWL.rim,
-};
+/**
+ * The clip every food layer shares: open above the rim's widest line, and the inner rim's ellipse
+ * below it. It puts the bowl's front lip in front of the food without a second bowl image.
+ */
+export function foodClipPath(): string {
+  const { size, cx } = BOWL;
+  const { cy, rx, ry } = BOWL.rim;
+  return `M0 0H${fmt(size)}V${fmt(cy)}H${fmt(cx + rx)}A${fmt(rx)} ${fmt(ry)} 0 0 1 ${fmt(cx - rx)} ${fmt(cy)}H0Z`;
+}
 
-export const FLOOR_BOX: Box = {
-  x: BOWL.cx - BOWL.floor,
-  y: BOWL.cy - BOWL.floor,
-  w: 2 * BOWL.floor,
-  h: 2 * BOWL.floor,
-};
+/** Where the bowl's image goes: its foot stands on the foot line. A placeholder has no such image. */
+export function bowlImage(art: ManifestEntry): { src: string; box: Box } | null {
+  if (art.placeholder) return null;
+  const { x, w, foot } = BOWL.image;
+  const h = (w * art.hero.h) / Math.max(1, art.hero.w);
+  return { src: art.hero.src, box: { x, y: foot - h, w, h } };
+}
+
+/**
+ * The bowl drawn in vector at this camera, for a placeholder: its photo is seen from straight above,
+ * so it cannot stand in for a deep bowl. The outside wall and foot, the rim, then the inside.
+ */
+export const VECTOR_BOWL = {
+  body: "M75 420C80 620 210 770 335 820C335 850 330 872 340 880C400 907 600 907 660 880C670 872 665 850 665 820C790 770 920 620 925 420Z",
+  rim: { cx: BOWL.cx, cy: BOWL.rim.cy, rx: 425, ry: 236 },
+  inside: { cx: BOWL.cx, cy: BOWL.rim.cy, rx: BOWL.rim.rx, ry: BOWL.rim.ry },
+  line: 5,
+} as const;
 
 /** Half the bowl's width either side of the soft seam between two bases (brand guide: 4 px). */
 export const SEAM = 4;
@@ -62,80 +101,125 @@ export function halfMaskPath(half: Exclude<FloorHalf, "full">): string {
 /** The seam gradient's ends, in viewBox units: opaque on the base's own side. */
 export function seamGradient(half: Exclude<FloorHalf, "full">): { x1: number; x2: number } {
   return half === "left"
-    ? { x1: BOWL.cx + SEAM / 2, x2: BOWL.cx - SEAM / 2 }
-    : { x1: BOWL.cx - SEAM / 2, x2: BOWL.cx + SEAM / 2 };
+    ? { x1: BOWL.cx - SEAM / 2, x2: BOWL.cx + SEAM / 2 }
+    : { x1: BOWL.cx + SEAM / 2, x2: BOWL.cx - SEAM / 2 };
 }
 
 /**
- * How a base is drawn: a kit's base-in-bowl image fills the rim box (it brings its own bowl); a
- * placeholder hero is cropped into the floor area, as before kits existed.
+ * How a base is drawn: a kit's base image is the food's surface alone, already in shape; a
+ * placeholder hero is a full photo, so it is cropped (`crop`) to the surface.
  */
-export function baseImage(art: ManifestEntry): { src: string; box: Box; inBowl: boolean } {
-  if (art.base) return { src: art.base.src, box: RIM_BOX, inBowl: true };
-  return { src: art.hero.src, box: FLOOR_BOX, inBowl: false };
+export function baseImage(art: ManifestEntry): { src: string; box: Box; crop: boolean } {
+  return { src: (art.base ?? art.hero).src, box: SURFACE_BOX, crop: !art.base };
 }
 
-/** Where the base scales from in its entrance: the middle of its half. */
-export function floorCentroid(half: FloorHalf): Point {
-  const shift = half === "full" ? 0 : (4 * BOWL.floor) / (3 * Math.PI);
-  return { x: BOWL.cx + (half === "left" ? -shift : shift), y: BOWL.cy };
+/** Which base a spot rests on. A topping on the seam uses one base: the right one. */
+export function baseUnder(spot: Spot, baseCount: 1 | 2): FloorHalf {
+  if (baseCount === 1) return "full";
+  return spot.x < BOWL.cx ? "left" : "right";
 }
 
-/** Scale by `s` around `c`, written so it equals GSAP's matrix for `scale` with that svgOrigin. */
-export function scaleAround(c: Point, s: number): string {
-  return `matrix(${fmt(s)} 0 0 ${fmt(s)} ${fmt(c.x * (1 - s))} ${fmt(c.y * (1 - s))})`;
+/** The base under a spot out of the bowl's bases, or undefined for a bowl without one. */
+export function baseArtUnder<T>(spot: Spot, bases: readonly T[]): T | undefined {
+  if (bases.length < 2) return bases[0];
+  return bases[baseUnder(spot, 2) === "left" ? 0 : 1];
 }
 
 const CONTACT_OPACITY: Readonly<Record<Portion, number>> = {
-  light: 0.15,
-  regular: 0.2,
-  extra: 0.26,
+  light: 0.26,
+  regular: 0.34,
+  extra: 0.42,
 };
 
-/** The contact shadow's paint: the warm ink, so it reads as shade on rice, not a grey smudge. */
-export const CONTACT_SHADOW_FILL = COLOR.ink2;
+/** Every shadow's paint: the art line's warm brown, so it reads as shade on rice, not a grey smudge. */
+export const CONTACT_SHADOW_FILL = COLOR.artLine;
+export const TABLE_SHADOW_OPACITY = 0.22;
 
 /**
- * A portion's tight contact shadow (brand guide section 7, Plating: tucked into the rice), in the
- * spot's unturned frame so the light stays upper left whatever the portion's turn. It grows with the
- * Portion scale and darkens from Light to Extra, so the portion reads from the bowl alone. No blur:
- * a filter would cost a repaint on every moving frame.
+ * The flat shadow under a portion `size` wide, from its resting point: down to the lower right, the
+ * light being upper left, and lying on the food, so it is foreshortened like the ring.
  */
-export function contactShadow(
-  size: number,
-  portion: Portion,
-): { cx: number; cy: number; rx: number; ry: number; opacity: number } {
-  const s = size * pileScale(portion);
-  return { cx: s / 24, cy: s / 16, rx: s / 3, ry: s / 4, opacity: CONTACT_OPACITY[portion] };
+export function restShadow(size: number): { cx: number; cy: number; rx: number; ry: number } {
+  return { cx: size * 0.03, cy: size * -0.16, rx: size * 0.38, ry: size * 0.16 };
 }
 
-/** A placeholder hero is a full square photo, so it is cropped round at this share of the spot. */
-const ROUND_SHARE = 0.86;
+/** The shadow darkens from Light to Extra, so the portion reads from the bowl alone. */
+export function contactOpacity(portion: Portion): number {
+  return CONTACT_OPACITY[portion];
+}
+
+/** A placeholder hero has no shape of its own, so it is cropped to an oval mound this shape. */
+export const MOUND = { w: 4, h: 3 } as const;
 
 /**
- * A topping's image and its box in the portion's own frame (centered on 0 0, before rotation):
- * a kit's portion cutout with its long edge on `size`, or a placeholder hero cropped round.
+ * An image's box on a spot `size` wide, from the resting point: centered on it and standing on it, so
+ * the Portion scale never lifts it off the food. A tall image is shrunk whole to the height cap.
  */
+export function portionBox(img: { w: number; h: number }, size: number): Box {
+  const aspect = img.h / Math.max(1, img.w);
+  const h = size * Math.min(aspect, CAMERA.maxAspect);
+  const w = h / aspect;
+  return { x: -w / 2, y: -h, w, h };
+}
+
+/** A topping's image and its box in the portion's own frame; `oval` for a cropped placeholder. */
 export function portionImage(
   art: ManifestEntry,
   size: number,
-): { src: string; box: Box; round: number | null } {
+): { src: string; box: Box; oval: boolean } {
   if (art.portion) {
-    const { w, h } = art.portion;
-    const k = size / Math.max(w, h, 1);
-    return { src: art.portion.src, box: centered(w * k, h * k), round: null };
+    return { src: art.portion.src, box: portionBox(art.portion, size), oval: false };
   }
-  const d = size * ROUND_SHARE;
-  return { src: art.hero.src, box: centered(d, d), round: d / 2 };
+  return { src: art.hero.src, box: portionBox(MOUND, size), oval: true };
 }
 
-function centered(w: number, h: number): Box {
-  return { x: -w / 2, y: -h / 2, w, h };
+/** The ellipse that fits a portion's box: the placeholder's crop and the slow-image fallback. */
+export function ovalOf(box: Box): { cx: number; cy: number; rx: number; ry: number } {
+  return { cx: box.x + box.w / 2, cy: box.y + box.h / 2, rx: box.w / 2, ry: box.h / 2 };
 }
 
-/** The circle the outline, the hit area and the slow-image fallback draw, in the portion's frame. */
-export function portionRadius(size: number): number {
-  return (size * ROUND_SHARE) / 2;
+/** The smallest tap target, in viewBox units: 44 px on the picked bowl of a 375 by 812 phone. */
+const HIT_MIN = 250;
+
+/** The rounded box a portion is tapped and outlined by: its image box, never smaller than a finger. */
+export function hitBox(img: { w: number; h: number }, size: number): Box {
+  const box = portionBox(img, size);
+  const w = Math.max(box.w, HIT_MIN);
+  // Grows upward only: below the resting line it would run under the bowl's front lip.
+  const h = Math.max(box.h, HIT_MIN);
+  return { x: -w / 2, y: -h, w, h };
+}
+
+/** The corner radius of the hit box. */
+export const HIT_RADIUS = 48;
+
+/** The strip's top edge, as shares of the foot's width: uneven, like grains pushed up against it. */
+const STRIP_TOP = [
+  [-0.38, -0.1],
+  [-0.3, -0.045],
+  [-0.23, -0.075],
+  [-0.15, -0.04],
+  [-0.07, -0.065],
+  [0.02, -0.035],
+  [0.1, -0.06],
+  [0.18, -0.04],
+  [0.25, -0.08],
+  [0.31, -0.05],
+  [0.38, -0.1],
+] as const;
+
+/**
+ * The strip of food in front of a foot `size` wide, around the resting point: a thin crescent with an
+ * uneven top edge. Filled with the base, it sets the portion into the food instead of on it.
+ */
+export function frontStrip(size: number): string {
+  const p = (x: number, y: number) => `${fmt(x * size)} ${fmt(y * size)}`;
+  // Smoothed through the midpoints, so the bumps are round.
+  const top = STRIP_TOP.slice(1, -1).map(([x, y], i) => {
+    const [nx, ny] = STRIP_TOP[i + 2] ?? [x, y];
+    return `Q${p(x, y)} ${p((x + nx) / 2, (y + ny) / 2)}`;
+  });
+  return `M${p(-0.38, -0.1)}${top.join("")}L${p(0.38, -0.1)}Q${p(0.24, 0.04)} ${p(0, 0.04)}T${p(-0.38, -0.1)}Z`;
 }
 
 /** The spot's position: the outer group a reflow moves. Matches GSAP's x and y. */
@@ -143,23 +227,21 @@ export function spotTransform(spot: Spot): string {
   return `translate(${fmt(spot.x)} ${fmt(spot.y)})`;
 }
 
-/** The portion's turn and Portion scale around its center; a reflow or a portion change tweens it. */
+/** The portion's tilt and Portion scale around its resting point; a reflow or a portion change tweens it. */
 export function poseTransform(rot: number, scale: number): string {
   return `rotate(${fmt(rot)}) scale(${fmt(scale)})`;
 }
 
-/** The filtered badge sits on the rim side of the spot, clear of the portion's middle. */
-export function badgePoint(spot: Spot): Point {
-  const dx = spot.x - BOWL.cx;
-  const dy = spot.y - BOWL.cy;
-  const len = Math.hypot(dx, dy) || 1;
-  const out = portionRadius(spot.size) * 0.7;
-  return { x: (dx / len) * out, y: (dy / len) * out };
+/** The filtered badge sits high on the portion's outer side, which no portion in front covers. */
+export function badgePoint(spot: Spot, art: ManifestEntry, portion: Portion): Point {
+  const { box } = portionImage(art, spot.size * pileScale(portion));
+  return { x: (spot.x < BOWL.cx ? -1 : 1) * box.w * 0.25, y: box.y + box.h * 0.2 };
 }
 
 // Sauce geometry (brand guide section 6, Saucing the bowl): one squeeze-bottle wave in a single
-// pass, level across the middle of the bowl. Drawn in the guide's 200-unit bowl, then mapped to the
-// C6 viewBox with RING.unit, like the plating. Upright strokes, about three and a half waves, long
+// pass, level across the middle of the bowl. A stand-in until sauce gets its own design: the old wave
+// and dollop, laid on the surface through projectY. Drawn in the guide's 200-unit bowl, then mapped
+// to the C6 viewBox with MOTION_UNIT. Upright strokes, about three and a half waves, long
 // round turns, a slight forward lean. Sauce 2 is thinner, with shorter waves, offset half a wave
 // to the right and a little lower, so the two lines weave as a pair.
 const WAVE = {
@@ -180,7 +262,10 @@ const SECOND = { width: 0.75, amp: 0.8, dx: 6, dy: 6 } as const;
 const SHINES = 7;
 
 function guideToBowl(g: Point): Point {
-  return { x: BOWL.cx + (g.x - 100) * RING.unit, y: BOWL.cy + (g.y - 100) * RING.unit };
+  return {
+    x: RING.cx + (g.x - 100) * MOTION_UNIT,
+    y: projectY(RING.cy + (g.y - 100) * MOTION_UNIT),
+  };
 }
 
 /** The wave's center line in viewBox units: what the bottle tip rides and the reveal follows. */
@@ -209,17 +294,17 @@ export function drizzlePath(index: number): string {
 
 /** The bead's width in viewBox units. */
 export function drizzleBead(index: number): number {
-  return WAVE.bead * RING.unit * (index % 2 === 1 ? SECOND.width : 1);
+  return WAVE.bead * MOTION_UNIT * (index % 2 === 1 ? SECOND.width : 1);
 }
 
 /** The guide's painted offsets, in viewBox units: the light band and the contact shadow. */
 export const DRIZZLE_PAINT = {
-  light: { x: -0.9 * RING.unit, y: -1.1 * RING.unit },
-  contact: { x: 0.4 * RING.unit, y: 1.1 * RING.unit },
-  outline: 0.45 * RING.unit,
-  stainDilate: 0.8 * RING.unit,
-  stainBlur: 1.3 * RING.unit,
-  contactBlur: 0.6 * RING.unit,
+  light: { x: -0.9 * MOTION_UNIT, y: -1.1 * MOTION_UNIT },
+  contact: { x: 0.4 * MOTION_UNIT, y: 1.1 * MOTION_UNIT },
+  outline: 0.45 * MOTION_UNIT,
+  stainDilate: 0.8 * MOTION_UNIT,
+  stainBlur: 1.3 * MOTION_UNIT,
+  contactBlur: 0.6 * MOTION_UNIT,
 } as const;
 
 /** Short shine strokes spread along the bead, moved toward the light. */
@@ -246,23 +331,34 @@ export function drizzleInks(color: string): { band: string; line: string } {
  */
 export const BOTTLE_TIP = {
   turn: 25,
-  nozzle: `M0 0L${fmt(-9 * RING.unit)} ${fmt(-3 * RING.unit)}L${fmt(-9 * RING.unit)} ${fmt(3 * RING.unit)}Z`,
+  nozzle: `M0 0L${fmt(-9 * MOTION_UNIT)} ${fmt(-3 * MOTION_UNIT)}L${fmt(-9 * MOTION_UNIT)} ${fmt(3 * MOTION_UNIT)}Z`,
   body: {
-    x: -34 * RING.unit,
-    y: -8 * RING.unit,
-    w: 26 * RING.unit,
-    h: 16 * RING.unit,
-    r: 5 * RING.unit,
+    x: -34 * MOTION_UNIT,
+    y: -8 * MOTION_UNIT,
+    w: 26 * MOTION_UNIT,
+    h: 16 * MOTION_UNIT,
+    r: 5 * MOTION_UNIT,
   },
 } as const;
 
 export const DOLLOP_R = 82;
 
+/** The dollop's shine, up and left of its center. */
+export function dollopGloss(index: number, bothDollops: boolean) {
+  const c = dollopCenter(index, bothDollops);
+  return {
+    cx: c.x - 14,
+    cy: c.y - 18 * CAMERA.tilt,
+    rx: DOLLOP_R * 0.6,
+    ry: DOLLOP_R * 0.45 * CAMERA.tilt,
+  };
+}
+
 /** Where a dollop pools: the center, nudged aside when the other sauce already pools there. */
 export function dollopCenter(index: number, bothDollops: boolean): Point {
-  if (!bothDollops) return { x: BOWL.cx, y: BOWL.cy };
+  if (!bothDollops) return { x: RING.cx, y: RING.cy };
   const shift = index === 0 ? -55 : 55;
-  return { x: BOWL.cx + shift, y: BOWL.cy + shift * 0.6 };
+  return { x: RING.cx + shift, y: projectY(RING.cy + shift * 0.6) };
 }
 
 /** A soft, seeded blob: a circle with gentle lobes, smoothed through its edge midpoints. */
@@ -273,7 +369,7 @@ export function dollopPath(index: number, bothDollops: boolean): string {
   const pts = Array.from({ length: n }, (_, i) => {
     const t = (i / n) * 2 * Math.PI;
     const r = DOLLOP_R * (0.86 + rnd() * 0.28);
-    return { x: c.x + r * Math.sin(t), y: c.y - r * Math.cos(t) };
+    return { x: c.x + r * Math.sin(t), y: c.y - r * Math.cos(t) * CAMERA.tilt };
   });
   const mid = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
   const first = pts[0] ?? c;
@@ -297,15 +393,9 @@ export function sauceEdge(hex: string, k = 0.72): string {
   return `#${ch.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
 
-/**
- * The linen fades into the page (brand guide section 7, Plating): a static radial mask, opaque to
- * `opaque` of the half-width, clear at the edge, so no hard square edge shows on the cream page.
- */
-export const LINEN_FADE = { opaque: 0.55 } as const;
-
-/** Three faint steam wisps over the bowl: path and stroke width. */
+/** Three faint steam wisps rising from the back of the food: path and stroke width. */
 export const STEAM_WISPS: readonly { d: string; width: number }[] = [
-  { d: "M430 330c-24 -40 24 -70 0 -110s24 -70 0 -100", width: 10 },
-  { d: "M500 310c-24 -40 24 -70 0 -110s24 -70 0 -100", width: 12 },
-  { d: "M570 330c-24 -40 24 -70 0 -110s24 -70 0 -100", width: 10 },
+  { d: "M430 262c-24 -40 24 -70 0 -110s24 -70 0 -100", width: 10 },
+  { d: "M500 246c-24 -40 24 -70 0 -110s24 -70 0 -100", width: 12 },
+  { d: "M570 262c-24 -40 24 -70 0 -110s24 -70 0 -100", width: 10 },
 ];
