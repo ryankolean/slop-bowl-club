@@ -13,7 +13,7 @@ describe("C4 mixColor", () => {
     expect(C.mixColor(["s-soy"])).toBe("#4a2a14");
   });
 
-  contractIt(C, "mixes by colorWeight like pigment in linear light", () => {
+  contractIt(C, "averages by colorWeight in linear light", () => {
     // Mayo #f4ecd2 (weight 3) and sriracha #d8321e (weight 2).
     expect(C.mixColor(["s-mayo", "s-sriracha"])).toBe("#e88367");
     // Kewpie (3), sriracha (2), lime (0.3).
