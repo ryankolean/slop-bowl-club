@@ -7,6 +7,7 @@ import { App } from "../../src/App.tsx";
 import credits from "../../src/art/credits.json";
 import { ALLERGENS, STORAGE_KEYS } from "../../src/contracts/constants.ts";
 import { About, REMOVAL_URL } from "../../src/pages/About.tsx";
+import { RELOADED_KEY } from "../../src/platform/recovery.ts";
 
 afterEach(() => {
   cleanup();
@@ -43,6 +44,11 @@ describe("about page", () => {
     expect(text).toMatch(/ratings/i);
     expect(text).toMatch(/published bowls/i);
     expect(text).toMatch(/preview images/i);
+  });
+
+  it("names the reload guard kept in this tab", () => {
+    render(<About />);
+    expect(section("stored").textContent).toContain(RELOADED_KEY);
   });
 
   it("explains Turnstile, no cookies and no accounts, and retention", () => {
