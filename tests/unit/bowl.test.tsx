@@ -560,6 +560,34 @@ describe("focus while the drawing order changes", () => {
     expect(document.activeElement).toBe(byTestId("bowl-svg"));
   });
 
+  it("does not pull focus back once the last focused part is gone", () => {
+    mount({ bowl: { base: [], protein: [], veg: FULL.veg.slice(-1), sauces: [] } });
+    focus('[data-key="veg:kimchi"]');
+    toggle("veg", "kimchi");
+    expect(document.activeElement).toBe(byTestId("bowl-svg"));
+    act(() => {
+      byTestId("bowl-svg").blur();
+    });
+    expect(document.activeElement).toBe(document.body);
+    // Later picks and edits redraw the bowl; the person's focus is theirs.
+    toggle("protein", "tofu");
+    expect(document.activeElement).toBe(document.body);
+    toggle("veg", "kimchi");
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("does not pull focus back after a removal in the collapsed bowl", () => {
+    mount({ bowl: FULL, zone: "scrolled" });
+    focus('[data-key="protein:tofu"]');
+    toggle("protein", "tofu");
+    expect(document.activeElement).toBe(byTestId("bowl-svg"));
+    act(() => {
+      byTestId("bowl-svg").blur();
+    });
+    toggle("veg", "corn");
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("leaves focus alone when it is outside the bowl", () => {
     mount({ bowl: FULL });
     const other = document.createElement("button");

@@ -64,18 +64,18 @@ These make it a failure even if it technically works:
 
 The camera looks down at about 33 degrees above horizontal, so a circle on the rice becomes an ellipse 0.54 as tall as it is wide. The projection has no perspective: a portion is the same size at the back and the front, which keeps glides between spots simple.
 
-The canvas stays `0 0 1000 1000`, so zones, cards and page layouts keep their sizes. Starting values, read off mockup 2:
+The canvas stays `0 0 1000 1000`, so zones, cards and page layouts keep their sizes. Values as built (`src/art/types.ts`), tuned from mockup 2:
 
 | Part | Value in the 1000 canvas |
 |---|---|
 | Inner rim ellipse | center (500, 420), radii 400 by 215 |
 | Bowl image | about 850 wide, foot at y 900 |
 | Table shadow | flat ellipse, center (525, 868), radii 293 by 52 |
-| Topping ring center | (500, 500), y offsets multiplied by 0.54 |
-| Portion width at Regular, for 1 to 6 toppings | 430, 390, 355, 330, 320, 280 |
-| Ring radius, for 1 to 6 toppings | 0, 200, 230, 225, 230, 230 |
+| Topping ring center | (500, 470), y offsets multiplied by 0.54 |
+| Portion width at Regular, for 1 to 6 toppings | 400, 396, 360, 330, 295, 280 |
+| Ring radius, for 1 to 6 toppings | 0, 164, 190, 203, 213, 230 |
 
-With 5 toppings the food is about 10% narrower than in mockup 2, so the back row stays visible when every portion is Extra. It is still about a third wider than on today's site.
+With 5 toppings the food is about a sixth narrower than in mockup 2, so the back row stays visible when every portion is Extra. It is still about a quarter wider than on today's site.
 
 The ring center sits lower than the rim center because a spot is now the point where the portion **rests**, not its middle.
 
@@ -83,10 +83,10 @@ The ring center sits lower than the rim center because a spot is now the point w
 
 - Spots still share a ring evenly and run clockwise in the current order: proteins first, then veggies, each in pick order.
 - The first spot moves from a fixed 30 degrees to `180 / n` degrees, clockwise from the back. This makes every layout symmetrical, and an odd count always has one portion front and center. A single topping sits at the ring's center.
-- `x = 500 + r sin θ` and `y = 500 - 0.54 r cos θ`.
+- `x = 500 + r sin θ` and `y = 470 - 0.54 r cos θ`.
 - Portions stand upright. They no longer turn to follow the rim, since a standing portion turned sideways looks fallen over. Seeded jitter becomes ±2 degrees of tilt, and size jitter stays ±4%.
 - Portion size (Light 0.7, Regular 1, Extra 1.15) scales around the resting point, so a portion never lifts off the rice.
-- **Limits, tested for 1 to 6 toppings at Extra with maximum jitter:** each portion's contact shadow stays inside the inner rim ellipse; no portion's image crosses the canvas edge; the bowl's front lip hides none of a portion; every portion stays at least 65% visible with all portions at Regular, and at least 40% visible with all at Extra. Visibility is measured on an ellipse fitted to the portion's image box, not on the box itself. The starting values above meet the visibility and shadow limits in a geometry check with portions 0.75 as tall as wide.
+- **Limits, tested for 1 to 6 toppings at Extra with maximum jitter:** each portion's contact shadow stays inside the inner rim ellipse; no portion's image crosses the canvas edge; the bowl's front lip hides none of a portion; every portion stays at least 65% visible with all portions at Regular, and at least 40% visible with all at Extra. Visibility is measured on an ellipse fitted to the portion's image box, not on the box itself. The values above meet the visibility and shadow limits in a geometry check with portions 0.75 as tall as wide.
 - These limits replace today's rule that neighbors overlap by at most 10%.
 - The radii and sizes are fine-tuned inside those limits, then approved by the owner at gate 1.
 
@@ -110,7 +110,7 @@ Shadows are flat, hard-edged ellipses in warm brown at low opacity, like the cel
 - Layer ids stay `wedge-<n>` by pick order. Only the drawing order changes to back to front, and it also sets which portion wins a tap where two overlap.
 - Tab order follows drawing order. The bowl's text summary and the live announcements stay in pick order.
 - Adding or removing a topping can reorder the drawing. The reorder happens as the glide starts, and keyboard focus must survive it.
-- The hit area and outline change from a circle to a rounded shape fitted to the portion's image box. The outline colors and the dashed filtered style are unchanged. The hit area is at least 44 by 44 px in the open and picked bowl zones at 375 wide. Hit areas may overlap and the front portion wins, but each keeps at least 24 by 24 px that nothing covers at Regular.
+- The hit area and outline change from a circle to a rounded shape fitted to the portion's image box. The outline colors and the dashed filtered style are unchanged. The hit area is at least 44 by 44 px in the open and picked bowl zones at 375 wide. Hit areas may overlap and the front portion wins, but at Regular each keeps a square that nothing covers: at least 24 by 24 px with 1 to 4 toppings, and at least 18 by 18 px with 5 or 6.
 
 ## Sauce
 
@@ -258,7 +258,7 @@ Every PR targets a shared branch, `drawn-look`, not `main`. Merging to `main` de
 | 1. Guide and proof | brand guide 2.0 and spec amendments. A review page with real geometry: 1 to 6 toppings, the frame set and the empty bowl | approval of this document |
 | **Gate 1** | **Bowl layouts and frames approved.** The owner delegated this on 2026-12-22: the builder decides against mockup 2, keeps the alternatives, and the owner reviews afterwards | 1 |
 | 2. Frames and components | tokens, frame generator, icons, all components | gate 1 |
-| 3. Art | repaints, tilts, transparent heroes, ramekin chips | gate 1 |
+| 3. Art | repaints, tilts, transparent heroes, ramekin chips | gate 1, 4 |
 | 4. Bowl | geometry, layers, live bowl, editing, hero | gate 1 |
 | 5. Motion | new entrances, reflow, effects | 4 |
 | 6. Sauce | research and examples, then the approved look, live and animated | 4 and the owner's sauce approval |
@@ -267,7 +267,7 @@ Every PR targets a shared branch, `drawn-look`, not `main`. Merging to `main` de
 | 9. Release | full checks on the final preview | all |
 | **Gate 2** | **Owner approves the preview, then merges to `main`** | 9 |
 
-Steps 2, 3 and 4 can run side by side. Each step becomes one or more tasks from T61 on, with an Owns list and a Jira ticket. The open dependency update, [PR 123](https://github.com/ryankolean/slop-bowl-club/pull/123), is separate.
+Steps 2 and 4 can run side by side. Step 3 (T65) follows step 4's camera and layers (T62). Each step becomes one or more tasks from T61 on, with an Owns list and a Jira ticket. The open dependency update, [PR 123](https://github.com/ryankolean/slop-bowl-club/pull/123), is separate.
 
 **Rollback:** revert the final merge. No stored data changes.
 

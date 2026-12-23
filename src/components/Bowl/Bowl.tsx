@@ -142,7 +142,10 @@ export function Bowl(p: BowlComponentProps) {
         ...tabOrder.current.slice(n + 1),
         ...tabOrder.current.slice(0, Math.max(0, n)).reverse(),
       ].find((k) => byKey.has(k));
-      ((near !== undefined && !collapsed && byKey.get(near)) || root).focus();
+      const part = near !== undefined && !collapsed ? byKey.get(near) : undefined;
+      // On the bowl itself nothing is remembered, or a later render would pull focus back from the page.
+      if (!part) focused.current = null;
+      (part ?? root).focus();
     };
     const last = wasOpen.current;
     if (last !== null && selected === null && overlay === null) {
