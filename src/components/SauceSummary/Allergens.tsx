@@ -10,7 +10,11 @@ export function Allergens({ allergens }: { allergens: Allergen[] }) {
   return (
     <ul className={styles["allergens"]} aria-label="Allergens">
       {allergens.map((a) => (
-        <li key={a} className={styles["allergen"]} data-testid={`sauce-allergen-${a}`}>
+        <li
+          key={a}
+          className={`${styles["allergen"]} frame-pill`}
+          data-testid={`sauce-allergen-${a}`}
+        >
           <span
             aria-hidden="true"
             className={styles["dot"]}

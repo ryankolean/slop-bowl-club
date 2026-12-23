@@ -52,7 +52,11 @@ function Conflict(p: {
   );
 
   return (
-    <li ref={row} className={styles["conflict"]} data-testid={`${p.testId}-${p.id}`}>
+    <li
+      ref={row}
+      className={`${styles["conflict"]} frame-card`}
+      data-testid={`${p.testId}-${p.id}`}
+    >
       <span>{conflictText(p.id, p.reasons, p.filters)}.</span>
       <button
         type="button"

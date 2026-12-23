@@ -3,6 +3,7 @@
 // placeholder bottles until the kits land); presets are text only.
 import type { Ref } from "react";
 import { findArt } from "../../art/placement.ts";
+import { CheckBadge } from "../CheckBadge/index.ts";
 import styles from "./SauceChip.module.css";
 
 export type SauceChipProps = {
@@ -21,7 +22,7 @@ export function SauceChip({ label, pressed, onPress, testId, componentId, ref }:
     <button
       ref={ref}
       type="button"
-      className={styles["chip"]}
+      className={`${styles["chip"]} frame-pill`}
       aria-pressed={pressed}
       data-testid={testId}
       onClick={onPress}
@@ -38,6 +39,7 @@ export function SauceChip({ label, pressed, onPress, testId, componentId, ref }:
         />
       )}
       <span>{label}</span>
+      {pressed && <CheckBadge className={styles["check"]} />}
     </button>
   );
 }

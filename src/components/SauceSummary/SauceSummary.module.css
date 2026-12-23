@@ -5,9 +5,7 @@
   align-items: center;
   gap: var(--s-3);
   padding: var(--s-3);
-  border: thin solid var(--c-ink-2);
-  border-radius: var(--r-card);
-  background: var(--c-surface);
+  border-width: thin;
   color: var(--c-ink);
   font-family: var(--f-body);
 }
@@ -73,7 +71,6 @@
   min-width: var(--tap-min);
   min-height: var(--tap-min);
   padding: 0 var(--s-3);
-  border-radius: var(--r-pill);
   font: inherit;
   font-size: var(--t-4);
   cursor: pointer;
@@ -82,8 +79,9 @@
 }
 
 .edit {
-  border: calc(var(--s-1) * 0.375) solid color-mix(in srgb, var(--c-ink-2) 30%, transparent);
-  background: var(--c-card);
+  /* A shorter pill squeezes the drawn line between its ends into a dent. */
+  min-width: calc(var(--s-6) * 2.25);
+  border-width: calc(var(--s-1) * 0.375);
   color: var(--c-ink);
   font-weight: 700;
 }
@@ -100,7 +98,11 @@
   transform: scale(var(--m-press-scale));
 }
 
-.edit:focus-visible,
+.edit:focus-visible {
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
+}
+
 .remove:focus-visible {
   outline: var(--s-1) solid var(--c-focus);
   outline-offset: calc(var(--s-1) / 2);
@@ -129,9 +131,9 @@
   gap: var(--s-1);
   min-height: var(--tag-min);
   padding: 0 var(--s-2);
-  border: thin solid var(--c-ink-2);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
+  border-width: thin;
+  /* Drawn at half size on a 24 px pill, so its line sits half as far out. */
+  border-image-outset: calc(var(--s-1) * 0.25);
   color: var(--c-ink);
   font-size: var(--t-2);
 }

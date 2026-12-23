@@ -12,7 +12,7 @@ export function BowlNotFound({ onBuild }: { onBuild: () => void }) {
       <p className={styles["floorText"]}>The link is broken or from a newer version.</p>
       <button
         type="button"
-        className={styles["next"]}
+        className={`${styles["next"]} frame-pill`}
         data-testid="build-invalid-own"
         onClick={onBuild}
       >

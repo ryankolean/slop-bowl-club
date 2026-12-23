@@ -27,7 +27,8 @@ export function AllergenTag({ kind, compact = false, onOpen }: AllergenTagProps)
     </>
   );
   const common = {
-    className: styles["tag"],
+    // An icon alone is nearly square, where a pill's ends would pucker.
+    className: `${styles["tag"]} ${compact ? "frame-circle" : "frame-pill"}`,
     "data-allergen": kind,
     "data-compact": String(compact),
     "data-testid": `tag-${kind}`,
@@ -48,12 +49,12 @@ export function AllergenTags({ allergens, compact = false, onOpenLegend }: Aller
   return (
     <ul className={styles["row"]} data-compact={String(compact)} aria-label="Allergens">
       {ordered.length === 0 ? (
-        <li>
+        <li className="frame-slot">
           <AllergenTag kind="none" compact={compact} />
         </li>
       ) : (
         ordered.map((a) => (
-          <li key={a}>
+          <li key={a} className="frame-slot">
             <AllergenTag
               kind={a}
               compact={compact}

@@ -29,17 +29,16 @@
   align-items: center;
   gap: var(--s-3);
   padding: var(--s-5) var(--s-4);
-  border: thin solid var(--c-ink-2);
-  border-radius: var(--r-card);
-  background: var(--c-surface);
+  border-width: thin;
 }
 
 .open {
   min-height: calc(var(--tap-min) + var(--s-2));
-  padding: 0 var(--s-5);
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--c-accent);
+  padding: 0 calc(var(--s-5) - var(--s-1) * 0.5);
+  border-image-source: var(--frame-pill-primary);
+  /* Taller than the drawing, so its round ends are scaled up to match. */
+  border-image-width: calc(var(--s-1) * 7);
+  background-color: var(--c-accent);
   color: var(--c-accent-ink);
   font: inherit;
   font-size: var(--t-4);
@@ -70,9 +69,6 @@
 
 .second {
   min-height: calc(var(--tap-min) * 2);
-  border: calc(var(--s-1) / 2) dashed var(--c-ink-2);
-  border-radius: var(--r-card);
-  background: none;
   color: var(--c-ink-2);
   font: inherit;
   font-size: var(--t-4);
@@ -89,8 +85,8 @@
 
 .open:focus-visible,
 .second:focus-visible {
-  outline: var(--s-1) solid var(--c-focus);
-  outline-offset: calc(var(--s-1) / 2);
+  outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
+  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 @media (prefers-reduced-motion: reduce) {

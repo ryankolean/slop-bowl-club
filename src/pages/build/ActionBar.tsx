@@ -39,7 +39,7 @@ export function ActionBar({ state, onStep, onReveal }: ActionBarProps) {
         )}
         <button
           type="button"
-          className={styles["next"]}
+          className={`${styles["next"]} frame-pill`}
           data-testid="actionbar-next"
           disabled={next ? !canNext(state) : !ready}
           onClick={() => {

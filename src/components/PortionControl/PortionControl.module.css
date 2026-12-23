@@ -2,10 +2,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   min-height: var(--tap-min);
-  overflow: hidden;
-  border: calc(var(--s-1) * 0.375) solid var(--c-ink);
-  border-radius: var(--r-card);
-  background: var(--c-card);
+  border-width: calc(var(--s-1) * 0.375);
 }
 
 .segment {
@@ -15,21 +12,24 @@
   font: inherit;
   font-size: var(--t-3);
   color: var(--c-ink);
-  background: transparent;
+  background: none;
   border: 0;
   cursor: pointer;
   touch-action: manipulation;
   transition: transform var(--m-press) ease-out;
 }
 
-.segment + .segment {
-  border-left: calc(var(--s-1) * 0.25) solid var(--c-ink);
+.segment[aria-checked="false"] + .segment[aria-checked="false"] {
+  border-left: calc(var(--s-1) * 0.25) solid var(--c-line);
 }
 
+/* A blot of ink, not a second outline right inside the group's; its own ends divide it from its
+   neighbors. The uneven radii keep it from looking machined. */
 .segment[aria-checked="true"] {
   font-weight: 700;
   color: var(--c-card);
   background: var(--c-ink);
+  border-radius: 48% 52% 50% 50% / 54% 47% 53% 46%;
 }
 
 .segment:active {
@@ -40,7 +40,7 @@
   position: relative;
   z-index: 1;
   outline: calc(var(--s-1) * 0.5) solid var(--c-focus);
-  outline-offset: calc(var(--s-1) * -0.75);
+  outline-offset: calc(var(--s-1) * 0.5);
 }
 
 @media (prefers-reduced-motion: reduce) {
