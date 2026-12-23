@@ -303,7 +303,7 @@ PR label for both: `visual-change`.
 
 The owner approved this on 2026-12-23, including the change to the C4 contract test and its text. Averaging in linear light lets pale parts win: teriyaki comes out tan and mayo with ketchup comes out dusty.
 
-**Files:** Modify `src/lib/colormix.ts` (`mixColor` only), `src/data/sauces.ts` (`colorWeight` values only), `tests/contract/colormix.test.ts` (the `mixColor` color values and the averaging case's name, header and weight comments only), `docs/factory/contracts.md` (the C4 `mixColor` comment). Create `tests/unit/sauce-colors.test.ts`.
+**Files:** Modify `src/lib/colormix.ts` (`mixColor` only), `src/data/sauces.ts` (`colorWeight` values only), `tests/contract/colormix.test.ts` (the `mixColor` color values and the header and weight comments only), `docs/factory/contracts.md` (the C4 `mixColor` comment). Create `tests/unit/sauce-colors.test.ts`.
 
 **Interfaces:** `mixColor(sauce: Sauce): string` keeps its signature, its order independence and `#000000` for an empty sauce. A lone component still returns exactly its own color.
 
