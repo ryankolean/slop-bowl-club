@@ -9,7 +9,7 @@
     "w": 640,
     "h": 344
   },
-  "dominant": "#faf5ee",
+  "dominant": "#fbf6ef",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -29,7 +29,17 @@
     "date": "2026-12-09",
     "source": "rice-jasmine/seed-1.png",
     "pipeline": {
-      "kind": "base"
+      "kind": "base",
+      "area": [
+        378,
+        386,
+        226,
+        214
+      ],
+      "vessel": {
+        "id": "bowl",
+        "seed": 2
+      }
     }
   }
 }

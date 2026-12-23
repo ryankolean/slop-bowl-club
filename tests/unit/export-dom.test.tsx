@@ -116,9 +116,9 @@ function snapshot(root: Element) {
       const parts = Array.from(l.querySelectorAll("[data-part]"))
         .filter((p) => PARTS.includes(p.getAttribute("data-part") ?? ""))
         .map((p) => ({ part: p.getAttribute("data-part"), ...partSnapshot(p) }));
-      const images = Array.from(l.querySelectorAll(":scope > image, :scope > ellipse")).map((p) =>
-        partSnapshot(p),
-      );
+      const images = Array.from(
+        l.querySelectorAll(":scope > image, :scope > ellipse, [data-part='front'] > image"),
+      ).map((p) => partSnapshot(p));
       const paths =
         layer === "steam" ? Array.from(l.querySelectorAll("path")).map((p) => partSnapshot(p)) : [];
       const hit = Array.from(l.querySelectorAll('[data-part="hit"]')).map((p) =>
@@ -223,6 +223,23 @@ describe("export copy", () => {
       for (const [i, l] of live.entries()) expect(copy[i]).toEqual(l);
     });
   }
+
+  it("draws a strip on the seam from both bases in the live bowl and in the copy", async () => {
+    const bowl = BOWLS["full"] as Bowl;
+    const strips = (svg: Element) =>
+      Array.from(svg.querySelectorAll('[data-part="front"]'), (s) => s.children.length);
+    const live = strips(await mountLive(bowl));
+    // The two Extra portions and one Regular are wide enough to reach the seam from beside it.
+    expect([...live].sort()).toEqual([0, 0, 0, 2, 2, 2]);
+    expect(strips((await mountExport(bowl)).root)).toEqual(live);
+  });
+
+  it("keeps every strip a single image over one base", async () => {
+    const full = BOWLS["full"] as Bowl;
+    const svg = await mountLive({ ...full, base: full.base.slice(0, 1) });
+    const names = Array.from(svg.querySelectorAll('[data-part="front"]'), (s) => s.localName);
+    expect(names).toEqual(Array.from({ length: 6 }, () => "image"));
+  });
 
   it("draws one image per topping and per base, with no piece atlas", async () => {
     const copy = (await mountExport(BOWLS["full"] as Bowl)).root;

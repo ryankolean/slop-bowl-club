@@ -12,11 +12,13 @@ import {
   VECTOR_BOWL,
   baseImage,
   bowlImage,
+  bowlTransform,
   contactOpacity,
   crowdedHitBox,
   floorPath,
   fmt as f,
   foodClipPath,
+  frontBases,
   frontStrip,
   halfMaskPath,
   hitBox,
@@ -106,12 +108,34 @@ function watchArt(src: string) {
 /** A drawn SVG element, typed without importing React (src/art stays framework free). */
 type Drawn = ReturnType<typeof Surface>;
 
+/** The mask that keeps one of two bases to its half, with the soft seam. */
+function HalfMask({ id, half }: { id: string; half: Exclude<FloorHalf, "full"> }) {
+  const g = seamGradient(half);
+  return (
+    <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width={BOWL.size} height={BOWL.size}>
+      <linearGradient
+        id={`${id}-seam`}
+        gradientUnits="userSpaceOnUse"
+        x1={f(g.x1)}
+        y1="0"
+        x2={f(g.x2)}
+        y2="0"
+      >
+        <stop offset="0" stopColor="white" />
+        <stop offset="1" stopColor="black" />
+      </linearGradient>
+      <path d={halfMaskPath(half)} fill={`url(#${id}-seam)`} />
+    </mask>
+  );
+}
+
 /**
  * One topping: `spot` (a reflow moves it) holds, back to front, the contact shadow, `lift` >
  * `portion` (the entrance moves it, untilted, so "lowered from above" is screen up) > `pose` (the
  * tilt and the Portion scale; a reflow or a portion change tweens it) > the fallback and the image,
  * and the `front` strip of the base under it. The shadow and the strip lie on the food, so they stay
- * put while the portion comes down. `base` is the art of the base under the spot, if there is one.
+ * put while the portion comes down. `bases` is the art of the bowl's bases: the strip shows the one
+ * under it, or both, as one `front` group, where it crosses their seam.
  * With an `outlineClass` it can be tapped: the outline fits the portion, and the invisible `tap` is where
  * it takes taps, trimmed when it is `crowded` (another topping rests behind it). `children` go on top:
  * the filter badge.
@@ -121,7 +145,7 @@ export function Topping(p: {
   spot: Spot;
   portion: Portion;
   art: ManifestEntry;
-  base: ManifestEntry | undefined;
+  bases: readonly ManifestEntry[];
   outlineClass?: string | undefined;
   crowded?: boolean;
   children?: Drawn | false | null | undefined;
@@ -131,7 +155,7 @@ export function Topping(p: {
   const oval = ovalOf(img.box);
   const foot = img.box.w * scale;
   const sh = restShadow(foot);
-  const front = p.base && baseImage(p.base);
+  const [front, right] = frontBases(p.spot, foot, p.bases).map(baseImage);
   const around = hitBox(img.box, p.spot.size * scale);
   const hit = p.crowded ? crowdedHitBox(around) : around;
   return (
@@ -147,6 +171,8 @@ export function Topping(p: {
             <path d={frontStrip(foot)} />
           </clipPath>
         )}
+        {right && <HalfMask id={`${p.clipId}-front-left`} half="left" />}
+        {right && <HalfMask id={`${p.clipId}-front-right`} half="right" />}
       </defs>
       <ellipse
         cx={f(sh.cx)}
@@ -206,7 +232,29 @@ export function Topping(p: {
           )}
         </g>
       </g>
-      {front && (
+      {front && right && (
+        <g clipPath={`url(#${p.clipId}-front)`} pointerEvents="none" data-part="front">
+          {(
+            [
+              ["left", front],
+              ["right", right],
+            ] as const
+          ).map(([half, b]) => (
+            <image
+              key={half}
+              href={b.src}
+              x={f(b.box.x)}
+              y={f(b.box.y)}
+              width={f(b.box.w)}
+              height={f(b.box.h)}
+              preserveAspectRatio={b.crop ? "xMidYMid slice" : "xMidYMid meet"}
+              transform={bowlTransform(p.spot)}
+              mask={`url(#${p.clipId}-front-${half})`}
+            />
+          ))}
+        </g>
+      )}
+      {front && !right && (
         <image
           href={front.src}
           x={f(front.box.x - p.spot.x)}
@@ -232,32 +280,9 @@ export function Base(p: { clipId: string; half: FloorHalf; art: ManifestEntry })
   const img = baseImage(p.art);
   const half = p.half;
   const masked = !img.crop && half !== "full";
-  const g = half !== "full" ? seamGradient(half) : null;
   return (
     <g data-part="base">
-      {masked && g && (
-        <mask
-          id={p.clipId}
-          maskUnits="userSpaceOnUse"
-          x="0"
-          y="0"
-          width={BOWL.size}
-          height={BOWL.size}
-        >
-          <linearGradient
-            id={`${p.clipId}-seam`}
-            gradientUnits="userSpaceOnUse"
-            x1={f(g.x1)}
-            y1="0"
-            x2={f(g.x2)}
-            y2="0"
-          >
-            <stop offset="0" stopColor="white" />
-            <stop offset="1" stopColor="black" />
-          </linearGradient>
-          <path d={halfMaskPath(half)} fill={`url(#${p.clipId}-seam)`} />
-        </mask>
-      )}
+      {masked && <HalfMask id={p.clipId} half={half} />}
       {img.crop && (
         <clipPath id={p.clipId} clipPathUnits="userSpaceOnUse">
           <path d={floorPath(half)} />

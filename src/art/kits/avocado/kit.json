@@ -7,9 +7,9 @@
   },
   "portion": {
     "w": 384,
-    "h": 278
+    "h": 276
   },
-  "dominant": "#dccd57",
+  "dominant": "#dbcd56",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -30,7 +30,10 @@
     "source": "avocado/seed-1.png",
     "pipeline": {
       "kind": "portion",
-      "tilt": 0.8
+      "tilt": 0.8,
+      "drop": [
+        "#cdb49d"
+      ]
     }
   }
 }

@@ -1,6 +1,6 @@
 // Node budget (spec, Animation choreography > Node budget; T56). The worst case is 2 bases, 6
 // toppings at Extra and 2 sauces. Its `<image>` nodes are the bowl, the bases, and per topping the
-// portion and the strip of base in front of it, and the budget counts rendered nodes,
+// portion and the strip of base in front of it (two on the seam), and the budget counts rendered nodes,
 // everything outside `<defs>`, the `<svg>` included. The total, `<defs>` included, is reported.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -70,12 +70,16 @@ describe("node budget", () => {
     const svg = document.querySelector<SVGSVGElement>('[data-testid="bowl-svg"]');
     if (!svg) throw new Error("no bowl");
 
-    // Two images per topping (portion and front strip), one per base, plus the bowl.
-    for (let n = 0; n < 6; n++) {
-      expect(svg.querySelectorAll(`[data-layer="wedge-${String(n)}"] image`)).toHaveLength(2);
-    }
+    // Two images per topping (portion and front strip), one per base, plus the bowl. A strip that
+    // reaches the seam shows both bases, so it has one more: at Extra, all but the two spots at the sides.
+    const perTopping = Array.from(
+      { length: 6 },
+      (_, n) => svg.querySelectorAll(`[data-layer="wedge-${String(n)}"] image`).length,
+    );
+    expect(perTopping.sort()).toEqual([2, 2, 3, 3, 3, 3]);
+    expect(svg.querySelectorAll('[data-part="front"]')).toHaveLength(6);
     expect(svg.querySelectorAll("use")).toHaveLength(0);
-    expect(svg.querySelectorAll("image")).toHaveLength(15);
+    expect(svg.querySelectorAll("image")).toHaveLength(19);
 
     const nodes = count(svg);
     const images = svg.querySelectorAll("image").length;

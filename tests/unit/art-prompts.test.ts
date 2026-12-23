@@ -29,6 +29,12 @@ const examples = JSON.parse(
   items: { id: string; framing: string }[];
 };
 
+// The guide itself, so a prompt and the guide's words can only change together.
+const guide = readFileSync(join(repo, "docs/brand/brand-guidelines.md"), "utf8");
+const flat = (text: string | undefined) => text?.replace(/\s+/g, " ").trim();
+const guideFraming = (asset: string) =>
+  new RegExp(`^\\| \\*\\*${asset}\\*\\*[^|]*\\| "([^"]+)" \\|`, "m").exec(guide)?.[1];
+
 const BG = "alone on a plain flat light grey background.";
 const BASE_HEAD =
   "One deep round ceramic bowl with a warm off-white glaze and a thin soy-brown rim line, filled to just below the rim with ";
@@ -44,7 +50,27 @@ describe("art prompts", () => {
   });
 
   it("uses the brand guide's style block verbatim", () => {
-    expect(cfg.style).toBe(examples.style);
+    const style = flat(/STYLE = "([^"]+)"/.exec(guide)?.[1]);
+    expect(style).toBeDefined();
+    expect(cfg.style).toBe(style);
+    expect(examples.style).toBe(style);
+  });
+
+  it("uses the guide's framing for bases, sauces, the ramekin and the shared assets", () => {
+    const framed = (asset: string, subject: string) =>
+      guideFraming(asset)?.replace(/\{[^}]+\}/, () => subject);
+    const framingOf = (id: string) => cfg.items.find((i) => i.id === id)?.framing;
+    expect(framingOf("quinoa")).toBe(
+      framed("Base", "fluffy fine-grained tri-color quinoa, tiny white, red and black grains"),
+    );
+    expect(framingOf("s-soy")).toBe(framed("Sauce ramekin", "glossy dark brown soy sauce"));
+    expect(framingOf("bowl")).toBe(guideFraming("Bowl"));
+    expect(framingOf("sauce-cup")).toBe(guideFraming("Sauce cup"));
+    expect(framingOf("squeeze-bottle")).toBe(guideFraming("Squeeze bottle"));
+    const vessels = JSON.parse(
+      readFileSync(join(repo, "scripts/art/pipeline/vessels.json"), "utf8"),
+    ) as { ramekin: { prompt: string } };
+    expect(vessels.ramekin.prompt).toBe(`${guideFraming("Empty ramekin") ?? ""} ${cfg.style}`);
   });
 
   it("asks for the drawn look's camera, never a top-down view", () => {

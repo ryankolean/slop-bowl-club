@@ -7,9 +7,9 @@
   },
   "portion": {
     "w": 384,
-    "h": 262
+    "h": 260
   },
-  "dominant": "#f1c899",
+  "dominant": "#f0c697",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",

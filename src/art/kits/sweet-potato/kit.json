@@ -9,7 +9,7 @@
     "w": 640,
     "h": 344
   },
-  "dominant": "#ca6f1b",
+  "dominant": "#c96e1a",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -31,11 +31,15 @@
     "pipeline": {
       "kind": "base",
       "area": [
-        385,
         386,
-        160,
-        118
-      ]
+        400,
+        150,
+        104
+      ],
+      "vessel": {
+        "id": "bowl",
+        "seed": 2
+      }
     }
   }
 }

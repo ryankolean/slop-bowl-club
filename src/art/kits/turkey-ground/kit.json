@@ -7,9 +7,9 @@
   },
   "portion": {
     "w": 384,
-    "h": 285
+    "h": 283
   },
-  "dominant": "#d8924d",
+  "dominant": "#d7904c",
   "credit": {
     "kind": "generated",
     "source": "FLUX.1-schnell",
@@ -30,7 +30,10 @@
     "source": "turkey-ground/seed-1.png",
     "pipeline": {
       "kind": "portion",
-      "tilt": 0.8
+      "tilt": 0.8,
+      "drop": [
+        "#d6b69b"
+      ]
     }
   }
 }
